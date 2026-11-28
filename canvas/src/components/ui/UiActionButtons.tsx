@@ -1,4 +1,5 @@
 import React from 'react'
+import { Square } from 'lucide-react'
 import type { UiAction } from '@/hooks/store/types'
 import { runUiAction } from '@/lib/ui/uiActionRuntime'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
@@ -46,6 +47,8 @@ export function UiActionButtons({
               UI_THEME_TOKENS.panel.border,
               getToneClasses(action.tone),
             )}
+            aria-label={action.icon ? label : undefined}
+            title={action.icon ? label : undefined}
             disabled={isPending}
             onClick={async () => {
               setPendingActionId(actionId)
@@ -56,7 +59,7 @@ export function UiActionButtons({
               }
             }}
           >
-            {isPending ? 'Working...' : label}
+            {action.icon === 'stop' ? <Square size={14} aria-hidden="true" /> : isPending ? 'Working...' : label}
           </button>
         )
       })}

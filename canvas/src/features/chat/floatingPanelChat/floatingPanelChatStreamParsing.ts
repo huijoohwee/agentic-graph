@@ -173,7 +173,7 @@ function extractProviderErrorSummaries(record: Record<string, unknown> | null): 
   if (!record) return []
   const type = readRecordStringField(record, 'type').toLowerCase()
   const response = isObjectRecord(record.response) ? record.response : null
-  const responseStatus = readRecordStringField(response, 'status').toLowerCase()
+  const responseStatus = readRecordStringField(response ?? record, 'status').toLowerCase()
   const message =
     readProviderErrorDetail(record.error) ||
     readProviderErrorDetail(response?.error) ||
@@ -234,7 +234,7 @@ export const extractAssistantStreamDelta = (payload: unknown): AssistantStreamDe
   const usage = readChatStreamUsage(record, first, delta, message)
   const eventType = readRecordStringField(record, 'type').toLowerCase()
   const response = isObjectRecord(record.response) ? record.response : null
-  const responseStatus = readRecordStringField(response, 'status').toLowerCase()
+  const responseStatus = readRecordStringField(response ?? record, 'status').toLowerCase()
   const incompleteDetails = isObjectRecord(response?.incomplete_details)
     ? response.incomplete_details
     : isObjectRecord(record.incomplete_details)

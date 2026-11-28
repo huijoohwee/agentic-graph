@@ -47,13 +47,16 @@ export async function submitCanvasProjection(
     if (controller.signal.aborted) return
     displayed = true
     initial.upsertUiToast({ id, kind: 'neutral', message: 'Applying diagram…', busy: true, ttlMs: null, log: false,
-      actions: [{ id: cancelId, label: 'Cancel' }] })
+      actions: [{ id: cancelId, label: 'Cancel', icon: 'stop' }] })
   }, 250)
   try {
     const result = await applyCanvasAuthoringReply(initial, controller, prompt, drawing, generatePaths)
     if (drawing) {
       initial.setCanvasRenderMode('2d')
       initial.setCanvas2dRenderer('d3')
+      if (!initial.viewPinned && !initial.graphData?.nodes.length) {
+        initial.requestZoom('fit', { intent: 'fitToScreen' })
+      }
     }
     finish(result.historyLabel, result.historyEntryId)
     if (args.abortRef.current === controller) args.setInput(current => current === submitted ? '' : current)

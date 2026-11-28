@@ -113,6 +113,7 @@ export type UiActionTone = 'neutral' | 'warning' | 'danger' | 'primary'
 export type UiAction = {
   id: string
   label: string
+  icon?: 'stop'
   tone?: UiActionTone
 }
 

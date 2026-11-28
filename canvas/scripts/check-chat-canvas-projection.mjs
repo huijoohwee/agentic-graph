@@ -52,6 +52,7 @@ async function checkProjection(page, initialDocumentName, readSource, waitForWor
   const thread = page.locator('[data-kg-chat-thread-viewport]').filter({ visible: true }).last();
   const diagram = page.getByRole('navigation', { name: 'Diagram receipt' }).last();
   const sendWhenReady = async () => {
+    await page.locator('[data-kg-canvas-viewport-root][data-kg-source-authority-phase="ready"]').waitFor();
     await waitForWorkspace(page, async () => {
       const state = (await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState();
       const { isWorkspaceCameraInitializationBlocked } = await import('/src/features/workspace-table/workspaceTableSsot.ts');
@@ -66,12 +67,22 @@ async function checkProjection(page, initialDocumentName, readSource, waitForWor
   let healthStatus = 200;
   let holdResponse;
   let responseStatus = 200;
+  let truncate = false;
   const proxy = '**/__chat_proxy/**';
   const fixture = async route => {
     const req = route.request();
     if (req.method() !== 'POST') return route.fulfill({ status: healthStatus, json: { data: [] } });
-    if (holdResponse) await holdResponse;
     calls.push({ key: req.headers()['x-kg-chat-api-key'], body: req.postDataJSON(), path: new URL(req.url()).pathname });
+    if (holdResponse) {
+      await holdResponse;
+      return route.abort();
+    }
+    if (truncate) {
+      const response = { status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output: [] };
+      if (!req.headers()['x-kg-chat-api-key']) return route.fulfill({ json: response });
+      const events = [{ type: 'response.output_text.delta', delta: '{"paths":' }, { type: 'response.incomplete', response }];
+      return route.fulfill({ contentType: 'text/event-stream', body: events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('') });
+    }
     const text = JSON.stringify({ paths });
     if (responseStatus === 200 && req.headers()['x-kg-chat-api-key']) {
       // Parser bookkeeping can finish while a model response is pending.
@@ -123,6 +134,7 @@ async function checkProjection(page, initialDocumentName, readSource, waitForWor
         await page.locator('[data-kg-canvas-viewport-root][data-kg-source-authority-phase="ready"]').waitFor();
         assert.equal(await editor.innerText(), '', 'New Chat must start with an empty composer');
         assert.equal(await thread.locator('details').count(), 0);
+        assert.equal(await page.getByRole('region', { name: 'Start a diagram' }).count(), 0);
       }
       const savedSource = () => readSource(documentName);
       const before = await savedSource();
@@ -160,7 +172,46 @@ async function checkProjection(page, initialDocumentName, readSource, waitForWor
       assert.ok(command && sample);
       const request = 'Generate a release workflow for ' + randomUUID();
       paths = [Array.from({ length: 3 }, () => 'stage-' + randomUUID().slice(0, 8))];
+      responseStatus = mode === 'byok' ? 401 : 500;
       await editor.fill(command + ' ' + request + '\n\n' + sample);
+      await sendWhenReady();
+      await thread.getByRole('alert').filter({ hasText: 'HTTP ' + responseStatus }).last().waitFor().catch(async error => {
+        throw new Error('Expected HTTP ' + responseStatus + ', received ' + (await thread.getByRole('alert').allTextContents()).join(' / '), { cause: error });
+      });
+      assert.equal(await editor.evaluate(el => el.closest('[data-kg-chat-contenteditable-surface]').querySelector('textarea').value), command + ' ' + request);
+      assert.equal(await savedSource(), before);
+      responseStatus = 200;
+      truncate = true;
+      const priorErrors = await thread.getByRole('alert').filter({ hasText: 'reached the output limit' }).count();
+      await sendWhenReady();
+      await thread.getByRole('alert').filter({ hasText: 'reached the output limit' }).nth(priorErrors).waitFor();
+      assert.equal(await savedSource(), before);
+      truncate = false;
+      if (mode === 'byok') {
+        const validPaths = paths;
+        paths = [[]];
+        await sendWhenReady();
+        await thread.getByRole('alert').filter({ hasText: 'invalid diagram' }).waitFor();
+        assert.equal(await savedSource(), before);
+        paths = [[randomUUID(), randomUUID()]];
+        let release;
+        holdResponse = new Promise(resolve => { release = resolve; });
+        try {
+          const pending = page.waitForRequest(req => req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/responses'));
+          await sendWhenReady();
+          await pending;
+          const cancel = page.getByRole('region', { name: 'Notifications' }).getByRole('button', { name: 'Cancel', exact: true });
+          await cancel.locator('svg').waitFor();
+          assert.equal(await cancel.innerText(), '');
+          await cancel.press('Enter');
+          await thread.getByText('Diagram cancelled.', { exact: true }).waitFor();
+        } finally {
+          release();
+          holdResponse = undefined;
+        }
+        assert.equal(await savedSource(), before);
+        paths = validPaths;
+      }
       const count = calls.length;
       await sendWhenReady();
       await waitForWorkspace(page, async label => {
@@ -172,6 +223,10 @@ async function checkProjection(page, initialDocumentName, readSource, waitForWor
       assert.equal(calls.length, count + 1);
       assert.equal(calls[count].key, mode === 'byok' ? key : undefined);
       assert.ok(calls[count].path.endsWith('/responses'));
+      assert.equal(calls[count].body.text.format.type, 'json_schema');
+      assert.equal(calls[count].body.text.format.strict, true);
+      assert.deepEqual(calls[count].body.text.format.schema.required, ['paths']);
+      assert.equal(calls[count].body.reasoning.effort, 'minimal');
       const sent = JSON.stringify(calls[count].body.input);
       assert.ok(sent.includes(request) && !sent.includes(sample));
       const submitted = thread.locator('details').filter({ has: page.locator('summary', { hasText: request }) }).last();
@@ -201,33 +256,6 @@ async function checkProjection(page, initialDocumentName, readSource, waitForWor
         const surface = (await import('/src/features/agent-ready/browserLocalSurfaceSnapshots.ts')).readLocalEditorWorkspaceSurfaceSnapshot();
         return state.markdownDocumentName === doc && state.markdownDocumentText === restored && surface?.liveMarkdownText === restored;
       }, { doc: documentName, restored: before });
-      responseStatus = mode === 'byok' ? 401 : 500;
-      await editor.fill(command + ' ' + request + '\n\n' + sample);
-      await sendWhenReady();
-      await thread.getByRole('alert').filter({ hasText: 'HTTP ' + responseStatus }).last().waitFor();
-      assert.equal(await editor.evaluate(el => el.closest('[data-kg-chat-contenteditable-surface]').querySelector('textarea').value), command + ' ' + request);
-      assert.equal(await savedSource(), before);
-      responseStatus = 200;
-      if (mode === 'byok') {
-        paths = [[]];
-        await sendWhenReady();
-        await thread.getByRole('alert').filter({ hasText: 'invalid diagram' }).waitFor();
-        assert.equal(await savedSource(), before);
-        paths = [[randomUUID(), randomUUID()]];
-        let release;
-        holdResponse = new Promise(resolve => { release = resolve; });
-        try {
-          const pending = page.waitForRequest(req => req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/responses'));
-          await sendWhenReady();
-          await pending;
-          await page.getByRole('region', { name: 'Notifications' }).getByRole('button', { name: 'Cancel', exact: true }).press('Enter');
-          await thread.getByText('Diagram cancelled.', { exact: true }).waitFor();
-        } finally {
-          release();
-          holdResponse = undefined;
-        }
-        assert.equal(await savedSource(), before);
-      }
     }
     await openSettings('chatSystemPrompt');
     await settingsRow('chatSystemPrompt').waitFor();
