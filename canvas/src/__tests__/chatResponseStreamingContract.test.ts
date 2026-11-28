@@ -58,8 +58,18 @@ export async function testReadAssistantResponseTextCollectsSseChunksAndFlushesDr
   const rootDeltaResponse = new Response(
     new ReadableStream({
       start(controller) {
-        controller.enqueue(encoder.encode('data: {"type":"response.output_text.delta","delta":"Root chunk"}\n\n'))
-        controller.enqueue(encoder.encode('data: {"type":"response.output_text.done","text":"Root chunk"}\n\n'))
+        // A delta may legitimately repeat, unlike snapshots delivered on completion.
+        for (const delta of ['Root ', 'chunk', 'chunk']) {
+          controller.enqueue(encoder.encode('data: ' + JSON.stringify({ type: 'response.output_text.delta', delta }) + '\n\n'))
+        }
+        const part = { type: 'output_text', text: 'Root chunkchunk!' }
+        const item = { type: 'message', content: [part] }
+        for (const event of [
+          { type: 'response.output_text.done', text: part.text },
+          { type: 'response.content_part.done', part },
+          { type: 'response.output_item.done', item },
+          { type: 'response.completed', response: { output: [item] } },
+        ]) controller.enqueue(encoder.encode('data: ' + JSON.stringify(event) + '\n\n'))
         controller.enqueue(encoder.encode('data: [DONE]\n\n'))
         controller.close()
       },
@@ -72,7 +82,7 @@ export async function testReadAssistantResponseTextCollectsSseChunksAndFlushesDr
     flushDraft: () => {},
     firstChunkTimeoutMs: 0,
   })
-  if (rootDeltaStream.assistantText !== 'Root chunk') {
+  if (rootDeltaStream.assistantText !== 'Root chunkchunk!') {
     throw new Error(`Expected SSE helper to accumulate root output_text delta, got: ${rootDeltaStream.assistantText}`)
   }
 

@@ -81,7 +81,15 @@ async function checkProjection(page, initialDocumentName, readSource, waitForWor
         if (!source) throw new Error('Missing active source record');
         state.updateSourceFile(source.id, { parsedGraphRevision: (source.parsedGraphRevision ?? 0) + 1 });
       });
-      const events = [{ type: 'response.output_text.delta', delta: text }, { type: 'response.completed', response: { status: 'completed' } }];
+      const part = { type: 'output_text', text };
+      const item = { type: 'message', role: 'assistant', content: [part] };
+      const events = [
+        { type: 'response.output_text.delta', delta: text },
+        { type: 'response.output_text.done', text },
+        { type: 'response.content_part.done', part },
+        { type: 'response.output_item.done', item },
+        { type: 'response.completed', response: { status: 'completed', output: [item] } },
+      ];
       return route.fulfill({ contentType: 'text/event-stream', body: events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('') + 'data: [DONE]\n\n' });
     }
     await route.fulfill({ status: responseStatus, json: responseStatus === 200
@@ -112,6 +120,8 @@ async function checkProjection(page, initialDocumentName, readSource, waitForWor
           const { graphData } = (await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState();
           return graphData?.metadata?.source === 'markdown:' + name && !graphData.nodes.length && !graphData.edges.length;
         }, documentName);
+        assert.equal(await editor.innerText(), '', 'New Chat must start with an empty composer');
+        assert.equal(await thread.locator('details').count(), 0);
       }
       const savedSource = () => readSource(documentName);
       const before = await savedSource();
@@ -163,6 +173,9 @@ async function checkProjection(page, initialDocumentName, readSource, waitForWor
       assert.ok(calls[count].path.endsWith('/responses'));
       const sent = JSON.stringify(calls[count].body.input);
       assert.ok(sent.includes(request) && !sent.includes(sample));
+      const submitted = thread.locator('details').filter({ has: page.locator('summary', { hasText: request }) }).last();
+      assert.equal(await submitted.locator('summary').textContent(), request);
+      assert.equal(await submitted.locator('pre').textContent(), command + ' ' + request);
       const saved = await savedSource();
       for (const label of paths[0]) assert.ok(saved.includes(label));
       if (mode === 'serverManaged') assert.ok(saved.includes(before.slice(before.lastIndexOf('\n# '))), 'The note body must survive projection');
@@ -188,9 +201,10 @@ async function checkProjection(page, initialDocumentName, readSource, waitForWor
         return state.markdownDocumentName === doc && state.markdownDocumentText === restored && surface?.liveMarkdownText === restored;
       }, { doc: documentName, restored: before });
       responseStatus = mode === 'byok' ? 401 : 500;
-      await editor.fill(command + ' ' + request);
+      await editor.fill(command + ' ' + request + '\n\n' + sample);
       await sendWhenReady();
       await thread.getByRole('alert').filter({ hasText: 'HTTP ' + responseStatus }).last().waitFor();
+      assert.equal(await editor.evaluate(el => el.closest('[data-kg-chat-contenteditable-surface]').querySelector('textarea').value), command + ' ' + request);
       assert.equal(await savedSource(), before);
       responseStatus = 200;
       if (mode === 'byok') {

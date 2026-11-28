@@ -1,4 +1,3 @@
-import { resolveEditedCanvasPresetBody } from './promptPresetInvocation'
 import { runCanvasAuthoringTurn } from '@/features/graph-editor/canvasAuthoringTurn'
 import { shouldApplyImportedCanvasDocumentToGraph } from '@/features/markdown-workspace/workspaceImport'
 import { applyWorkspaceImportToCanvas } from '@/features/workspace-fs/applyWorkspaceImportToCanvas'
@@ -122,15 +121,14 @@ export async function applyCanvasAuthoringReply(
   return runCanvasAuthoringTurn(initial, controller, 'Apply canvas diagram', async state => {
     if (drawing) {
       const { stageSketchPrompt, CanvasDescriptionNeedsModel } = await import('@/features/graph-editor/canvasSketchPrompt')
-      const prompt = generatePaths ? await resolveEditedCanvasPresetBody(reply) : reply
       controller.signal.throwIfAborted()
       try {
-        return stageSketchPrompt(state, prompt, undefined, !!generatePaths)
+        return stageSketchPrompt(state, reply, undefined, !!generatePaths)
       } catch (error) {
         if (!(error instanceof CanvasDescriptionNeedsModel) || !generatePaths) throw error
-        const paths = await generatePaths(prompt)
+        const paths = await generatePaths(reply)
         controller.signal.throwIfAborted()
-        return stageSketchPrompt(state, prompt, paths)
+        return stageSketchPrompt(state, reply, paths)
       }
     }
     const { stageCanvasReply } = await import('@/features/graph-editor/canvasAuthoringFlow')
