@@ -29,6 +29,7 @@ export function buildD3SceneGraphShapeKey(graphData: GraphData): string {
         : {}
       return [
         String(node.id || ''),
+        String(node.label || ''),
         String(node.type || ''),
         String(props['visual:shape'] || ''),
         String(props.mermaidScope || ''),

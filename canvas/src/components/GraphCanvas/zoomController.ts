@@ -94,6 +94,7 @@ export const applyZoomRequest = (
         viewportH: height,
         workspaceEditorOverlayOpen: isWorkspaceEditorOverlayOpen(state),
         surfaceElement: node,
+        avoidFloatingPanels: true,
       })
     : null
   const resolved = resolveZoomRequest2d({

@@ -16,7 +16,7 @@ import { hideTempLink, cancelPendingEdge } from '@/features/edge-creation'
 import type { HoverInfo } from '@/components/GraphHoverTooltip'
 import { applySelectionHighlight } from '@/components/GraphCanvas/highlight'
 import { deriveSceneDisplayGraph } from '@/lib/scene/sceneDerivation'
-import { captureSketchPositions, fitSketchAroundPanel } from './layers/nodeSketch'
+import { captureSketchPositions } from './layers/nodeSketch'
 import { createDefs, createGroupsLayer, createLinksHitLayer, createLinksLayer, createEdgeLabelsLayer, createNodesLayer, createTempLink, createLabelsLayer, createResizeHandlesLayer } from '@/components/GraphCanvas/sceneLayers'
 import { attachGlobalHandlers, attachSimulationTick } from '@/components/GraphCanvas/sceneHandlers'
 import { applyGraphCanvasZOrder } from '@/components/GraphCanvas/zOrder'
@@ -294,13 +294,13 @@ export const setupGraphScene = (args: SetupGraphSceneArgs) => {
   const readViewportFitNodes = () => readViewportFitNodesFromLayer(nodesSelRef.current, displayNodesForViewportFit)
   const readVisibleViewportFitFrame = () => {
     const workspaceEditorOverlayOpen = isWorkspaceEditorOverlayOpen(useGraphStore.getState())
-    const frame = resolveWorkspaceVisibleViewport({
+    return resolveWorkspaceVisibleViewport({
       viewportW: Math.max(1, width),
       viewportH: Math.max(1, Math.floor(height)),
       workspaceEditorOverlayOpen,
       surfaceElement: svgEl,
+      avoidFloatingPanels: true,
     })
-    return restoreSketchPositions ? fitSketchAroundPanel(svgEl, frame) : frame
   }
   const buildViewportFitNodesPositionSignature = (nodes: GraphNode[]): string => {
     if (!Array.isArray(nodes) || nodes.length === 0) return '0'

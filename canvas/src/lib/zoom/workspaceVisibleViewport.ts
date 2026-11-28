@@ -1,3 +1,4 @@
+import { resolveCanvasContainerInsets } from '@/lib/canvas/canvasContainerSizing'
 import { normalizeViewportFrame, type ViewportFrame } from '@/lib/zoom/viewport'
 
 export const WORKSPACE_VISIBLE_VIEWPORT_OCCLUDER_ATTR = 'data-kg-workspace-visible-viewport-occluder'
@@ -120,27 +121,42 @@ export function resolveWorkspaceVisibleViewport(args: {
   viewportW: number
   viewportH: number
   workspaceEditorOverlayOpen?: boolean
+  avoidFloatingPanels?: boolean
   surfaceElement?: Element | null
   ownerDocument?: Document | null
 }): ViewportFrame {
   const viewportW = Math.max(1, Math.floor(isFiniteNumber(args.viewportW) ? args.viewportW : 1))
   const viewportH = Math.max(1, Math.floor(isFiniteNumber(args.viewportH) ? args.viewportH : 1))
   const fallback = normalizeViewportFrame({ viewportW, viewportH })
-  if (args.workspaceEditorOverlayOpen !== true) return fallback
-  if (typeof document === 'undefined' && !args.ownerDocument) return fallback
-
-  const ownerDocument = args.ownerDocument || args.surfaceElement?.ownerDocument || document
+  if (!args.workspaceEditorOverlayOpen && !args.avoidFloatingPanels) return fallback
+  const ownerDocument = args.ownerDocument ?? args.surfaceElement?.ownerDocument ?? globalThis.document
+  if (!ownerDocument) return fallback
   const surfaceRect = args.surfaceElement
     ? rectFromDomRect(args.surfaceElement.getBoundingClientRect())
     : null
-  const occluderRects = Array.from(ownerDocument.querySelectorAll<HTMLElement>(`[${WORKSPACE_VISIBLE_VIEWPORT_OCCLUDER_ATTR}]`))
-    .map(el => rectFromDomRect(el.getBoundingClientRect()))
-    .filter(isUsableRect)
-  return resolveWorkspaceVisibleViewportFromOccluders({
+  const occluderRects = args.workspaceEditorOverlayOpen
+    ? Array.from(ownerDocument.querySelectorAll(`[${WORKSPACE_VISIBLE_VIEWPORT_OCCLUDER_ATTR}]`),
+        element => rectFromDomRect(element.getBoundingClientRect())).filter(isUsableRect)
+    : []
+  const frame = resolveWorkspaceVisibleViewportFromOccluders({
     viewportW,
     viewportH,
-    workspaceEditorOverlayOpen: true,
+    workspaceEditorOverlayOpen: args.workspaceEditorOverlayOpen,
     surfaceRect,
     occluderRects,
+  })
+  if (!args.avoidFloatingPanels || !surfaceRect) return frame
+
+  // The panel may float away from an edge. Fit inside the remaining editor frame.
+  const panels = ownerDocument.querySelectorAll('[data-kg-floating-panel-root="true"], [data-agentic-base-floating-panel="true"]')
+  if (!panels.length) return frame
+  const available = {
+    left: surfaceRect.left + frame.left, top: surfaceRect.top + frame.top,
+    right: surfaceRect.left + frame.right, bottom: surfaceRect.top + frame.bottom,
+  }
+  const insets = resolveCanvasContainerInsets('inset', available, Array.from(panels, panel => panel.getBoundingClientRect()))
+  return normalizeViewportFrame({
+    viewportW, viewportH, left: frame.left + insets.left, top: frame.top + insets.top,
+    width: frame.width - insets.left - insets.right, height: frame.height - insets.top - insets.bottom,
   })
 }

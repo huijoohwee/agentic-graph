@@ -1,5 +1,3 @@
-import { resolveCanvasContainerInsets } from '@/lib/canvas/canvasContainerSizing'
-import { normalizeViewportFrame, type ViewportFrame } from '@/lib/zoom/viewport'
 import type { Selection } from 'd3'
 import type { GraphNode } from '@/lib/graph/types'
 import { readNodeSketch, type Sketch } from '@/lib/graph/canvasSketch'
@@ -29,17 +27,4 @@ export function captureSketchPositions(nodes: GraphNode[]) {
   return () => {
     for (const { node, x, y } of positions) Object.assign(node, { x, y, fx: x, fy: y, vx: 0, vy: 0 })
   }
-}
-
-// Keep drawings visible beside FloatingPanel while respecting the editor's
-// existing visible frame and the user's saved zoom.
-export function fitSketchAroundPanel(surface: SVGSVGElement, frame: ViewportFrame): ViewportFrame {
-  const panels = surface.ownerDocument.querySelectorAll('[data-kg-floating-panel-root="true"], [data-agentic-base-floating-panel="true"]')
-  if (!panels.length) return frame
-  const bounds = surface.getBoundingClientRect()
-  const available = { left: bounds.left + frame.left, top: bounds.top + frame.top,
-    right: bounds.left + frame.right, bottom: bounds.top + frame.bottom }
-  const insets = resolveCanvasContainerInsets('inset', available, Array.from(panels, panel => panel.getBoundingClientRect()))
-  return normalizeViewportFrame({ viewportW: bounds.width, viewportH: bounds.height, left: frame.left + insets.left,
-    top: frame.top + insets.top, width: frame.width - insets.left - insets.right, height: frame.height - insets.top - insets.bottom })
 }
