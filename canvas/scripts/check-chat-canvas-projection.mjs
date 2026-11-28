@@ -120,6 +120,7 @@ async function checkProjection(page, initialDocumentName, readSource, waitForWor
           const { graphData } = (await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState();
           return graphData?.metadata?.source === 'markdown:' + name && !graphData.nodes.length && !graphData.edges.length;
         }, documentName);
+        await page.locator('[data-kg-canvas-viewport-root][data-kg-source-authority-phase="ready"]').waitFor();
         assert.equal(await editor.innerText(), '', 'New Chat must start with an empty composer');
         assert.equal(await thread.locator('details').count(), 0);
       }
