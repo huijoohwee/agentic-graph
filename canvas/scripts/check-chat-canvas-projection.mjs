@@ -35,22 +35,31 @@ export async function checkChatCanvasProjection(browser, origin, waitForWorkspac
       (await import('/src/features/chat/floatingPanelChat/floatingPanelChatOpenSeed.ts')).openFloatingPanelChat();
       s.setChatProvider('openai');
     });
-    const savedSource = () => page.evaluate(async path => {
+    const readSource = path => page.evaluate(async path => {
       await (await import('/src/hooks/store/graph-data-slice/workspaceSourceTextWriteQueue.ts')).settleWorkspaceSourceTextWrites();
       return (await (await import('/src/features/workspace-fs/workspaceFs.ts')).getWorkspaceFs()).readFileText(path);
     }, path);
-    await checkProjection(page, name, savedSource, waitForWorkspace);
+    await checkProjection(page, name, readSource, waitForWorkspace);
   } finally {
     await context.close();
   }
 }
 
-async function checkProjection(page, documentName, savedSource, waitForWorkspace) {
+async function checkProjection(page, initialDocumentName, readSource, waitForWorkspace) {
   const mainPanel = page.locator('[data-selection-target="graph-main-panel"]');
   const send = page.getByRole('button', { name: 'Send', exact: true }).filter({ visible: true }).last();
   const editor = page.locator('[data-kg-chat-contenteditable-surface] [contenteditable=true]').filter({ visible: true }).last();
   const thread = page.locator('[data-kg-chat-thread-viewport]').filter({ visible: true }).last();
   const diagram = page.getByRole('navigation', { name: 'Diagram receipt' }).last();
+  const sendWhenReady = async () => {
+    await waitForWorkspace(page, async () => {
+      const state = (await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState();
+      const { isWorkspaceCameraInitializationBlocked } = await import('/src/features/workspace-table/workspaceTableSsot.ts');
+      const { isWorkspaceAuthoringSourceSettled } = await import('/src/features/workspace-table/workspaceSceneMetadataAuthoring.ts');
+      return !state.canvasAuthoringTurn && !isWorkspaceCameraInitializationBlocked(state) && isWorkspaceAuthoringSourceSettled(state);
+    });
+    await send.click();
+  };
   const key = randomUUID();
   const calls = [];
   let paths = [];
@@ -65,6 +74,13 @@ async function checkProjection(page, documentName, savedSource, waitForWorkspace
     calls.push({ key: req.headers()['x-kg-chat-api-key'], body: req.postDataJSON(), path: new URL(req.url()).pathname });
     const text = JSON.stringify({ paths });
     if (responseStatus === 200 && req.headers()['x-kg-chat-api-key']) {
+      // Parser bookkeeping can finish while a model response is pending.
+      if (paths[0]?.length === 3) await page.evaluate(async () => {
+        const state = (await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState();
+        const source = state.sourceFiles.find(file => file.source?.path?.endsWith(state.markdownDocumentName));
+        if (!source) throw new Error('Missing active source record');
+        state.updateSourceFile(source.id, { parsedGraphRevision: (source.parsedGraphRevision ?? 0) + 1 });
+      });
       const events = [{ type: 'response.output_text.delta', delta: text }, { type: 'response.completed', response: { status: 'completed' } }];
       return route.fulfill({ contentType: 'text/event-stream', body: events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('') + 'data: [DONE]\n\n' });
     }
@@ -73,7 +89,7 @@ async function checkProjection(page, documentName, savedSource, waitForWorkspace
       : { error: { message: 'Provider request rejected' } } });
   };
   await page.route(proxy, fixture);
-  const before = await savedSource();
+  const initialBytes = await readSource(initialDocumentName);
   const openSettings = async query => {
     if (!await mainPanel.isVisible()) {
       await page.getByRole('button', { name: 'History', exact: true }).first().press('Enter');
@@ -87,6 +103,19 @@ async function checkProjection(page, documentName, savedSource, waitForWorkspace
   const closeSettings = () => mainPanel.getByRole('button', { name: 'Close', exact: true }).press('Enter');
   try {
     for (const mode of ['serverManaged', 'byok']) {
+      let documentName = initialDocumentName;
+      if (mode === 'byok') {
+        await page.getByRole('button', { name: 'New Chat', exact: true }).filter({ visible: true }).click();
+        await page.waitForURL(url => url.searchParams.get('kgDoc')?.startsWith('chat-log/'));
+        documentName = new URL(page.url()).searchParams.get('kgDoc');
+        await waitForWorkspace(page, async name => {
+          const { graphData } = (await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState();
+          return graphData?.metadata?.source === 'markdown:' + name && !graphData.nodes.length && !graphData.edges.length;
+        }, documentName);
+      }
+      const savedSource = () => readSource(documentName);
+      const before = await savedSource();
+      if (mode === 'byok') assert.equal(before, '');
       await openSettings('byok');
       const modeSelect = settingsRow('openaiApi.auth_mode').locator('button[data-kg-select]');
       await modeSelect.click();
@@ -121,14 +150,8 @@ async function checkProjection(page, documentName, savedSource, waitForWorkspace
       const request = 'Generate a release workflow for ' + randomUUID();
       paths = [Array.from({ length: 3 }, () => 'stage-' + randomUUID().slice(0, 8))];
       await editor.fill(command + ' ' + request + '\n\n' + sample);
-      await waitForWorkspace(page, async () => {
-        const s = (await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState();
-        const { isWorkspaceCameraInitializationBlocked } = await import('/src/features/workspace-table/workspaceTableSsot.ts');
-        const { isWorkspaceAuthoringSourceSettled } = await import('/src/features/workspace-table/workspaceSceneMetadataAuthoring.ts');
-        return !isWorkspaceCameraInitializationBlocked(s) && isWorkspaceAuthoringSourceSettled(s);
-      });
       const count = calls.length;
-      await send.click();
+      await sendWhenReady();
       await waitForWorkspace(page, async label => {
         const s = (await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState();
         return s.graphData?.nodes.some(n => n.label === label);
@@ -142,7 +165,8 @@ async function checkProjection(page, documentName, savedSource, waitForWorkspace
       assert.ok(sent.includes(request) && !sent.includes(sample));
       const saved = await savedSource();
       for (const label of paths[0]) assert.ok(saved.includes(label));
-      assert.ok(saved.includes(before.slice(before.lastIndexOf('\n# '))), 'The note body must survive projection');
+      if (mode === 'serverManaged') assert.ok(saved.includes(before.slice(before.lastIndexOf('\n# '))), 'The note body must survive projection');
+      else assert.equal(await readSource(initialDocumentName), initialBytes, 'New Chat must preserve the previous note');
       await waitForWorkspace(page, async ({ labels, doc }) => {
         const { useGraphStore } = await import('/src/hooks/useGraphStore.ts');
         const state = useGraphStore.getState();
@@ -158,15 +182,20 @@ async function checkProjection(page, documentName, savedSource, waitForWorkspace
       await page.locator('[data-kg-layer="nodes"] [data-node-id="' + nodeId + '"]').filter({ visible: true }).first().waitFor();
       await diagram.getByRole('button', { name: 'Undo', exact: true }).click();
       assert.equal(await savedSource(), before);
+      await waitForWorkspace(page, async ({ doc, restored }) => {
+        const state = (await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState();
+        const surface = (await import('/src/features/agent-ready/browserLocalSurfaceSnapshots.ts')).readLocalEditorWorkspaceSurfaceSnapshot();
+        return state.markdownDocumentName === doc && state.markdownDocumentText === restored && surface?.liveMarkdownText === restored;
+      }, { doc: documentName, restored: before });
       responseStatus = mode === 'byok' ? 401 : 500;
       await editor.fill(command + ' ' + request);
-      await send.click();
+      await sendWhenReady();
       await thread.getByRole('alert').filter({ hasText: 'HTTP ' + responseStatus }).last().waitFor();
       assert.equal(await savedSource(), before);
       responseStatus = 200;
       if (mode === 'byok') {
         paths = [[]];
-        await send.click();
+        await sendWhenReady();
         await thread.getByRole('alert').filter({ hasText: 'invalid diagram' }).waitFor();
         assert.equal(await savedSource(), before);
         paths = [[randomUUID(), randomUUID()]];
@@ -174,7 +203,7 @@ async function checkProjection(page, documentName, savedSource, waitForWorkspace
         holdResponse = new Promise(resolve => { release = resolve; });
         try {
           const pending = page.waitForRequest(req => req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/responses'));
-          await send.click();
+          await sendWhenReady();
           await pending;
           await page.getByRole('region', { name: 'Notifications' }).getByRole('button', { name: 'Cancel', exact: true }).press('Enter');
           await thread.getByText('Diagram cancelled.', { exact: true }).waitFor();

@@ -379,7 +379,9 @@ export const readWorkspaceActiveDocumentObservedText = async (args: {
   let rawText: string | null | undefined
   try { rawText = await fs.readFileText(activePath) } catch { /* Display fallback has no observed write authority. */ }
   const resolved = await readWorkspaceActiveDocumentResolvedText({ ...args, fs, activePath, currentText: rawText ?? '' })
-  const localObservation = rawText !== undefined && loadWorkspaceSourceIndex()[activePath]?.kind === 'local'
+  // A saved blank document is a value. Inline entry text may still predate Undo.
+  const localObservation = rawText !== undefined && (loadWorkspaceSourceIndex()[activePath]?.kind === 'local'
+    || (typeof rawText === 'string' && !rawText.trim() && !isWorkspaceCanonicalDocsMirrorPath(activePath)))
   const displayText = localObservation ? resolveWorkspaceActiveDocumentText(activePath, isWorkspaceModelAssetPath(activePath), rawText ?? '')
     : resolved.trim() ? resolved : args.fallbackText ?? resolved
   if (rawText === undefined) return { text: displayText, observedWorkspaceText: undefined, observedWorkspaceFs: undefined }

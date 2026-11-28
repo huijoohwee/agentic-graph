@@ -386,7 +386,7 @@ export function createGraphDataDocumentActions(set: SetGraph, get: GetGraph) {
     const runApply = async (request: PendingMarkdownApplyRequest): Promise<boolean> => {
       const nextName = String(request.name || '').trim()
       const nextText = String(request.text || '')
-      if (!nextName || !nextText.trim()) return false
+      if (!nextName) return false
       if (retainedAgentGraphDocumentIdentity(name) || isWorkspaceDocumentCanvasGraphApplyDisabled(nextText)) return true
 
       const lower = nextName.toLowerCase()
@@ -395,6 +395,16 @@ export function createGraphDataDocumentActions(set: SetGraph, get: GetGraph) {
 
       const { canReuseParsedMarkdownSourceGraph, withMarkdownDocumentSourceMetadata } = await import('./markdownDocumentSourceGraph')
       const state = get()
+      if (!nextText.trim()) {
+        // Only an explicitly selected, still-current empty note owns a blank canvas.
+        if (!request.requireActiveMarkdownDocument || !isMarkdownApplyRequestActiveDocumentCurrent(get, request)) return false
+        const previous = state.graphData
+        if (previous?.metadata?.source !== `markdown:${nextName}` || previous.metadata?.pending
+          || previous.nodes.length || previous.edges.length) {
+          state.setGraphData(withMarkdownDocumentSourceMetadata({ type: 'Graph', nodes: [], edges: [] }, nextName, null))
+        }
+        return true
+      }
       const shouldApply = (() => {
         if (request.force) return true
         if ((state.documentSemanticMode || 'document') !== 'document') return false
