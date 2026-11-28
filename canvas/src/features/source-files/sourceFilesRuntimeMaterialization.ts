@@ -41,17 +41,6 @@ const readActiveWorkspaceEntryInlineText = (args: {
   const activeEntry = entries.find(entry => entry?.kind === 'file' && normalizeWorkspacePath(entry.path) === activePath) || null
   return typeof activeEntry?.text === 'string' ? activeEntry.text : ''
 }
-export function shouldCommitResolvedActiveMarkdownText(args: {
-  activePath: WorkspacePath | null
-  resolvedText: string
-  activeWorkspaceEntriesSnapshot?: WorkspaceEntry[]
-}): boolean {
-  if (String(args.resolvedText || '').trim()) return true
-  const activePath = normalizeWorkspacePath(args.activePath)
-  if (!activePath) return false
-  const entries = Array.isArray(args.activeWorkspaceEntriesSnapshot) ? args.activeWorkspaceEntriesSnapshot : []
-  return entries.some(entry => entry?.kind === 'file' && normalizeWorkspacePath(entry.path) === activePath)
-}
 export async function reapplyActiveWorkspaceMarkdownDocument(args?: {
   activePathOverride?: WorkspacePath | null
   fs?: Awaited<ReturnType<typeof getWorkspaceFs>>
@@ -76,18 +65,13 @@ export async function reapplyActiveWorkspaceMarkdownDocument(args?: {
   if (!activeDocumentKey) return false
   const currentText = readActiveWorkspaceEntryInlineText({ activePath,
     activeWorkspaceEntriesSnapshot: args?.activeWorkspaceEntriesSnapshot })
-  const nextText = await readWorkspaceActiveDocumentResolvedText({ activePath, currentText, fs: args?.fs })
+  // New files can be readable before the Explorer's cached listing includes them.
+  const nextText = await readWorkspaceActiveDocumentResolvedText({ activePath, currentText, fs: args?.fs, preserveMissing: true })
   if (args?.expectedSourceText !== undefined && nextText !== args.expectedSourceText) throw staleMaterialization()
+  if (nextText === null) return false
   const latestStore = useGraphStore.getState()
   if (latestStore.sourceFiles !== store.sourceFiles
     || hasMaterializationDocumentDrifted(activePath, store, latestStore, nextText)) return false
-  if (!shouldCommitResolvedActiveMarkdownText({
-    activePath,
-    resolvedText: nextText,
-    activeWorkspaceEntriesSnapshot: args?.activeWorkspaceEntriesSnapshot,
-  })) {
-    return false
-  }
   if (hasMaterializedActivePathDrifted(activePath, explorerActivePathAtStart)) return false
   if (
     args?.applyToGraph !== true &&

@@ -268,6 +268,7 @@ export const TEST_CASES_POST_PARSER_3: TestCaseTuple[] = [
   ["markdown.workspace.effectiveContent.keepsProgrammaticStreamUpdatingEditor","@/__tests__/markdownWorkspaceEffectiveContentSync.test.tsx","testMarkdownWorkspaceEffectiveContentKeepsProgrammaticStreamUpdatingEditor"],
   ["markdown.workspace.effectiveContent.revealUsesLiveStreamingTextForTailFollow","@/__tests__/markdownWorkspaceEffectiveContentSync.test.tsx","testMarkdownWorkspaceRevealUsesLiveStreamingEffectiveTextForTailFollow"],
   ["markdown.workspace.effectiveContent.scrollSyncFollowsLiveStreamingTail","@/__tests__/markdownWorkspaceEffectiveContentSync.test.tsx","testMarkdownWorkspaceScrollSyncFollowsLiveStreamingTail"],
+  ["markdown.workspace.selection.emptyNoteBeforeListing","@/__tests__/emptyWorkspaceDocumentSwitch.test.ts","testClosedPaneReapplyCommitsEmptyKnownWorkspaceFile"],
   ["markdown.workspace.selection.hydratesStableActivePathAfterRefresh","@/__tests__/emptyWorkspaceDocumentSwitch.test.ts","testWorkspaceSelectionHydratesStableActivePathAfterRefresh"],
   ["markdown.workspace.selection.hydrationYieldsToUnsavedDraft","@/__tests__/emptyWorkspaceDocumentSwitch.test.ts","testWorkspaceSelectionHydrationYieldsToUnsavedUserDraft"],
   ["markdown.workspace.selection.syncYieldsEditorAndCanvasToAuthoredText","@/__tests__/emptyWorkspaceDocumentSwitch.test.ts","testStableWorkspaceSelectionSyncYieldsEditorAndCanvasToAuthoredText"],
