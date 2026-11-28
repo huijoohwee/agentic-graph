@@ -2,6 +2,7 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import type { GraphState } from '@/hooks/store/types'
 import type { GraphData } from '@/lib/graph/types'
 import { normalizeComposedSourcePath, readComposedSourceFilePath } from '@/features/source-files/composedSourceSelection'
+import { sameMaterializationSourceIdentities } from '@/features/source-files/sourceFileParsedState'
 import { commitCanvasAuthoring } from '@/hooks/store/commitCanvasAuthoring'
 import { boundedJsonEqual } from '@/lib/data/boundedJsonEqual'
 import { hashText } from '@/features/parsers/hash'
@@ -42,7 +43,7 @@ export async function runCanvasAuthoringTurn(
     const state = useGraphStore.getState()
     return state.markdownDocumentName === turn.documentKey && state.markdownDocumentText === initial.markdownDocumentText
       && state.graphDataRevision === initial.graphDataRevision && state.markdownDocumentApplyRevision === initial.markdownDocumentApplyRevision
-      && state.sourceFiles === initial.sourceFiles
+      && (state.sourceFiles === initial.sourceFiles || sameMaterializationSourceIdentities(initial.sourceFiles, state.sourceFiles))
   }
   if (!current()) throw new Error(conflict)
   if (controller.signal.aborted) throw new Error('Canvas edit cancelled.')
