@@ -1,11 +1,7 @@
+import { readAssistantTextIncrement } from '../assistantContentText'
 import { toAgenticOsStreamingWorkspacePath, upsertChatHistoryWorkspaceDraft } from '../chatHistoryWorkspace'
 import { shouldRejectMarkdownDocumentPayload } from '@/lib/markdown/markdownDocumentPayloadGuards'
-import {
-  extractAssistantDelta,
-  extractAssistantStreamDelta,
-  formatChatStreamUsageSummary,
-  parseSseEvents,
-} from './floatingPanelChatStreamParsing'
+import { extractAssistantDelta, extractAssistantStreamDelta, formatChatStreamUsageSummary, parseSseEvents } from './floatingPanelChatStreamParsing'
 import { assertAssistantResponseTerminalComplete } from './floatingPanelChatTerminal'
 const CHAT_STREAM_FIRST_CHUNK_TIMEOUT_MS = 12_000
 const CHAT_STREAM_FIRST_CHUNK_TIMEOUT_ERROR = 'CHAT_STREAM_FIRST_CHUNK_TIMEOUT'
@@ -481,10 +477,7 @@ export const readAssistantResponseText = async (args: {
             parsedPayload && typeof parsedPayload === 'object' && !Array.isArray(parsedPayload)
               ? String((parsedPayload as Record<string, unknown>).type || '').trim().toLowerCase()
               : ''
-          const contentDelta =
-            payloadType === 'response.output_text.done' && state.assistantText
-              ? ''
-              : next.contentDelta
+          const contentDelta = readAssistantTextIncrement(payloadType, state.assistantText, next.contentDelta)
           let changed = false
           if (next.modelId && next.modelId !== state.modelId) {
             state = { ...state, modelId: next.modelId }

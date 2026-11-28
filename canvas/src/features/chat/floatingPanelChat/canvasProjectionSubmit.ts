@@ -3,7 +3,7 @@ import type { ChatMessage } from '../FloatingPanelChatSections'
 import { getCachedChatHistory, putChatHistoryCache } from './floatingPanelChatRuntime'
 import type { GraphState } from '@/hooks/store/types'
 import { createId } from '@/lib/id'
-import { readCanvasDrawingRequest } from '../promptPresetInvocation'
+import { readCanvasDrawingRequest, resolveEditedCanvasPresetBody } from '../promptPresetInvocation'
 import { applyCanvasAuthoringReply } from '../chatAgenticOsCanvasApply'
 
 const pendingCancels = new Map<string, AbortController>()
@@ -23,9 +23,15 @@ export async function submitCanvasProjection(
   const drawingPrompt = readCanvasDrawingRequest(request)
   const drawing = drawingPrompt !== null
   const reply = drawingPrompt ?? request.trimStart().split(/\r?\n/).slice(1).join('\n').trimStart()
+  const generatePaths = drawing && /^\s*\/canvas\.project\b/i.test(request) ? generate : undefined
+  const prompt = generatePaths ? await resolveEditedCanvasPresetBody(reply) : reply
+  controller.signal.throwIfAborted()
+  // History, the retry draft and the provider all use the same edited invocation.
+  const submitted = prompt === reply ? request : request.trimEnd().slice(0, -reply.length) + prompt
+  if (submitted !== request) args.setInput(current => current === request ? submitted : current)
   const id = createId('canvas-turn')
   const cancelId = 'canvas-authoring.cancel:' + id
-  args.setMessages(messages => [...messages, { id: id + '-request', role: 'user', content: request },
+  args.setMessages(messages => [...messages, { id: id + '-request', role: 'user', content: submitted },
     { id, role: 'assistant', content: 'Applying diagram…', canvasPending: true }])
   const finish = (content: string, canvasHistoryEntryId?: string, canvasOutcome?: ChatMessage['canvasOutcome']) => {
     const terminal: ChatMessage = { id, role: 'assistant', content, ...(canvasOutcome && { canvasOutcome }), ...(canvasHistoryEntryId && { canvasHistoryEntryId }) }
@@ -44,14 +50,13 @@ export async function submitCanvasProjection(
       actions: [{ id: cancelId, label: 'Cancel' }] })
   }, 250)
   try {
-    const generatePaths = drawing && /^\s*\/canvas\.project\b/i.test(request) ? generate : undefined
-    const result = await applyCanvasAuthoringReply(initial, controller, reply, drawing, generatePaths)
+    const result = await applyCanvasAuthoringReply(initial, controller, prompt, drawing, generatePaths)
     if (drawing) {
       initial.setCanvasRenderMode('2d')
       initial.setCanvas2dRenderer('d3')
     }
     finish(result.historyLabel, result.historyEntryId)
-    if (args.abortRef.current === controller) args.setInput(current => current === request ? '' : current)
+    if (args.abortRef.current === controller) args.setInput(current => current === submitted ? '' : current)
   } catch (error) {
     const cancelled = controller.signal.aborted && controller.signal.reason?.name === 'AbortError'
     finish(cancelled ? 'Diagram cancelled.' : error instanceof Error ? error.message : 'Unable to apply diagram.', undefined, cancelled ? 'cancelled' : 'failed')

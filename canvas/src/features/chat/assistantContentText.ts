@@ -61,3 +61,17 @@ export const extractAssistantContentText = (value: unknown, depth = 0): string =
   if (Array.isArray(output)) return extractAssistantContentText(output, depth + 1)
   return ''
 }
+
+const TERMINAL_AGGREGATE_EVENT_TYPES = new Set([
+  'response.output_text.done',
+  'response.content_part.done',
+  'response.output_item.done',
+  'response.completed',
+])
+
+// Responses emits deltas followed by snapshots of the part, item and complete answer.
+export function readAssistantTextIncrement(eventType: string, current: string, text: string): string {
+  if (!current || !TERMINAL_AGGREGATE_EVENT_TYPES.has(eventType)) return text
+  if (current.endsWith(text)) return ''
+  return text.startsWith(current) ? text.slice(current.length) : text
+}
