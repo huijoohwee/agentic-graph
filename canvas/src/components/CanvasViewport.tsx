@@ -525,7 +525,7 @@ function AuthoredCanvasViewport(props: CanvasViewportProps & { learningScene?: {
       <React.Suspense fallback={null}>
         {variant === 'workspace' ? (
           <>
-            {!homePreviewVisible && sourceFilesBootstrapReady && !documentSwitchOwnsViewport && !gameplayOverlayActive && !safeGraphData.nodes.length &&
+            {!homePreviewVisible && sourceFilesBootstrapReady && !documentSwitchOwnsViewport && !gameplayOverlayActive && !(floatingPanelOpen && floatingPanelView === 'chat') && !safeGraphData.nodes.length &&
               <section className="absolute inset-x-3 top-1/3 z-[260] flex justify-center pointer-events-none"><CanvasAuthoringStarters /></section>}
             {layout === 'full' && !documentSwitchOwnsViewport && !homePreviewVisible ? (
               <React.Suspense fallback={null}>
