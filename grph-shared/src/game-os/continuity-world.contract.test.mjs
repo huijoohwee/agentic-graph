@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { indexedDB } from 'fake-indexeddb'
+import { IDBFactory, indexedDB } from 'fake-indexeddb'
 import {
   DEFAULT_PERSISTENT_STRATEGY_WORLD_DEFINITION,
   GAME_OS_INDEXED_DB_STORE,
@@ -8,6 +8,7 @@ import {
   advancePersistentStrategyWorld,
   canonicalGameOsBytes,
   commitGameOsWorldStep,
+  commitPendingGameOsWorldOrders,
   createPersistentStrategyWorld,
   explicitlyResetGameOsWorldRecord,
   gameOsDigest,
@@ -199,4 +200,209 @@ describe('Game OS continuity and world hardening contracts', () => {
     assert.throws(() => advancePersistentStrategyWorld(exhaustedSupply, []), error =>
       assertGameOsError(error, 'input-invalid'))
   })
+})
+
+// Emitted by the original 19f9da8 grph-shared writer after a move and a pending order.
+const legacyEnvelope = {
+  "continuity": {
+    "acceptedOrderJournal": [
+      {
+        "order": {
+          "factionId": "aurora",
+          "sequence": 1,
+          "targetTerritoryId": "territory-1",
+          "type": "move-unit",
+          "unitId": "unit-aurora-1"
+        },
+        "ordinal": 1,
+        "schema": "agenticgraph.game-os-accepted-order/v1"
+      },
+      {
+        "order": {
+          "factionId": "aurora",
+          "sequence": 2,
+          "targetTerritoryId": "territory-0",
+          "type": "move-unit",
+          "unitId": "unit-aurora-1"
+        },
+        "ordinal": 2,
+        "schema": "agenticgraph.game-os-accepted-order/v1"
+      }
+    ],
+    "committedOrderCount": 1,
+    "committedStateDigest": "fnv1a32:4f8cdd3e",
+    "initialStateDigest": "fnv1a32:86ac42d9",
+    "journal": [
+      {
+        "costRecords": [
+          {
+            "cache_hits": 0,
+            "completion_tokens": 0,
+            "estimated_cost_usd": 0,
+            "incomplete": false,
+            "model": null,
+            "prompt_tokens": 0
+          }
+        ],
+        "orders": [
+          {
+            "factionId": "aurora",
+            "sequence": 1,
+            "targetTerritoryId": "territory-1",
+            "type": "move-unit",
+            "unitId": "unit-aurora-1"
+          }
+        ],
+        "priorStateDigest": "fnv1a32:86ac42d9",
+        "resultStateDigest": "fnv1a32:4f8cdd3e",
+        "schema": "agenticgraph.game-os-journal-entry/v1",
+        "tick": 1
+      }
+    ],
+    "revision": "fnv1a32:7da5c72c",
+    "schema": "agenticgraph.game-os-continuity/v1",
+    "seed": "old-save",
+    "snapshots": [
+      {
+        "schema": "agenticgraph.game-os-snapshot/v1",
+        "state": {
+          "definition": {
+            "economy": {"claimSupplyCost": 2, "supplyAccrualPerOwnedTerritory": 1},
+            "factions": [
+              {
+                "identity": "aurora",
+                "startingSupply": 3,
+                "startingUnits": [{"identity": "unit-aurora-1", "strength": 1}]
+              },
+              {
+                "identity": "ember",
+                "startingSupply": 3,
+                "startingUnits": [{"identity": "unit-ember-1", "strength": 1}]
+              }
+            ],
+            "identity": "persistent-strategy-ring-six",
+            "map": {"profile": "neutral-ring", "territoryCount": 4, "topology": "ring"},
+            "objectives": [{"identity": "control-majority", "kind": "control-territories", "targetTerritoryCount": 4}],
+            "schema": "agenticgraph.game-os-world-definition/v1"
+          },
+          "factions": [{"id": "aurora", "supply": 3}, {"id": "ember", "supply": 3}],
+          "lastOrderSequence": 0,
+          "schema": "agenticgraph.game-os-world/v1",
+          "seed": "old-save",
+          "territories": [
+            {
+              "id": "territory-0",
+              "neighborIds": ["territory-1", "territory-3"],
+              "ownerFactionId": "aurora"
+            },
+            {"id": "territory-1", "neighborIds": ["territory-0", "territory-2"], "ownerFactionId": null},
+            {"id": "territory-2", "neighborIds": ["territory-1", "territory-3"], "ownerFactionId": "ember"},
+            {"id": "territory-3", "neighborIds": ["territory-0", "territory-2"], "ownerFactionId": null}
+          ],
+          "tick": 0,
+          "units": [
+            {"factionId": "aurora", "id": "unit-aurora-1", "strength": 1, "territoryId": "territory-0"},
+            {"factionId": "ember", "id": "unit-ember-1", "strength": 1, "territoryId": "territory-2"}
+          ],
+          "worldId": "agenticgraph.game-os-world/v1"
+        },
+        "stateDigest": "fnv1a32:86ac42d9",
+        "tick": 0
+      }
+    ],
+    "worldId": "agenticgraph.game-os-world/v1"
+  },
+  "lease": {
+    "epoch": 1,
+    "expiresAtMs": 61,
+    "revision": "fnv1a32:6721bb25",
+    "schema": "agenticgraph.game-os-lease/v1",
+    "sessionId": "writer-v1",
+    "worldId": "agenticgraph.game-os-world/v1"
+  },
+  "revision": "fnv1a32:7bddf6af",
+  "schema": "agenticgraph.game-os-envelope/v1",
+  "worldId": "agenticgraph.game-os-world/v1"
+}
+
+async function seedOriginalDatabase(factory, envelopes) {
+  const request = factory.open('agenticgraph-game-os', 1)
+  request.onupgradeneeded = () => request.result.createObjectStore(GAME_OS_INDEXED_DB_STORE, { keyPath: 'worldId' })
+  const database = await new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+  await new Promise((resolve, reject) => {
+    const tx = database.transaction(GAME_OS_INDEXED_DB_STORE, 'readwrite')
+    for (const value of envelopes) {
+      tx.objectStore(GAME_OS_INDEXED_DB_STORE).put({ worldId: value.worldId, revision: value.revision, value })
+    }
+    tx.oncomplete = resolve
+    tx.onabort = () => reject(tx.error)
+  })
+  return database
+}
+
+test('the original store preserves its lease, pending order and rollback-readable wire format', async () => {
+  const factory = new IDBFactory()
+  const original = await seedOriginalDatabase(factory, [legacyEnvelope])
+  original.close()
+  const options = { indexedDB: factory, legacyStorage: true }
+  const [store, reader] = await Promise.all([openGameOsIndexedDbContinuityStore(options), openGameOsIndexedDbContinuityStore(options)])
+  try {
+    assert.equal(store.databaseName, 'agenticgraph-game-os')
+    assert.equal(store.version, 1)
+    const id = legacyEnvelope.worldId
+    const restored = await readGameOsWorld(reader, id)
+    assert.equal(restored.restoredTick, 1)
+    assert.equal(restored.state.worldId, id)
+    assert.deepEqual(restored.continuity.acceptedOrderJournal.map(row => row.order),
+      legacyEnvelope.continuity.acceptedOrderJournal.map(row => row.order))
+    assert.equal(restored.continuity.committedOrderCount, 1)
+    const args = { worldId: id, seed: restored.state.seed, sessionId: 'new-writer', nowMs: 3, leaseTtlMs: 60 }
+    await assert.rejects(openGameOsWorld(store, args), error => assertGameOsError(error, 'lease_lost'))
+    const stale = await store.get(id)
+    const { lease, restore } = await openGameOsWorld(store, { ...args, nowMs: 62 })
+    const next = await commitPendingGameOsWorldOrders(store, { lease, expectedRevision: restore.continuity.revision,
+      nowMs: 63 })
+    assert.equal(next.continuity.committedOrderCount, 2)
+    assert.equal((await readGameOsWorld(reader, id)).restoredTick, 2)
+    assert.equal(await reader.compareAndPut(id, stale, stale.revision), false)
+    assert.equal(await reader.compareAndDelete(id, stale.revision), false)
+    const prior = await seedOriginalDatabase(factory, [])
+    try {
+      const record = await readRawWorld(prior, id)
+      assert.equal(record.value.schema, legacyEnvelope.schema)
+      assert.equal(record.value.continuity.journal[0].resultStateDigest, legacyEnvelope.continuity.journal[0].resultStateDigest)
+      assert.equal(record.value.continuity.committedOrderCount, 2)
+      assert.equal(record.revision, record.value.revision)
+    } finally { prior.close() }
+  } finally { store.close(); reader.close() }
+})
+
+function readRawWorld(database, id) {
+  const request = database.transaction(GAME_OS_INDEXED_DB_STORE).objectStore(GAME_OS_INDEXED_DB_STORE).get(id)
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+test('invalid legacy journals refuse reads and CAS mutations without rewriting the source', async () => {
+  const factory = new IDBFactory()
+  const bad = clone(legacyEnvelope)
+  bad.continuity.journal[0].resultStateDigest = 'fnv1a32:00000000'
+  bad.continuity = resealContinuity(bad.continuity)
+  const damaged = resealContinuity(bad)
+  const first = resealContinuity({ ...legacyEnvelope, worldId: 'aaa-first', continuity: null, lease: null })
+  const original = await seedOriginalDatabase(factory, [first, damaged])
+  const store = await openGameOsIndexedDbContinuityStore({ indexedDB: factory, legacyStorage: true })
+  try {
+    const ok = await store.get(first.worldId)
+    assert.equal(ok.worldId, first.worldId)
+    await assert.rejects(store.get(damaged.worldId), error => assertGameOsError(error, 'digest_mismatch'))
+    await assert.rejects(store.compareAndDelete(damaged.worldId, damaged.revision), error => assertGameOsError(error, 'digest_mismatch'))
+    assert.deepEqual((await readRawWorld(original, damaged.worldId)).value, damaged)
+    assert.deepEqual((await readRawWorld(original, first.worldId)).value, first)
+  } finally { original.close(); store.close() }
 })
