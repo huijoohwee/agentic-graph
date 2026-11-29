@@ -4,6 +4,12 @@ doc_type: "PRD-TAD-ADR-MVP-GTM"
 version: "0.2.0"
 status: "draft"
 frontmatter_contract: "required"
+continuity_id: "graph-production-r2-d1-migration"
+prd_revision: "0.2.0"
+tad_revision: "0.2.0"
+adr_revision: "0.2.0"
+mvp_revision: "0.2.0"
+gtm_revision: "0.2.0"
 ---
 
 # PRD/TAD/ADR/MVP/GTM: Graph blob storage migration off R2

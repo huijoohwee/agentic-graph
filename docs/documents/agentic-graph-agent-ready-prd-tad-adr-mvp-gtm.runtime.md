@@ -22,14 +22,16 @@ guideline_revision: "2.7.0"
 guideline_source: "https://github.com/huijoohwee/huijoohwee.github.io/blob/e8d2a10a8d3e5735c43edf350a22523df05fdf91/guidelines/prd-tad-adr-mvp-gtm-guidelines.md"
 reviewed_source_revision: "7fb85741121d8c2886027e4a630d013ba91c1027"
 previous_document_version: "2.1.0"
-prd_revision: "1.28.2"
-tad_revision: "1.28.2"
-adr_revision: "1.28.2"
-mvp_revision: "1.28.2"
-gtm_revision: "1.28.2"
+prd_revision: "1.29.6"
+tad_revision: "1.29.6"
+adr_revision: "1.29.6"
+mvp_revision: "1.29.6"
+gtm_revision: "1.29.6"
 ---
 
 # Agent-Ready Runtime and Validation Companion
+
+The [combined plan](./agentic-graph-agent-ready-prd-tad-adr-mvp-gtm.md) now joins at `1.29.6`. The runtime observations in this companion were made at `1.28.2`.
 
 ## Authority
 

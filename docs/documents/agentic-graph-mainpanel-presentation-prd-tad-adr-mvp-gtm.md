@@ -11,6 +11,12 @@ schema: "agentic-os-computing-flow/v1"
 lang: "en-US"
 frontmatter_contract: "required"
 tags: ["mainpanel", "accessibility", "typography"]
+continuity_id: "AG-MAINPANEL-PRESENTATION-001"
+prd_revision: "1.18.7"
+tad_revision: "1.18.7"
+adr_revision: "1.18.7"
+mvp_revision: "1.18.7"
+gtm_revision: "1.18.7"
 ---
 
 # MainPanel shared presentation

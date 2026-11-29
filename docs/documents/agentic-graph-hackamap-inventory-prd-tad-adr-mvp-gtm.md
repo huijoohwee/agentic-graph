@@ -27,6 +27,11 @@ source_docs:
   - "docs/START-WORKFLOW.md"
   - "docs/RELEASE-WORKFLOW.md"
   - "guides/DEPLOY-WORKFLOW.md"
+prd_revision: "1.0.2"
+tad_revision: "1.0.2"
+adr_revision: "1.0.2"
+mvp_revision: "1.0.2"
+gtm_revision: "1.0.2"
 ---
 
 # HackaMap whole-repository Source Files and graph projection
