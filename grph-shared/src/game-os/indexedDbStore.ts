@@ -281,18 +281,19 @@ export const openGameOsIndexedDbContinuityStore = async (args: {
   onUpgradeBlocked?: (event: GameOsIndexedDbLifecycleEvent) => void
   onVersionChange?: (event: GameOsIndexedDbLifecycleEvent) => void
 } = {}): Promise<GameOsIndexedDbContinuityStore> => {
+  const legacyStorage = args.legacyStorage === true
   const indexedDbFactory = args.indexedDB ?? globalThis.indexedDB
   if (!indexedDbFactory) {
     throw storeError('IndexedDB is unavailable in this runtime.', {
-      databaseName: args.databaseName ?? GAME_OS_INDEXED_DB_NAME,
+      databaseName: legacyStorage ? LEGACY_DATABASE : args.databaseName ?? GAME_OS_INDEXED_DB_NAME,
     })
   }
-  if (args.legacyStorage && (args.databaseName !== undefined || args.version !== undefined)) {
+  if (legacyStorage && (args.databaseName !== undefined || args.version !== undefined)) {
     throw new GameOsError('input-invalid', 'Legacy storage selects its own database and version.')
   }
-  const databaseName = args.legacyStorage ? LEGACY_DATABASE : requiredText(args.databaseName ?? GAME_OS_INDEXED_DB_NAME, 'databaseName')
+  const databaseName = legacyStorage ? LEGACY_DATABASE : requiredText(args.databaseName ?? GAME_OS_INDEXED_DB_NAME, 'databaseName')
   const decode = (raw: unknown, worldId: string, validate: boolean) => {
-    if (!args.legacyStorage) return validate
+    if (!legacyStorage) return validate
       ? decodeStoredEnvelope(raw, databaseName, worldId, true)
       : decodeStoredEnvelope(raw, databaseName, worldId, false)
     const wrapper = decodeStoredEnvelope(raw, databaseName, worldId, true)
@@ -387,7 +388,7 @@ export const openGameOsIndexedDbContinuityStore = async (args: {
       const expectedRevision = expectedRevisionValue === null
         ? null
         : requiredText(expectedRevisionValue, 'expectedRevision')
-      const next = args.legacyStorage ? translateWorld(worldId, value, false) : normalizeStoredEnvelope(worldId, value)
+      const next = legacyStorage ? translateWorld(worldId, value, false) : normalizeStoredEnvelope(worldId, value)
       return new Promise<boolean>((resolve, reject) => {
         let result = false
         let completed = false
