@@ -11,23 +11,21 @@ schema: "agentic-os-computing-flow/v1"
 lang: "en-US"
 frontmatter_contract: "required"
 tags: ["mainpanel", "accessibility", "typography"]
+continuity_id: "AG-MAINPANEL-PRESENTATION-001"
+prd_revision: "1.18.7"
+tad_revision: "1.18.7"
+adr_revision: "1.18.7"
+mvp_revision: "1.18.7"
+gtm_revision: "1.18.7"
 ---
 
 # MainPanel shared presentation
 
 ## PRD
 
-Operators need consistent, inspectable controls when moving between MainPanel tabs.
-All 13 active tabs inherit the same configurable panel typography. Configuration
-and status fields reuse Collaboration's Key / Type / Value rows and section layout.
-Tables, file trees and media keep their content semantics. Repeated actions use
-named icon buttons, with the catalog exposed in MainPanel Help. Explicit simulation
-confirmation retains its wording so users can identify the effect before activation.
+Operators need consistent, inspectable controls when moving between MainPanel tabs. All 13 active tabs inherit the same configurable panel typography. Configuration and status fields reuse Collaboration's Key / Type / Value rows and section layout. Tables, file trees and media keep their content semantics. Repeated actions use named icon buttons, with the catalog exposed in MainPanel Help. Explicit simulation confirmation retains its wording so users can identify the effect before activation.
 
-Keys explain the responsible role, action and observable outcome. Value help uses
-source-owned defaults and bounds, with expansion/contraction notes for numeric
-controls. Runtime observations use an explicit non-default marker rather than
-presenting the current value as a factory default. No new service or paid dependency.
+Keys explain the responsible role, action and observable outcome. Value help uses source-owned defaults and bounds, with expansion/contraction notes for numeric controls. Runtime observations use an explicit non-default marker rather than presenting the current value as a factory default. No new service or paid dependency.
 
 ## TAD
 

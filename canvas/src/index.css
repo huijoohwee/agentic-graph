@@ -397,3 +397,25 @@ html, body, #root {
     border-right: var(--kg-surface-border) !important;
   }
 }
+
+/* Map the active product theme to shared control inputs. */
+:root, :host {
+  --agentic-theme-accent: var(--kg-accent);
+  --agentic-theme-accent-soft-bg: var(--kg-accent-soft-bg);
+  --agentic-theme-border: var(--kg-border);
+  --agentic-theme-panel-bg: var(--kg-panel-bg);
+  --agentic-theme-shadow-overlay: var(--kg-shadow-overlay);
+  --agentic-theme-text-3xl: var(--kg-text-3xl);
+  --agentic-theme-text-3xl-line: var(--kg-text-3xl-line);
+  --agentic-theme-text-primary: var(--kg-text-primary);
+  --agentic-theme-text-secondary: var(--kg-text-secondary);
+  --agentic-theme-text-tertiary: var(--kg-text-tertiary);
+  --agentic-theme-text-xs: var(--kg-text-xs);
+  --agentic-theme-text-xs-line: var(--kg-text-xs-line);
+}
+.agentic-hover-panel {
+  --agentic-theme-panel-bg: var(--kg-panel-bg);
+  --agentic-theme-text-primary: var(--kg-text-primary);
+  --agentic-theme-text-secondary: var(--kg-text-secondary);
+  --agentic-theme-text-tertiary: var(--kg-text-tertiary);
+}

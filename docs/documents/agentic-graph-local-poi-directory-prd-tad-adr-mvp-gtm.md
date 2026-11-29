@@ -2,7 +2,7 @@
 title: "agentic-graph Local POI Directory — PRD-TAD-ADR-MVP-GTM"
 id: "md:agentic-graph-local-poi-directory-prd-tad"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
-version: "1.0.11"
+version: "1.0.12"
 date: "2026-11-16"
 lang: "en-US"
 owner: "docs.geospatial.local-poi-directory"
@@ -19,11 +19,11 @@ action: "/change"
 lane_scope: "#geo-map-stack-grounding"
 actor: "@huijoohwee"
 base_sha: "72f71647ea3d2ada52278996d9c1bb8c887e1da9"
-prd_revision: "1.0.11"
-tad_revision: "1.0.2"
-adr_revision: "1.0.3"
-mvp_revision: "1.0.2"
-gtm_revision: "1.0.0"
+prd_revision: "1.0.12"
+tad_revision: "1.0.12"
+adr_revision: "1.0.12"
+mvp_revision: "1.0.12"
+gtm_revision: "1.0.12"
 local_rung: "dev-proven"
 delivered_rung: "undocumented"
 lane: "authoring"
@@ -38,7 +38,7 @@ A byte-for-byte comparison with retained head `77fc84f0721d3594ef6a7d2fc4e88c0e4
 
 ## Identity and directive
 
-`AGENTIC-GRAPH-LOCAL-POI-DIRECTORY-001` joins PRD revision `1.0.11`, ADR revision `1.0.3`, TAD revision `1.0.2`, MVP revision `1.0.2`, and GTM revision `1.0.0`, as a child of `PLAN-AGENTIC-GRAPH-MAPPING-STACK-PRD-TAD-ADR-MVP-GTM@1.0.3`.
+The current five-role join is `AGENTIC-GRAPH-LOCAL-POI-DIRECTORY-001@1.0.12`, a child of `PLAN-AGENTIC-GRAPH-MAPPING-STACK-PRD-TAD-ADR-MVP-GTM@1.0.3`. The preceding 1.0.11 join recorded PRD 1.0.11, TAD 1.0.2, ADR 1.0.3, MVP 1.0.2, and GTM 1.0.0.
 
 **DIR-POI-01** — Context: operators need to inspect small, authorized place datasets without sending source files to a service. Intent: make local POI curation and map browsing usable on a device with minimal setup. Directive: reuse the existing GeoJSON and map selection path, expose bounded validation and explicit approval, and keep data export user-controlled. Role/Subject: local dataset curator. Action: validate, review, and browse an approved POI collection. Outcome: a small, attributable directory that can be inspected locally and exported deliberately. Verb/Object: prepare / an approved local POI directory.
 

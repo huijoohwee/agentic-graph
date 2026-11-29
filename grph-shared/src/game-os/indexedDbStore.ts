@@ -1,14 +1,103 @@
-import { cloneCanonicalGameOsValue } from './canonical.js'
+import { cloneCanonicalGameOsValue, gameOsDigest } from './canonical.js'
+import { restoreGameOsContinuityRecord } from './continuity.js'
+import { parseGameOsWorldEnvelope } from './envelope.js'
+import { gameOsRecoveryDetails } from './recovery.js'
+import { advancePersistentStrategyWorld, createPersistentStrategyWorld } from './simulation.js'
 import { exactRecord, exactSafeInteger, exactText } from './schema.js'
 import {
   GameOsError,
+  GAME_OS_ACCEPTED_ORDER_SCHEMA, GAME_OS_CONTINUITY_SCHEMA, GAME_OS_ENVELOPE_SCHEMA,
+  GAME_OS_JOURNAL_ENTRY_SCHEMA, GAME_OS_LEASE_SCHEMA, GAME_OS_SNAPSHOT_SCHEMA,
+  GAME_OS_WORLD_DEFINITION_SCHEMA, GAME_OS_WORLD_SCHEMA,
   type GameOsContinuityStore,
   type GameOsJsonValue,
+  type GameOsWorldEnvelope, type GameOsWorldState,
 } from './types.js'
 
 export const GAME_OS_INDEXED_DB_NAME = 'agentic-graph-game-os' as const
 export const GAME_OS_INDEXED_DB_VERSION = 1
 export const GAME_OS_INDEXED_DB_STORE = 'world-envelopes' as const
+export const GAME_OS_LEGACY_INDEXED_DB_NAME = 'agenticgraph-game-os' as const
+
+// These fields alone changed in v1. World IDs, seeds and authored strings are opaque.
+const legacySchema = (schema: string) => schema.replace(/^agentic-graph\./u, 'agenticgraph.')
+
+function translateSchema(record: { schema: string }, schema: string, readingLegacy: boolean) {
+  const legacy = legacySchema(schema)
+  if (record.schema !== (readingLegacy ? legacy : schema)) throw new Error(`Unexpected saved-world schema for ${schema}`)
+  record.schema = readingLegacy ? schema : legacy
+}
+
+function verifyDigest(stored: string, actual: string) {
+  if (stored !== actual) throw new GameOsError('digest_mismatch', 'Legacy saved-world digest mismatch.', {
+    expectedDigest: stored, actualDigest: actual,
+  })
+}
+
+function unsignedDigest(record: { revision: string }) {
+  const { revision: _revision, ...unsigned } = record
+  return gameOsDigest(unsigned)
+}
+
+function legacyStateDigest(state: GameOsWorldState) {
+  return gameOsDigest({ ...state, schema: legacySchema(GAME_OS_WORLD_SCHEMA),
+    definition: { ...state.definition, schema: legacySchema(GAME_OS_WORLD_DEFINITION_SCHEMA) } })
+}
+
+// Keep the original physical database and wire format so a prior client can read every write.
+function translateWorld(worldId: string, raw: Record<string, unknown>, readingLegacy: boolean) {
+  const envelope = cloneCanonicalGameOsValue(raw) as unknown as GameOsWorldEnvelope
+  const translate = (record: { schema: string }, schema: string) => translateSchema(record, schema, readingLegacy)
+  const fromDigest = readingLegacy ? legacyStateDigest : gameOsDigest
+  const toDigest = readingLegacy ? gameOsDigest : legacyStateDigest
+  verifyDigest(envelope.revision, unsignedDigest(envelope))
+  translate(envelope, GAME_OS_ENVELOPE_SCHEMA)
+  if (envelope.lease !== null) {
+    verifyDigest(envelope.lease.revision, unsignedDigest(envelope.lease))
+    translate(envelope.lease, GAME_OS_LEASE_SCHEMA)
+    envelope.lease.revision = unsignedDigest(envelope.lease)
+  }
+  const continuity = envelope.continuity
+  if (continuity !== null) {
+    verifyDigest(continuity.revision, unsignedDigest(continuity))
+    translate(continuity, GAME_OS_CONTINUITY_SCHEMA)
+    const initial = continuity.snapshots.find(snapshot => snapshot.tick === 0)
+    if (!initial) throw new Error('Saved world lacks its initial snapshot')
+    const definition = { ...initial.state.definition, schema: GAME_OS_WORLD_DEFINITION_SCHEMA }
+    let state = createPersistentStrategyWorld({ worldId, seed: continuity.seed, definition })
+    let prior = fromDigest(state)
+    verifyDigest(continuity.initialStateDigest, prior)
+    const anchors = [toDigest(state)]
+    continuity.initialStateDigest = anchors[0]
+    for (const entry of continuity.journal) {
+      translate(entry, GAME_OS_JOURNAL_ENTRY_SCHEMA)
+      verifyDigest(entry.priorStateDigest, prior)
+      state = advancePersistentStrategyWorld(state, entry.orders).state
+      prior = fromDigest(state)
+      verifyDigest(entry.resultStateDigest, prior)
+      entry.priorStateDigest = anchors[anchors.length - 1]
+      entry.resultStateDigest = toDigest(state)
+      anchors.push(entry.resultStateDigest)
+    }
+    verifyDigest(continuity.committedStateDigest, prior)
+    for (const snapshot of continuity.snapshots) {
+      verifyDigest(snapshot.stateDigest, gameOsDigest(snapshot.state))
+      translate(snapshot, GAME_OS_SNAPSHOT_SCHEMA)
+      translate(snapshot.state, GAME_OS_WORLD_SCHEMA)
+      translate(snapshot.state.definition, GAME_OS_WORLD_DEFINITION_SCHEMA)
+      snapshot.stateDigest = gameOsDigest(snapshot.state)
+      verifyDigest(snapshot.stateDigest, anchors[snapshot.tick])
+    }
+    for (const entry of continuity.acceptedOrderJournal) translate(entry, GAME_OS_ACCEPTED_ORDER_SCHEMA)
+    continuity.committedStateDigest = anchors[anchors.length - 1]
+    continuity.revision = unsignedDigest(continuity)
+  }
+  envelope.revision = unsignedDigest(envelope)
+  const value = envelope as unknown as Record<string, unknown>
+  const current = parseGameOsWorldEnvelope(readingLegacy ? value : raw, worldId)
+  if (current.continuity) restoreGameOsContinuityRecord(current.continuity as unknown as Record<string, unknown>, worldId)
+  return { worldId, revision: envelope.revision, value }
+}
 
 type StoredGameOsEnvelope<Value = Record<string, unknown>> = {
   worldId: string
@@ -188,16 +277,46 @@ export const openGameOsIndexedDbContinuityStore = async (args: {
   indexedDB?: IDBFactory
   databaseName?: string
   version?: number
+  /** Read and write the original default database in its rollback-compatible v1 wire format. */
+  legacyStorage?: boolean
   onUpgradeBlocked?: (event: GameOsIndexedDbLifecycleEvent) => void
   onVersionChange?: (event: GameOsIndexedDbLifecycleEvent) => void
 } = {}): Promise<GameOsIndexedDbContinuityStore> => {
+  const legacyStorage = args.legacyStorage === true
   const indexedDbFactory = args.indexedDB ?? globalThis.indexedDB
   if (!indexedDbFactory) {
     throw storeError('IndexedDB is unavailable in this runtime.', {
-      databaseName: args.databaseName ?? GAME_OS_INDEXED_DB_NAME,
+      databaseName: legacyStorage ? GAME_OS_LEGACY_INDEXED_DB_NAME : args.databaseName ?? GAME_OS_INDEXED_DB_NAME,
     })
   }
-  const databaseName = requiredText(args.databaseName ?? GAME_OS_INDEXED_DB_NAME, 'databaseName')
+  if (legacyStorage && (args.databaseName !== undefined || args.version !== undefined)) {
+    throw new GameOsError('input-invalid', 'Legacy storage selects its own database and version.')
+  }
+  const databaseName = legacyStorage ? GAME_OS_LEGACY_INDEXED_DB_NAME : requiredText(args.databaseName ?? GAME_OS_INDEXED_DB_NAME, 'databaseName')
+  const decode = (raw: unknown, worldId: string, validate: boolean) => {
+    if (!legacyStorage) return validate
+      ? decodeStoredEnvelope(raw, databaseName, worldId, true)
+      : decodeStoredEnvelope(raw, databaseName, worldId, false)
+    const wrapper = decodeStoredEnvelope(raw, databaseName, worldId, false)
+    try {
+      const checked = decodeStoredEnvelope(raw, databaseName, worldId, true)
+      return translateWorld(worldId, checked.value, true)
+    } catch (error) {
+      if (validate) throw new GameOsError(error instanceof GameOsError && error.code === 'digest_mismatch'
+        ? 'digest_mismatch' : 'record_malformed', errorReason(error), {
+        ...gameOsRecoveryDetails(worldId), ...(error instanceof GameOsError ? error.details : {}), databaseName,
+      })
+      // Explicit repair uses an opaque CAS token. A valid incumbent lease still fences reset.
+      const value = wrapper.value as Partial<GameOsWorldEnvelope> | null
+      if (value?.lease?.schema === legacySchema(GAME_OS_LEASE_SCHEMA)
+        && value.lease.revision === unsignedDigest(value.lease)) {
+        const lease = { ...value.lease, schema: GAME_OS_LEASE_SCHEMA }
+        lease.revision = unsignedDigest(lease)
+        return { value: { ...value, lease }, revision: 'opaque:' + wrapper.revision }
+      }
+      return { value: wrapper.value, revision: 'opaque:' + wrapper.revision }
+    }
+  }
   const version = positiveInteger(args.version ?? GAME_OS_INDEXED_DB_VERSION, 'version')
   const database = await openDatabase({
     indexedDB: indexedDbFactory,
@@ -239,7 +358,7 @@ export const openGameOsIndexedDbContinuityStore = async (args: {
               resolve(null)
               return
             }
-            try { resolve(decodeStoredEnvelope(request.result, databaseName, worldId, true).value) } catch (error) {
+            try { resolve(decode(request.result, worldId, true).value as Record<string, unknown>) } catch (error) {
               reject(error)
             }
           }
@@ -262,7 +381,7 @@ export const openGameOsIndexedDbContinuityStore = async (args: {
                 return
               }
               try {
-                const decoded = decodeStoredEnvelope(request.result, databaseName, worldId, false)
+                const decoded = decode(request.result, worldId, false)
                 resolve(Object.freeze({
                   value: decoded.value as Record<string, unknown>,
                   revision: decoded.revision,
@@ -284,7 +403,7 @@ export const openGameOsIndexedDbContinuityStore = async (args: {
       const expectedRevision = expectedRevisionValue === null
         ? null
         : requiredText(expectedRevisionValue, 'expectedRevision')
-      const next = normalizeStoredEnvelope(worldId, value)
+      const next = legacyStorage ? translateWorld(worldId, value, false) : normalizeStoredEnvelope(worldId, value)
       return new Promise<boolean>((resolve, reject) => {
         let result = false
         let completed = false
@@ -302,7 +421,7 @@ export const openGameOsIndexedDbContinuityStore = async (args: {
             const current = request.result
             let matches = current === undefined && expectedRevision === null
             if (current !== undefined) {
-              try { matches = decodeStoredEnvelope(current, databaseName, worldId, false).revision === expectedRevision } catch (error) {
+              try { matches = decode(current, worldId, false).revision === expectedRevision } catch (error) {
                 fail(error); return
               }
             }
@@ -343,7 +462,7 @@ export const openGameOsIndexedDbContinuityStore = async (args: {
             const current = request.result
             if (current === undefined) return
             let revision: string
-            try { revision = decodeStoredEnvelope(current, databaseName, worldId, false).revision } catch (error) {
+            try { revision = decode(current, worldId, false).revision } catch (error) {
               fail(error); return
             }
             if (revision !== expectedRevision) return
