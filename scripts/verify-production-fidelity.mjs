@@ -11,7 +11,7 @@ import {
 import { LIVE_CANVAS_HERO_SOURCE_SESSION_KEY } from '../canvas/src/features/canvas/liveCanvasHeroSourceSelectionContract.mjs'
 import { validateProductionRuntimeReadiness } from './production-runtime-readiness.mjs'
 import { AGENTIC_OS_WORKSPACE_SEED_INVENTORY } from './workspace-seed-authority.mjs'
-import { verifyHomePromptCatalog } from './production-prompt-catalog.mjs'
+import { readReviewedGatewayPromptPresets, verifyHomePromptCatalog } from './production-prompt-catalog.mjs'
 import { openWorkspaceFolder, readVisibleWorkspaceSeedInventory } from './production-workspace-inventory.mjs'
 
 const normalizeOrigin = value => {
@@ -351,6 +351,7 @@ const catalogBytes = Buffer.from(await catalogResponse.arrayBuffer())
 const catalogSource = await fs.readFile(resolveAgenticOsDocPath({ absoluteDocsRoot: resolveAgenticCanvasOsDocsRoot(), fileName: 'PROMPT-PRESETS.md' }))
 assert.equal(createHash('sha256').update(catalogBytes).digest('hex'), createHash('sha256').update(catalogSource).digest('hex'),
   'published prompt catalog differs from the exact reviewed docs source')
+const gatewayPresets = await readReviewedGatewayPromptPresets()
 const demoSource = await fs.readFile(new URL('../docs/workspace-seeds/demo.md', import.meta.url))
 
 const browser = await chromium.launch({
@@ -439,7 +440,7 @@ try {
   await home.locator('h1').filter({ hasText: 'Map intent' }).waitFor({ state: 'visible', timeout: 30_000 })
   const heading = await home.locator('h1').innerText()
   for (const phrase of ['Map intent', 'Run agents', 'Get results']) assert.ok(heading.includes(phrase))
-  await verifyHomePromptCatalog(home, catalogSource, demoSource)
+  await verifyHomePromptCatalog(home, gatewayPresets, demoSource)
   await selectHomePromptPreset(home, 'xr-physics')
   const heroFrameElement = home.locator('iframe[data-kg-live-canvas-hero-selected-embed="true"]')
   await heroFrameElement.waitFor({ state: 'attached', timeout: 30_000 })
@@ -494,7 +495,7 @@ try {
   await staleHome.locator('h1').filter({ hasText: 'Map intent' }).waitFor({ state: 'visible', timeout: 30_000 })
   const retainedSelection = await staleHome.evaluate(key => window.sessionStorage.getItem(key), LIVE_CANVAS_HERO_SOURCE_SESSION_KEY)
   assert.equal(retainedSelection, null, 'persisted source conflict must be removed at the Home source owner')
-  await verifyHomePromptCatalog(staleHome, catalogSource, demoSource)
+  await verifyHomePromptCatalog(staleHome, gatewayPresets, demoSource)
   await selectHomePromptPreset(staleHome, 'xr-physics')
   const staleHeroFrame = staleHome.locator('iframe[data-kg-live-canvas-hero-selected-embed="true"]')
   await staleHeroFrame.waitFor({ state: 'attached', timeout: 30_000 })

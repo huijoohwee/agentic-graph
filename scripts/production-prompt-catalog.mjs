@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { pathToFileURL } from 'node:url'
 import YAML from 'yaml'
 
 const frontmatterSource = (source, label) => {
@@ -12,13 +15,22 @@ const text = (value, label) => {
   return value.trim()
 }
 
+export async function readReviewedGatewayPromptPresets() {
+  // Resolve from Canvas. Other workspaces can pin a different Gateway revision.
+  const fromCanvas = createRequire(new URL('../canvas/package.json', import.meta.url))
+  const [{ openPresetCatalog }, indexBytes] = await Promise.all([
+    import(pathToFileURL(fromCanvas.resolve('agentic-gateway/presets')).href),
+    readFile(fromCanvas.resolve('agentic-gateway/catalog/index.json'), 'utf8'),
+  ])
+  const catalog = await openPresetCatalog(indexBytes, fromCanvas('agentic-gateway/catalog/pin.json'))
+  return catalog.list()
+}
+
 // Read expected identities from the reviewed sources, never from the UI.
-export function readExpectedPromptPresets(catalogSource, demoSource = null) {
-  const catalog = frontmatterSource(catalogSource, 'reviewed prompt catalog')
-  assert.equal(catalog?.schema, 'agentic-os-prompt-preset-catalog/v1')
-  assert.ok(Array.isArray(catalog.prompt_presets) && catalog.prompt_presets.length >= 11,
+export function readExpectedPromptPresets(gatewayPresets, demoSource = null) {
+  assert.ok(Array.isArray(gatewayPresets) && gatewayPresets.length >= 11,
     'reviewed prompt catalog must retain the complete preset inventory')
-  const presets = catalog.prompt_presets.map(({ id, label }) => {
+  const presets = gatewayPresets.map(({ id, label }) => {
     return { id: text(id, 'reviewed prompt preset identity'), label: text(label, 'reviewed prompt preset label') }
   })
   const identities = new Set(presets.map(preset => preset.id))
@@ -48,8 +60,8 @@ export function readExpectedPromptPresets(catalogSource, demoSource = null) {
   return presets
 }
 
-export async function verifyHomePromptCatalog(page, catalogSource, demoSource = null) {
-  const expected = readExpectedPromptPresets(catalogSource, demoSource)
+export async function verifyHomePromptCatalog(page, gatewayPresets, demoSource = null) {
+  const expected = readExpectedPromptPresets(gatewayPresets, demoSource)
   const fieldset = page.locator('[data-kg-live-canvas-hero-prompt-presets="true"]')
   const trigger = fieldset.getByRole('button', { name: 'Prompt preset', exact: true })
   await Promise.race([
