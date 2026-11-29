@@ -429,6 +429,7 @@
       "decisionRef": "https://github.com/huijoohwee/agentic-graph/pull/1795",
       "reason": "PR #1795 records release receipts and delivery metadata only. The ledger and report are excluded from the product artifact; the separately authorized Production release is recorded in its own run."
     },
+    {"schema":"agentic-os/delivery-disposition/v1","ref":"agent/device-0232231d4a19/production-delivery-evidence-46222163252","laneHead":"8525b2095d41b1708e49e330c593f06f4e24c3d7","paths":[".agentic-os-delivery-dispositions.json","docs/reports/production-delivery-evidence-46222163252.json"],"disposition":"no-deploy","candidateRevision":"ea05928125820656c7170a1e46631a200da59ede","candidateDigest":"02560f4aec71718ecb55e9fb565febcd347660ee677511b40a5ca5cbd38b6306","sourceReleaseReceiptDigest":null,"deploymentReceiptDigest":null,"runtimeVerificationReceiptDigest":null,"evidencePath":"docs/reports/production-delivery-evidence-46222163252.json","evidenceDigest":"02560f4aec71718ecb55e9fb565febcd347660ee677511b40a5ca5cbd38b6306","decisionRef":"https://github.com/huijoohwee/agentic-graph/pull/2178","reason":"The delivery ledger and its report are excluded from the product artifact."},
         {
       "schema": "agentic-os/delivery-disposition/v1",
       "disposition": "deployed",
@@ -592,5 +593,5 @@
       "reason": "This lane contains only delivery metadata and its report; the delivery disposition ledger and docs/reports evidence are excluded from the product artifact. The separately released candidate remains documented with its own source, deployment, runtime, and publication receipts."
     }
   ],
-  "receiptDigest": "a94a7cf408aa6042edddda0fec584db58f533edcc007cd35e2cf5ba218606067"
+  "receiptDigest": "dbf35a6ed6fd0fef7a18032e9cc2784c829b37e063d7bf069929b76fb548ba4f"
 }
