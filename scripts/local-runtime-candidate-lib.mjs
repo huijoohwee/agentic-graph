@@ -1,4 +1,5 @@
 // Responsibility: canonical runtime candidate evidence, consumer-pin binding, protected-check verification, and residue classification.
+import { protectedPushEvidence } from "agentic-os/dev-release";
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -433,15 +434,8 @@ function summarizeCanonicalRuntimeResidue(entries) {
 export function verifyProtectedChecks(id, root, revision, requiredNames) {
   const remote = execFileSync("git", ["remote", "get-url", "origin"], { cwd: root, encoding: "utf8" }).trim();
   const slug = /github\.com[/:]([^/]+\/[^/.]+)(?:\.git)?$/.exec(remote)?.[1];
-  if (!slug) throw new Error(`${id} origin is not a GitHub repository.`);
-  const response = JSON.parse(execFileSync("gh", ["api", `repos/${slug}/commits/${revision}/check-runs?per_page=100`], { cwd: root, encoding: "utf8" }));
-  const runs = Array.isArray(response.check_runs) ? response.check_runs : [];
-  for (const name of requiredNames) {
-    if (!runs.some(run => run.name === name && run.status === "completed" && run.conclusion === "success")) {
-      throw new Error(`${id} protected check ${name} is not successful at ${revision}.`);
-    }
-  }
-  return [...requiredNames];
+  if (slug !== "huijoohwee/" + id) throw new Error(id + " origin does not match its protected owner.");
+  return protectedPushEvidence({ repository: slug, revision, cwd: root, requiredChecks: requiredNames }).jobs;
 }
 
 
