@@ -1,6 +1,7 @@
 import { cloneCanonicalGameOsValue, gameOsDigest } from './canonical.js'
 import { restoreGameOsContinuityRecord } from './continuity.js'
 import { parseGameOsWorldEnvelope } from './envelope.js'
+import { gameOsRecoveryDetails } from './recovery.js'
 import { advancePersistentStrategyWorld, createPersistentStrategyWorld } from './simulation.js'
 import { exactRecord, exactSafeInteger, exactText } from './schema.js'
 import {
@@ -16,7 +17,7 @@ import {
 export const GAME_OS_INDEXED_DB_NAME = 'agentic-graph-game-os' as const
 export const GAME_OS_INDEXED_DB_VERSION = 1
 export const GAME_OS_INDEXED_DB_STORE = 'world-envelopes' as const
-const LEGACY_DATABASE = 'agenticgraph-game-os'
+export const GAME_OS_LEGACY_INDEXED_DB_NAME = 'agenticgraph-game-os' as const
 
 // These fields alone changed in v1. World IDs, seeds and authored strings are opaque.
 const legacySchema = (schema: string) => schema.replace(/^agentic-graph\./u, 'agenticgraph.')
@@ -285,21 +286,35 @@ export const openGameOsIndexedDbContinuityStore = async (args: {
   const indexedDbFactory = args.indexedDB ?? globalThis.indexedDB
   if (!indexedDbFactory) {
     throw storeError('IndexedDB is unavailable in this runtime.', {
-      databaseName: legacyStorage ? LEGACY_DATABASE : args.databaseName ?? GAME_OS_INDEXED_DB_NAME,
+      databaseName: legacyStorage ? GAME_OS_LEGACY_INDEXED_DB_NAME : args.databaseName ?? GAME_OS_INDEXED_DB_NAME,
     })
   }
   if (legacyStorage && (args.databaseName !== undefined || args.version !== undefined)) {
     throw new GameOsError('input-invalid', 'Legacy storage selects its own database and version.')
   }
-  const databaseName = legacyStorage ? LEGACY_DATABASE : requiredText(args.databaseName ?? GAME_OS_INDEXED_DB_NAME, 'databaseName')
+  const databaseName = legacyStorage ? GAME_OS_LEGACY_INDEXED_DB_NAME : requiredText(args.databaseName ?? GAME_OS_INDEXED_DB_NAME, 'databaseName')
   const decode = (raw: unknown, worldId: string, validate: boolean) => {
     if (!legacyStorage) return validate
       ? decodeStoredEnvelope(raw, databaseName, worldId, true)
       : decodeStoredEnvelope(raw, databaseName, worldId, false)
-    const wrapper = decodeStoredEnvelope(raw, databaseName, worldId, true)
-    try { return translateWorld(worldId, wrapper.value, true) } catch (error) {
-      if (error instanceof GameOsError) throw error
-      throw malformedRecordError(databaseName, worldId, errorReason(error))
+    const wrapper = decodeStoredEnvelope(raw, databaseName, worldId, false)
+    try {
+      const checked = decodeStoredEnvelope(raw, databaseName, worldId, true)
+      return translateWorld(worldId, checked.value, true)
+    } catch (error) {
+      if (validate) throw new GameOsError(error instanceof GameOsError && error.code === 'digest_mismatch'
+        ? 'digest_mismatch' : 'record_malformed', errorReason(error), {
+        ...gameOsRecoveryDetails(worldId), ...(error instanceof GameOsError ? error.details : {}), databaseName,
+      })
+      // Explicit repair uses an opaque CAS token. A valid incumbent lease still fences reset.
+      const value = wrapper.value as Partial<GameOsWorldEnvelope> | null
+      if (value?.lease?.schema === legacySchema(GAME_OS_LEASE_SCHEMA)
+        && value.lease.revision === unsignedDigest(value.lease)) {
+        const lease = { ...value.lease, schema: GAME_OS_LEASE_SCHEMA }
+        lease.revision = unsignedDigest(lease)
+        return { value: { ...value, lease }, revision: 'opaque:' + wrapper.revision }
+      }
+      return { value: wrapper.value, revision: 'opaque:' + wrapper.revision }
     }
   }
   const version = positiveInteger(args.version ?? GAME_OS_INDEXED_DB_VERSION, 'version')

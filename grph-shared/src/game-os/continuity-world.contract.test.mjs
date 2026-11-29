@@ -401,8 +401,12 @@ test('invalid legacy journals refuse reads and CAS mutations without rewriting t
     const ok = await store.get(first.worldId)
     assert.equal(ok.worldId, first.worldId)
     await assert.rejects(store.get(damaged.worldId), error => assertGameOsError(error, 'digest_mismatch'))
-    await assert.rejects(store.compareAndDelete(damaged.worldId, damaged.revision), error => assertGameOsError(error, 'digest_mismatch'))
+    assert.equal(await store.compareAndDelete(damaged.worldId, damaged.revision), false)
     assert.deepEqual((await readRawWorld(original, damaged.worldId)).value, damaged)
     assert.deepEqual((await readRawWorld(original, first.worldId)).value, first)
+    const repair = { worldId: damaged.worldId, seed: 'reset', sessionId: 'operator', nowMs: 3,
+      definition: DEFAULT_PERSISTENT_STRATEGY_WORLD_DEFINITION }
+    await assert.rejects(explicitlyResetGameOsWorldRecord(store, repair), error => assertGameOsError(error, 'lease_lost'))
+    assert.equal((await explicitlyResetGameOsWorldRecord(store, { ...repair, nowMs: 62 })).restoredTick, 0)
   } finally { original.close(); store.close() }
 })
