@@ -8,6 +8,7 @@ import type { WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/type
 import { normalizeWorkspacePath } from '@/features/workspace-fs/path'
 import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
 import { useSavedFrameEntries } from '@/features/source-files/useSavedFrameEntries'
+import { useWebsiteAssetEntries } from '@/features/source-files/useWebsiteAssetEntries'
 import { resolveWorkspaceSourceIndexSnapshot } from '@/features/workspace-fs/sourceIndex'
 import type { WorkspaceSourceIndex } from '@/features/workspace-fs/sourceIndex'
 import { subscribeWorkspaceFsChanged } from '@/features/workspace-fs/workspaceFsEvents'
@@ -542,7 +543,9 @@ export function useMarkdownWorkspaceExplorerState(args: MarkdownWorkspaceRuntime
 
   const documentEntries = React.useMemo(() => projectWorkspaceEntriesToSourceFilesExplorer(args.entries,
     resolveWorkspaceSourceRootPaths({ chatLocalStorageRootPath })), [args.entries, chatLocalStorageRootPath, workspaceSyncSettingsRev])
-  const sourceFilesExplorerEntries = useSavedFrameEntries(documentEntries, args.expandedPaths,
+  const websiteAssetEntries = useWebsiteAssetEntries(documentEntries, args.expandedPaths,
+    args.active && args.explorerOpen && !args.sourceFilesCollapsed, args.search)
+  const sourceFilesExplorerEntries = useSavedFrameEntries(websiteAssetEntries, args.expandedPaths,
     args.active && args.explorerOpen && !args.sourceFilesCollapsed, args.search)
 
   const filteredEntries = React.useMemo(() => {

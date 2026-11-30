@@ -18,6 +18,7 @@ import { syncWorkspaceTextState, writeWorkspaceFileAndSync } from '@/lib/markdow
 import { cancelMarkdownWorkspaceAutosaveSync } from '@/lib/markdown-workspace-runtime/markdownWorkspaceRuntime.stateSync'
 import { captureWorkspaceSourceTextRevision, settleWorkspaceSourceTextTransactions } from '@/features/workspace-fs/workspaceSourceTextTransaction'
 import { resolveWorkspaceImportSourceUrl, workspaceImportSourceUrlsMatch } from '../workspaceImport/sourceUrlIdentity'
+import { assertWorkspaceRefreshBaseline, recordWorkspaceRefreshReceipt } from '../workspaceImport/refreshReceipt'
 
 export function useWorkspaceMutationActions(args: {
   core: { status: ReturnType<typeof import('./core').useWorkspaceStatusHelpers> }
@@ -71,6 +72,22 @@ export function useWorkspaceMutationActions(args: {
       if (!saved) throw new Error('The workspace changed before the content could be committed; retry after reloading the file')
     },
     [activeDocumentKey, getFs, lastLoadedRef, openedPath, setActiveMarkdownDocument, setActiveText, setEntries],
+  )
+
+  const extractRefreshedImageText = React.useCallback(
+    async (text: string, path: WorkspacePath, signal?: AbortSignal): Promise<string> => {
+      if (parseWebpageFrontmatterMeta(text)?.view !== 'markdown') return text
+      const { materializeWebsiteDocumentAssets } = await import('../workspaceImport/websiteAssetBundle')
+      const result = await materializeWebsiteDocumentAssets({
+        fs: await getFs(),
+        documentPath: path,
+        text,
+        signal,
+        onProgress: (_phase, current, total) => status.setStatusProgress('Saving local images and OCR', current, total),
+      })
+      return result.text
+    },
+    [getFs, status],
   )
 
   const syncRenamedActiveWorkspacePath = React.useCallback(
@@ -135,6 +152,13 @@ export function useWorkspaceMutationActions(args: {
           if (!refreshOptions?.silent) status.setStatusError('No URL source')
           return false
         }
+        await assertWorkspaceRefreshBaseline(src, prevText)
+        const canWrite = () => {
+          refreshOptions?.signal?.throwIfAborted()
+          const current = getOpenEditor?.()
+          return current?.path !== normalized || !current.dirty
+        }
+        if (!canWrite()) throw new Error('Save the open editor changes before refreshing this page')
         if (!refreshOptions?.silent) status.setStatusProgress('Refreshing')
         const capturedRequestUrl = String(renderedPageRequestUrl || '').trim()
         const forceFullPageRefetch = Boolean(capturedRequestUrl) ||
@@ -144,9 +168,19 @@ export function useWorkspaceMutationActions(args: {
         const capturedText = forceFullPageRefetch ? null : await refreshWebsiteImportMarkdown(prevText || '', sourceUrl, refreshOptions?.signal)
         if (capturedText !== null) {
           refreshOptions?.signal?.throwIfAborted()
-          if (await fs.readFileText(normalized) !== prevText) throw new Error('The file changed while refreshing; retry to keep the latest edits')
-          refreshOptions?.signal?.throwIfAborted()
-          await writeMutationWorkspaceText(normalized, capturedText, { activeDocumentSourceUrl: sourceUrl })
+          const textWithOcr = await extractRefreshedImageText(capturedText, normalized, refreshOptions?.signal)
+          const saved = await writeWorkspaceFileAndSync({
+            path: normalized, text: textWithOcr, getFs, lastLoadedRef, setEntries, setActiveText, setActiveMarkdownDocument,
+            activeDocumentKey: workspaceDocumentKey(normalized), activeDocumentSourceUrl: sourceUrl,
+            expectedSourceRevision: revision, expectedWorkspaceText: prevText, expectedWorkspaceFs: fs, canWrite,
+            synchronizeActiveDocument: () => {
+              const current = getOpenEditor?.()
+              return current ? current.path === normalized && !current.dirty : openedPath === normalized
+            },
+            resetParsedState: true,
+          })
+          if (!saved) throw new Error('The page changed during refresh. Its newer edits were kept. Retry after saving.')
+          await recordWorkspaceRefreshReceipt({ path: normalized, source: src, sourceUrl, text: textWithOcr, previousText: prevText })
           if (!refreshOptions?.silent) status.setStatusInfo('Refreshed from saved HTML')
           return true
         }
@@ -188,10 +222,20 @@ export function useWorkspaceMutationActions(args: {
           }
         }
 
-        if (await fs.readFileText(normalized) !== prevText) throw new Error('The file changed while refreshing; retry to keep the latest edits')
-        refreshOptions?.signal?.throwIfAborted()
-        await writeMutationWorkspaceText(normalized, nextText, {
-          activeDocumentSourceUrl: fetched.normalizedUrl,
+        nextText = await extractRefreshedImageText(nextText, normalized, refreshOptions?.signal)
+        const saved = await writeWorkspaceFileAndSync({
+          path: normalized, text: nextText, getFs, lastLoadedRef, setEntries, setActiveText, setActiveMarkdownDocument,
+          activeDocumentKey: workspaceDocumentKey(normalized), activeDocumentSourceUrl: fetched.normalizedUrl,
+          expectedSourceRevision: revision, expectedWorkspaceText: prevText, expectedWorkspaceFs: fs, canWrite,
+          synchronizeActiveDocument: () => {
+            const current = getOpenEditor?.()
+            return current ? current.path === normalized && !current.dirty : openedPath === normalized
+          },
+          resetParsedState: true,
+        })
+        if (!saved) throw new Error('The page changed during refresh. Its newer edits were kept. Retry after saving.')
+        await recordWorkspaceRefreshReceipt({
+          path: normalized, source: src, sourceUrl: fetched.normalizedUrl, text: nextText, previousText: prevText,
         })
         if (!refreshOptions?.silent) status.setStatusInfo('Refreshed')
         return true
@@ -208,7 +252,7 @@ export function useWorkspaceMutationActions(args: {
         return false
       }
     },
-    [getOpenEditor, getFs, lastLoadedRef, openedPath, setActiveMarkdownDocument, setActiveText, setEntries, status, writeMutationWorkspaceText],
+    [extractRefreshedImageText, getOpenEditor, getFs, lastLoadedRef, openedPath, setActiveMarkdownDocument, setActiveText, setEntries, status],
   )
 
   const deleteEntry = React.useCallback(

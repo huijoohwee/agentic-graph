@@ -42,6 +42,7 @@ import {
 } from '@/features/markdown/ui/markdownVariableReferences'
 import { renderInlineHtmlElement, renderInlineHtmlToken } from './markdownInlineHtmlToken'
 import { renderInlineMediaWithDownload } from './MarkdownInlineMediaDownload'
+import { MarkdownImageOcr } from './MarkdownImageOcr'
 import { YouTubeTimestampPreviewLink } from './MarkdownYouTubeTimestampPreviewLink'
 import { normalizeSvgDataUriForImg } from './markdownSvgDataUri'
 import {
@@ -682,7 +683,11 @@ export const renderInlineTokens = (tokens: Token[] | undefined, opts: InlineRend
             {imageNode}
           </CardPreviewInlineMediaPill>
         )
-        : imageNode
+        : (
+          <MarkdownImageOcr key={`${key}-ocr`} src={src} alt={alt} enabled={!insideLink && cardPreviewMode !== true}>
+            {imageNode}
+          </MarkdownImageOcr>
+        )
       if (inlineMediaChipMode) return <React.Fragment key={key}>{children}</React.Fragment>
       return renderInlineMediaWithDownload({
         children,

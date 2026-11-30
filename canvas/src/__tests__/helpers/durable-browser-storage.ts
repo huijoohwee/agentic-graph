@@ -1,6 +1,7 @@
 import Dexie from 'dexie'
 import { IDBKeyRange, indexedDB as fakeIndexedDB } from 'fake-indexeddb'
 import { __resetAgenticGraphStorageDbForTests } from '@/lib/storage/agentic-graph-storage-db'
+import { __resetLocalMediaFileStoreForTests } from '@/lib/storage/localMediaFileStore'
 
 type MutableStorageGlobals = typeof globalThis & { indexedDB?: IDBFactory, IDBKeyRange?: typeof globalThis.IDBKeyRange }
 
@@ -8,6 +9,7 @@ export const withDurableBrowserStorage = async <Result,>(callback: () => Promise
   const root = globalThis as MutableStorageGlobals
   const prior = [process.env.NODE_ENV, process.env.AG_TEST_QUIET, root.indexedDB, root.IDBKeyRange, Dexie.dependencies.indexedDB, Dexie.dependencies.IDBKeyRange] as const
   try {
+    __resetLocalMediaFileStoreForTests()
     process.env.NODE_ENV = 'development'
     process.env.AG_TEST_QUIET = '0'
     root.indexedDB = fakeIndexedDB
@@ -17,6 +19,7 @@ export const withDurableBrowserStorage = async <Result,>(callback: () => Promise
     await __resetAgenticGraphStorageDbForTests()
     return await callback()
   } finally {
+    __resetLocalMediaFileStoreForTests()
     await __resetAgenticGraphStorageDbForTests()
     if (prior[0] === undefined) delete process.env.NODE_ENV
     else process.env.NODE_ENV = prior[0]

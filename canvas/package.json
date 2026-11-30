@@ -91,6 +91,8 @@
     "agenticrag:trace-codebase-index": "tsx src/cli/agenticrag-trace-codebase-index.ts",
     "codebase:search": "tsx src/cli/codebase-search.ts",
     "pdf:convert": "tsx src/cli/convert-pdf-to-md.ts",
+    "ocr:layout:install": "python3 -m pip install -r scripts/requirements-ocr.txt",
+    "ocr:layout:serve": "python3 scripts/paddle_ocr_sidecar.py",
     "webpage:markdown": "tsx src/cli/convert-webpage-url-to-md.ts",
     "github:repo-docs": "tsx src/cli/convert-github-repo-to-md.ts",
     "prepare:html-viewer-runtime": "tsx scripts/generate-html-viewer-runtime-template.mjs --write",
@@ -99,7 +101,7 @@
     "pretest:ci:standalone-export": "npm run check:html-viewer-runtime"
   },
   "dependencies": {
-    "@agentic-base/views-react": "github:huijoohwee/agentic-base#a0d5a1f0f52f564dfb89a9035f37fe03e4539541",
+    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/1939fda9a5e4eedbbe8b46e41fa37b0f7d09b8dc",
     "@huggingface/transformers": "3.8.1",
     "@litertjs/core": "^2.5.3",
     "@react-three/fiber": "^8.17.8",
@@ -143,6 +145,7 @@
     "remark-stringify": "^11.0.0",
     "rxjs": "^7.8.2",
     "tailwind-merge": "^3.0.2",
+    "tesseract.js": "7.0.0",
     "three": "^0.170.0",
     "unified": "^11.0.5",
     "yjs": "^13.6.31",

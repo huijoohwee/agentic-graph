@@ -9,7 +9,7 @@ type InlineSlideDeckMarkdown = {
 const INLINE_SLIDES_ASSIGNMENT_RE = /\b(?:const|let|var)\s+slides\s*=\s*\[/i
 const IFRAME_TAG_RE = /<iframe\b[\s\S]*?>/gi
 
-function decodeInlineSlideHtmlEntities(value: string): string {
+export function decodeWebpageHtmlEntities(value: string): string {
   let next = String(value || '')
   for (let pass = 0; pass < 2; pass += 1) {
     const decoded = next
@@ -41,10 +41,9 @@ function decodeInlineSlideHtmlEntities(value: string): string {
 
 function extractHtmlTitle(html: string): string {
   const match = String(html || '').match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)
-  return String(match?.[1] || '')
+  return decodeWebpageHtmlEntities(String(match?.[1] || '')
     .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+    .replace(/\s+/g, ' '))
 }
 
 function extractSlidesArrayLiteral(html: string): string | null {
@@ -124,7 +123,7 @@ function parseInlineSlideDeckSrcdocItems(html: string): string[] {
   for (const match of source.matchAll(IFRAME_TAG_RE)) {
     const tag = String(match[0] || '')
     const rawSrcdoc = readTagAttribute(tag, 'srcdoc')
-    const decodedSrcdoc = decodeInlineSlideHtmlEntities(rawSrcdoc)
+    const decodedSrcdoc = decodeWebpageHtmlEntities(rawSrcdoc)
     if (!looksLikeInlineSlideIframe(tag, decodedSrcdoc)) continue
     slides.push(decodedSrcdoc)
   }

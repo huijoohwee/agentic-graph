@@ -71,8 +71,9 @@ export async function testWorkspaceImportUrlHonorsExactDestinationAndRejectsFore
   if (imported.createdPaths.length !== 1 || imported.createdPaths[0] !== destinationPath) {
     throw new Error(`Expected the selected page destination to be honored, got ${JSON.stringify(imported.createdPaths)}`)
   }
-  if (await fs.readFileText(destinationPath) !== pageText) {
-    throw new Error('Expected complete authenticated page content at the exact selected destination')
+  const savedPageText = await fs.readFileText(destinationPath)
+  if (!savedPageText?.includes('Complete authenticated page content.') || !/kgWebpagePageSha256: [a-f0-9]{64}/.test(savedPageText)) {
+    throw new Error('Expected complete authenticated page content and recomputed identity at the exact selected destination')
   }
 
   const foreignPath = '/websites/example.test/guide/foreign.md'

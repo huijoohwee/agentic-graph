@@ -6,6 +6,9 @@ import { ensureWorkspaceDocsMirrorFolder, upsertWorkspaceDocsMirrorText } from '
 import { resolveWebsiteImportNodeRelativeDocumentPath, safeWebsitePathSegment } from '@/lib/websites/websitePathUtils'
 import { saveWorkspaceWebsiteLocalCopy } from '@/features/workspace-fs/workspaceRevealInFileManager'
 import { readWorkspaceImportMarkdownSourceUrl, workspaceImportSourceUrlsMatch } from './sourceUrlIdentity'
+import { readWebpageIdentity, webpageSourcePageKey, type WebpageIdentity } from './webpageIdentity'
+import { materializeWebsiteDocumentAssets } from './websiteAssetBundle'
+import { reconcileEquivalentWebpageArtifacts } from './webpageVariantReconciliation'
 
 const hasWebpageSourceFrontmatter = (text: string): boolean =>
   !!readWorkspaceImportMarkdownSourceUrl(text)
@@ -25,47 +28,41 @@ const hasNumericCollisionSuffix = (path: string): boolean => /-\d+\.(?:md|markdo
 const stripNumericCollisionSuffixFromMarkdownFileName = (name: string): string =>
   String(name || '').replace(/-\d+(\.(?:md|markdown|mdx|mmd))$/i, '$1')
 
-const findExistingWebpageArtifactBySourceUrl = async (args: {
+type ExistingWebpageArtifact = { path: string; text: string; sourceUrl: string; exact: boolean }
+
+const hasUrlQuery = (value: string): boolean => {
+  try { return !!new URL(value).search } catch { return false }
+}
+
+const findExistingWebpageArtifact = async (args: {
   fs: WorkspaceFs
   rootFolderPath: string
   url: string
-}): Promise<string> => {
+  identity: WebpageIdentity
+}): Promise<ExistingWebpageArtifact | null> => {
   const root = normalizeWorkspacePath(args.rootFolderPath)
-  const entries = await args.fs.listEntries()
-  const candidates: string[] = []
-  for (const entry of entries) {
+  const pageKey = webpageSourcePageKey(args.url)
+  const candidates: ExistingWebpageArtifact[] = []
+  for (const entry of await args.fs.listEntries()) {
     if (entry.kind !== 'file') continue
     const path = normalizeWorkspacePath(entry.path)
     if (!isMarkdownPath(path) || readParentPath(path) !== root) continue
     const text = await args.fs.readFileText(path)
     const existingSourceUrl = text === null ? '' : readWorkspaceImportMarkdownSourceUrl(text)
-    if (existingSourceUrl && workspaceImportSourceUrlsMatch(args.url, existingSourceUrl)) candidates.push(path)
+    if (!text || !existingSourceUrl) continue
+    const exact = workspaceImportSourceUrlsMatch(args.url, existingSourceUrl)
+    if (!exact) {
+      if (!pageKey || webpageSourcePageKey(existingSourceUrl) !== pageKey) continue
+      const identity = await readWebpageIdentity(text)
+      if (identity.pageSha256 !== args.identity.pageSha256) continue
+    }
+    candidates.push({ path, text, sourceUrl: existingSourceUrl, exact })
   }
-  candidates.sort((a, b) => Number(hasNumericCollisionSuffix(a)) - Number(hasNumericCollisionSuffix(b)) || a.localeCompare(b))
-  return candidates[0] || ''
-}
-
-const removeDuplicateWebpageArtifactsBySourceUrl = async (args: {
-  fs: WorkspaceFs
-  rootFolderPath: string
-  url: string
-  keepPath: string
-}): Promise<string[]> => {
-  const root = normalizeWorkspacePath(args.rootFolderPath)
-  const keepPath = normalizeWorkspacePath(args.keepPath)
-  const entries = await args.fs.listEntries()
-  const removed: string[] = []
-  for (const entry of entries) {
-    if (entry.kind !== 'file') continue
-    const path = normalizeWorkspacePath(entry.path)
-    if (!path || path === keepPath || readParentPath(path) !== root || !isMarkdownPath(path)) continue
-    const text = await args.fs.readFileText(path)
-    const existingSourceUrl = text === null ? '' : readWorkspaceImportMarkdownSourceUrl(text)
-    if (!existingSourceUrl || !workspaceImportSourceUrlsMatch(args.url, existingSourceUrl)) continue
-    await args.fs.deleteEntry(path)
-    removed.push(path)
-  }
-  return removed
+  candidates.sort((a, b) => Number(b.exact) - Number(a.exact)
+    || Number(hasUrlQuery(a.sourceUrl)) - Number(hasUrlQuery(b.sourceUrl))
+    || Number(hasNumericCollisionSuffix(a.path)) - Number(hasNumericCollisionSuffix(b.path))
+    || a.path.localeCompare(b.path))
+  return candidates[0] || null
 }
 
 export const isImportedWebpageUrlArtifactEligible = (args: {
@@ -85,7 +82,7 @@ export const persistImportedWebpageUrlArtifact = async (args: {
   importedText: string
   rootFolderPath?: string
   mirrorToHost?: boolean
-}): Promise<null | { exportMarkdownPath: string; removedPaths?: string[] }> => {
+}): Promise<null | { exportMarkdownPath: string; sourceUrl: string; text: string; removedPaths?: string[] }> => {
   if (!isImportedWebpageUrlArtifactEligible(args)) return null
   const explicitRoot = String(args.rootFolderPath || '').trim()
   const urlPath = `/websites/${safeWebsitePathSegment(new URL(args.url).host)}/${resolveWebsiteImportNodeRelativeDocumentPath({ nodeUrl: args.url })}`
@@ -93,24 +90,23 @@ export const persistImportedWebpageUrlArtifact = async (args: {
   if (!rootFolderPath || rootFolderPath === '/') return null
 
   const importedText = String(args.importedText || '').trimEnd() + '\n'
+  const identity = await readWebpageIdentity(importedText)
   const fileName = explicitRoot ? ensureMarkdownFileName(args.importedName) : urlPath.slice(urlPath.lastIndexOf('/') + 1)
   const primaryFileName = explicitRoot ? stripNumericCollisionSuffixFromMarkdownFileName(fileName) || fileName : fileName
-  const sourceMatchedPath = await findExistingWebpageArtifactBySourceUrl({ fs: args.fs, rootFolderPath, url: args.url })
+  const sourceMatch = await findExistingWebpageArtifact({ fs: args.fs, rootFolderPath, url: args.url, identity })
   const canonicalPrimaryPath = normalizeWorkspacePath(`${rootFolderPath}/${primaryFileName}`)
-  const primaryPath = sourceMatchedPath && !hasNumericCollisionSuffix(sourceMatchedPath) ? sourceMatchedPath : canonicalPrimaryPath
-  const existing = await args.fs.readFileText(primaryPath)
+  const primaryPath = sourceMatch && !hasNumericCollisionSuffix(sourceMatch.path) ? sourceMatch.path : canonicalPrimaryPath
+  const aliasMatch = !!sourceMatch && !sourceMatch.exact && sourceMatch.path === primaryPath
+  let existing = await args.fs.readFileText(primaryPath)
   let exportMarkdownPath = primaryPath
 
   if (existing !== null) {
     const existingSourceUrl = readWorkspaceImportMarkdownSourceUrl(existing)
-    if (!existingSourceUrl || !workspaceImportSourceUrlsMatch(args.url, existingSourceUrl)) {
+    if (!existingSourceUrl || (!workspaceImportSourceUrlsMatch(args.url, existingSourceUrl) && !aliasMatch)) {
       if (!explicitRoot) throw new Error(`Website destination belongs to another document: ${primaryPath}`)
       await ensureWorkspaceFolderTreeIfMissing({ fs: args.fs, folderPath: rootFolderPath })
-      exportMarkdownPath = await args.fs.createFile({
-        parentPath: rootFolderPath,
-        name: fileName,
-        text: importedText,
-      })
+      exportMarkdownPath = await args.fs.createFile({ parentPath: rootFolderPath, name: fileName, text: importedText })
+      existing = importedText
     }
   }
 
@@ -118,23 +114,25 @@ export const persistImportedWebpageUrlArtifact = async (args: {
     await ensureWorkspaceFolderTreeIfMissing({ fs: args.fs, folderPath: readParentPath(exportMarkdownPath) })
     if (existing === null) {
       exportMarkdownPath = await args.fs.createFile({ parentPath: rootFolderPath, name: primaryFileName, text: importedText, requireExactPath: !explicitRoot })
-    } else {
-      await args.fs.writeFileText(exportMarkdownPath, importedText, { expectedText: existing })
+      existing = importedText
     }
   }
 
-  const removedPaths = explicitRoot ? await removeDuplicateWebpageArtifactsBySourceUrl({
+  const sourceUrl = aliasMatch ? sourceMatch!.sourceUrl : args.url
+  const prepared = await materializeWebsiteDocumentAssets({
     fs: args.fs,
-    rootFolderPath,
-    url: args.url,
-    keepPath: exportMarkdownPath,
-  }) : []
+    documentPath: exportMarkdownPath,
+    text: aliasMatch ? existing! : importedText,
+    mirrorToHost: args.mirrorToHost !== false,
+  })
+  if (prepared.text !== existing) await args.fs.writeFileText(exportMarkdownPath, prepared.text, { expectedText: existing })
   if (args.mirrorToHost !== false) {
-    if (exportMarkdownPath.startsWith('/websites/')) await saveWorkspaceWebsiteLocalCopy(exportMarkdownPath, importedText)
+    if (exportMarkdownPath.startsWith('/websites/')) await saveWorkspaceWebsiteLocalCopy(exportMarkdownPath, prepared.text)
     else {
       await ensureWorkspaceDocsMirrorFolder({ workspacePath: readParentPath(exportMarkdownPath) })
-      await upsertWorkspaceDocsMirrorText({ workspacePath: exportMarkdownPath, text: importedText })
+      await upsertWorkspaceDocsMirrorText({ workspacePath: exportMarkdownPath, text: prepared.text })
     }
   }
-  return { exportMarkdownPath: normalizeWorkspacePath(exportMarkdownPath), ...(removedPaths.length > 0 ? { removedPaths } : {}) }
+  const removedPaths = await reconcileEquivalentWebpageArtifacts({ fs: args.fs, keepPath: exportMarkdownPath, mirrorToHost: args.mirrorToHost !== false })
+  return { exportMarkdownPath: normalizeWorkspacePath(exportMarkdownPath), sourceUrl, text: prepared.text, ...(removedPaths.length > 0 ? { removedPaths } : {}) }
 }
