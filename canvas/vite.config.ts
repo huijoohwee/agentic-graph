@@ -18,15 +18,7 @@ import { createAgenticOsGrammarDevPlugin } from './agenticOsGrammarDevServer.mjs
 import { unwrapUserProvidedText } from 'grph-shared/url'
 import { getYouTubeId } from 'grph-shared/rich-media/providers'
 import { GRABMAPS_PROXY_PATH } from 'grph-shared/geospatial/grabMapsSsot'
-import {
-  STRIPE_PAYMENT_ROUTE_PATHS,
-  buildStripeCheckoutSessionCreateForm,
-  isStripeCheckoutReturnUrlAllowed,
-  readStripeCheckoutRequestUrlOrigin,
-  readStripeCheckoutReturnOrigin,
-  readStripePaymentServerKey,
-  resolveStripeCheckoutServerConfig,
-} from 'grph-shared/payments/stripePaymentSsot'
+import { STRIPE_PAYMENT_ROUTE_PATHS, buildStripeCheckoutSessionCreateForm, isStripeCheckoutReturnUrlAllowed, readStripeCheckoutRequestUrlOrigin, readStripeCheckoutReturnOrigin, readStripePaymentServerKey, resolveStripeCheckoutServerConfig } from 'grph-shared/payments/stripePaymentSsot'
 import { createPdfAssetsHandler, createPdfConvertHandler } from './src/lib/pdf/server/pdfConvertServer'
 import { createPdfWorkspaceHandler } from './src/lib/pdf/server/pdfWorkspaceServer'
 import { createWebsiteImportHandler } from './src/lib/websites/server/websiteImportServer'
@@ -37,12 +29,7 @@ import { createRemoteVideoFrameHandler, createRemoteVideoFramePublicAssetHandler
 import { assertSafeWebsiteWorkspaceTarget, createKgFsPathPolicy, createWorkspaceArtifactBridgePlugin, decodeStrictBase64, decodeXlsxArtifactBase64, enforceCanonicalWorkspaceMutation, parseKgFsMutationRequest, resolveKgFsMutationTarget } from './viteWorkspaceArtifactBridge'; import { buildVersionedAssetFileNames } from './viteBuildAssetNamespace.mjs'
 import { isWorkspaceMirrorReadPathAllowed, resolveWorkspaceMirrorReadRoots, readNativeWorkspaceDocs, readWorkspaceWebsiteAssetInventory, resolveWorkspaceWebsiteOutputRoot, WORKSPACE_WEBSITE_ASSET_MAX_ENTRIES } from './viteWorkspaceMirrorReadRoots'
 import { buildWebpageProxyRuntimePlan } from './src/lib/websites/webpageProxyRuntimePolicy'; import { createServiceWorkerRevisionAuthorityPlugin } from './viteServiceWorkerRevisionAuthority.mjs'
-import {
-  buildWebpageSandboxCsp,
-  stripWebpageInlineEventHandlers,
-  stripWebpageRefreshMeta,
-  stripWebpageScriptTags,
-} from './src/lib/websites/webpageSandboxDoc'
+import { buildWebpageSandboxCsp, stripWebpageInlineEventHandlers, stripWebpageRefreshMeta, stripWebpageScriptTags } from './src/lib/websites/webpageSandboxDoc'
 import { WEBPAGE_SHELL_PATTERN_REGEX_SOURCES } from './src/lib/websites/webpageShellHeuristics'
 import { expandWebpageDisclosures } from './src/lib/websites/webpageDisclosureExpansion'
 import { isWorkspaceSourceMirrorFileName, shouldEncodeWorkspaceSourceMirrorAsBase64 } from './src/features/workspace-fs/workspaceSourceMirrorFormats'
@@ -100,18 +87,8 @@ const CHAT_PROXY_GEMINI_HOST = 'generativelanguage.googleapis.com'
 const CHAT_PROXY_BYTEPLUS_AP_SOUTHEAST_HOST = 'ark.ap-southeast.bytepluses.com'
 const CHAT_PROXY_BYTEPLUS_EU_WEST_HOST = 'ark.eu-west.bytepluses.com'
 const CHAT_PROXY_LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0'])
-const CHAT_PROXY_QWEN_HOSTS = new Set([
-  CHAT_PROXY_QWEN_SINGAPORE_HOST,
-  CHAT_PROXY_QWEN_US_VIRGINIA_HOST,
-  CHAT_PROXY_QWEN_CHINA_BEIJING_HOST,
-  CHAT_PROXY_QWEN_HONG_KONG_HOST,
-])
-const CHAT_PROXY_GOOGLE_CLOUD_HOSTS = new Set([
-  CHAT_PROXY_GOOGLE_CLOUD_GLOBAL_HOST,
-  CHAT_PROXY_GOOGLE_CLOUD_US_CENTRAL1_HOST,
-  CHAT_PROXY_GOOGLE_CLOUD_EUROPE_WEST4_HOST,
-  CHAT_PROXY_GOOGLE_CLOUD_ASIA_SOUTHEAST1_HOST,
-])
+const CHAT_PROXY_QWEN_HOSTS = new Set([CHAT_PROXY_QWEN_SINGAPORE_HOST, CHAT_PROXY_QWEN_US_VIRGINIA_HOST, CHAT_PROXY_QWEN_CHINA_BEIJING_HOST, CHAT_PROXY_QWEN_HONG_KONG_HOST])
+const CHAT_PROXY_GOOGLE_CLOUD_HOSTS = new Set([CHAT_PROXY_GOOGLE_CLOUD_GLOBAL_HOST, CHAT_PROXY_GOOGLE_CLOUD_US_CENTRAL1_HOST, CHAT_PROXY_GOOGLE_CLOUD_EUROPE_WEST4_HOST, CHAT_PROXY_GOOGLE_CLOUD_ASIA_SOUTHEAST1_HOST])
 const CHAT_PROXY_GEMINI_HOSTS = new Set([CHAT_PROXY_GEMINI_HOST])
 const CHAT_PROXY_BYTEPLUS_HOSTS = new Set([CHAT_PROXY_BYTEPLUS_AP_SOUTHEAST_HOST, CHAT_PROXY_BYTEPLUS_EU_WEST_HOST])
 const CHAT_PROXY_AI_GATEWAY_HOSTS = new Set([CHAT_PROXY_AI_GATEWAY_HOST, CHAT_PROXY_CLOUDFLARE_API_HOST])
@@ -200,16 +177,8 @@ const toChatLogFileName = (timestampMs: number): string => {
 
 const getGrabMapsBearerToken = (kind: 'api' | 'mcp'): string => {
   const candidates = kind === 'mcp'
-    ? [
-      process.env.AGENTIC_OS_GRABMAPS_MCP_TOKEN,
-      process.env.GRABMAPS_MCP_TOKEN,
-      process.env.GRABMAPS_TOKEN,
-    ]
-    : [
-      process.env.AGENTIC_OS_GRABMAPS_API_TOKEN,
-      process.env.GRABMAPS_API_TOKEN,
-      process.env.GRABMAPS_TOKEN,
-    ]
+    ? [process.env.AGENTIC_OS_GRABMAPS_MCP_TOKEN, process.env.GRABMAPS_MCP_TOKEN, process.env.GRABMAPS_TOKEN]
+    : [process.env.AGENTIC_OS_GRABMAPS_API_TOKEN, process.env.GRABMAPS_API_TOKEN, process.env.GRABMAPS_TOKEN]
   for (const raw of candidates) {
     const key = String(raw || '').trim()
     if (key) return key
@@ -489,16 +458,7 @@ async function getPythonBin(): Promise<string> {
   pythonBinPromise = (async () => {
     const fromEnv = String(process.env.AGENTIC_OS_PYTHON_BIN || '').trim()
     if (fromEnv) return fromEnv
-    const candidates = [
-      'python3',
-      'python',
-      path.join(repoRoot, '.venv', 'bin', 'python3'),
-      path.join(repoRoot, '.venv', 'bin', 'python'),
-      path.join(repoRoot, 'venv', 'bin', 'python3'),
-      path.join(repoRoot, 'venv', 'bin', 'python'),
-      '/opt/homebrew/bin/python3',
-      '/usr/local/bin/python3',
-    ]
+    const candidates = ['python3', 'python', path.join(repoRoot, '.venv', 'bin', 'python3'), path.join(repoRoot, '.venv', 'bin', 'python'), path.join(repoRoot, 'venv', 'bin', 'python3'), path.join(repoRoot, 'venv', 'bin', 'python'), '/opt/homebrew/bin/python3', '/usr/local/bin/python3']
     for (const candidate of candidates) {
       if (await probePythonCandidate(candidate)) return candidate
     }
@@ -6332,9 +6292,7 @@ export default defineConfig(({ command, mode }) => {
     __AGENTIC_OS_LIVE_CANVAS_HERO_MARKDOWN__: JSON.stringify(readLiveCanvasHeroMarkdownSource()),
     __AGENTIC_OS_MAIN_PANEL_SECTION_DESCRIPTIONS_MARKDOWN__: JSON.stringify(readMainPanelSectionDescriptionsMarkdownSource()),
   },
-  esbuild: {
-    sourcemap: false,
-  },
+  esbuild: { sourcemap: false },
   optimizeDeps: { extensions: ['.tsx'],
     include: [
       'highlight.js',
@@ -6479,9 +6437,7 @@ export default defineConfig(({ command, mode }) => {
     port: 5173,
     strictPort: true,
     watch: { ignored: [...DEFAULT_VITE_WATCH_IGNORED, createWorkspaceMirrorWatchPathIgnore(buildWorkspaceMirrorWatchIgnoredRoots({ repoRoot, canvasRoot: __dirname, workspaceRoot, docsRoot: process.env.VITE_WORKSPACE_INITIALIZATION_DOCS_ABS_ROOT, chatLogRoot: process.env.VITE_WORKSPACE_INITIALIZATION_CHAT_LOG_ABS_ROOT, mutableSourcePath: process.env.VITE_WORKSPACE_MUTABLE_SOURCE_ABS_PATH }))] },
-    headers: {
-      'Cache-Control': 'no-store',
-    },
+    headers: { 'Cache-Control': 'no-store' },
     proxy: {
       '/api/storage': {
         target: agenticGraphStorageDevProxyTarget,
@@ -6490,11 +6446,7 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     fs: {
-      allow: [
-        path.resolve(__dirname, '..'),
-        path.resolve(__dirname, '../..'),
-        path.resolve(__dirname, '../../grph'),
-      ]
+      allow: [path.resolve(__dirname, '..'), path.resolve(__dirname, '../..'), path.resolve(__dirname, '../../grph')]
     }
   },
   plugins: [...(isPwaFinalizer ? [{ name: 'agentic-graph-pwa-finalizer-entry', enforce: 'pre' as const, resolveId: (id: string) => id === 'virtual:agentic-graph-pwa-finalizer' ? '\0virtual:agentic-graph-pwa-finalizer' : null, load: (id: string) => id === '\0virtual:agentic-graph-pwa-finalizer' ? 'export {}' : null }] : []),
@@ -6531,41 +6483,17 @@ export default defineConfig(({ command, mode }) => {
         categories: ['productivity', 'utilities', 'developer'],
         prefer_related_applications: false,
         shortcuts: [
-          {
-            name: 'Open Canvas',
-            short_name: 'Canvas',
-            description: 'Open the knowledge graph canvas.',
-            url: '.',
-          },
-          {
-            name: 'Open Editor',
-            short_name: 'Editor',
-            description: 'Open the editor workspace directly.',
-            url: './?openEditorWorkspace=1',
-          },
+          { name: 'Open Canvas', short_name: 'Canvas', description: 'Open the knowledge graph canvas.', url: '.' },
+          { name: 'Open Editor', short_name: 'Editor', description: 'Open the editor workspace directly.', url: './?openEditorWorkspace=1' },
         ],
         icons: [
-          {
-            src: 'favicon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
-            purpose: 'any maskable',
-          },
-          {
-            src: 'apple-touch-icon.png',
-            sizes: '180x180',
-            type: 'image/png',
-            purpose: 'any',
-          },
+          { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: 'apple-touch-icon.png', sizes: '180x180', type: 'image/png', purpose: 'any' },
         ],
         share_target: {
           action: './?share=1',
           method: 'GET',
-          params: {
-            title: 'title',
-            text: 'text',
-            url: 'url',
-          },
+          params: { title: 'title', text: 'text', url: 'url' },
         },
       },
       injectManifest: {

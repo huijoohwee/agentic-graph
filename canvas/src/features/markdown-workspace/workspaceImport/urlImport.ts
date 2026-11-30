@@ -234,7 +234,7 @@ export async function importWorkspaceUrl(args: {
       let removedPaths: string[] = []
       if (!savedVideo && saved.path.startsWith('/websites/')) {
         const { materializeWebsiteDocumentAssets } = await import('./websiteAssetBundle')
-        const prepared = await materializeWebsiteDocumentAssets({ fs: args.fs, documentPath: saved.path, text, mirrorToHost: args.mirrorToHost })
+        const prepared = await materializeWebsiteDocumentAssets({ fs: args.fs, documentPath: saved.path, text, mirrorToHost: args.mirrorToHost, includeIdentity: false })
         if (prepared.text !== saved.text) {
           await args.fs.writeFileText(saved.path, prepared.text, { expectedText: saved.text })
           if (args.mirrorToHost !== false) await saveWorkspaceWebsiteLocalCopy(saved.path, prepared.text)

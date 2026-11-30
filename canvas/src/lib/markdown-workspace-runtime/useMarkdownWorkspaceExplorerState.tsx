@@ -66,8 +66,7 @@ import { readWorkspaceExplorerReadOnlySnapshot } from './workspaceExplorerReadOn
 type ExplorerRefreshOptions = { silent?: boolean; reconcileSeed?: boolean }
 
 const hasNonWorkspaceSourceFile = (sourceFiles: ReturnType<typeof useGraphStore.getState>['sourceFiles']): boolean => {
-  const list = Array.isArray(sourceFiles) ? sourceFiles : []
-  return list.some(file => {
+  return (Array.isArray(sourceFiles) ? sourceFiles : []).some(file => {
     if (!file) return false
     const sourcePath = String(file.source?.path || '')
     return !sourcePath.startsWith('workspace:')
@@ -118,8 +117,7 @@ export function useMarkdownWorkspaceExplorerState(args: MarkdownWorkspaceRuntime
     setWorkspaceSeedSyncIdleMaxMs(readWorkspaceSeedSyncIdleMaxMsSetting())
   }, [workspaceSyncSettingsRev])
   const getFs = React.useCallback(async () => {
-    const existing = workspaceFsRef.current
-    if (existing) return existing
+    if (workspaceFsRef.current) return workspaceFsRef.current
     const fs = await getWorkspaceFs()
     workspaceFsRef.current = fs
     return fs

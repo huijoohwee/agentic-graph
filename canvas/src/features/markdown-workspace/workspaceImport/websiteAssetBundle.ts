@@ -322,11 +322,11 @@ export async function materializeWebsiteDocumentAssets(args: {
   documentPath: string
   text: string
   mirrorToHost?: boolean
+  includeIdentity?: boolean
   signal?: AbortSignal
   onProgress?: (phase: string, current: number, total: number) => void
 }): Promise<{ text: string; localizedImages: number; failedImages: number }> {
-  const identity = await readWebpageIdentity(args.text)
-  let text = upsertWebpageIdentity(args.text, identity)
+  let text = args.includeIdentity === false ? args.text : upsertWebpageIdentity(args.text, await readWebpageIdentity(args.text))
   if (typeof window === 'undefined') return { text, localizedImages: 0, failedImages: 0 }
   const mirrorToHost = args.mirrorToHost !== false
   const localized = await localizeImages({

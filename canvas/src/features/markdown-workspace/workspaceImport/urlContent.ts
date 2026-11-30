@@ -204,8 +204,7 @@ const hasTerminalUrlPathExtension = (rawUrl: string): boolean => {
     return false
   }
 }
-const canRetryWorkspaceUrlContentProbe = (result: Awaited<ReturnType<typeof fetchRemoteTextDetailed>>): boolean =>
-  'kind' in result && (result.kind === 'network' || result.kind === 'timeout')
+const canRetryWorkspaceUrlContentProbe = (result: Awaited<ReturnType<typeof fetchRemoteTextDetailed>>): boolean => 'kind' in result && (result.kind === 'network' || result.kind === 'timeout')
 const forceWorkspaceImportFilenameExtension = (rawUrl: string, extension: string): string => {
   const derived = deriveFetchFilename(rawUrl, 'import').replace(/\.[a-z0-9]{1,16}$/i, '') || 'import'
   return `${derived}${extension}`
@@ -294,8 +293,7 @@ async function fetchWorkspaceUrlContentImpl(rawUrl: string, opts?: FetchWorkspac
   const isLocalRepoPath =
     (!isHttpUrl && !isRootRelativeFetch && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(normalizedUrl)) || isFileUrl
   const localFsFetchPath =
-    buildLocalFsFetchPath(normalizedUrl)
-    || (isFileUrl ? buildLocalFsFetchPath(normalizedUrl.replace(/^file:\/\//i, '')) : null)
+    buildLocalFsFetchPath(normalizedUrl) || (isFileUrl ? buildLocalFsFetchPath(normalizedUrl.replace(/^file:\/\//i, '')) : null)
   const localRepoPath = isLocalRepoPath
     ? normalizedUrl
         .replace(/^file:\/\//i, '')
@@ -304,11 +302,7 @@ async function fetchWorkspaceUrlContentImpl(rawUrl: string, opts?: FetchWorkspac
         .replace(/^\/+/, '')
     : ''
   const localSiteRootRel = isLocalRepoPath
-    ? (() => {
-        const parts = localRepoPath.split('/').filter(Boolean)
-        if (parts.length <= 1) return ''
-        return parts.slice(0, -1).join('/')
-      })()
+    ? localRepoPath.split('/').filter(Boolean).slice(0, -1).join('/')
     : ''
 
   const isYouTube = isYouTubeUrl(normalizedUrl)
