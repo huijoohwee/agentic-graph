@@ -137,7 +137,7 @@ export const writeTextViaLocalFsProxy = async (
   }
 }
 
-export const writeBytesViaLocalFsProxy = async (absolutePath: string, bytes: ArrayBuffer | Uint8Array): Promise<boolean> => {
+export const writeBytesViaLocalFsProxy = async (absolutePath: string, bytes: ArrayBuffer | Uint8Array, workspacePath?: string, expectedAbsent?: boolean): Promise<boolean> => {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return false
   if (isHiddenDocumentWriteSkipActive()) return false
   const traceId = nextWorkspaceMirrorTraceId('write-bytes')
@@ -176,6 +176,8 @@ export const writeBytesViaLocalFsProxy = async (absolutePath: string, bytes: Arr
           path: absolutePath,
           base64: encodeArrayBufferToBase64(bytes),
           encoding: 'base64',
+          ...(workspacePath ? { workspacePath } : {}),
+          ...(expectedAbsent === true ? { expectedAbsent: true } : {}),
         }),
         signal: controller.signal,
       })
@@ -404,21 +406,47 @@ export async function upsertWorkspaceChatMirrorText(args: {
 export async function upsertWorkspaceChatMirrorBytes(args: {
   workspacePath: string
   bytes: ArrayBuffer | Uint8Array
+  expectedAbsent?: boolean
 }): Promise<boolean> {
   const absolutePath = resolveWorkspaceDocsMirrorAbsolutePath(args.workspacePath)
   if (!absolutePath) return false
   const bytes = args.bytes instanceof Uint8Array ? args.bytes : new Uint8Array(args.bytes)
   if (typeof window !== 'undefined') {
-    return writeBytesViaLocalFsProxy(absolutePath, bytes)
+    return writeBytesViaLocalFsProxy(absolutePath, bytes, args.workspacePath, args.expectedAbsent)
   }
   try {
     const fs = await importNodeFsPromises()
     const path = await importNodePath()
     await fs.mkdir(path.dirname(absolutePath), { recursive: true })
-    await fs.writeFile(absolutePath, bytes)
+    await fs.writeFile(absolutePath, bytes, args.expectedAbsent ? { flag: 'wx' } : undefined)
     return true
   } catch {
     return false
+  }
+}
+
+export async function deleteWorkspaceWebsiteMirrorEntry(args: {
+  workspacePath: string
+  expectedSha256: string
+}): Promise<boolean> {
+  const workspacePath = String(args.workspacePath || '').trim()
+  if (!workspacePath.startsWith('/websites/') || !/\.md$/i.test(workspacePath) || !/^[a-f0-9]{64}$/.test(args.expectedSha256)) return false
+  const absolutePath = resolveWorkspaceDocsMirrorAbsolutePath(workspacePath)
+  if (!absolutePath || typeof window === 'undefined' || typeof fetch !== 'function' || isHiddenDocumentWriteSkipActive()) return false
+  const controller = new AbortController()
+  const timeoutId = window.setTimeout(() => controller.abort(), 5000)
+  try {
+    const response = await fetch(AG_FS_WRITE_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: absolutePath, workspacePath, deleteOnly: true, expectedSha256: args.expectedSha256 }),
+      signal: controller.signal,
+    })
+    return response.ok
+  } catch {
+    return false
+  } finally {
+    window.clearTimeout(timeoutId)
   }
 }
 
