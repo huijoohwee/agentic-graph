@@ -1,0 +1,53 @@
+{
+  "schema": "agentic-graph/production-delivery-evidence/v1",
+  "repository": "github.com/huijoohwee/agentic-graph",
+  "status": "production-complete",
+  "development": {
+    "revision": "9a2b97ba3ef244f5d54fb3ae73a9487572a8d326",
+    "protectedCi": "https://github.com/huijoohwee/agentic-graph/actions/runs/46221507630",
+    "port": "http://127.0.0.1:5173/"
+  },
+  "production": {
+    "runUrl": "https://github.com/huijoohwee/agentic-graph/actions/runs/46222163252",
+    "sourceRevision": "9a2b97ba3ef244f5d54fb3ae73a9487572a8d326",
+    "sourceCandidateDigest": "ea352fbe5e6e71585014cef185ba333b762ba7a050fdc980029eb6fabe088161",
+    "artifactDigest": "cb33af6c3318303691808456466925575e1b3e2bd224040c4caa085d598548b6",
+    "lifecycleCandidateReceiptDigest": "11f56a4d613d4d7dde86e078cc0ed519deffc7e773cd58f7cf7da3f6a65fad2a",
+    "sourceReleaseReceiptDigest": "40d24781ad638ade1c470d49a976d85929398f21c39083f6a9bb242f85b850e0",
+    "deploymentReceiptDigest": "2ec4bd382404d76b08322ab918979e47693eb718c7b817a82c2ca45e401f7c00",
+    "runtimeVerificationReceiptDigest": "4eca98eed60c79c73405fc7a94381c0a02736aca730799bcbbed831090f73041",
+    "publicationReceiptDigest": "467b326cbaf28057d79e56690efec5aa0a7170bfb320bf4eea2f114e163d96ab",
+    "mirrorRevision": "dd8367f87008f994ed65d8ea20440e23145361c1"
+  },
+  "runtime": {
+    "url": "https://airvio.co/agentic-graph/.well-known/runtime-readiness.json",
+    "sourceRevision": "9a2b97ba3ef244f5d54fb3ae73a9487572a8d326",
+    "status": "verified-build",
+    "readbackDigest": "b3eda1824a5c5054649097cd6126e371aa0bf9bdd274257031ccfd5aaaeeb9c6"
+  },
+  "artifactBoundary": "The delivery ledger and docs/reports evidence are excluded from the product artifact.",
+  "assessments": [
+    {
+      "ref": "agent/device-0232231d4a19/closeout-repair-pin",
+      "laneHead": "67052eb0997df765c85792e1f067e0301a2539ad",
+      "paths": [
+        "docs/runtime-readiness-contract.md",
+        "package-lock.json",
+        "package.json"
+      ],
+      "disposition": "deployed",
+      "reason": null
+    },
+    {
+      "ref": "agent/device-0232231d4a19/production-prompt-catalog-proof",
+      "laneHead": "07b5a80daa93cdc062cf0b64e9a40ffb53e4f25e",
+      "paths": [
+        "scripts/__tests__/production-prompt-catalog.test.mjs",
+        "scripts/production-prompt-catalog.mjs",
+        "scripts/verify-production-fidelity.mjs"
+      ],
+      "disposition": "no-deploy",
+      "reason": "The production verifier and its test are excluded from the product artifact: scripts/__tests__/production-prompt-catalog.test.mjs, scripts/production-prompt-catalog.mjs, scripts/verify-production-fidelity.mjs. The verifier ran in the protected production workflow."
+    }
+  ]
+}

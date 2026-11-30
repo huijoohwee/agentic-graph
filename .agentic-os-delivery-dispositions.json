@@ -34,6 +34,7 @@
       "decisionRef": "https://github.com/huijoohwee/agentic-graph/actions/runs/39177364647#environment-production",
       "reason": null
     },
+    {"schema":"agentic-os/delivery-disposition/v1","ref":"agent/device-0232231d4a19/closeout-repair-pin","laneHead":"67052eb0997df765c85792e1f067e0301a2539ad","paths":["docs/runtime-readiness-contract.md","package-lock.json","package.json"],"disposition":"deployed","reason":null,"candidateRevision":"9a2b97ba3ef244f5d54fb3ae73a9487572a8d326","candidateDigest":"11f56a4d613d4d7dde86e078cc0ed519deffc7e773cd58f7cf7da3f6a65fad2a","sourceReleaseReceiptDigest":"40d24781ad638ade1c470d49a976d85929398f21c39083f6a9bb242f85b850e0","deploymentReceiptDigest":"2ec4bd382404d76b08322ab918979e47693eb718c7b817a82c2ca45e401f7c00","runtimeVerificationReceiptDigest":"4eca98eed60c79c73405fc7a94381c0a02736aca730799bcbbed831090f73041","evidencePath":"docs/reports/production-delivery-evidence-46222163252.json","evidenceDigest":"02560f4aec71718ecb55e9fb565febcd347660ee677511b40a5ca5cbd38b6306","decisionRef":"https://github.com/huijoohwee/agentic-graph/actions/runs/46222163252"},
         {
       "schema": "agentic-os/delivery-disposition/v1",
       "ref": "agent/device-0232231d4a19/delivery-receipts-closeout",
@@ -428,6 +429,7 @@
       "decisionRef": "https://github.com/huijoohwee/agentic-graph/pull/1795",
       "reason": "PR #1795 records release receipts and delivery metadata only. The ledger and report are excluded from the product artifact; the separately authorized Production release is recorded in its own run."
     },
+    {"schema":"agentic-os/delivery-disposition/v1","ref":"agent/device-0232231d4a19/production-delivery-evidence-46222163252","laneHead":"8525b2095d41b1708e49e330c593f06f4e24c3d7","paths":[".agentic-os-delivery-dispositions.json","docs/reports/production-delivery-evidence-46222163252.json"],"disposition":"no-deploy","candidateRevision":"ea05928125820656c7170a1e46631a200da59ede","candidateDigest":"02560f4aec71718ecb55e9fb565febcd347660ee677511b40a5ca5cbd38b6306","sourceReleaseReceiptDigest":null,"deploymentReceiptDigest":null,"runtimeVerificationReceiptDigest":null,"evidencePath":"docs/reports/production-delivery-evidence-46222163252.json","evidenceDigest":"02560f4aec71718ecb55e9fb565febcd347660ee677511b40a5ca5cbd38b6306","decisionRef":"https://github.com/huijoohwee/agentic-graph/pull/2178","reason":"The delivery ledger and its report are excluded from the product artifact."},
         {
       "schema": "agentic-os/delivery-disposition/v1",
       "disposition": "deployed",
@@ -447,6 +449,7 @@
         "scripts/pages-mirror-agent-ready.mjs"
       ]
     },
+    {"schema":"agentic-os/delivery-disposition/v1","ref":"agent/device-0232231d4a19/production-prompt-catalog-proof","laneHead":"07b5a80daa93cdc062cf0b64e9a40ffb53e4f25e","paths":["scripts/__tests__/production-prompt-catalog.test.mjs","scripts/production-prompt-catalog.mjs","scripts/verify-production-fidelity.mjs"],"disposition":"no-deploy","reason":"The production verifier and its test are excluded from the product artifact: scripts/__tests__/production-prompt-catalog.test.mjs, scripts/production-prompt-catalog.mjs, scripts/verify-production-fidelity.mjs. The verifier ran in the protected production workflow.","candidateRevision":"9a2b97ba3ef244f5d54fb3ae73a9487572a8d326","candidateDigest":"11f56a4d613d4d7dde86e078cc0ed519deffc7e773cd58f7cf7da3f6a65fad2a","sourceReleaseReceiptDigest":null,"deploymentReceiptDigest":null,"runtimeVerificationReceiptDigest":null,"evidencePath":"docs/reports/production-delivery-evidence-46222163252.json","evidenceDigest":"02560f4aec71718ecb55e9fb565febcd347660ee677511b40a5ca5cbd38b6306","decisionRef":"https://github.com/huijoohwee/agentic-graph/actions/runs/46222163252"},
         {
       "schema": "agentic-os/delivery-disposition/v1",
       "ref": "agent/device-0232231d4a19/release-install-dependency-gate",
@@ -590,5 +593,5 @@
       "reason": "This lane contains only delivery metadata and its report; the delivery disposition ledger and docs/reports evidence are excluded from the product artifact. The separately released candidate remains documented with its own source, deployment, runtime, and publication receipts."
     }
   ],
-  "receiptDigest": "4df3c1dd5241972b0c50f7b469f95d5780cebc38b3f358f2d12ad6e85c2a3a14"
+  "receiptDigest": "dbf35a6ed6fd0fef7a18032e9cc2784c829b37e063d7bf069929b76fb548ba4f"
 }

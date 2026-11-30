@@ -235,11 +235,11 @@ export default function ObservabilityWorkspace() {
     const url = URL.createObjectURL(blob), anchor = document.createElement('a')
     anchor.href = url; anchor.download = 'software-forensics-dossier.json'; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  return <main className={`min-h-screen min-w-0 p-4 sm:p-6 ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}>
+  return <main id="observability-workspace" aria-label="Observability workspace" data-selection-target="observability-workspace" className={`min-h-screen min-w-0 p-4 sm:p-6 ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}>
     <PanelScrollRegion aria-label="Workspace panels" className="mx-auto max-w-7xl space-y-5" style={{ '--agentic-scroll-block-size': 'calc(100dvh - 3rem)' } as React.CSSProperties}>
       <SettingsSectionHeader stickyHeader title={<section className="space-y-2"><h1 className="text-xl font-semibold">{manifest?.title ?? 'Observability workspace'}</h1>
         <p className="text-sm">Inspect bounded source evidence. Source execution, native parsing, and evaluation are unavailable here.</p></section>} />
-      <section aria-label="Repository selection" className="flex flex-wrap items-end gap-3">
+      <section aria-label="Repository selection" data-selection-target="observability-repository-selection" className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1 text-sm">Repository<PanelSelect aria-label="Repository" className={button} value={repository} onValueChange={choose}>
           <option value="">Select a repository</option>{manifest?.repositories.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}</PanelSelect></label>
         {localHost && <><button type="button" className={button} disabled={!repository || busy} onClick={() => void load(false)}>Read retained observation</button>

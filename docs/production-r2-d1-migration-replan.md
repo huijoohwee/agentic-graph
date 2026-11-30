@@ -4,6 +4,12 @@ doc_type: "PRD-TAD-ADR-MVP-GTM"
 version: "0.7.0"
 status: "active"
 frontmatter_contract: "required"
+continuity_id: "graph-production-r2-d1-migration-replan"
+prd_revision: "0.7.0"
+tad_revision: "0.7.0"
+adr_revision: "0.7.0"
+mvp_revision: "0.7.0"
+gtm_revision: "0.7.0"
 ---
 
 # Graph R2 to D1 migration implementation replan

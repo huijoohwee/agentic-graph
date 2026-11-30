@@ -11,13 +11,19 @@ lane: "delivery"
 universal_scope: true
 worktree_id: "device-cba000d3779d"
 agent_id: "root"
-continuity_id: "agentic-graph:supply-chain-overview"
+continuity_id: "agentic-graph-supply-chain-overview"
+previous_continuity_id: "agentic-graph:supply-chain-overview"
 lifecycle_status: "proposed"
+prd_revision: "1.0.0"
+tad_revision: "1.0.0"
+adr_revision: "1.0.0"
+mvp_revision: "1.0.0"
+gtm_revision: "1.0.0"
 ---
 
 # End-to-end logistics supply chain overview
 
-**Continuity:** `agentic-graph:supply-chain-overview@1.0.0` binds all five section roles below. This is one locally grounded product and architecture record for a synthetic, multimodal logistics network. It covers upstream supply, production, consolidation, air/sea/rail gateways, transfer, regional distribution, delivery, recipient handoff, and returns.
+**Continuity:** `agentic-graph-supply-chain-overview@1.0.0` binds all five section roles below. This is one locally grounded product and architecture record for a synthetic, multimodal logistics network. It covers upstream supply, production, consolidation, air/sea/rail gateways, transfer, regional distribution, delivery, recipient handoff, and returns.
 
 ## PRD — product intent and acceptance
 
