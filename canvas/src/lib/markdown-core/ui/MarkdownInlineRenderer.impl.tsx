@@ -37,11 +37,10 @@ import { MARKDOWN_INLINE_CODE_VIEW_CLASS } from '@/features/markdown/ui/markdown
 import { parseMarkdownInlineCodeSemantic, parseMarkdownSigil, readMarkdownSigilInlineStyle } from '@/features/markdown/ui/markdownSigil'
 import { DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME } from '@/features/markdown/ui/dataViewChipStyles'
 import { renderAgenticOsInlineCodeInvocationLinks } from '@/features/agentic-os/agenticOsInvocationChips'
-import {
-  parseMarkdownVariableTokens,
-} from '@/features/markdown/ui/markdownVariableReferences'
+import { parseMarkdownVariableTokens } from '@/features/markdown/ui/markdownVariableReferences'
 import { renderInlineHtmlElement, renderInlineHtmlToken } from './markdownInlineHtmlToken'
 import { renderInlineMediaWithDownload } from './MarkdownInlineMediaDownload'
+import { MarkdownImageOcr } from './MarkdownImageOcr'
 import { YouTubeTimestampPreviewLink } from './MarkdownYouTubeTimestampPreviewLink'
 import { normalizeSvgDataUriForImg } from './markdownSvgDataUri'
 import {
@@ -184,10 +183,7 @@ const splitPlainUrls = (text: string): Array<{ kind: 'text' | 'url'; value: stri
   if (last < raw.length) out.push({ kind: 'text', value: raw.slice(last) })
   return out.length ? out : [{ kind: 'text', value: raw }]
 }
-const splitVariableRefs = (text: string): Array<
-  | { kind: 'text'; value: string }
-  | { kind: 'var'; value: string; key: string }
-> => {
+const splitVariableRefs = (text: string): Array<{ kind: 'text'; value: string } | { kind: 'var'; value: string; key: string }> => {
   const raw = String(text || '')
   if (!raw) return [{ kind: 'text', value: '' }]
   const tokens = parseMarkdownVariableTokens(raw)
@@ -682,7 +678,11 @@ export const renderInlineTokens = (tokens: Token[] | undefined, opts: InlineRend
             {imageNode}
           </CardPreviewInlineMediaPill>
         )
-        : imageNode
+        : (
+          <MarkdownImageOcr key={`${key}-ocr`} src={src} alt={alt} enabled={!insideLink && cardPreviewMode !== true}>
+            {imageNode}
+          </MarkdownImageOcr>
+        )
       if (inlineMediaChipMode) return <React.Fragment key={key}>{children}</React.Fragment>
       return renderInlineMediaWithDownload({
         children,

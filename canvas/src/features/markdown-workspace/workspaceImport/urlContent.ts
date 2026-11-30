@@ -1,8 +1,10 @@
 import {
   buildLocalFsFetchPath,
   buildCodebaseFilePath,
+  buildWebpageProxyUrl,
   deriveFilenameFromUrl,
   isLikelyAbsoluteFsPath,
+  isLikelyImageUrl,
   isYouTubeUrl,
   normalizeGitHubBlobLikeUrl,
   unwrapUserProvidedText,
@@ -32,7 +34,9 @@ import {
   workspaceImportUrlContentFormatMime,
 } from './urlContentFormat'
 import { AGENTIC_OS_STORAGE_ROUTE_PATHS } from '@/lib/storage/agentic-graph-storage-sync-contract'
-import type { FetchWorkspaceUrlContentOpts } from './urlContentWebpageOptions'
+import { WEBPAGE_HTML_SOURCE_MAX_BYTES } from '@/lib/websites/webpageHtmlPreviewBudget'
+import { decodeWebpageHtmlEntities, recoverInlineSlideDeckMarkdown } from '@/lib/websites/webpageInlineSlideDeck'
+import { normalizeRecoveredWebpageMarkdown, type FetchWorkspaceUrlContentOpts } from './urlContentWebpageOptions'
 export { setWorkspaceWebpageDomExportForTests } from './webpageMarkdownFidelity'
 const urlContentCacheGenerations = new Map<string, number>()
 let urlContentCacheGeneration = 0
@@ -51,7 +55,104 @@ function nextUrlContentCacheGeneration(key: string): number {
 function readUrlContentCacheGeneration(key: string): number {
   return urlContentCacheGenerations.get(key) || 0
 }
-
+const readWebpageBody = (text: string): string => {
+  const end = text.startsWith('---') ? text.indexOf('\n---', 3) : -1
+  return end < 0 ? text : text.slice(end + 4).replace(/^\s*\n/, '')
+}
+const replaceWebpageBody = (text: string, body: string): string => {
+  if (!text.startsWith('---')) return `${body.trim()}\n`
+  const end = text.indexOf('\n---', 3)
+  return end < 0 ? text : `${text.slice(0, end + 4)}\n\n${body.trim()}\n`
+}
+const decodeSvgDataUri = (payload: string): string => {
+  try { return new TextDecoder().decode(Uint8Array.from(atob(payload), char => char.charCodeAt(0))).toLowerCase() } catch { return '' }
+}
+const cleanDecorativeSvgImages = (body: string): string => body.replace(
+  /!\[([^\]]*)\]\(data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)\)/gi,
+  (match, rawAlt: string, payload: string) => {
+    if (!/^(?:svg(?: image)?|icon|image)?$/i.test(String(rawAlt || '').trim())) return match
+    const svg = decodeSvgDataUri(payload)
+    return svg && (/<(?:symbol|use)\b/.test(svg) || /aria-hidden\s*=\s*["']?true/.test(svg)) ? '' : match
+  },
+).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+const looksLikeExternalSlideDeckShell = (body: string): boolean => {
+  const text = body.toLowerCase(), hasCount = /\b\d+\s+slides?\b/.test(text), hasNavigation = /next slide|previous slide/.test(text)
+  return (text.includes('all slides') && (hasCount || hasNavigation)) || (text.includes('chapters') && hasCount && hasNavigation)
+}
+const resolveExternalScriptUrl = (rawSrc: string, base: URL): URL | null => {
+  try {
+    const raw = rawSrc.replace(/&amp;/g, '&').trim()
+    let candidate = raw
+    if (raw.startsWith('/__webpage_asset_path/')) {
+      const [originEnc, ...pathParts] = raw.slice('/__webpage_asset_path/'.length).split('/')
+      candidate = `${decodeURIComponent(originEnc)}/${pathParts.join('/')}`
+    } else if (raw.startsWith('/__webpage_asset_proxy?url=')) candidate = new URL(raw, base).searchParams.get('url') || ''
+    const scriptUrl = new URL(candidate, base)
+    return /^https?:$/.test(scriptUrl.protocol) && scriptUrl.origin === base.origin && !scriptUrl.username && !scriptUrl.password ? scriptUrl : null
+  } catch {
+    return null
+  }
+}
+const readSlideImageTemplate = (script: string): { prefix: string; suffix: string; offset: number; width: number } | null => {
+  const match = script.match(/function\s+([A-Za-z_$][\w$]*)\s*\(\s*([A-Za-z_$][\w$]*)\s*\)\s*\{\s*return\s+(["'])([^"']+)\3\s*\+\s*([A-Za-z_$][\w$]*)\s*\(\s*\2\s*\+\s*(\d+)\s*\)\s*\+\s*(["'])([^"']*)\7/i)
+  if (!match) return null
+  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pad = script.match(new RegExp(`\\b${escape(match[5])}\\s*\\(\\s*([A-Za-z_$][\\w$]*)\\s*\\)\\s*\\{[\\s\\S]{0,200}?\\b\\1\\s*<\\s*(\\d+)`, 'i'))
+  const width = pad ? String(Number(pad[2])).length : 1
+  return { prefix: match[4], suffix: match[8], offset: Number(match[6]), width }
+}
+const addSlideImageMarkdown = (markdown: string, script: string, base: URL): string => {
+  const template = readSlideImageTemplate(script)
+  if (!template) return markdown
+  return markdown.split(/(?=^## Slide \d+: )/m).map(section => {
+    const heading = section.match(/^## Slide (\d+): ([^\n]+)/)
+    if (!heading || /!\[[^\]]*\]\(|<img\b/i.test(section.slice(heading[0].length))) return section
+    const rawIndex = String(heading[1] || ''), rawTitle = String(heading[2] || '')
+    try {
+      const index = Number(rawIndex) - 1 + template.offset
+      const image = new URL(`${template.prefix}${String(index).padStart(template.width, '0')}${template.suffix}`, base)
+      if (!/^https?:$/.test(image.protocol) || image.origin !== base.origin || image.username || image.password || !isLikelyImageUrl(image.href)) return section
+      const imageMarkdown = `![${rawTitle.replace(/[\[\]]/g, '\\$&')}](${image.href.replace(/[()]/g, char => encodeURIComponent(char))})`
+      return section.replace(heading[0], `${heading[0]}\n\n${imageMarkdown}`)
+    } catch { return section }
+  }).join('')
+}
+const recoverExternalSlideDeckBody = async (args: { url: string; body: string; title?: string; signal?: AbortSignal }): Promise<string> => {
+  if (!looksLikeExternalSlideDeckShell(args.body) || (args.body.match(/^## Slide \d+/gm) || []).length >= 2) return ''
+  const signal = args.signal ? AbortSignal.any([args.signal, AbortSignal.timeout(10_000)]) : AbortSignal.timeout(10_000)
+  const response = await fetch(buildWebpageProxyUrl(args.url, 'allow'), { signal, headers: { Accept: 'text/html,*/*;q=0.9' } }).catch(() => null)
+  if (!response?.ok || Number(response.headers.get('content-length')) > WEBPAGE_HTML_SOURCE_MAX_BYTES) return ''
+  const html = await response.text().catch(() => '')
+  if (!html || new TextEncoder().encode(html).byteLength > WEBPAGE_HTML_SOURCE_MAX_BYTES) return ''
+  const base = new URL(args.url), seen = new Set<string>()
+  const scriptRe = /<script\b[^>]*\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi
+  for (const match of html.matchAll(scriptRe)) {
+    const rawSrc = String(match[1] || match[2] || match[3] || '').trim()
+    if (!rawSrc) continue
+    try {
+      const scriptUrl = resolveExternalScriptUrl(rawSrc, base)
+      if (!scriptUrl || seen.has(scriptUrl.href)) continue
+      seen.add(scriptUrl.href)
+      args.signal?.throwIfAborted()
+      const fetched = await fetchRemoteTextDetailed(scriptUrl.href, { useProxy: 'always', timeoutMs: 5_000, maxBytes: 512_000, headers: { Accept: 'application/javascript,text/javascript,*/*' } })
+      if (!fetched.ok || !/\b(?:const|let|var)\s+slides\s*=\s*\[/i.test(fetched.text)) continue
+      args.signal?.throwIfAborted()
+      const title = decodeWebpageHtmlEntities(String(args.title || '')).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 300), script = fetched.text.replace(/<\/script/gi, '<\\/script')
+      const recovered = addSlideImageMarkdown(cleanDecorativeSvgImages(await recoverInlineSlideDeckMarkdown({ html: `<html><head><title>${title}</title></head><body><script>${script}</script></body></html>`, url: args.url, includeImages: true, fidelityLevel: 4 })), fetched.text, base)
+      if ((recovered.match(/^## Slide \d+/gm) || []).length >= 2) return normalizeRecoveredWebpageMarkdown(recovered)
+    } catch { continue }
+    if (seen.size >= 4) break
+  }
+  return ''
+}
+const enhanceWorkspaceWebpageUrlContent = async (content: WorkspaceUrlContent, args: { url: string; title?: string; signal?: AbortSignal }): Promise<WorkspaceUrlContent> => {
+  if (!/^kgWebpageView:\s*["']?markdown["']?\s*$/mi.test(content.text)) return content
+  const original = readWebpageBody(content.text)
+  const cleaned = cleanDecorativeSvgImages(original)
+  const recovered = await recoverExternalSlideDeckBody({ url: args.url, body: cleaned, title: args.title, signal: args.signal })
+  const body = recovered ? cleanDecorativeSvgImages(recovered) : cleaned
+  return body === original ? content : { ...content, text: replaceWebpageBody(content.text, body) }
+}
 const isRootRelativeFetchUrl = (value: string): boolean => {
   const raw = String(value || '').trim()
   if (!raw.startsWith('/')) return false
@@ -103,8 +204,7 @@ const hasTerminalUrlPathExtension = (rawUrl: string): boolean => {
     return false
   }
 }
-const canRetryWorkspaceUrlContentProbe = (result: Awaited<ReturnType<typeof fetchRemoteTextDetailed>>): boolean =>
-  'kind' in result && (result.kind === 'network' || result.kind === 'timeout')
+const canRetryWorkspaceUrlContentProbe = (result: Awaited<ReturnType<typeof fetchRemoteTextDetailed>>): boolean => 'kind' in result && (result.kind === 'network' || result.kind === 'timeout')
 const forceWorkspaceImportFilenameExtension = (rawUrl: string, extension: string): string => {
   const derived = deriveFetchFilename(rawUrl, 'import').replace(/\.[a-z0-9]{1,16}$/i, '') || 'import'
   return `${derived}${extension}`
@@ -193,8 +293,7 @@ async function fetchWorkspaceUrlContentImpl(rawUrl: string, opts?: FetchWorkspac
   const isLocalRepoPath =
     (!isHttpUrl && !isRootRelativeFetch && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(normalizedUrl)) || isFileUrl
   const localFsFetchPath =
-    buildLocalFsFetchPath(normalizedUrl)
-    || (isFileUrl ? buildLocalFsFetchPath(normalizedUrl.replace(/^file:\/\//i, '')) : null)
+    buildLocalFsFetchPath(normalizedUrl) || (isFileUrl ? buildLocalFsFetchPath(normalizedUrl.replace(/^file:\/\//i, '')) : null)
   const localRepoPath = isLocalRepoPath
     ? normalizedUrl
         .replace(/^file:\/\//i, '')
@@ -203,11 +302,7 @@ async function fetchWorkspaceUrlContentImpl(rawUrl: string, opts?: FetchWorkspac
         .replace(/^\/+/, '')
     : ''
   const localSiteRootRel = isLocalRepoPath
-    ? (() => {
-        const parts = localRepoPath.split('/').filter(Boolean)
-        if (parts.length <= 1) return ''
-        return parts.slice(0, -1).join('/')
-      })()
+    ? localRepoPath.split('/').filter(Boolean).slice(0, -1).join('/')
     : ''
 
   const isYouTube = isYouTubeUrl(normalizedUrl)
@@ -383,13 +478,16 @@ async function fetchWorkspaceUrlContentImpl(rawUrl: string, opts?: FetchWorkspac
   }
   if (!looksLikeCodeOrData) {
     const { fetchWorkspaceWebpageUrlContent } = await import('./urlContentWebpage')
-    return await fetchWorkspaceWebpageUrlContent({
+    const webpage = await fetchWorkspaceWebpageUrlContent({
       normalizedUrl,
       opts,
       canvasPreset,
       isWeChat,
       requiresRecoverableExtensionlessContent,
     })
+    return isHttpUrl
+      ? await enhanceWorkspaceWebpageUrlContent(webpage, { url: normalizedUrl, title: webpage.title, signal: opts?.signal })
+      : webpage
   }
 
   if (isLocalRepoPath) {

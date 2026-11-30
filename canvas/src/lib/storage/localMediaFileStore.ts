@@ -42,5 +42,9 @@ export function createLocalMediaFileStore(databaseName = 'agentic-graph-local-me
 
 let localMediaFiles: ReturnType<typeof createLocalMediaFileStore> | null = null
 const getLocalMediaFiles = () => localMediaFiles ||= createLocalMediaFileStore()
+export const __resetLocalMediaFileStoreForTests = () => {
+  localMediaFiles?.close()
+  localMediaFiles = null
+}
 export const writeLocalMediaFiles = (records: readonly LocalMediaFileRecord[]) => getLocalMediaFiles().write(records)
 export const readLocalMediaFiles = (keys: readonly string[]) => getLocalMediaFiles().read(keys)

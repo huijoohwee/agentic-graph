@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer'
+import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -13,6 +14,8 @@ export type KgFsPathPolicy = {
   isAllowed: (candidate: string) => boolean
   resolveHostPath: (candidate: string) => string
   resolveCanonicalWorkspacePath: (workspacePath: string) => string | null
+  resolveWebsiteWorkspacePath: (workspacePath: string) => string | null
+  resolveWebsiteWorkspaceRoot: () => string
   isCanonicalWorkspaceMutation: (candidate: string, workspacePath: string) => boolean
 }
 
@@ -25,6 +28,8 @@ export type KgFsMutationRequest = {
   mimeType?: unknown
   mkdirOnly?: unknown
   deleteOnly?: unknown
+  expectedSha256?: unknown
+  expectedAbsent?: unknown
   allowBlankText?: unknown
 }
 
@@ -44,6 +49,14 @@ export const createKgFsPathPolicy = (repoRoot: string): KgFsPathPolicy => {
     : path.resolve(repoRoot, '..')
   const allowedRoots = [path.resolve(repoRoot), workspaceMirrorRoot]
   const canonicalWorkspaceSeedsRoot = path.resolve(workspaceMirrorRoot, 'agentic-graph', 'docs', 'workspace-seeds')
+  const configuredDocsRoot = String(process.env.VITE_WORKSPACE_INITIALIZATION_DOCS_ABS_ROOT || '').trim()
+  const websiteOutputRoot = configuredDocsRoot ? path.resolve(path.dirname(path.resolve(configuredDocsRoot)), 'docs_') : ''
+  const resolveWebsiteWorkspacePath = (workspacePath: string): string | null => {
+    const normalized = String(workspacePath || '').trim().replace(/\\/g, '/').replace(/^\/+/, '')
+    const parts = normalized.split('/').filter(Boolean)
+    if (!websiteOutputRoot || parts[0] !== 'websites' || parts.length < 2 || parts.some(part => part === '.' || part === '..')) return null
+    return path.resolve(websiteOutputRoot, ...parts)
+  }
   const isAllowed = (candidate: string): boolean => {
     const resolved = path.resolve(candidate)
     return allowedRoots.some(root => resolved === root || resolved.startsWith(root + path.sep))
@@ -78,7 +91,49 @@ export const createKgFsPathPolicy = (repoRoot: string): KgFsPathPolicy => {
       || resolved.split(path.sep).join('/').includes('/docs/workspace-seeds/')
     return !targetsWorkspaceSeeds
   }
-  return { isAllowed, resolveHostPath, resolveCanonicalWorkspacePath, isCanonicalWorkspaceMutation }
+  return { isAllowed, resolveHostPath, resolveCanonicalWorkspacePath, resolveWebsiteWorkspacePath, resolveWebsiteWorkspaceRoot: () => websiteOutputRoot, isCanonicalWorkspaceMutation }
+}
+
+const isPathInside = (root: string, candidate: string): boolean =>
+  candidate === root || candidate.startsWith(root + path.sep)
+
+const lstatIfPresent = async (candidate: string): Promise<import('node:fs').Stats | null> => {
+  try {
+    return await fs.lstat(candidate)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw error
+  }
+}
+
+const realpathExistingAncestor = async (candidate: string): Promise<string> => {
+  let current = path.resolve(candidate)
+  while (true) {
+    try {
+      return await fs.realpath(current)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      const parent = path.dirname(current)
+      if (parent === current) throw error
+      current = parent
+    }
+  }
+}
+
+export async function assertSafeWebsiteWorkspaceTarget(policy: KgFsPathPolicy, workspacePath: string): Promise<string | null> {
+  const root = policy.resolveWebsiteWorkspaceRoot()
+  const target = policy.resolveWebsiteWorkspacePath(workspacePath)
+  if (!root || !target) return null
+  if (!isPathInside(path.resolve(root), path.resolve(target))) throw new Error('Website target escapes the local output root')
+  const rootStat = await lstatIfPresent(root)
+  if (rootStat && (!rootStat.isDirectory() || rootStat.isSymbolicLink())) throw new Error('Website output root must be a real directory')
+  const anchor = rootStat ? await fs.realpath(root) : await realpathExistingAncestor(path.dirname(root))
+  const parentRealPath = await realpathExistingAncestor(path.dirname(target))
+  if (!isPathInside(anchor, parentRealPath)) throw new Error('Website target parent escapes the local output root')
+  const targetStat = await lstatIfPresent(target)
+  if (targetStat?.isSymbolicLink()) throw new Error('Website target must not be a symbolic link')
+  if (targetStat && !isPathInside(anchor, await fs.realpath(target))) throw new Error('Website target escapes the local output root')
+  return target
 }
 
 export function resolveKgFsMutationTarget(args: {
@@ -138,11 +193,39 @@ export async function enforceCanonicalWorkspaceMutation(args: {
   requestedAbsPath: string
   workspacePath: string
   deleteOnly: boolean
+  expectedSha256?: string
 }): Promise<{ status: number; error?: string } | null> {
   if (!args.policy.isCanonicalWorkspaceMutation(args.requestedAbsPath, args.workspacePath)) {
     return { status: 403, error: 'Workspace repository ownership mismatch' }
   }
   if (!args.deleteOnly) return null
+  if (args.deleteOnly) {
+    const websiteTarget = args.policy.resolveWebsiteWorkspacePath(args.workspacePath)
+    if (websiteTarget) {
+      if (path.resolve(args.requestedAbsPath) !== websiteTarget || path.extname(websiteTarget).toLowerCase() !== '.md') {
+        return { status: 403, error: 'Only exact website Markdown variants can be deleted' }
+      }
+      if (!/^[a-f0-9]{64}$/.test(args.expectedSha256 || '')) return { status: 400, error: 'A current website digest is required for deletion' }
+      try {
+        const safeTarget = await assertSafeWebsiteWorkspaceTarget(args.policy, args.workspacePath)
+        if (!safeTarget || path.resolve(args.requestedAbsPath) !== safeTarget) {
+          return { status: 403, error: 'Website variant target is not safe' }
+        }
+        const stat = await fs.lstat(args.requestedAbsPath)
+        if (!stat.isFile() || stat.isSymbolicLink()) return { status: 409, error: 'Website variant is not a regular file' }
+        const bytes = await fs.readFile(args.requestedAbsPath)
+        if (createHash('sha256').update(bytes).digest('hex') !== args.expectedSha256) {
+          return { status: 409, error: 'Website variant was edited locally; it was preserved' }
+        }
+        await fs.rm(args.requestedAbsPath)
+        return { status: 200 }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { status: 404, error: 'Website variant no longer exists' }
+        const message = error instanceof Error ? error.message : ''
+        return { status: 500, error: message || 'Delete failed' }
+      }
+    }
+  }
   const canonicalWorkspacePath = args.policy.resolveCanonicalWorkspacePath(args.workspacePath)
   const normalizedWorkspacePath = args.workspacePath.replace(/\\/g, '/').replace(/\/+$/, '')
   if (!canonicalWorkspacePath || normalizedWorkspacePath === '/docs/workspace-seeds' || normalizedWorkspacePath === 'docs/workspace-seeds') {
