@@ -3,7 +3,6 @@
 .kg-widget-selection-surface:is(:focus, :focus-within),
 .kg-dashboard-widget[data-agentic-selected="true"] .agentic-panel-card,
 .agentic-panel-card:focus-within,
-[role="treeitem"][aria-selected="true"].agentic-selection-outline,
 [data-kg-dashboard-chart-hit]:focus,
 [data-kg-dashboard-row-selected="true"] {
   /* The metric card's 1px shared selection border. A second outline stacks or gets clipped. */
