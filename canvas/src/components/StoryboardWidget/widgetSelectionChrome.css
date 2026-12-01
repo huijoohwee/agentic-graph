@@ -1,22 +1,12 @@
 .kg-widget-selection-outline,
-.kg-widget-selection-surface :focus-visible,
-[data-kg-dashboard-chart-hit]:focus,
-[data-kg-dashboard-row-selected="true"] {
-  /* One line outside each surface, so nested card faces cannot cover it. */
-  outline: 1px solid var(--kg-primary, #2563eb);
-  outline-offset: 0;
-}
 .kg-widget-selection-surface.border-blue-200,
-.kg-widget-selection-surface:is(:focus, :focus-within) {
-  /* A flush card clips an outline. The shared selection color stays on the border. */
-  border-color: var(--agentic-control-selected-foreground, var(--kg-primary, #2563eb));
-  outline: none;
-}
+.kg-widget-selection-surface:is(:focus, :focus-within),
 .kg-dashboard-widget[data-agentic-selected="true"] .agentic-panel-card,
 .agentic-panel-card:focus-within,
-[role="treeitem"][aria-selected="true"].agentic-selection-outline {
-  /* The shared outline is inset and overflow clips it. A border stays on the edge. */
-  border-color: var(--agentic-control-selected-foreground, var(--kg-primary, #2563eb));
-  outline: var(--agentic-control-focus-width, 2px) solid var(--agentic-control-selected-foreground, var(--kg-primary, #2563eb));
-  outline-offset: 0;
+[role="treeitem"][aria-selected="true"].agentic-selection-outline,
+[data-kg-dashboard-chart-hit]:focus,
+[data-kg-dashboard-row-selected="true"] {
+  /* The metric card's 1px shared selection border. A second outline stacks or gets clipped. */
+  border: 1px solid var(--agentic-control-selected-foreground, var(--kg-primary, #2563eb));
+  outline: none;
 }
