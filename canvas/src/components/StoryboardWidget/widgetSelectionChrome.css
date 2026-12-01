@@ -1,12 +1,16 @@
 .kg-widget-selection-outline,
-.kg-widget-selection-surface:focus,
-.kg-widget-selection-surface:focus-within,
 .kg-widget-selection-surface :focus-visible,
 [data-kg-dashboard-chart-hit]:focus,
 [data-kg-dashboard-row-selected="true"] {
   /* One line outside each surface, so nested card faces cannot cover it. */
   outline: 1px solid var(--kg-primary, #2563eb);
   outline-offset: 0;
+}
+.kg-widget-selection-surface.border-blue-200,
+.kg-widget-selection-surface:is(:focus, :focus-within) {
+  /* A flush card clips an outline. The shared selection color stays on the border. */
+  border-color: var(--agentic-control-selected-foreground, var(--kg-primary, #2563eb));
+  outline: none;
 }
 .kg-dashboard-widget[data-agentic-selected="true"] .agentic-panel-card,
 .agentic-panel-card:focus-within,
