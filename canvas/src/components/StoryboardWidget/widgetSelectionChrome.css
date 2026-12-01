@@ -8,3 +8,11 @@
   outline: 1px solid var(--kg-primary, #2563eb);
   outline-offset: 0;
 }
+.kg-dashboard-widget[data-agentic-selected="true"] .agentic-panel-card,
+.agentic-panel-card:focus-within,
+[role="treeitem"][aria-selected="true"].agentic-selection-outline {
+  /* The shared outline is inset and overflow clips it. A border stays on the edge. */
+  border-color: var(--agentic-control-selected-foreground, var(--kg-primary, #2563eb));
+  outline: var(--agentic-control-focus-width, 2px) solid var(--agentic-control-selected-foreground, var(--kg-primary, #2563eb));
+  outline-offset: 0;
+}
