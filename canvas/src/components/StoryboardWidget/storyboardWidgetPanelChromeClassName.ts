@@ -10,7 +10,7 @@ export const getStoryboardWidgetPanelChromeClassName = (panelTextClass?: string)
 )
 
 export const getStoryboardWidgetPanelSelectionChromeClassName = (selected: boolean): string => (
-  selected ? 'kg-widget-selection-outline' : ''
+  selected ? 'agentic-selection-outline' : ''
 )
 
 export const getStoryboardWidgetPanelSurfaceChromeClassName = (args: {
