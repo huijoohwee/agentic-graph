@@ -5,6 +5,7 @@ import { usePanelStack } from '@/lib/ui/usePanelStack'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { UI_RESPONSIVE_PANEL_HEADER_ROW_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
+import { UI_SELECTORS } from '@/lib/config'
 import MainPanelContainer from './MainPanelContainer'
 import TabHeader, { type TabIconComponent } from './TabHeader'
 import HeaderActions from './HeaderActions'
@@ -38,6 +39,7 @@ interface MainPanelFrameProps {
   ariaLabel: string
   collapsed?: boolean
   onToggle?: () => void
+  onHeaderDoubleClick?: () => void
   onDragStart?: (ev: React.PointerEvent<HTMLElement>) => void
   searchVisible?: boolean
   searchPlaceholder?: string
@@ -57,6 +59,7 @@ export default function MainPanelFrame({
   ariaLabel,
   collapsed,
   onToggle,
+  onHeaderDoubleClick,
   onDragStart,
   searchVisible,
   searchPlaceholder,
@@ -77,14 +80,56 @@ export default function MainPanelFrame({
   const uiHeaderRowPaddingClass = useGraphStore(
     s => s.uiHeaderRowPaddingClass || 'py-1',
   )
+  const clickTimeoutRef = React.useRef<number | null>(null)
+
+  React.useEffect(() => () => {
+    if (clickTimeoutRef.current !== null) window.clearTimeout(clickTimeoutRef.current)
+  }, [])
+
+  const handleHeaderClick = React.useCallback((event: React.MouseEvent<HTMLElement>) => {
+    if (!onToggle) return
+    const target = event.target as Element
+    if (target.closest(UI_SELECTORS.draggablePanelIgnorePointerDown)) return
+    if (clickTimeoutRef.current !== null) window.clearTimeout(clickTimeoutRef.current)
+    clickTimeoutRef.current = window.setTimeout(() => {
+      clickTimeoutRef.current = null
+      onToggle()
+    }, 200)
+  }, [onToggle])
+
+  const handleHeaderDoubleClick = React.useCallback((event: React.MouseEvent<HTMLElement>) => {
+    if (!onHeaderDoubleClick) return
+    const target = event.target as Element
+    if (target.closest(UI_SELECTORS.draggablePanelIgnorePointerDown)) return
+    if (clickTimeoutRef.current !== null) {
+      window.clearTimeout(clickTimeoutRef.current)
+      clickTimeoutRef.current = null
+    }
+    try {
+      const selection = window.getSelection?.()
+      if (selection?.type === 'Range') selection.removeAllRanges()
+    } catch {
+      void 0
+    }
+    event.preventDefault()
+    onHeaderDoubleClick()
+  }, [onHeaderDoubleClick])
+
+  const handleHeaderPointerDown = React.useCallback((event: React.PointerEvent<HTMLElement>) => {
+    if (!onDragStart) return
+    const target = event.target as Element
+    if (target.closest(UI_SELECTORS.draggablePanelIgnorePointerDown)) return
+    onDragStart(event)
+  }, [onDragStart])
 
   return (
-    <MainPanelContainer minimized={collapsed} ariaLabel={ariaLabel} className={collapsed ? 'h-auto' : 'h-full'}>
-      <section className="flex h-full min-w-0 max-w-full flex-col overflow-hidden" aria-label={ariaLabel}>
-        <TabHeader
-          collapsed={collapsed}
-          onToggle={onToggle}
-          onDragStart={onDragStart}
+    <MainPanelContainer
+      minimized={collapsed}
+      ariaLabel={ariaLabel}
+      onHeaderClick={handleHeaderClick}
+      onHeaderDoubleClick={handleHeaderDoubleClick}
+      onHeaderPointerDown={handleHeaderPointerDown}
+      header={<TabHeader
           tabs={tabs}
           activeTab={activeTab}
           onTabChange={onTabChange}
@@ -95,25 +140,23 @@ export default function MainPanelFrame({
           onSearchChange={onSearchChange}
           rightSlot={rightSlot}
           tabIconByKey={tabIconByKey}
-        />
-        {!collapsed && (
-          <section className="flex-1 min-h-0 min-w-0 max-w-full flex flex-col overflow-hidden" aria-label="Panel content">
-            <main className="flex-1 min-h-0 min-w-0 max-w-full overflow-hidden">
-              {children}
-            </main>
-            {footer ? (
-              <footer
-                className={[
-                  `FooterBar border-t ${UI_THEME_TOKENS.panel.divider}`,
-                  uiHeaderRowHeightClass,
-                  uiHeaderRowPaddingClass,
-                ].join(' ')}
-              >
-                {footer}
-              </footer>
-            ) : null}
-          </section>
-        )}
+        />}
+    >
+      <section className="flex h-full min-w-0 max-w-full flex-col overflow-hidden" aria-label="Panel content">
+        <main className="flex-1 min-h-0 min-w-0 max-w-full overflow-hidden">
+          {children}
+        </main>
+        {footer ? (
+          <footer
+            className={[
+              `FooterBar border-t ${UI_THEME_TOKENS.panel.divider}`,
+              uiHeaderRowHeightClass,
+              uiHeaderRowPaddingClass,
+            ].join(' ')}
+          >
+            {footer}
+          </footer>
+        ) : null}
       </section>
     </MainPanelContainer>
   )

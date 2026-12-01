@@ -1,34 +1,40 @@
 import React from 'react'
-import { FloatingPanel } from '@/components/ui/FloatingPanel'
+import { FloatingPanelShell, type FloatingPanelShellProps } from 'agentic-design-system/react/panels'
 
-type MainPanelLayoutStyle = Pick<React.CSSProperties,
-  'position' | 'inset' | 'top' | 'right' | 'bottom' | 'left' | 'width' | 'height' |
-  'minWidth' | 'minHeight' | 'maxWidth' | 'maxHeight' | 'zIndex'>
+type MainPanelLayoutStyle = NonNullable<FloatingPanelShellProps['panelStyle']>
 
 export default function MainPanelContainer({
   children,
-  className,
   style,
   ariaLabel,
   minimized = false,
+  onHeaderClick,
+  onHeaderDoubleClick,
+  onHeaderPointerDown,
+  header,
 }: {
   children: React.ReactNode
-  className?: string
   style?: MainPanelLayoutStyle
   ariaLabel: string
   minimized?: boolean
+  onHeaderClick?: FloatingPanelShellProps['onHeaderClick']
+  onHeaderDoubleClick?: FloatingPanelShellProps['onHeaderDoubleClick']
+  onHeaderPointerDown?: FloatingPanelShellProps['onHeaderPointerDown']
+  header: React.ReactNode
 }) {
-  const base = `MainPanelContainer agentic-base-floating-panel agentic-panel-main ${minimized ? 'agentic-panel-main--collapsed' : 'agentic-panel-main--open'} flex-col`
   return (
-    <FloatingPanel
-      as="aside"
+    <FloatingPanelShell
+      panelKind="main"
       ariaLabel={ariaLabel}
-      data-selection-target="graph-main-panel"
-      data-agentic-base-panel-minimized={minimized ? 'true' : undefined}
-      className={`${base} ${className || 'h-full'}`}
-      style={style}
+      selectionTarget="graph-main-panel"
+      minimized={minimized}
+      panelStyle={style}
+      onHeaderClick={onHeaderClick}
+      onHeaderDoubleClick={onHeaderDoubleClick}
+      onHeaderPointerDown={onHeaderPointerDown}
+      header={header}
     >
       {children}
-    </FloatingPanel>
+    </FloatingPanelShell>
   )
 }

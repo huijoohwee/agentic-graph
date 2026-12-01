@@ -17,18 +17,30 @@ export const testMainPanelContainerUsesKgPanelBg = () => {
   const root = process.cwd()
   const filePath = path.resolve(root, 'src', 'features', 'panels', 'ui', 'MainPanelContainer.tsx')
   const text = readUtf8(filePath)
-  if (!text.includes('agentic-base-floating-panel') || !text.includes('agentic-panel-main')) throw new Error('Expected MainPanelContainer to consume the pinned Design System panel')
+  if (!text.includes("from 'agentic-design-system/react/panels'") || !text.includes('<FloatingPanelShell') || !text.includes('panelKind="main"')) throw new Error('Expected MainPanelContainer to consume the pinned Design System shell')
+  if (text.includes('agentic-panel-header') || text.includes('agentic-panel-body') || text.includes('className=')) throw new Error('Expected MainPanelContainer to leave panel chrome and visual classes to the Design System')
   if (/UI_THEME_TOKENS\.(?:border\.outline|shadow\.overlay)|backgroundColor|borderRadius|boxShadow/u.test(text)) {
     throw new Error('Expected MainPanelContainer to leave shell visuals to the shared Design System class')
   }
   if (text.includes('headerBarHeightPx') || text.includes('--kg-header-bar-height')) {
     throw new Error('Expected MainPanelContainer to avoid parsing header-height utility classes')
   }
+  const frame = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'MainPanelFrame.tsx'))
+  const mainPanel = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'MainPanel.tsx'))
+  if (!frame.includes('header={<TabHeader') || frame.includes('!collapsed &&') || mainPanel.includes('agentic-panel-body')) {
+    throw new Error('Expected MainPanel to delegate header/body visibility and minimized layout to the shared shell')
+  }
+  if (!frame.includes('onHeaderClick={handleHeaderClick}')
+    || !frame.includes('onHeaderDoubleClick={handleHeaderDoubleClick}')
+    || !frame.includes('onHeaderPointerDown={handleHeaderPointerDown}')) {
+    throw new Error('Expected MainPanel header interactions to attach to the Design System owned header element')
+  }
   const bottomPanel = readUtf8(path.resolve(root, 'src', 'features', 'strybldr', 'StrybldrTimelineBottomPanel.tsx'))
-  const minimizedState = "data-agentic-base-panel-minimized={minimized ? 'true' : undefined}"
-  if (!text.includes(minimizedState) || !bottomPanel.includes(minimizedState)
-    || text.includes('data-kg-panel-minimized') || bottomPanel.includes('data-kg-panel-minimized')) {
-    throw new Error('Expected MainPanel and BottomPanel to expose minimized state through the Design System contract')
+  if (!bottomPanel.includes('<FloatingPanelShell') || !bottomPanel.includes('panelKind="bottom"') || !bottomPanel.includes('minimized={minimized}')
+    || !bottomPanel.includes("rootStyle={{ position: 'absolute', inset: 0 }}")
+    || bottomPanel.includes('agentic-panel-header') || bottomPanel.includes('agentic-panel-body')
+    || bottomPanel.includes('data-agentic-base-panel-minimized') || bottomPanel.includes('kg-row-scroll flex items-center')) {
+    throw new Error('Expected BottomPanel to use the Design System header, body, minimized-state, and viewport-root geometry contracts')
   }
 }
 
@@ -45,8 +57,9 @@ export const testPanelShellUsesResponsiveRowScrolling = () => {
 
   const panelTabsAdapterPath = path.resolve(root, 'src/features/panels/ui/PanelViewTabs.tsx')
   const tabHeader = readUtf8(tabHeaderPath) + readUtf8(panelTabsAdapterPath)
-  if (!tabHeader.includes('uiToolbarRowScrollClassName') || !tabHeader.includes('uiToolbarRowScrollJustifyEndClassName')) {
-    throw new Error('Expected TabHeader shell to use the toolbar row-scroll SSOT')
+  if (tabHeader.includes('kg-main-panel-header') || tabHeader.includes('uiToolbarRowScrollClassName')
+    || tabHeader.includes('uiToolbarRowScrollJustifyEndClassName')) {
+    throw new Error('Expected MainPanel header row and horizontal scrolling to stay in the Design System shell')
   }
   if (!tabHeader.includes('w-[min(') || tabHeader.includes('w-full sm:w-auto sm:shrink-0')) {
     throw new Error('Expected the search field and panel tools to leave room for the mobile tab strip')
@@ -98,7 +111,7 @@ export const testPanelShellUsesResponsiveRowScrolling = () => {
     throw new Error('Expected Graph to import panel sizing and chrome directly from the pinned Design System shell')
   }
   if (
-    !tabHeader.includes('agentic-base-floating-panel-header') ||
+    tabHeader.includes('agentic-base-floating-panel-header') ||
     tabHeader.includes('UI_RESPONSIVE_PANEL_HEADER_ROW_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_PANEL_HEADER_ROW_CLASSNAME') ||
     !responsiveCss.includes('.kg-responsive-panel-header-row') ||
@@ -106,7 +119,7 @@ export const testPanelShellUsesResponsiveRowScrolling = () => {
     tabHeader.includes('min-h-[36px]') ||
     floatingPanel.includes('min-h-[36px]')
   ) {
-    throw new Error('Expected Graph panel headers to use the Design System shared header row')
+    throw new Error('Expected Graph header content to defer its shared row to the Design System shell')
   }
   if (!designSystemFloatingPanelShell.includes('agentic-base-floating-panel-header') || !designSystemPanelStyles.includes('.agentic-base-floating-panel-header')) {
     throw new Error('Expected FloatingPanel header row sizing and alignment to be owned by the direct Design System shell')

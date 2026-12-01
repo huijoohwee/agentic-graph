@@ -82,7 +82,7 @@ export function testUiAppearanceSharedAuthority() {
   assert.match(toolbar, /onMinimize=\{\(\) => setMainPanelCollapsed\(true\)\}/)
   assert.doesNotMatch(toolbar, /PANEL_CONTROL_ICONS\.minimize|Minimize floating panel|control="minimize"/i)
   assert.match(read('features/strybldr/StrybldrTimelineBottomPanel.tsx'), /onMinimize=\{!minimized/)
-  assert.match(read('features/strybldr/StrybldrTimelineBottomPanel.tsx'), /data-agentic-panel-kind="bottom"/)
+  assert.match(read('features/strybldr/StrybldrTimelineBottomPanel.tsx'), /panelKind="bottom"/)
   assert.match(read('lib/toolbar/ToolbarToolMenu.impl.tsx'), /onMinimize=\{floatingPanelMinimized/)
   assert.doesNotMatch(read('lib/toolbar/ToolbarToolMenu.impl.tsx'), /avoidBottomPanel/)
   assert.match(read('features/strybldr/StrybldrTimelineBottomPanel.tsx'), /<HeaderActions/)

@@ -83,9 +83,9 @@ export function assertPhase5(fixture: SourceFixture) {
     !cssText.includes('--kg-canvas-viewport-edge-gap: 0.5rem') ||
     !responsiveCanvasToolbarCssText.includes('var(--kg-safe-top) + var(--kg-canvas-viewport-edge-gap)') ||
     !responsiveCanvasToolbarCssText.includes('var(--kg-safe-bottom) + var(--kg-canvas-viewport-edge-gap)') ||
-    !responsiveCanvasToolbarCssText.includes('.kg-canvas-bottom-panel--pinned') ||
-    responsiveCanvasToolbarCssText.includes('.kg-canvas-bottom-panel {') ||
-    !strybldrTimelineBottomPanelText.includes('UI_RESPONSIVE_CANVAS_BOTTOM_PANEL_CLASSNAME') ||
+    !responsiveCanvasToolbarCssText.includes('[data-kg-canvas-bottom-panel-pinned="true"]') ||
+    responsiveCanvasToolbarCssText.includes('[data-kg-canvas-bottom-panel="1"] {') ||
+    !strybldrTimelineBottomPanelText.includes("'data-kg-canvas-bottom-panel': '1'") ||
     !strybldrTimelineBottomPanelText.includes('agentic-panel-bottom') ||
     !strybldrTimelineBottomPanelText.includes('var(--agentic-panel-bottom-height)') ||
     strybldrTimelineBottomPanelText.includes("bottom: 'calc(var(--kg-safe-bottom)") || strybldrTimelineBottomPanelText.includes("width: 'min(calc(100% - 1.5rem")
@@ -96,8 +96,10 @@ export function assertPhase5(fixture: SourceFixture) {
   if (
     !cssText.includes('--kg-toolbar-compact-surface-height') ||
     !cssText.includes('--toolbar-padding: var(--kg-toolbar-compact-padding)') ||
-    !strybldrTimelineBottomPanelText.includes("data-agentic-base-panel-minimized={minimized ? 'true' : undefined}") ||
-    !strybldrTimelineBottomPanelText.includes('agentic-panel-header') ||
+    !strybldrTimelineBottomPanelText.includes('minimized={minimized}') ||
+    !strybldrTimelineBottomPanelText.includes('panelKind="bottom"') ||
+    strybldrTimelineBottomPanelText.includes('agentic-panel-header') ||
+    strybldrTimelineBottomPanelText.includes('agentic-panel-body') ||
     strybldrTimelineBottomPanelText.includes('agentic-base-floating-panel-header px-2') ||
     responsiveCanvasToolbarCssText.includes('--base-control-height: var(--kg-toolbar-compact-surface-height)') ||
     responsiveCanvasToolbarCssText.includes('min-block-size: var(--kg-toolbar-compact-surface-height)') ||
@@ -177,7 +179,7 @@ export function assertPhase5(fixture: SourceFixture) {
   }
 
   const mainPanelContainerText = readUtf8(path.resolve(fixture.root, 'src/features/panels/ui/MainPanelContainer.tsx'))
-  if (responsiveToolbarCssText.includes('.MainPanelContainer') || !mainPanelContainerText.includes('agentic-panel-main')) {
+  if (responsiveToolbarCssText.includes('.MainPanelContainer') || !mainPanelContainerText.includes('panelKind="main"')) {
     throw new Error('expected main panel viewport bounds to come from the shared panel profile')
   }
 

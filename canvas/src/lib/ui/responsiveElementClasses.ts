@@ -97,7 +97,6 @@ export const UI_RESPONSIVE_CANVAS_WORKSPACE_TOOLBAR_DOCK_CLASSNAME = 'kg-workspa
 
 export const UI_RESPONSIVE_CANVAS_TOOLBAR_DOCK_CONTENT_CLASSNAME = 'kg-canvas-toolbar-dock-content pointer-events-auto min-w-0 max-w-full'
 
-export const UI_RESPONSIVE_CANVAS_BOTTOM_PANEL_CLASSNAME = 'kg-canvas-bottom-panel'
 
 export const UI_RESPONSIVE_CANVAS_MINIMAP_OVERLAY_CLASSNAME = 'kg-canvas-minimap-overlay'
 

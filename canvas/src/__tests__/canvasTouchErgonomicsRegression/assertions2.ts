@@ -91,7 +91,7 @@ export function assertPhase2(fixture: SourceFixture) {
     responsiveToolbarCssText.includes('.kg-main-panel-card') ||
     responsiveToolbarCssText.includes('.kg-main-panel-card--open') ||
     responsiveToolbarCssText.includes('.kg-main-panel-card--collapsed') ||
-    !readUtf8(path.resolve(root, 'src/features/panels/ui/MainPanelContainer.tsx')).includes('agentic-panel-main') ||
+    !readUtf8(path.resolve(root, 'src/features/panels/ui/MainPanelContainer.tsx')).includes('panelKind="main"') ||
     !responsiveToolbarCssText.includes('.kg-responsive-floating-notice-card') ||
     !responsiveToolbarCssText.includes('--kg-floating-notice-card-width') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-editor') ||
