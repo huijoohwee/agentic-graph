@@ -1,3 +1,4 @@
+import { DashboardPrimitive } from 'agentic-design-system/react/dashboard'
 import { PanelSelect } from '@/lib/ui/panelFormControls'
 import React from 'react'
 import { useDashboardSource } from './useDashboardSource'
@@ -24,8 +25,7 @@ export default function DashboardLayoutPanel() {
   const [selected, setSelected] = React.useState('mission'), [columns, setColumns] = React.useState(2), [message, setMessage] = React.useState('')
   const board = boards.find(item => item.id === selected) ?? boards[0]
   const rows = dashboardWidgetRows(config.document.boards?.[board.id], board.ids, board.columns)
-  return <details className="rounded border border-[var(--kg-border)] p-3" open>
-    <summary className="text-sm font-semibold">Rows and columns</summary>
+  return <DashboardPrimitive kind="disclosure" title="Rows and columns" open>
     <p className="my-2 text-xs">Apply columns here or drag beside a card. Both save the same layout.</p>
     <label className="block text-xs">Container<PanelSelect aria-label="Layout container" className="my-1 w-full rounded border bg-[var(--kg-surface)] p-2" value={selected} onValueChange={selectedValueInput => setSelected(selectedValueInput)}>{boards.filter((item, index) => boards.findIndex(other => other.id === item.id) === index).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</PanelSelect></label>
     <label className="block text-xs">Columns<input aria-label="Layout columns" type="number" min={1} max={12} className="my-1 w-full rounded border bg-[var(--kg-surface)] p-2" value={columns} onChange={event => setColumns(Number(event.target.value))} /></label>
@@ -37,5 +37,5 @@ export default function DashboardLayoutPanel() {
     }}>Apply columns</button>
     <DashboardWidgetCommandPanel />
     {message && <p role="status" className="text-xs">{message}</p>}
-  </details>
+  </DashboardPrimitive>
 }
