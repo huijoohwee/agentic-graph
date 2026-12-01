@@ -181,16 +181,14 @@ export default function AgentMissionDashboardView({ retained, retainedSpanId, on
         <p data-dashboard-primitive="text" role="status">This mission has no retained D3 projection.</p>
       </section>}
       {(sourceDocument || provenance) && <section aria-label="Mission documents and identity">
-        {sourceDocument && <details data-dashboard-primitive="disclosure">
-          <summary>{sourceDocument.path}</summary>
+        {sourceDocument && <DashboardPrimitive kind="disclosure" title={sourceDocument.path}>
           <DashboardPrimitive kind="text">Mission source · read only · no execution or release authority.</DashboardPrimitive>
           <ViewerSurface as="pre" editable={false} data-dashboard-primitive="text" aria-label="Mission source document" className="max-h-96 overflow-auto whitespace-pre-wrap break-all">{sourceDocument.text}</ViewerSurface>
-        </details>}
-        {provenance && <details data-dashboard-primitive="disclosure">
-          <summary>Source identity</summary>
+        </DashboardPrimitive>}
+        {provenance && <DashboardPrimitive kind="disclosure" title="Source identity">
           <DashboardPrimitive kind="text">Workflow receipts and the codebase snapshot keep their own identities. Static relationships do not prove execution.</DashboardPrimitive>
           <ViewerSurface as="pre" editable={false} data-dashboard-primitive="text" className="max-h-56 overflow-auto whitespace-pre-wrap break-all">{JSON.stringify(provenance, null, 2)}</ViewerSurface>
-        </details>}
+        </DashboardPrimitive>}
       </section>}
     </> : undefined} />
 }

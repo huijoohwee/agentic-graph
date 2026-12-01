@@ -10,8 +10,8 @@ import { UI_FONT_SANS, UI_FONT_MONO, UI_TEXT_SCALE, buildUiTypographyCss, normal
 import { UI_THEME_TOKENS, normalizeSingleLineControlClassName, singleLineControlDecorationClassName } from 'grph-shared/ui/themeTokens'
 import { readDataViewSingleLineControlClassName } from '@/lib/ui/dataViewDensity'
 import { coercePanelTypography } from 'grph-shared/ui/panelTypography'
-import { tailwindTextSizeClassToPx } from 'grph-shared/ui/tailwindTextSize'
-import { getMarkdownHeadingFontSizePx, getMarkdownHeadingTextSizeClass } from '@/features/markdown/ui/markdownTypography'
+import { panelHeadingFontSizePx } from 'agentic-design-system/sections'
+import { getMarkdownHeadingFontSizePx } from '@/features/markdown/ui/markdownTypography'
 
 export function testApplicationTypographyMatchesDashboardReference() {
   assert.deepEqual(UI_TEXT_SCALE.xs, { size: 12, line: 16 })
@@ -25,10 +25,13 @@ export function testApplicationTypographyMatchesDashboardReference() {
   assert.ok(generated.includes('--kg-font-sans: var(--agentic-font-sans)'))
   assert.ok(generated.includes('--kg-font-mono: var(--agentic-font-mono)'))
   for (const presentation of [false, true]) for (let depth = 1; depth <= 6; depth++) {
-    const args = { depth, presentation }
-    assert.equal(getMarkdownHeadingFontSizePx(args), tailwindTextSizeClassToPx(getMarkdownHeadingTextSizeClass(args)),
-      'DOM and canvas/export headings must have identical measurements')
+    assert.equal(getMarkdownHeadingFontSizePx({ depth, presentation }), panelHeadingFontSizePx(depth, presentation),
+      'Canvas headings must use the shared chrome heading token')
   }
+  const heading = fs.readFileSync('src/features/markdown/ui/MarkdownHeadingBlock.tsx', 'utf8')
+  assert.ok(heading.includes('agentic-action-heading') && heading.includes('data-agentic-heading-scale'))
+  assert.ok(!heading.includes('getMarkdownHeadingTextSizeClass') && !heading.includes('kg-truncate'))
+  assert.ok(!/\btext-(?:base|lg|xl|[2-5]xl)\b/.test(heading), 'Panel headings must not carry a local type scale')
 }
 
 export function testApplicationTypographyLoadsBeforeBuild() {
@@ -75,6 +78,8 @@ export function testApplicationTypographyMigratesLegacyPreferences() {
   assert.ok(dashboard.includes('UI_THEME_TOKENS.control.singleLine'))
   assert.ok(dashboard.includes('iconKey="action.open"') && !dashboard.includes('>Open</button>'))
   assert.ok(!/className="[^"\n]*\b(?:h-[0-9]|p-2)[^"\n]*"/.test(dashboard), 'Dashboard controls must use shared sizing')
+  assert.ok(dashboard.includes('kind="disclosure"') && dashboard.includes('title="Markdown dashboard"'))
+  assert.ok(!dashboard.includes('<details'), 'Markdown dashboard chrome belongs to the shared panel disclosure')
 
 }
 
