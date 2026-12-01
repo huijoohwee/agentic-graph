@@ -112,7 +112,7 @@ export async function testMainPanelSharedPresentationKeepsAccessibleControlsAndH
       <MainPanelIconButton iconKey="action.import" label="Import selected (0)" disabled onClick={() => activations++} />
     </MainPanelBody></MainPanelLayer>))
     const shell = document.querySelector('[data-testid="main-layer"] aside')!
-    assert(shell.classList.contains('font-sans') && shell.classList.contains('text-sm'))
+    assert(shell.classList.contains('agentic-panel-tab-layout') && shell.querySelector('.agentic-panel-tab-body'))
     const row = shell.querySelector('dl')!
     assert(row.classList.contains('agentic-ktv-row'), 'shared row keeps the central geometry owner')
     const descriptions = Array.from(shell.querySelectorAll('[aria-description]')).map(node => node.getAttribute('aria-description'))

@@ -18,16 +18,22 @@ export function testStrybldrBottomPanelUnpinDragReusesResizeRuntime() {
     'clampOverlayTopLeftToViewport',
     'data-kg-strybldr-bottom-timeline-pinned',
     'data-kg-strybldr-bottom-timeline-drag-enabled',
-    'data-kg-floating-panel-root="true"',
-    "data-kg-canvas-overlay-drag-handle={!pinned && !minimized ? 'true' : undefined}",
+    "'data-kg-floating-panel-root': 'true'",
+    "'data-kg-canvas-bottom-panel': '1'",
+    "...(!pinned && !minimized ? { 'data-kg-canvas-overlay-drag-handle': 'true' } : {})",
     '<RichMediaPanelResizeHandle placement="panel"',
-    "pinned && 'kg-canvas-bottom-panel--pinned'",
-    "!pinned && 'agentic-base-floating-panel-draggable'",
+    "panelKind=\"bottom\"",
+    'onHeaderPointerDown={handleHeaderPointerDown}',
+    'pinned={pinned}',
+    'minimized={minimized}',
     'setPanelSizePx(clampPanelSize({ width: rect.width, height: rect.height }))',
   ]
   const missing = required.filter(token => !text.includes(token))
   if (missing.length > 0) {
     throw new Error(`expected Strybldr bottom panel unpin/drag/resize shared contract, missing: ${missing.join(', ')}`)
+  }
+  if (text.includes('agentic-panel-header') || text.includes('agentic-panel-body') || text.includes('data-agentic-base-panel-minimized')) {
+    throw new Error('expected BottomPanel chrome and minimized layout to remain exclusively in the Design System shell')
   }
   if (text.includes('HorizontalResizeSeparatorHr') || text.includes('bindResizeSeparatorDragRuntime') || text.includes('data-kg-strybldr-bottom-timeline-resize-handle="top"')) {
     throw new Error('expected BottomPanel to avoid the top resize separator and use the Rich Media Panel corner resize affordance')

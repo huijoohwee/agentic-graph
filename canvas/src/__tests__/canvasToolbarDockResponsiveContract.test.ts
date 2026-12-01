@@ -137,7 +137,7 @@ export function testCanvasToolbarDockResponsiveContract() {
   ) {
     throw new Error('expected Canvas to avoid stale page-local toolbar dock geometry and switch notice literals')
   }
-  if (!classText.includes('UI_RESPONSIVE_CANVAS_BOTTOM_PANEL_CLASSNAME') || !timelineBottomPanelText.includes('UI_RESPONSIVE_CANVAS_BOTTOM_PANEL_CLASSNAME') || !dockCssText.includes('.kg-canvas-bottom-panel') || !dockCssText.includes('.kg-canvas-bottom-panel--pinned') || timelineBottomPanelText.includes("bottom: 'calc(var(--kg-safe-bottom)") || timelineBottomPanelText.includes("width: 'min(calc(100% - 1.5rem")) {
+  if (!timelineBottomPanelText.includes("'data-kg-canvas-bottom-panel': '1'") || !dockCssText.includes('[data-kg-canvas-bottom-panel-pinned="true"]') || timelineBottomPanelText.includes("bottom: 'calc(var(--kg-safe-bottom)") || timelineBottomPanelText.includes("width: 'min(calc(100% - 1.5rem")) {
     throw new Error('expected shared canvas bottom-panel geometry to live in focused responsive CSS instead of Timeline-local safe-area sizing')
   }
   if (!classText.includes('UI_RESPONSIVE_CANVAS_MINIMAP_OVERLAY_CLASSNAME') || !canvasViewportText.includes('UI_RESPONSIVE_CANVAS_MINIMAP_OVERLAY_CLASSNAME') || !dockCssText.includes('.kg-canvas-minimap-overlay') || !dockCssText.includes('.kg-canvas-minimap-overlay--pane') || canvasViewportText.includes("bottom: 'calc(var(--kg-safe-bottom)") || canvasViewportText.includes("bottom: 'calc(40px + 12px)") || canvasViewportText.includes('left-3')) {

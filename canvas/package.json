@@ -101,7 +101,7 @@
     "pretest:ci:standalone-export": "npm run check:html-viewer-runtime"
   },
   "dependencies": {
-    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/1939fda9a5e4eedbbe8b46e41fa37b0f7d09b8dc",
+    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/110b3bb8cf6209a720113e2254fd6724ee34dc0d",
     "@huggingface/transformers": "3.8.1",
     "@litertjs/core": "^2.5.3",
     "@react-three/fiber": "^8.17.8",
@@ -109,7 +109,7 @@
     "@turf/helpers": "^7.2.0",
     "@types/d3": "^7.4.3",
     "@vladmandic/human": "^3.3.6",
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#d089bf1f8731f25b82d1dd7e6ef35ff74d1f27e4",
+    "agentic-design-system": "github:huijoohwee/agentic-design-system#9920d1a3ab1a180b944276561d61c1830243c7d3",
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/a23bf794da5c785a519340524f860c7f4bcfdac8",
     "agentic-geo": "github:huijoohwee/agentic-geo#3256385c98864dbfde7a4e3fd1a1e5901f20f294",
     "agentic-trading-platform": "https://codeload.github.com/huijoohwee/agentic-trading-platform/tar.gz/79395084c7a9709c7ab33caa68612a417edcc082",

@@ -360,12 +360,12 @@
     "spatial-workspace:full-app": "node canvas/scripts/run_spatial_workspace_full_app_smoke.mjs --build"
   },
   "dependencies": {
-    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/1939fda9a5e4eedbbe8b46e41fa37b0f7d09b8dc",
+    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/110b3bb8cf6209a720113e2254fd6724ee34dc0d",
     "@huggingface/transformers": "3.8.1",
     "@x402/core": "^2.13.0",
     "@x402/evm": "^2.13.0",
     "@x402/hono": "^2.13.0",
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#d089bf1f8731f25b82d1dd7e6ef35ff74d1f27e4",
+    "agentic-design-system": "github:huijoohwee/agentic-design-system#9920d1a3ab1a180b944276561d61c1830243c7d3",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.13.14",
     "js-yaml": "^4.3.2",
@@ -378,7 +378,7 @@
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.22.0",
     "@cloudflare/workers-types": "5.20261016.1",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/e2157627d778de7100485a76f9e9a4d7589328df",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/617b777793d9b8e5d9649ad97039bc6d8ce2af80",
     "ajv": "8.20.0",
     "fake-indexeddb": "^6.2.5",
     "fast-check": "3.23.2",

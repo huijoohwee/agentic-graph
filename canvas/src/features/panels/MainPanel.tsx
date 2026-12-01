@@ -364,7 +364,7 @@ export default function MainPanel({
         </footer>
       )}
     >
-      <section className="agentic-panel-body h-full" aria-label="Main panel content">
+      <section className="h-full" aria-label="Main panel content">
         <section className="h-full min-h-0" role="tabpanel" id="main-panel-help-panel" aria-labelledby="main-panel-help-tab" hidden={tab !== 'help'}>
           {tab === 'help' && (
             <React.Suspense fallback={null}>

@@ -58,7 +58,7 @@
   width: auto;
 }
 
-.kg-canvas-bottom-panel--pinned {
+[data-kg-canvas-bottom-panel-pinned="true"] {
   inset-block-end: calc(var(--kg-safe-bottom) + var(--kg-canvas-viewport-edge-gap));
   left: 50%;
   transform: translateX(-50%);
@@ -90,7 +90,7 @@
   }
 
   /* Mobile floating panels use safe-area edge insets instead of centering. */
-  .kg-canvas-bottom-panel--pinned {
+  [data-kg-canvas-bottom-panel-pinned="true"] {
     inset-inline-start: auto;
     inset-inline-end: calc(var(--kg-safe-right) + var(--kg-canvas-viewport-edge-gap));
     transform: none;
