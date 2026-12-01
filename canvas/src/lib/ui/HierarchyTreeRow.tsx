@@ -48,7 +48,7 @@ export function HierarchyTreeRow(props: {
     aria-selected={props.selected} aria-level={props.depth + 1}
     aria-expanded={props.hasChildren ? props.expanded : undefined}
     onClick={props.onClick} onKeyDown={props.onKeyDown}
-    className={`relative grid w-full min-w-0 cursor-pointer items-center gap-3 border border-transparent px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${span ? 'h-[60px] py-3' : 'min-h-14 py-2'} ${uiSelectedRowStateClassName(props.selected)}`}
+    className={`relative grid w-full min-w-0 cursor-pointer items-center gap-3 border border-transparent px-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 ${span ? 'h-[60px] py-3' : 'min-h-14 py-2'} ${span && props.selected ? 'agentic-selection-outline' : ''} ${uiSelectedRowStateClassName(props.selected)}`}
     style={{ gridTemplateColumns: props.gridTemplateColumns || 'minmax(0, 1fr)' }}>
     <HierarchyGuides depth={props.depth} visibleDepths={props.visibleDepths} index={props.index}
       hasChildren={props.hasChildren} expanded={props.expanded} span={span} />
