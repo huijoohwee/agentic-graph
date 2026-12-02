@@ -25,7 +25,7 @@ export function MarkdownFileTreeRowButton(props: MarkdownFileTreeRowButtonProps)
     <button
       ref={rowRef}
       type="button"
-      className={`flex-1 min-w-0 flex items-center gap-1 rounded ${UI_RESPONSIVE_COMPACT_LIST_ROW_CLASSNAME} ${textClassName} ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg} agentic-control-edge ${isActive ? UI_THEME_TOKENS.button.activeSoft : 'border-transparent'}`}
+      className={`flex-1 min-w-0 flex items-center gap-1 rounded ${UI_RESPONSIVE_COMPACT_LIST_ROW_CLASSNAME} ${textClassName} ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg} agentic-control-edge ${isActive ? 'agentic-control-selected' : 'border-transparent'}`}
       style={{ paddingLeft: 6 + indent }}
       onClick={onClick}
       onContextMenu={onContextMenu}
