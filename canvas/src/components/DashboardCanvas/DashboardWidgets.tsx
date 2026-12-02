@@ -134,6 +134,7 @@ function DashboardTableRows(props: {
             'border-b border-[var(--kg-border)] px-2 py-2 last:border-b-0',
             rowMovable ? 'cursor-grab select-none active:cursor-grabbing' : '',
             uiSelectedRowStateClassName(selected),
+            selected ? 'agentic-selection-outline' : '',
             dragging ? 'opacity-45' : '',
           ].join(' ')}
           data-kg-dashboard-table-row={row.id}
