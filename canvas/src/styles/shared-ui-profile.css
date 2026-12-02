@@ -101,8 +101,9 @@
 .agentic-toggle-group > button:where(:enabled:hover) { background: var(--agentic-control-hover-background); }
 :is(.agentic-control-selected, .agentic-toggle-group > button[aria-pressed="true"]) { color: var(--agentic-control-selected-foreground); background-color: var(--agentic-control-selected-background); }
 .agentic-selection-outline {
-  outline: var(--agentic-control-focus-width) solid var(--agentic-control-selected-foreground);
-  outline-offset: calc(-1 * var(--agentic-control-focus-width));
+  outline: 1px solid var(--agentic-control-selected-foreground);
+  outline-offset: 0;
+  border-inline-start-color: var(--agentic-control-selected-foreground);
 }
 .agentic-grid-cell[role="gridcell"][aria-selected="true"][tabindex="0"] { position: relative; }
 .agentic-grid-cell[role="gridcell"][aria-selected="true"][tabindex="0"]::after {
@@ -133,6 +134,7 @@
 .agentic-toggle-group > button:disabled { opacity: .5; cursor: not-allowed; }
 @media (forced-colors: active) {
   :is(.agentic-control-selected, .agentic-toggle-group > button[aria-pressed="true"]) { color: HighlightText; background: Highlight; forced-color-adjust: none; }
+  .agentic-selection-outline { outline-color: Highlight; border-inline-start-color: Highlight; }
   .agentic-grid-cell[role="gridcell"][aria-selected="true"][tabindex="0"]::after { border-color: currentColor; }
   [data-agentic-annotation-target="true"] { outline-color: Highlight; }
   .agentic-reference-label[data-agentic-reference], .agentic-grid-cell[data-agentic-reference]::before { --agentic-reference-color: CanvasText; }
