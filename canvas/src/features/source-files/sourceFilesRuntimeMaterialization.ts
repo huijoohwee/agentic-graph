@@ -388,20 +388,21 @@ async function materializeGraphOwningActiveWorkspaceSourceFiles(args: GraphOwnin
   await settleMaterializedDocument({ applyToGraph: true, activePathOverride: args.activePath,
     fs: args.fs, activeWorkspaceEntriesSnapshot: args.workspaceEntries, expectedSourceText }, explorerActivePathAtStart)
   if (hasMaterializedActivePathDrifted(args.activePath, explorerActivePathAtStart)) throw staleMaterialization()
-  const mergedSourceFiles = useGraphStore.getState().sourceFiles, document = useGraphStore.getState()
+  const document = useGraphStore.getState(), mergedSourceFiles = document.sourceFiles
+  const editorSources = /\.py$/i.test(args.activePath)
+    ? mergedSourceFiles.filter(file => file.source?.path === resolveWorkspaceSourcePathKey(args.activePath)) : []
+  const persistedEditorText = editorSources.length === 1 ? editorSources[0]!.text : undefined
   await applyWorkspaceImportToCanvas({ fs: args.fs, createdPaths: [args.activePath], opts: {
     workspaceEntries: args.workspaceEntries, sourcesByPath: resolveWorkspaceSourceIndexSnapshot(args.sourcesByPath || undefined),
     premergedSourceFiles: mergedSourceFiles, applyToGraph: true, skipComposedGraphApply: isInitializationWorkspacePath(args.activePath),
     retryOnInventoryDrift: true,
     assertCurrent: () => {
       if (hasMaterializedActivePathDrifted(args.activePath, explorerActivePathAtStart)
-        || useGraphStore.getState().markdownDocumentName !== document.markdownDocumentName
-        || useGraphStore.getState().markdownDocumentText !== document.markdownDocumentText) throw staleMaterialization(false, 'graph import authority')
+        || hasMaterializationDocumentDrifted(args.activePath, document, useGraphStore.getState(), persistedEditorText)) throw staleMaterialization(false, 'graph import authority')
     },
   } })
   if (hasMaterializedActivePathDrifted(args.activePath, explorerActivePathAtStart)
-    || useGraphStore.getState().markdownDocumentName !== document.markdownDocumentName
-    || useGraphStore.getState().markdownDocumentText !== document.markdownDocumentText
+    || hasMaterializationDocumentDrifted(args.activePath, document, useGraphStore.getState(), persistedEditorText)
     || !sameMaterializationSourceIdentities(mergedSourceFiles, useGraphStore.getState().sourceFiles)) {
     throw staleMaterialization(true, 'graph import publication')
   }
