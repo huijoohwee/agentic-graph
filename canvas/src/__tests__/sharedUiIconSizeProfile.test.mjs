@@ -38,6 +38,8 @@ test('Graph glyph roles consume the pinned Design System icon-size projection', 
   assert.match(pin.profile.registryRevision, /^[a-f0-9]{40}$/u)
   assert.equal(sha256(profileCss), pin.profile.projectionSha256)
   assert.ok(profileCss.toString('utf8').includes(`agentic-design-system@${pin.profile.sourceRevision}`))
+  assert.match(profileCss.toString('utf8'), /\.agentic-selection-outline\s*\{\s*outline:\s*1px solid var\(--agentic-control-selected-foreground\);\s*outline-offset:\s*0;/u)
+  assert.doesNotMatch(profileCss.toString('utf8'), /--agentic-control-selection-width/u)
   assert.equal(pin.metrics.toolbarOverlayLayer, 6000)
   assert.match(profileCss.toString('utf8'), /--agentic-toolbar-overlay-layer:\s*6000;/u)
   const panelBundle = fs.readFileSync(fileURLToPath(import.meta.resolve('agentic-design-system/panels.css')), 'utf8')
