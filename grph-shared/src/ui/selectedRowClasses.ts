@@ -1,10 +1,10 @@
 import { UI_THEME_TOKENS } from './themeTokens.js'
 
 export const UI_SELECTED_ROW_ACTIVE_CLASS_NAME = `border border-transparent ${UI_THEME_TOKENS.table.rowSelected}`
-export const UI_SELECTED_ROW_INACTIVE_CLASS_NAME = `border border-transparent ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`
+export const UI_SELECTED_ROW_INACTIVE_CLASS_NAME = `agentic-control-edge border-transparent ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`
 
-// Current-file navigation and settings choices retain their established soft border treatment.
-const selectedChoiceClassName = `border ${UI_THEME_TOKENS.button.activeSoft}`
+// Navigation and settings use the Design System control edge and selected state.
+const selectedChoiceClassName = 'agentic-control-edge agentic-control-selected'
 export const uiSelectedRowStateClassName = (active: boolean, kind: 'record' | 'choice' = 'record'): string =>
   active ? kind === 'choice' ? selectedChoiceClassName : UI_SELECTED_ROW_ACTIVE_CLASS_NAME : ''
 

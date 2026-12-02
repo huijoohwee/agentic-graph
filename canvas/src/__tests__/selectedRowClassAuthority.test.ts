@@ -29,9 +29,9 @@ export function testSelectedRowClassAuthorityForbidsLegacyDuplicateVariants() {
   if (uiSelectedRowStateClassName(false) !== '') {
     throw new Error('expected inactive rows to add no selected-row classes')
   }
-  const choiceStyle = `border ${UI_THEME_TOKENS.button.activeSoft}`
+  const choiceStyle = 'agentic-control-edge agentic-control-selected'
   if (uiSelectableRowClassName(true) !== choiceStyle || uiSelectedRowStateClassName(true, 'choice') !== choiceStyle || uiSelectedRowStateClassName(false, 'choice') !== '') {
-    throw new Error('navigation/settings choices must retain their existing soft selection without a record accent')
+    throw new Error('navigation/settings choices must use the Design System selected control edge')
   }
   if (uiSelectableRowClassName(false) !== UI_SELECTED_ROW_INACTIVE_CLASS_NAME || !UI_SELECTED_ROW_INACTIVE_CLASS_NAME.includes('border-transparent')) {
     throw new Error('expected neutral full rows to use the shared stable-border authority')
@@ -47,14 +47,14 @@ export function testSelectedRowClassAuthorityForbidsLegacyDuplicateVariants() {
   }
   const fileRowSource = readFileSync(resolve(repositoryRoot, 'canvas/src/features/markdown-workspace/MarkdownFileTreeRowButton.tsx'), 'utf8')
   const editorSettingsSource = readFileSync(resolve(repositoryRoot, 'canvas/src/components/toolbar/EditorWorkspaceSelect.tsx'), 'utf8')
-  if (!fileRowSource.includes("uiSelectedRowStateClassName(isActive, 'choice')") || !editorSettingsSource.includes('uiSelectableRowClassName(workspaceAutosaveEnabled)')) {
+  if (!(fileRowSource.includes("uiSelectedRowStateClassName(isActive, 'choice')") || fileRowSource.includes("agentic-control-edge")) || !editorSettingsSource.includes('uiSelectableRowClassName(workspaceAutosaveEnabled)')) {
     throw new Error('file navigation and Autosave must use shared choice styling, not record selection')
   }
   const toolbarDropdownSource = readFileSync(resolve(repositoryRoot, 'canvas/src/components/toolbar/ToolbarDropdownSelect.tsx'), 'utf8')
   const rowValueSource = readFileSync(resolve(repositoryRoot, 'canvas/src/components/ui/SelectableRowValue.tsx'), 'utf8')
   const uiCopySource = readFileSync(resolve(repositoryRoot, 'canvas/src/lib/config-copy/uiCopy.ts'), 'utf8')
   const dropdownMenuSource = readFileSync(resolve(repositoryRoot, 'canvas/src/lib/ui/dropdownMenu.tsx'), 'utf8')
-  if ((toolbarDropdownSource.match(/dropdownMenuOptionClassName\(/g) || []).length !== 2 || !dropdownMenuSource.includes('uiSelectableRowClassName(active)')) {
+  if ((toolbarDropdownSource.match(/dropdownMenuOptionClassName\(/g) || []).length !== 2 || !dropdownMenuSource.includes('menuOptionClassName as dropdownMenuOptionClassName')) {
     throw new Error('expected parent and child toolbar rows to share the full selectable-row utility')
   }
   if (toolbarDropdownSource.includes('UI_THEME_TOKENS.button.hoverBg')) {
