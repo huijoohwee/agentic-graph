@@ -34,12 +34,10 @@ const SVG_FALLBACK_STYLE = {
   minorGridDark: 'rgba(100,116,139,0.07)',
   majorGridLight: 'rgba(255,255,255,0.17)',
   majorGridDark: 'rgba(51,65,85,0.15)',
-  pointFill: 'rgba(37,99,235,0.92)',
-  pointOutline: 'rgba(255,255,255,0.98)',
-  pointStroke: 'rgba(29,78,216,0.74)',
-  selectedFill: 'rgba(249,115,22,0.98)',
-  selectedOutline: 'rgba(255,255,255,1)',
-  selectedStroke: 'rgba(154,52,18,0.88)',
+  pointFill: 'var(--kg-text-primary)',
+  pointOutline: 'var(--kg-surface-bg)',
+  selectedFill: 'var(--kg-accent)',
+  selectedOutline: 'var(--kg-accent-contrast)',
 } as const
 
 export function SvgGeospatialFallback(args: {
@@ -236,9 +234,9 @@ export function SvgGeospatialFallback(args: {
       <path d={majorGraticulePath} fill="none" stroke={SVG_FALLBACK_STYLE.majorGridLight} strokeWidth="0.95" />
       <path d={majorGraticulePath} fill="none" stroke={SVG_FALLBACK_STYLE.majorGridDark} strokeWidth="1.55" />
       <path d={pointsPath} fill={SVG_FALLBACK_STYLE.pointFill} stroke={SVG_FALLBACK_STYLE.pointOutline} strokeWidth="2.2" filter="url(#kg-geo-fallback-point-shadow)" />
-      <path d={pointsPath} fill="none" stroke={SVG_FALLBACK_STYLE.pointStroke} strokeWidth="0.95" />
+      <path d={pointsPath} fill="none" stroke={SVG_FALLBACK_STYLE.pointFill} strokeWidth="0.95" />
       <path d={selectedPath} fill={SVG_FALLBACK_STYLE.selectedFill} stroke={SVG_FALLBACK_STYLE.selectedOutline} strokeWidth="3" filter="url(#kg-geo-fallback-point-shadow)" />
-      <path d={selectedPath} fill="none" stroke={SVG_FALLBACK_STYLE.selectedStroke} strokeWidth="1.25" />
+      <path d={selectedPath} fill="none" stroke={SVG_FALLBACK_STYLE.selectedFill} strokeWidth="1.25" />
     </svg>
   )
 }
