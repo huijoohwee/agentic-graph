@@ -29,6 +29,8 @@ import {
 } from '@/features/game-city-sim/citySimSurfaceExit'
 import {
   activateXrSceneSurface,
+  deactivateXrSceneGameplayMode,
+  readXrSceneGameplayModeRegistry,
 } from '@/features/three/xrSceneSurfaceRuntime'
 import { captureCitySimPreviousCanvasSurface } from '@/features/game-city-sim/citySimSurfaceOwnership'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -376,6 +378,10 @@ export async function testCitySimPanelProjectionPreservationAndGameplayExclusivi
   const { restore } = initJsdomHarness()
   const priorStore = captureStoreState()
   try {
+    await Promise.all([
+      import('@/features/game-fps/gameModeRuntime'),
+      import('@/features/game-flight-sim/flightSimRuntime'),
+    ])
     prepareCitySurface()
     resetCitySimRuntimeForTests({ webglSupported: true })
     const workspace = createCityWorkspace()
@@ -432,6 +438,8 @@ export async function testCitySimPanelProjectionPreservationAndGameplayExclusivi
       openPanel: true,
     }), true)
     assert.equal(readCitySimSnapshot().active, false)
+    assert.equal(readXrSceneGameplayModeRegistry().activeIdentity, 'first-person')
+    assert.equal(readXrSceneGameplayModeRegistry().liveOverlayCount, 1)
 
     await openCitySimSurface({ workspace, webglSupported: true })
     assert.equal(readCitySimSnapshot().active, true)
@@ -441,7 +449,11 @@ export async function testCitySimPanelProjectionPreservationAndGameplayExclusivi
       openPanel: true,
     }), true)
     assert.equal(readCitySimSnapshot().active, false)
+    assert.equal(readXrSceneGameplayModeRegistry().activeIdentity, 'flight-simulator')
+    assert.equal(readXrSceneGameplayModeRegistry().liveOverlayCount, 1)
   } finally {
+    deactivateXrSceneGameplayMode('flightSim')
+    deactivateXrSceneGameplayMode('gameMode')
     exitCitySimSurface({ restorePreviousSurface: false })
     resetCitySimRuntimeForTests({ webglSupported: true })
     useGraphStore.setState(priorStore as never)

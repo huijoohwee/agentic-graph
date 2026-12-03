@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { resolveXrMotionReferenceStage } from '@/features/three/xrSceneLibrary'
 import { readXrMotionReferenceRuntime, subscribeXrMotionReferenceRuntime } from '@/features/three/xrMotionReferenceRuntime'
 import { EnhancedLayerCatalogPanel } from '@/features/geospatial/EnhancedLayerCatalogPanel'
+import type { GraphData, GraphNode } from '@/lib/graph/types'
 import {
   MainPanelTypeIcon,
   getMainPanelTypeIconMeta,
@@ -53,21 +54,11 @@ const readMapFeatureId = (node: unknown): string | null => {
   return id || null
 }
 
-const findMapFeatureNode = (graphData: unknown, featureId: string): Record<string, unknown> | null => {
-  if (!graphData || typeof graphData !== 'object') return null
-  const nodes = (graphData as { nodes?: unknown }).nodes
-  if (!Array.isArray(nodes)) return null
-  for (const node of nodes) {
-    if (!node || typeof node !== 'object') continue
-    const record = node as Record<string, unknown>
-    const properties = record.properties && typeof record.properties === 'object'
-      ? record.properties as Record<string, unknown>
-      : {}
-    if (String(properties.kgSourceFeatureId ?? properties.id ?? properties.poi_id ?? properties.poiId ?? '').trim() === featureId) {
-      return record
-    }
-  }
-  return null
+const findMapFeatureNode = (graphData: GraphData | null | undefined, featureId: string): GraphNode | null => {
+  return graphData?.nodes.find(node => {
+    const properties = node.properties
+    return String(properties.kgSourceFeatureId ?? properties.id ?? properties.poi_id ?? properties.poiId ?? '').trim() === featureId
+  }) ?? null
 }
 
 export const GeoView = React.memo(function GeoView(props: {
@@ -101,6 +92,8 @@ export const GeoView = React.memo(function GeoView(props: {
   })))
   const [selectedMapFeatureId, setSelectedMapFeatureId] = React.useState<string | null>(null)
   const mapFeatureSelectionGenerationRef = React.useRef(0)
+  React.useLayoutEffect(() => () => { mapFeatureSelectionGenerationRef.current += 1 },
+    [geospatialSelectionContext.markdownDocumentName])
   const gympgrphBridge = useGraphStore(
     useShallow(state => ({
       zoomState: state.zoomState,
@@ -143,8 +136,23 @@ export const GeoView = React.memo(function GeoView(props: {
         : mapGraphData, featureId)
     }
     if (generation !== mapFeatureSelectionGenerationRef.current || !targetNode?.id) return false
+    const { buildGrabMapsPoiRichMediaPreviewPayload, publishGrabMapsPoiRichMediaPreview, readGraphNodePoiDetail } =
+      await import('@/features/geospatial/grabMapsPoiRichMedia')
+    if (generation !== mapFeatureSelectionGenerationRef.current) return false
+    const selection = useGraphStore.getState()
     gympgrphBridge.setSelectionSource('toolbar')
     gympgrphBridge.selectNode(String(targetNode.id))
+    const detail = readGraphNodePoiDetail(targetNode, featureId)
+    if (detail) {
+      publishGrabMapsPoiRichMediaPreview(buildGrabMapsPoiRichMediaPreviewPayload({
+        detail,
+        graphData: activeGraphData,
+        selectedNodeId: selection.selectedNodeId,
+        selectedNodeIds: selection.selectedNodeIds,
+        openWidgetNodeIds: selection.openWidgetNodeIds,
+        storyboardWidgetOpenWidgetNodeIds: selection.openWidgetNodeIdsByRenderer?.storyboard,
+      }))
+    }
     return true
   }, [activeGraphData, geospatialSelectionContext, gympgrphBridge.selectNode, gympgrphBridge.setSelectionSource])
 

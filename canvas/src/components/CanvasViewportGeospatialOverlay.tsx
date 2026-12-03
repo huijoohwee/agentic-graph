@@ -57,7 +57,6 @@ import {
 } from '@/features/game-flight-sim/flightSimStagePreparationRuntime'
 
 const EMPTY_STRING_ARRAY: string[] = []
-const EMPTY_OPEN_WIDGETS_BY_RENDERER: Record<string, string[]> = {}
 
 
 const directoryPalette = {
@@ -187,7 +186,6 @@ export const CanvasViewportGeospatialOverlay = React.memo(function CanvasViewpor
       selectedNodeIds: s.selectedNodeIds,
       selectedEdgeId: s.selectedEdgeId,
       openWidgetNodeIds: s.openWidgetNodeIds ?? EMPTY_STRING_ARRAY,
-      openWidgetNodeIdsByRenderer: s.openWidgetNodeIdsByRenderer ?? EMPTY_OPEN_WIDGETS_BY_RENDERER,
       selectNode: s.selectNode,
       selectEdge: s.selectEdge,
       setSelectionSource: s.setSelectionSource,
@@ -340,28 +338,24 @@ export const CanvasViewportGeospatialOverlay = React.memo(function CanvasViewpor
   )
 
   const renderPoiInRichMediaPanel = React.useCallback((detail: GrabMapsPoiRichMediaDetail): boolean => {
-    const storyboardWidgetOpenWidgetNodeIds = Array.isArray(gympgrphBridge.openWidgetNodeIdsByRenderer?.storyboard)
-      ? gympgrphBridge.openWidgetNodeIdsByRenderer.storyboard
-      : []
+    const selection = useGraphStore.getState()
     const payload = buildGrabMapsPoiRichMediaPreviewPayload({
       detail,
       graphData,
-      selectedNodeId: gympgrphBridge.selectedNodeId,
-      selectedNodeIds: gympgrphBridge.selectedNodeIds,
-      openWidgetNodeIds: gympgrphBridge.openWidgetNodeIds,
-      storyboardWidgetOpenWidgetNodeIds,
+      selectedNodeId: selection.selectedNodeId,
+      selectedNodeIds: selection.selectedNodeIds,
+      openWidgetNodeIds: selection.openWidgetNodeIds,
+      storyboardWidgetOpenWidgetNodeIds: selection.openWidgetNodeIdsByRenderer?.storyboard,
     })
     publishGrabMapsPoiRichMediaPreview(payload)
-    gympgrphBridge.setSelectionSource('canvas')
-    if (payload.targetNodeId !== GEOSPATIAL_POI_PREVIEW_NODE_ID
+    selection.setSelectionSource('canvas')
+    if (!detail.properties?.kgSourceFeatureId
+      && payload.targetNodeId !== GEOSPATIAL_POI_PREVIEW_NODE_ID
       && resolveGraphNodeByCanonicalId(graphData, payload.targetNodeId)) {
-      gympgrphBridge.selectNode(payload.targetNodeId)
+      selection.selectNode(payload.targetNodeId)
     }
     return true
-  }, [
-    graphData,
-    gympgrphBridge,
-  ])
+  }, [graphData])
 
   const selectGameModeGeoActor = React.useCallback((targetId: string) => {
     const result = controlXrSharedAssetControls({ operation: 'select-target', targetId })
