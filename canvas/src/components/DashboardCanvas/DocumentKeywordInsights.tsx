@@ -43,7 +43,7 @@ export default function DocumentKeywordInsights({ source }: { source: DocumentIn
       <input aria-label="Analysis language tag" className="min-w-0 rounded border bg-transparent p-1" value={locale} maxLength={64} onChange={event => { selectDocumentKeyword(source, null); setLocale(event.target.value || 'und') }} />
     </label>
     <label className="grid gap-1">Your phrases · one per line
-      <textarea aria-label="Phrases to inspect" className="min-w-0 rounded border bg-transparent p-1" rows={2} maxLength={2000} value={phrases} onChange={event => { selectDocumentKeyword(source, null); setPhrases(event.target.value) }} placeholder="Leave empty to discover phrases" />
+      <textarea aria-label="Phrases to inspect" className="agentic-form-control min-w-0" rows={2} maxLength={2000} value={phrases} onChange={event => { selectDocumentKeyword(source, null); setPhrases(event.target.value) }} placeholder="Leave empty to discover phrases" />
     </label>
     <p>{analysis.custom ? 'Your phrases use case-insensitive, complete-token matching.' : 'Suggested phrases use frequency, sentence spread and phrase ranking.'} Counts cover this source text, including any source markup; graph counts cover the graph’s analysis text.</p>
     {analysis.error ? <p role="alert">{analysis.error}</p> : <>
