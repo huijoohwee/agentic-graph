@@ -404,12 +404,14 @@ export async function testCitySimPanelProjectionPreservationAndGameplayExclusivi
     assert.equal(useGraphStore.getState().canvasRenderModeIsAuto, true)
 
     await openCitySimSurface({ workspace, webglSupported: true })
-    const failedReopen = await openCitySimSurface({
+    const offlineReopen = await openCitySimSurface({
       workspace,
       webglSupported: false,
     })
-    assert.equal(failedReopen.active, false)
-    assert.equal(failedReopen.lastResult?.code, 'webgl-unavailable')
+    assert.equal(offlineReopen.active, true)
+    assert.equal(offlineReopen.webglSupported, false)
+    assert.equal(useGraphStore.getState().floatingPanelView, 'cityBuilder')
+    exitCitySimSurface()
     assert.equal(useGraphStore.getState().canvasRenderMode, '2d')
     assert.equal(useGraphStore.getState().floatingPanelView, 'media')
     assert.equal(useGraphStore.getState().canvasRenderModeIsAuto, true)

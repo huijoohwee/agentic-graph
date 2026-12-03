@@ -241,14 +241,6 @@ async function performOpenCitySimSurface(
     ?? options.previousCanvasSurface
     ?? captureCitySimPreviousCanvasSurface()
   const webglSupported = options.webglSupported ?? readWebglSupport()
-  if (!webglSupported) {
-    return failSurfaceEntry(
-      previous,
-      'webgl-unavailable',
-      'City Simulation requires the native MapLibre Geo surface.',
-      { webglSupported },
-    )
-  }
   const requestedSource = options.authoredSource ?? null
   if (requestedSource) {
     const sourceIssue = authoredSourceIssue(requestedSource)
@@ -313,6 +305,7 @@ async function performOpenCitySimSurface(
         ? 'City Builder applied the current source-authored City session.'
         : 'City Builder is open on the active city session.',
       {
+        webglSupported,
         ...(restoreAuthoredGrid && requestedSource
           ? {
               city: requestedSource.city,
@@ -438,7 +431,7 @@ export function openCitySimSurface(
   if (!snapshot.active && snapshot.lastResult?.operation === 'exit') {
     publish({
       lastResult: null,
-      message: 'Opening City Simulation on the native MapLibre Geo+XR surface…',
+      message: 'Opening the City map…',
     })
   }
   const opening = performOpenCitySimSurface(options)

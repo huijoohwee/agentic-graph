@@ -1,3 +1,4 @@
+import { LS_KEYS } from '../../lib/config.js'
 import { geoView, grabMapsHost } from 'agentic-geo/views'
 import type { GeospatialViewMode } from '../../hooks/store/types.js'
 
@@ -35,8 +36,8 @@ export const normalizeGeospatialViewMode = (mode: unknown): GeospatialViewMode =
         ? '2d-modern'
         : mode === '2d'
           ? '2d'
-          : mode === '2d-svg'
-            ? '2d-svg'
+          : mode === '2d-svg' || mode === 'offline-directory'
+            ? 'offline-directory'
             : DEFAULT_GEOSPATIAL_VIEW_MODE
 }
 
@@ -88,7 +89,7 @@ export const resolveEffectiveGeospatialStyleUrl = (
   rawStyleUrl: string | null | undefined,
 ): string => {
   const normalizedViewMode = normalizeGeospatialViewMode(viewMode)
-  if (normalizedViewMode === '2d-svg') return SAFE_SVG_FALLBACK_STYLE_SENTINEL
+  if (normalizedViewMode === 'offline-directory') return SAFE_SVG_FALLBACK_STYLE_SENTINEL
   const normalizedStyleUrl = normalizePersistedGeospatialStyleUrl(rawStyleUrl)
   if (!normalizedStyleUrl || normalizedStyleUrl === SAFE_SVG_FALLBACK_STYLE_SENTINEL) {
     return getBuiltInDefaultStyleUrl(normalizedViewMode)
@@ -129,4 +130,11 @@ export const canAttemptGrabMapsStyle = (): boolean => {
   const mode = readGrabMapsAuthModeFromBrowser()
   if (mode === 'serverManaged') return true
   return !!readGrabMapsByokApiKeyFromBrowser()
+}
+
+export function sceneViewMode(saved: GeospatialViewMode, city: boolean): GeospatialViewMode {
+  try {
+    if (city && !window.localStorage.getItem(LS_KEYS.geospatialViewMode)) return 'offline-directory'
+  } catch { /* Storage may be unavailable. */ }
+  return normalizeGeospatialViewMode(saved)
 }

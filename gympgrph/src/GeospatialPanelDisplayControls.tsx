@@ -73,7 +73,7 @@ export function GeospatialPanelDisplayControls(
     <>
       <GeoPanelSection title="View" panelTypography={panelTypography}>
         {geoViews.map(view => {
-          if (view.id === 'offline-directory') return null
+          if (view.id === '2d-svg') return null
           const id = view.id
           const active = id === (grabMapsActive ? 'grabmaps' : geospatialViewMode)
           return (

@@ -3,7 +3,7 @@ import {
   GEOSPATIAL_MODE_CHANGED_EVENT,
 } from './constants.js'
 
-export type GeospatialViewMode = Exclude<import('agentic-geo/views').GeoViewMode, 'offline-directory'>
+export type GeospatialViewMode = import('agentic-geo/views').GeoViewMode
 
 export type GeospatialModeChangedDetail = {
   enabled?: boolean

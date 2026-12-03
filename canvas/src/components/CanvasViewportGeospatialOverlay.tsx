@@ -1,4 +1,5 @@
 import React from 'react'
+import { readMapPalette } from 'agentic-design-system/map-panel'
 import { useShallow } from 'zustand/react/shallow'
 import type {
   FlightGeoOverlayPresentation,
@@ -59,10 +60,17 @@ const EMPTY_STRING_ARRAY: string[] = []
 const EMPTY_OPEN_WIDGETS_BY_RENDERER: Record<string, string[]> = {}
 
 
+const directoryPalette = {
+  read: readMapPalette,
+  loadStyles: () => import('agentic-design-system/map-panel.css'),
+}
+
 type GeospatialOverlayHostProps = {
+  directoryPalette: typeof directoryPalette
   active?: boolean
   keyboardNavigationEnabled?: boolean
   gameplayPresentationOwner: GeospatialPresentationCameraOwner
+  cityDirectoryRequested?: boolean
   semanticMediaOwner?: MapLibreCanvasSemanticOwner | null
   snapshot?: unknown
   handlers?: unknown
@@ -84,6 +92,7 @@ type GympgrphModule = GeoXrOverlayStoreModule & {
 }
 
 export type CanvasViewportGeospatialOverlayProps = {
+  cityDirectoryRequested?: boolean
   active: boolean
   composedWithXr: boolean
   geospatialModeEnabled: boolean
@@ -530,6 +539,8 @@ export const CanvasViewportGeospatialOverlay = React.memo(function CanvasViewpor
         active={active}
         keyboardNavigationEnabled={keyboardNavigationEnabled}
         gameplayPresentationOwner={gameplayPresentationOwner}
+        cityDirectoryRequested={props.cityDirectoryRequested}
+        directoryPalette={directoryPalette}
         semanticMediaOwner={stableSemanticMediaOwner}
         snapshot={snapshot}
         handlers={handlers}
