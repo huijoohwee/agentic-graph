@@ -1,6 +1,7 @@
 import React from 'react'
 import type { DirectoryPack, MapPalette } from 'agentic-geo/directory-view'
 import { applyDirectoryPalette, directoryStyle } from 'agentic-geo/directory-view'
+import { supportsMapWebGL } from 'agentic-geo/views'
 
 export type DirectoryPaletteAdapter = {
   read: (element: HTMLElement) => MapPalette
@@ -16,6 +17,14 @@ type Directory = {
 }
 
 const regions = new Map<Region, Promise<Directory>>()
+
+export function useMapWebGLAvailable(active: boolean, root: React.RefObject<HTMLElement | null>) {
+  const [available, setAvailable] = React.useState(false)
+  React.useLayoutEffect(() => {
+    if (active && root.current) setAvailable(supportsMapWebGL(root.current.ownerDocument))
+  }, [active, root])
+  return available
+}
 
 async function loadDirectory(region: Region): Promise<Directory> {
   if (region === 'world') {

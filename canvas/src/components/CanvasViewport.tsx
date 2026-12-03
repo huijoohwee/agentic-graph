@@ -591,9 +591,7 @@ function AuthoredCanvasViewport(props: CanvasViewportProps & { learningScene?: {
       ) : null}
       {sourceFilesBootstrapReady && xrPhysicsRunReadyDemo && !gameplayOverlayActive && !homePreviewVisible ? <XrNativeControllerDemoHud /> : null}
       {gameFpsHudVisible ? <GameFpsHudLazy /> : null}
-      {flightSimHudVisible ? (
-        <FlightSimHud />
-      ) : null}
+      {flightSimHudVisible ? <FlightSimHud /> : null}
       {variant === 'workspace' ? <CanvasEmbedCodePanelHost /> : null}
     </section>
   )

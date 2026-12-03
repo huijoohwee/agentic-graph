@@ -1230,13 +1230,9 @@ export function useMapLibreBasemap(args: {
     if (!enabled || !map || mountedMapRef.current !== map) return
     const selectedStyle = localDirectoryStyle ?? resolveBasemapStyle(targetStyleUrl)
     if (selectedStyle == null) return
-    const requestedGrabMapsStyle = isGrabMapsUrl(
-      typeof selectedStyle === 'string' ? selectedStyle : '',
-    )
-    requestedOpenFreeMapLibertyRef.current = (
-      typeof selectedStyle === 'string'
-      && isOpenFreeMapLibertyUrl(selectedStyle)
-    )
+    const styleUrl = typeof selectedStyle === 'string' ? selectedStyle : ''
+    const requestedGrabMapsStyle = isGrabMapsUrl(styleUrl)
+    requestedOpenFreeMapLibertyRef.current = isOpenFreeMapLibertyUrl(styleUrl)
     const liveFlightBootstrapStyle = readLiveFlightBootstrapStyle()
     reconcileMapLibreFlightBootstrap({
       bootstrapStyle: liveFlightBootstrapStyle,

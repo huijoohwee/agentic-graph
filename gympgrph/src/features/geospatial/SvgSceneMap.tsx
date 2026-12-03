@@ -7,6 +7,18 @@ import { directorySvgLayers } from 'agentic-geo/directory-view'
 import { readCityGeoOverlay, subscribeCityGeoOverlay } from '../../cityGeoOverlay.js'
 import { regionalPoiFeatureCollection } from '../../regionalPoiMapLibreProjection.js'
 import type { SceneDirectory } from './sceneDirectory.js'
+import { UI_THEME_TOKENS } from 'grph-shared/ui/themeTokens'
+
+export function DirectoryAttribution({ directory }: { directory: SceneDirectory }) {
+  return (
+    <aside className={`absolute bottom-0 right-0 z-10 max-w-full px-2 text-xs ${UI_THEME_TOKENS.panel.overlayBg} ${UI_THEME_TOKENS.text.secondary}`}>
+      <a href={directory.source} title={directory.credit} target="_blank" rel="noreferrer">
+        {directory.license ? 'Natural Earth · URA Master Plan 2019' : directory.credit}
+      </a>
+      {directory.license ? <> · <a href={directory.license} target="_blank" rel="noreferrer">Singapore Open Data Licence</a></> : null}
+    </aside>
+  )
+}
 
 export function SvgSceneMap({
   featureCollection, selectedFeatureCollection, className, semanticMediaOwner, onSelect, directory, city, onParcelSelect,

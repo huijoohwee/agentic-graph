@@ -61,9 +61,8 @@ import {
 } from './features/geospatial/pointStyleConfig.js'
 import type { FeatureCollection } from 'geojson'
 import { useEnhancedGeospatialHostLayers } from './useEnhancedGeospatialHostLayers.js'
-import { directoryRegion, useSceneDirectory, useDirectoryPalette, type DirectoryPaletteAdapter } from './features/geospatial/sceneDirectory.js'
-import { SvgSceneMap } from './features/geospatial/SvgSceneMap.js'
-import { supportsMapWebGL } from 'agentic-geo/views'
+import { directoryRegion, useSceneDirectory, useDirectoryPalette, useMapWebGLAvailable, type DirectoryPaletteAdapter } from './features/geospatial/sceneDirectory.js'
+import { DirectoryAttribution, SvgSceneMap } from './features/geospatial/SvgSceneMap.js'
 import { markSelectedGeoGraphFeatures, resolveSelectedGeoGraphNodeIds } from './features/geospatial/selectedGraphFeatureIds.js'
 import { bindGraphFeatureAffordances } from './features/geospatial/graphFeatureAffordances.js'
 
@@ -613,12 +612,7 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
     nextIndex: number
   } | null>(null)
   const activateGraphMapFeature = useGraphFeatureActivation(props.snapshot, props.handlers, handlePoiClick)
-  const [mapGpuAvailable, setMapGpuAvailable] = React.useState(false)
-  React.useLayoutEffect(() => {
-    if (mapLibreRuntimeEnabled && rootRef.current) {
-      setMapGpuAvailable(supportsMapWebGL(rootRef.current.ownerDocument))
-    }
-  }, [mapLibreRuntimeEnabled])
+  const mapGpuAvailable = useMapWebGLAvailable(mapLibreRuntimeEnabled, rootRef)
 
   const paletteRef = React.useRef<HTMLSpanElement>(null)
   const directory = useSceneDirectory(directoryRegion(graphBounds, cityRequested), active, paletteRef, props.directoryPalette)
@@ -1152,12 +1146,7 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
         />
       ) : null}
       {(showDirectory || showSvgFallback) && directory ? (
-        <aside className={`absolute bottom-0 right-0 z-10 max-w-full px-2 text-xs ${UI_THEME_TOKENS.panel.overlayBg} ${UI_THEME_TOKENS.text.secondary}`}>
-          <a href={directory.source} title={directory.credit} target="_blank" rel="noreferrer">
-            {directory.license ? 'Natural Earth · URA Master Plan 2019' : directory.credit}
-          </a>
-          {directory.license ? <> · <a href={directory.license} target="_blank" rel="noreferrer">Singapore Open Data Licence</a></> : null}
-        </aside>
+        <DirectoryAttribution directory={directory} />
       ) : null}
       <GeospatialPointLegend
         visible={(show2dMapLibre || show3d) && Array.isArray(graphFeatureCollection.features) && graphFeatureCollection.features.length > 0}
