@@ -191,7 +191,7 @@ jobs:
           checkout: agentic-graph
 
       - name: Qualify registered fleet reuse
-        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@1d8e340eba37d1ae66d26328dc309f236b69e181
+        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@8cf8d9b8427ae722a8d5cdbc116166e40ca9aca7
         with:
           checkout: agentic-graph
 
