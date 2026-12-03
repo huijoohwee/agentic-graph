@@ -94,7 +94,7 @@ const PlainTextInputEditorBase = React.forwardRef<HTMLInputElement | HTMLTextAre
         onPointerDown={onPointerDown}
         onDoubleClick={onDoubleClick}
         className={cn(
-          'w-full h-full px-2 py-1 resize-none outline-none',
+          'agentic-control-edge w-full h-full px-2 py-1 resize-none',
           UI_THEME_TOKENS.input.bg,
           UI_THEME_TOKENS.input.border,
           UI_THEME_TOKENS.input.text,
@@ -135,7 +135,7 @@ const PlainTextInputEditorBase = React.forwardRef<HTMLInputElement | HTMLTextAre
       onPointerDown={onPointerDown}
       onDoubleClick={onDoubleClick}
       className={cn(
-        `w-full ${UI_RESPONSIVE_MICRO_INLINE_CONTROL_CLASSNAME} border rounded outline-none`,
+        `w-full ${UI_RESPONSIVE_MICRO_INLINE_CONTROL_CLASSNAME} agentic-control-edge rounded`,
         UI_THEME_TOKENS.input.bg,
         UI_THEME_TOKENS.input.border,
         UI_THEME_TOKENS.input.text,

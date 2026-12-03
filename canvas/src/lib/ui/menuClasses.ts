@@ -1,6 +1,6 @@
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
-import { MENU_CLASS_NAME, menuOptionClassName } from '@agentic-base/views-react/controls'
+import { MENU_CLASS_NAME, menuOptionClassName } from 'agentic-design-system/dropdown'
 
 export type UiMenuButtonVariant = 'default' | 'selected'
 

@@ -1,4 +1,4 @@
-/* Generated from agentic-design-system@6e4685490f206ce462865d6af3e1549c0b1cd9f8; profile sha256 6bd5664d4a46edeeef95ca8423964a991cc3007ce9acd0cb3779326caefbc04c. Do not edit. */
+/* Generated from agentic-design-system@2654029c6b930412fd83eac5751ed988feecc37f; profile sha256 f1ff7d4e0c012c7f05b152d6507d10b7f6241a9e246ea0c8f66b767dd10df34c. Do not edit. */
 :where([data-agentic-typography]) {
   font: var(--agentic-font-size-body, 0.875rem)/var(--agentic-line-height-body, 1.25rem) var(--agentic-font-sans, -apple-system, BlinkMacSystemFont, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji);
 }
@@ -39,20 +39,22 @@
   --agentic-panel-background: var(--agentic-theme-panel-bg, light-dark(oklch(100% 0 0), oklch(20% 0.012 260)));
   --agentic-panel-foreground: var(--agentic-theme-text-primary, light-dark(oklch(22% 0.018 260), oklch(94% 0.005 260)));
   --agentic-panel-border-color: var(--agentic-theme-border, light-dark(oklch(83% 0.012 260), oklch(36% 0.014 260)));
-  --agentic-panel-border: 1px solid var(--agentic-panel-border-color);
+  --agentic-panel-border: var(--agentic-control-border-width) solid var(--agentic-panel-border-color);
   --agentic-panel-radius: 8px;
   --agentic-control-height: 28px;
   --agentic-control-height-touch: 48px;
   --agentic-control-padding-inline: 0.5rem;
   --agentic-control-padding-block: 0.25rem;
   --agentic-control-radius: 0.375rem;
-  --agentic-control-border: 1px solid var(--agentic-base-border, var(--agentic-theme-control-border, var(--agentic-theme-border, ButtonBorder)));
+  --agentic-control-border-width: 1px;
+  --agentic-control-border: var(--agentic-control-border-width) solid var(--agentic-base-border, var(--agentic-theme-control-border, var(--agentic-theme-border, ButtonBorder)));
   --agentic-control-focus-width: 2px;
   --agentic-control-focus-offset: 2px;
   --agentic-menu-min-width: 14rem;
   --agentic-menu-edge-gap: 0.5rem;
   --agentic-menu-padding: 0.25rem;
   --agentic-menu-gap: 0.25rem;
+  --agentic-control-active-border-color: light-dark(#3b82f6, #60a5fa);
   --agentic-control-selected-foreground: light-dark(oklch(48.8% 0.243 264.376), oklch(70.7% 0.165 254.624));
   --agentic-control-hover-background: light-dark(#fffbeb, rgb(251 191 36 / 0.16));
   --agentic-control-selected-background: light-dark(oklch(97% 0.014 254.604), oklch(37.9% 0.146 265.522 / 0.3));
@@ -133,6 +135,7 @@
 .agentic-toggle-group > button:focus-visible { outline: var(--agentic-control-focus-width) solid var(--agentic-control-focus, Highlight); outline-offset: calc(-1 * var(--agentic-control-focus-width)); }
 .agentic-toggle-group > button:disabled { opacity: .5; cursor: not-allowed; }
 @media (forced-colors: active) {
+  :root, :host { --agentic-control-active-border-color: Highlight; }
   :is(.agentic-control-selected, .agentic-toggle-group > button[aria-pressed="true"]) { color: HighlightText; background: Highlight; forced-color-adjust: none; }
   .agentic-selection-outline { outline-color: Highlight; border-inline-start-color: Highlight; }
   .agentic-grid-cell[role="gridcell"][aria-selected="true"][tabindex="0"]::after { border-color: currentColor; }
@@ -203,9 +206,6 @@
 textarea.agentic-form-control, .agentic-form-controls :where(textarea) {
   block-size: auto; padding-block: var(--agentic-control-padding-block); resize: vertical;
 }
-.agentic-form-control:focus-visible, :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)):focus-visible {
-  outline: var(--agentic-control-focus-width) solid var(--agentic-control-focus, Highlight); outline-offset: var(--agentic-control-focus-offset);
-}
 .agentic-form-control:disabled, .agentic-form-control[aria-disabled="true"], :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)):disabled {
   opacity: .5; cursor: not-allowed;
 }
@@ -233,12 +233,24 @@ select:not([multiple]):not([size]:not([size="1"])) option {
 .agentic-menu-option {
   box-sizing: border-box; display: flex; align-items: center; gap: var(--agentic-control-padding-inline);
   inline-size: 100%; text-align: start; cursor: pointer;
-  border: 1px solid transparent; color: inherit; background: transparent;
+  border: var(--agentic-control-border-width) solid transparent; color: inherit; background: transparent;
 }
 .agentic-menu-option:is(:hover, :focus-visible) { background: var(--agentic-control-hover-background); }
 .agentic-menu-option:is([aria-checked="true"], [aria-selected="true"], [data-selected="true"], .agentic-menu-selected) {
   color: var(--agentic-base-accent, var(--agentic-theme-accent, LinkText)); background: var(--agentic-base-selected, var(--agentic-theme-accent-soft-bg, color-mix(in srgb, Highlight 12%, Canvas)));
-  border-color: var(--agentic-base-focus, var(--agentic-theme-accent, Highlight));
+}
+.agentic-control-edge, .agentic-menu button[aria-pressed] {
+  border-style: solid; border-width: var(--agentic-control-border-width);
+}
+.agentic-menu-option:is([aria-checked="true"], [aria-selected="true"], [data-selected="true"], .agentic-menu-selected),
+.agentic-menu button[aria-pressed="true"],
+.agentic-control-edge:is([aria-current="page"], .agentic-control-selected),
+:is(.agentic-form-control, :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)), .agentic-select-trigger, .agentic-control-edge, .agentic-menu :where(button[aria-pressed]), .agentic-menu-option):focus-visible {
+  border-color: var(--agentic-control-active-border-color);
+}
+:is(.agentic-form-control, :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)), .agentic-select-trigger, .agentic-control-edge, .agentic-menu :where(button[aria-pressed]), .agentic-menu-option):focus-visible {
+  outline: var(--agentic-control-border-width) solid var(--agentic-control-active-border-color);
+  outline-offset: calc(-1 * var(--agentic-control-border-width)); box-shadow: none;
 }
 .agentic-menu-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-inline-size: 0; }
 .agentic-menu-mark { inline-size: var(--agentic-icon-size-default); flex: 0 0 auto; text-align: center; }

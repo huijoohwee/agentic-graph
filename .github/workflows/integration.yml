@@ -185,7 +185,7 @@ jobs:
             agentic-graph/package-lock.json
 
       - name: Enforce shared owner reuse
-        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@e3e4f22e23083f4ef842cd256dfd48943fba5edf
+        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@40a8d68d1cab4d424c377ed9bee0910c88e77337
         with:
           baseline: 48deb82e7c4680becacb928c2b3ce4ed0d8724e6
           checkout: agentic-graph

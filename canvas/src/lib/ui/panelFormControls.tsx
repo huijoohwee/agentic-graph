@@ -22,26 +22,26 @@ export const PANEL_FORM_SECTION_LABEL_TEXT_CLASSNAME = cn('min-w-0', UI_THEME_TO
 const PANEL_FORM_SINGLE_LINE_FILLED_CONTROL_CLASSNAME = cn(
   'w-full min-w-0 max-w-full rounded-md',
   UI_THEME_TOKENS.input.bg,
-  UI_THEME_TOKENS.border.outline,
+  UI_THEME_TOKENS.border.color,
   UI_THEME_TOKENS.input.text,
 )
 
 const PANEL_FORM_MULTI_LINE_FILLED_CONTROL_CLASSNAME = cn(
-  'w-full min-w-0 max-w-full resize-y rounded-md',
+  'agentic-control-edge w-full min-w-0 max-w-full resize-y rounded-md',
   UI_THEME_TOKENS.input.bg,
-  UI_THEME_TOKENS.border.outline,
+  UI_THEME_TOKENS.border.color,
   UI_THEME_TOKENS.input.text,
 )
 
 const PANEL_FORM_SINGLE_LINE_TRANSPARENT_CONTROL_CLASSNAME = cn(
   'w-full min-w-0 max-w-full rounded bg-transparent',
-  UI_THEME_TOKENS.border.outline,
+  UI_THEME_TOKENS.border.color,
   UI_THEME_TOKENS.text.primary,
 )
 
 const PANEL_FORM_MULTI_LINE_TRANSPARENT_CONTROL_CLASSNAME = cn(
-  'w-full min-w-0 max-w-full resize-y rounded bg-transparent',
-  UI_THEME_TOKENS.border.outline,
+  'agentic-control-edge w-full min-w-0 max-w-full resize-y rounded bg-transparent',
+  UI_THEME_TOKENS.border.color,
   UI_THEME_TOKENS.text.primary,
 )
 
