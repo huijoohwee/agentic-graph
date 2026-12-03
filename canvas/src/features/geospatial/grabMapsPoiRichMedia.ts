@@ -1,6 +1,7 @@
 import { UI_FONT_MONO, UI_FONT_SANS } from 'grph-shared/ui/typography'
 import type { GraphData, GraphNode } from '@/lib/graph/types'
 import { resolvePreferredRichMediaPanelNodeId } from '@/lib/render/richMediaSsot'
+import { parseGeodataValueToLatLng } from './geodataValue'
 import {
   buildGeoPoiRichMediaRows,
   buildGeoPoiRichMediaSemanticKey,
@@ -29,6 +30,22 @@ export const GRABMAPS_POI_RICH_MEDIA_PREVIEW_EVENT = 'kg:grabmaps:poi-rich-media
 export const GEOSPATIAL_POI_PREVIEW_NODE_ID = 'geospatial-poi-rich-media-preview'
 
 let latestGrabMapsPoiRichMediaPreviewPayload: GrabMapsPoiRichMediaPreviewPayload | null = null
+
+export function readGraphNodePoiDetail(node: GraphNode, sourceFeatureId: string): GrabMapsPoiRichMediaDetail | null {
+  const properties = node.properties
+  if (properties.localPoiRole === 'region' || properties.role === 'region') return null
+  const location = parseGeodataValueToLatLng(properties)
+  if (!location || Math.abs(location.lat) > 90 || Math.abs(location.lng) > 180) return null
+  return {
+    ...location,
+    label: node.label,
+    properties: normalizeGeoPoiRichMediaProperties({
+      ...properties,
+      ...normalizeGeoPoiRichMediaProperties(properties.richMediaPoiProperties),
+      kgSourceFeatureId: sourceFeatureId,
+    }),
+  }
+}
 
 function readGraphNodes(graphData: GraphData | null | undefined): GraphNode[] {
   return Array.isArray(graphData?.nodes) ? graphData.nodes : []
