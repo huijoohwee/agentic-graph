@@ -20,7 +20,8 @@ universal_scope: false
 worktree_id: "workspace-root"
 agent_id: "cursor-agent"
 guideline_revision: "3.5.1"
-guideline_source: "https://github.com/huijoohwee/huijoohwee.github.io/blob/def7dad6b90a806c5c071b32b2fe691c631e79e0/guidelines/prd-tad-adr-mvp-gtm-guidelines.md"
+guideline_source: "agentic-gateway@a29ea2a74db47f6581f45dc06b299f8eade27f83:guideline/prd-tad-adr-mvp-gtm"
+guideline_reviewed_revision: "def7dad6b90a806c5c071b32b2fe691c631e79e0"
 lifecycle_status: "proposed"
 runtime_readiness_policy: "fail-closed"
 ---
