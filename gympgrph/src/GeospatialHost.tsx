@@ -61,7 +61,7 @@ import {
 } from './features/geospatial/pointStyleConfig.js'
 import type { FeatureCollection } from 'geojson'
 import { useEnhancedGeospatialHostLayers } from './useEnhancedGeospatialHostLayers.js'
-import { directoryRegion, useSceneDirectory, useDirectoryPalette } from './features/geospatial/sceneDirectory.js'
+import { directoryRegion, useSceneDirectory, useDirectoryPalette, type DirectoryPaletteAdapter } from './features/geospatial/sceneDirectory.js'
 import { SvgSceneMap } from './features/geospatial/SvgSceneMap.js'
 import { supportsMapWebGL } from 'agentic-geo/views'
 import { markSelectedGeoGraphFeatures, resolveSelectedGeoGraphNodeIds } from './features/geospatial/selectedGraphFeatureIds.js'
@@ -72,6 +72,7 @@ type GeospatialOverlayHostProps = {
   keyboardNavigationEnabled?: boolean
   gameplayPresentationOwner: GeospatialPresentationCameraOwner
   cityDirectoryRequested?: boolean
+  directoryPalette: DirectoryPaletteAdapter
   semanticMediaOwner?: MapLibreCanvasSemanticOwner | null
   snapshot?: unknown
   handlers?: unknown
@@ -620,7 +621,7 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
   }, [mapLibreRuntimeEnabled])
 
   const paletteRef = React.useRef<HTMLSpanElement>(null)
-  const directory = useSceneDirectory(directoryRegion(graphBounds, cityRequested), active, paletteRef)
+  const directory = useSceneDirectory(directoryRegion(graphBounds, cityRequested), active, paletteRef, props.directoryPalette)
   const basemap = useMapLibreBasemap({
     enabled: mapLibreRuntimeEnabled && mapGpuAvailable && (!showDirectory || !!directory),
     localDirectoryStyle: showDirectory ? directory?.style : null,

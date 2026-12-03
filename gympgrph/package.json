@@ -167,7 +167,6 @@
     "@turf/bbox": "^7.2.0",
     "@types/d3": "^7.4.3",
     "@types/geojson": "^7946.0.16",
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#7939d738d45a873525a25e1ad679a78fb9ba3805",
     "agentic-geo": "github:huijoohwee/agentic-geo#3a536741c94e302019a1b46a502d0247354b74ec",
     "d3": "^7.9.0",
     "grph-shared": "file:../grph-shared",

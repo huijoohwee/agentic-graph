@@ -7,5 +7,3 @@ declare module 'agentic-geo/data/*?raw' {
   const json: string
   export default json
 }
-
-declare module 'agentic-design-system/map-panel.css'

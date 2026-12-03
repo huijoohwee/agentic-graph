@@ -1,7 +1,11 @@
 import React from 'react'
-import type { DirectoryPack } from 'agentic-geo/directory-view'
+import type { DirectoryPack, MapPalette } from 'agentic-geo/directory-view'
 import { applyDirectoryPalette, directoryStyle } from 'agentic-geo/directory-view'
-import { readMapPalette } from 'agentic-design-system/map-panel'
+
+export type DirectoryPaletteAdapter = {
+  read: (element: HTMLElement) => MapPalette
+  loadStyles: () => Promise<unknown>
+}
 
 type Region = 'singapore' | 'world'
 type Directory = {
@@ -33,10 +37,10 @@ export function directoryRegion(bounds: readonly number[] | null, city: boolean)
     ? 'singapore' : 'world'
 }
 
-export function useSceneDirectory(region: Region, active: boolean, paletteRef: React.RefObject<HTMLElement | null>) {
+export function useSceneDirectory(region: Region, active: boolean, paletteRef: React.RefObject<HTMLElement | null>, adapter: DirectoryPaletteAdapter) {
   const [data, setData] = React.useState<{ region: Region; directory: Directory } | null>(null)
   const [error, setError] = React.useState<Error | null>(null)
-  const [palette, setPalette] = React.useState<ReturnType<typeof readMapPalette> | null>(null)
+  const [palette, setPalette] = React.useState<MapPalette | null>(null)
   React.useEffect(() => {
     if (!active) return
     let current = true
@@ -49,12 +53,12 @@ export function useSceneDirectory(region: Region, active: boolean, paletteRef: R
     const element = paletteRef.current
     if (!active || !element) return
     const update = () => {
-      const next = readMapPalette(element)
+      const next = adapter.read(element)
       setPalette(previous => JSON.stringify(next) === JSON.stringify(previous) ? previous : next)
     }
     let mounted = true
     let ready = false
-    import('agentic-design-system/map-panel.css').then(() => {
+    adapter.loadStyles().then(() => {
       if (mounted) { ready = true; update() }
     }).catch(error => { if (mounted) setError(error) })
     const whenReady = () => { if (ready) update() }
@@ -65,7 +69,7 @@ export function useSceneDirectory(region: Region, active: boolean, paletteRef: R
     const media = element.ownerDocument.defaultView?.matchMedia('(prefers-color-scheme: dark)')
     media?.addEventListener('change', whenReady)
     return () => { mounted = false; observer.disconnect(); media?.removeEventListener('change', whenReady) }
-  }, [active, paletteRef])
+  }, [active, paletteRef, adapter])
   if (error) throw error
   const directory = active && data?.region === region && palette ? data.directory : null
   // Keep the initial style stable for this pack so changing theme preserves the camera.
