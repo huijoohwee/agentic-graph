@@ -1,7 +1,6 @@
 import React from 'react'
 import { UI_RESPONSIVE_COMPACT_LIST_ROW_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import { uiSelectedRowStateClassName } from 'grph-shared/ui/selectedRowClasses'
 
 type MarkdownFileTreeRowButtonProps = {
   ariaLabel: string
@@ -26,7 +25,7 @@ export function MarkdownFileTreeRowButton(props: MarkdownFileTreeRowButtonProps)
     <button
       ref={rowRef}
       type="button"
-      className={`flex-1 min-w-0 flex items-center gap-1 rounded ${UI_RESPONSIVE_COMPACT_LIST_ROW_CLASSNAME} ${textClassName} ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg} ${UI_THEME_TOKENS.focus.primaryRing} ${isActive ? '' : 'border border-transparent'} ${uiSelectedRowStateClassName(isActive, 'choice')}`}
+      className={`flex-1 min-w-0 flex items-center gap-1 rounded ${UI_RESPONSIVE_COMPACT_LIST_ROW_CLASSNAME} ${textClassName} ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg} agentic-control-edge ${isActive ? 'agentic-control-selected' : 'border-transparent'}`}
       style={{ paddingLeft: 6 + indent }}
       onClick={onClick}
       onContextMenu={onContextMenu}

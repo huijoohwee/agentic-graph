@@ -15,8 +15,8 @@ export type PanelTypography = {
 export type PanelTypographyDensityPreset = 'comfortable' | 'compact'
 
 export const PANEL_KEY_VALUE_INPUT_CLASS_BY_TEXT_SIZE = {
-  textSm: `w-full ${UI_THEME_TOKENS.control.singleLine} text-sm border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} rounded text-right ${UI_THEME_TOKENS.focus.primaryBorderRing}`,
-  textXs: `w-full ${UI_THEME_TOKENS.control.singleLine} text-xs border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} rounded text-right ${UI_THEME_TOKENS.focus.primaryBorderRing}`,
+  textSm: `w-full ${UI_THEME_TOKENS.control.singleLine} text-sm ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} rounded text-right`,
+  textXs: `w-full ${UI_THEME_TOKENS.control.singleLine} text-xs ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} rounded text-right`,
 } as const
 
 export const PANEL_TYPOGRAPHY_DEFAULTS = {

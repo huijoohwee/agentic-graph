@@ -1,4 +1,4 @@
-import { bindOutsideDismiss } from '@agentic-base/views-react/controls'
+import { bindOutsideDismiss } from 'agentic-design-system/dropdown'
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { clampOverlayTopLeftFullyInViewport } from '@/lib/ui/overlayClamp'
