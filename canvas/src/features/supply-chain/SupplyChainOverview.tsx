@@ -1,3 +1,4 @@
+import { uiSelectableRowClassName } from 'grph-shared/ui/selectedRowClasses'
 import { PanelTextInput } from '@/lib/ui/panelFormControls'
 import { SemanticSelect } from '@/lib/ui/SemanticSelect'
 import React from 'react'
@@ -157,7 +158,7 @@ function StageOverview({ onSelect, selectedFacilityId }: { onSelect: (facility: 
       const groupId = `supply-chain-stage-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
       return <section key={group.title} className="overflow-hidden rounded-lg border border-slate-100 bg-white">
         <button type="button" className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50" aria-expanded={isExpanded} aria-controls={groupId} onClick={() => setExpanded(current => ({ ...current, [group.title]: !isExpanded }))}><span className={group.accent}>{group.icon}</span>{group.title}{isExpanded ? <ChevronDown size={13} className="ml-auto text-slate-400"/> : <ChevronRight size={13} className="ml-auto text-slate-400"/>}</button>
-        {isExpanded && <div id={groupId} className="flex flex-wrap gap-1 px-2.5 pb-2">{group.ids.map(id => { const facility = scenarioFacility(SCENARIO, id)!; const selected = selectedFacilityId === facility.id; return <button key={id} type="button" aria-pressed={selected} className={`rounded-md px-1.5 py-1 text-xs transition ${selected ? 'bg-blue-100 font-semibold text-blue-700' : 'bg-slate-50 text-slate-500 hover:bg-blue-50 hover:text-blue-700'}`} onClick={() => onSelect(facility)}>{facility.code}</button> })}</div>}
+        {isExpanded && <div id={groupId} className="flex flex-wrap gap-1 px-2.5 pb-2">{group.ids.map(id => { const facility = scenarioFacility(SCENARIO, id)!; const selected = selectedFacilityId === facility.id; return <button key={id} type="button" aria-pressed={selected} className={`rounded-md px-1.5 py-1 text-xs transition ${uiSelectableRowClassName(selected)}`} onClick={() => onSelect(facility)}>{facility.code}</button> })}</div>}
       </section>
     })}</div>
   </section>
