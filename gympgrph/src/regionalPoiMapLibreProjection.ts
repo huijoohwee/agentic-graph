@@ -1,5 +1,5 @@
 import {
-  deriveRegionalPoiLongitudeSpan,
+  geographicBounds,
 } from 'agentic-geo/core'
 import type {
   Feature,
@@ -204,23 +204,12 @@ export function regionalPoiProfileBounds(
   input: RegionalPoiProfile,
 ): RegionalPoiBounds {
   const profile = createRegionalPoiProfile(input)
-  const longitudes: number[] = []
-  let south = Number.POSITIVE_INFINITY
-  let north = Number.NEGATIVE_INFINITY
-  for (const surface of profile.surfaces) {
-    for (const ring of surface.geometry.coordinates) {
-      for (const [longitude, latitude] of ring) {
-        longitudes.push(longitude)
-        south = Math.min(south, latitude)
-        north = Math.max(north, latitude)
-      }
+  function* vertices() {
+    for (const surface of profile.surfaces) {
+      for (const ring of surface.geometry.coordinates) yield* ring
     }
   }
-  const longitudeSpan = deriveRegionalPoiLongitudeSpan(longitudes)
-  return Object.freeze([
-    Object.freeze([longitudeSpan.west, south] as const),
-    Object.freeze([longitudeSpan.east, north] as const),
-  ] as const)
+  return geographicBounds(vertices())
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

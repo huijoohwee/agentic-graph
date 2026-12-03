@@ -494,8 +494,8 @@ export const testGeospatialOverlayHostSvgFallbackAppliesMaplikeVisualPolish = ()
     'graticuleMajorStep',
     'minorGraticulePath',
     'majorGraticulePath',
-    'rgba(37,99,235,0.92)',
-    'rgba(249,115,22,0.98)',
+    "pointFill: 'var(--kg-text-primary)'",
+    "selectedFill: 'var(--kg-accent)'",
   ]
   const missing = requiredSnippets.filter(snippet => !text.includes(snippet))
   if (missing.length) {

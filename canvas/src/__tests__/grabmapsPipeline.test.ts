@@ -114,7 +114,7 @@ export const testGrabMapsPresetUsesPreferredStyleSetting = () => {
   if (!text.includes('isGrabMapsPresetActive(committedStyleUrl, geospatialViewMode)')) {
     throw new Error('Expected GrabMaps panel host to reuse shared preset-active detection')
   }
-  if (!text.includes("isActive={geospatialViewMode === '2d-modern' && !grabMapsActive}")) {
+  if (!text.includes("id === (grabMapsActive ? 'grabmaps' : geospatialViewMode)")) {
     throw new Error('Expected MapLibre Modern and GrabMaps preset selections to be mutually exclusive')
   }
   if (!text.includes('resolveStandardViewModeStyleUrl(')) {
