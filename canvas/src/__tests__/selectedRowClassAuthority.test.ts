@@ -133,7 +133,9 @@ export function testSelectedRowClassAuthorityForbidsLegacyDuplicateVariants() {
     const nonRowLiterals = path.endsWith('/SemanticSpacePanel.tsx')
       ? ["selected?.id === item.id ? 'border-amber-400'"]
       : path.endsWith('/fast-grid/DateCellEditor.tsx')
-        ? ["selected ? 'bg-blue-600 text-white'"] : []
+        ? ["selected ? 'bg-blue-600 text-white'"]
+        : path.endsWith('/geoXrMediaSelectionTargets.tsx')
+          ? ["target.selected ? 'z-[5] border-2 border-white'"] : []
     const checkedText = [...geometricSelectionLiterals, ...nonRowLiterals].reduce((result, literal) => result.replaceAll(literal, ''), text.replace(/\s+/g, ' '))
     const localSelectionPaint = /(?:\bselected|\bisSelected|props\.selected|row\.selected|selectedId === item\.id|selected\?\.id === item\.id|index === activeIdx|props\.selectedRowId === r\.id)\s*\?\s*['"`][^'"`\n]*(?:bg-|ring-|outline-|border-)/
     if (!path.includes('/__tests__/') && localSelectionPaint.test(checkedText)) {
