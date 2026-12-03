@@ -410,6 +410,7 @@
       "decisionRef": "https://github.com/huijoohwee/agentic-graph/pull/1863",
       "reason": "PR #1863 changes only the Local POI PRD Markdown path. The production Pages application artifact is built from Canvas output, and the explicit production mirror artifact allowlist excludes this PRD path. Runtime document seeding reads Graph Markdown only from the explicit GRAPH_DOC_PATHS map, which does not include this PRD. The product owner authorized source integration only and excluded deployment and mirror publication. This records no deployment and grants no production effect."
     },
+        {"schema":"agentic-os/delivery-disposition/v1","ref":"agent/device-0232231d4a19/planning-doc-placement","laneHead":"f660d4d46dec989a549593bcfca8e928011e6e39","paths":["docs/documents/prd-tad-adr-mvp-gtm-agentic-graph-reverse-engineering-surface.md","docs/documents/prd-tad-adr-mvp-gtm-agentic-graph.md"],"disposition":"no-deploy","candidateRevision":"acff364eac8c0a9e32882365e05a7e853c76c37a","candidateDigest":"de6976c72c876ded523bcbd75255d910898907f624ce90d1dfc48c22a25e75dd","sourceReleaseReceiptDigest":null,"deploymentReceiptDigest":null,"runtimeVerificationReceiptDigest":null,"evidencePath":"scripts/production-mirror-artifact-entries.mjs","evidenceDigest":"1d9f1fcc74acd60df40e9ac0a32dc4bbfad12bb57ecc102b21ca540b1ede2699","decisionRef":"https://github.com/huijoohwee/agentic-graph/pull/2213","reason":"PR #2213 adds only docs/documents/prd-tad-adr-mvp-gtm-agentic-graph-reverse-engineering-surface.md and docs/documents/prd-tad-adr-mvp-gtm-agentic-graph.md. Each path is excluded from the product artifact: the Pages build uses Canvas outputs, the Pages mirror adds only explicit Graph document sources, and scripts/runtime-docs-sources.mjs selects a fixed publication corpus that omits both plans. The staged production artifact is limited by scripts/production-mirror-artifact-entries.mjs. Neither path changes Worker code, D1 data, travel mesh, mirror payload or runtime routes. The candidate digest binds the immutable source manifest from protected Integration run 47030376666."},
         {
       "schema": "agentic-os/delivery-disposition/v1",
       "disposition": "no-deploy",
@@ -593,5 +594,5 @@
       "reason": "This lane contains only delivery metadata and its report; the delivery disposition ledger and docs/reports evidence are excluded from the product artifact. The separately released candidate remains documented with its own source, deployment, runtime, and publication receipts."
     }
   ],
-  "receiptDigest": "dbf35a6ed6fd0fef7a18032e9cc2784c829b37e063d7bf069929b76fb548ba4f"
+  "receiptDigest": "0c77d2f9282197073928fb4ba38535867376cb1ca3fe3004779d506388ffed23"
 }
