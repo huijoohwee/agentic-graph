@@ -171,7 +171,7 @@ export function CitySimPanelProjection({
           <button
             type="button"
             className="App-toolbar__btn shrink-0"
-            disabled={pending || (!snapshot.webglSupported && !snapshot.active)}
+            disabled={pending}
             onClick={() => void run(action)}
             data-kg-city-sim-projection-action={surface}
           >

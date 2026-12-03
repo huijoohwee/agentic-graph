@@ -470,6 +470,7 @@ function AuthoredCanvasViewport(props: CanvasViewportProps & { learningScene?: {
             {captionId => (
               <CanvasViewportGeospatialOverlayLazy
                 active={activeSurface === 'geo' || activeSurface === 'geo-xr'}
+                cityDirectoryRequested={cityMapLibreSurfaceRequested}
                 composedWithXr={geospatialXrModeEnabled}
                 geospatialModeEnabled={geospatialCompositionEnabled}
                 graphData={safeGraphData}

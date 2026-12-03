@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import assert from 'node:assert/strict'
 import { resolveCanvasSurfaceOwnership } from '@/lib/canvas/canvasSurfaceOwnershipRuntime'
@@ -233,12 +234,7 @@ export const testGeospatialOverlayHostSupportsMapLibreGlobeRenderer = () => {
 export const testGeospatialOverlayHostProvidesSvgFallbackBasemapAndDisablesDefaultMapLibreRuntime = () => {
   const hostPath = path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'GeospatialHost.tsx')
   const text = readUtf8(hostPath)
-  if (!text.includes('function SvgGeospatialFallback')) {
-    throw new Error('Expected GeospatialOverlayHost to provide a built-in SVG fallback basemap surface')
-  }
-  if (!text.includes('const show2dSvgFallback = active && geospatialViewMode === \'2d-svg\'')) {
-    throw new Error('Expected GeospatialOverlayHost to expose a dedicated 2D SVG fallback mode')
-  }
+  assertTextIncludes(text, "geospatialViewMode === 'offline-directory'", 'Expected the local directory view')
   if (!text.includes('const show3dModern = active && geospatialViewMode === \'3d-modern\'')) {
     throw new Error('Expected GeospatialOverlayHost to expose a dedicated 3D MapLibre Modern mode')
   }
@@ -248,7 +244,8 @@ export const testGeospatialOverlayHostProvidesSvgFallbackBasemapAndDisablesDefau
   if (!text.includes('const mapLibreRuntimeEnabled = show2dMapLibre || show3d')) {
     throw new Error('Expected GeospatialOverlayHost runtime to enable MapLibre only for explicit 2D/3D MapLibre modes')
   }
-  if (!text.includes('<SvgGeospatialFallback')) {
+  assertTextIncludes(text, 'enabled: mapLibreRuntimeEnabled && mapGpuAvailable', 'Expected unavailable WebGL to bypass MapLibre initialization')
+  if (!text.includes('<SvgSceneMap')) {
     throw new Error('Expected GeospatialOverlayHost to render the SVG fallback basemap')
   }
 }
@@ -452,55 +449,23 @@ export const testGeospatialOverlayHostOverlaysSvgFallbackWhenMapLibreMountsBlank
 }
 
 export const testGeospatialOverlayHostSvgFallbackRendersHighFidelitySvgBasemap = () => {
-  const hostPath = path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'GeospatialHost.tsx')
-  const terrainPath = path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'features', 'geospatial', 'worldSvgBasemap.ts')
-  const text = readUtf8(hostPath)
-  const terrainText = readUtf8(terrainPath)
-  if (!text.includes("from './features/geospatial/worldSvgBasemap.js'")) {
-    throw new Error('Expected GeospatialOverlayHost SVG fallback to import the generated inline terrain module')
-  }
-  if (!terrainText.includes('Generated from ./assets/simple-world-map-edit.svg')) {
-    throw new Error('Expected inline terrain module to derive from the vendored high-fidelity SVG basemap asset')
-  }
-  if (!text.includes('HIGH_FIDELITY_WORLD_SVG_INNER')) {
-    throw new Error('Expected GeospatialOverlayHost SVG fallback to render sanitized inline terrain paths')
-  }
-  if (!text.includes('dangerouslySetInnerHTML={{ __html: HIGH_FIDELITY_WORLD_SVG_INNER }}')) {
-    throw new Error('Expected GeospatialOverlayHost SVG fallback to place inline terrain inside the fallback surface')
-  }
-  if (!text.includes('.kg-geo-fallback-terrain .st0') || !text.includes('.kg-geo-fallback-terrain .st1')) {
-    throw new Error('Expected GeospatialOverlayHost SVG fallback terrain to carry scoped SVG land styling')
-  }
-  if (!terrainText.includes('<path class="st0"') || !terrainText.includes('<path class="st1"')) {
-    throw new Error('Expected inline terrain module to preserve high-fidelity land path geometry')
-  }
-  if (text.includes('HIGH_FIDELITY_WORLD_SVG_URL') || text.includes('<image') || text.includes('?raw')) {
-    throw new Error('Expected GeospatialOverlayHost SVG fallback to avoid nested external SVG images for terrain')
-  }
+  const root = path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'features', 'geospatial')
+  const adapter = readUtf8(path.join(root, 'SvgSceneMap.tsx'))
+  assertTextIncludes(adapter, "from 'agentic-geo/svg-view'", 'Expected Geo to own the directory renderer')
+  assertTextIncludes(adapter, 'directorySvgLayers(directory.pack, directory.palette)', 'Expected licensed boundaries behind scene features')
+  assertTextIncludes(adapter, 'regionalPoiFeatureCollection(profile)', 'Expected existing City locators and surfaces')
+  assert.ok(!existsSync(path.join(root, 'worldSvgBasemap.ts')))
+
 }
 
 export const testGeospatialOverlayHostSvgFallbackAppliesMaplikeVisualPolish = () => {
-  const hostPath = path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'GeospatialHost.tsx')
-  const text = readUtf8(hostPath)
-  const requiredSnippets = [
-    'SVG_FALLBACK_STYLE = {',
-    'kg-geo-fallback-ocean-sheen',
-    'kg-geo-fallback-land-wash',
-    'kg-geo-fallback-frame-stroke',
-    'kg-geo-fallback-map-filter',
-    'kg-geo-fallback-sphere-shadow',
-    'kg-geo-fallback-point-shadow',
-    'graticuleMinorStep',
-    'graticuleMajorStep',
-    'minorGraticulePath',
-    'majorGraticulePath',
-    "pointFill: 'var(--kg-text-primary)'",
-    "selectedFill: 'var(--kg-accent)'",
-  ]
-  const missing = requiredSnippets.filter(snippet => !text.includes(snippet))
-  if (missing.length) {
-    throw new Error(`Expected GeospatialOverlayHost SVG fallback to include refined MapLibre-like styling: ${missing.join(', ')}`)
+  const root = path.resolve(process.cwd(), '..', 'gympgrph', 'src')
+  const adapter = readUtf8(path.join(root, 'features', 'geospatial', 'SvgSceneMap.tsx'))
+  const host = readUtf8(path.join(root, 'GeospatialHost.tsx'))
+  for (const marker of ['svgGeometry(feature.geometry)', 'selectedFill:', 'bindMapLibreCanvasSemanticOwner', 'getCanvas: () => svg']) {
+    assertTextIncludes(adapter, marker, 'Expected the shared fallback to preserve scene styling, overlays and semantic ownership')
   }
+  assertTextIncludes(host, 'onSelect={activateGraphMapFeature}', 'Expected SVG pin selection to use the existing graph activation action')
 }
 
 export const testGeospatialOverlayHostAvoidsClusteredGeoJsonOnGlobeRenderer = () => {

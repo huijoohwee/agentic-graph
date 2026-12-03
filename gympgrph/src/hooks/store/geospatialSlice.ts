@@ -114,7 +114,10 @@ export const createDefaultGympgrphGeospatialState = (): Pick<
 > => {
   const geospatialModeEnabled = readGeospatialModeEnabledPreference()
   const readPersistedViewMode = (): GeospatialViewMode => {
-    return normalizeGeospatialViewMode(readString(LS_KEYS.geospatialViewMode, DEFAULT_GEOSPATIAL_VIEW_MODE))
+    const saved = readString(LS_KEYS.geospatialViewMode, DEFAULT_GEOSPATIAL_VIEW_MODE)
+    const view = normalizeGeospatialViewMode(saved)
+    if (saved === '2d-svg') writeString(LS_KEYS.geospatialViewMode, view)
+    return view
   }
   const geospatialViewMode = readPersistedViewMode()
   const persistedStyleUrl = readString(LS_KEYS.geospatialStyleUrl, '')
@@ -166,7 +169,6 @@ export const buildGympgrphGeospatialActions = (set: (updater: (prev: GympgrphGeo
   const setGeospatialViewMode = (mode: GeospatialViewMode) => {
     const next = normalizeGeospatialViewMode(mode)
     set(prev => {
-      if (prev.geospatialViewMode === next) return prev
       writeString(LS_KEYS.geospatialViewMode, next)
       emitGeospatialModeChanged({ enabled: prev.geospatialModeEnabled, viewMode: next })
       return { ...prev, geospatialViewMode: next }

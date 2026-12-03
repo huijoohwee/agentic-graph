@@ -63,6 +63,7 @@ type GeospatialOverlayHostProps = {
   active?: boolean
   keyboardNavigationEnabled?: boolean
   gameplayPresentationOwner: GeospatialPresentationCameraOwner
+  cityDirectoryRequested?: boolean
   semanticMediaOwner?: MapLibreCanvasSemanticOwner | null
   snapshot?: unknown
   handlers?: unknown
@@ -84,6 +85,7 @@ type GympgrphModule = GeoXrOverlayStoreModule & {
 }
 
 export type CanvasViewportGeospatialOverlayProps = {
+  cityDirectoryRequested?: boolean
   active: boolean
   composedWithXr: boolean
   geospatialModeEnabled: boolean
@@ -530,6 +532,7 @@ export const CanvasViewportGeospatialOverlay = React.memo(function CanvasViewpor
         active={active}
         keyboardNavigationEnabled={keyboardNavigationEnabled}
         gameplayPresentationOwner={gameplayPresentationOwner}
+        cityDirectoryRequested={props.cityDirectoryRequested}
         semanticMediaOwner={stableSemanticMediaOwner}
         snapshot={snapshot}
         handlers={handlers}

@@ -23,7 +23,6 @@ import {
 } from './gameModeGeoOverlayMapLibre.js'
 import { useGeospatialPresentationCameraOwner } from './features/geospatial/useGeospatialPresentationCameraOwner.js'
 import { useGeospatialCameraFitRuntime } from './features/geospatial/useGeospatialCameraFitRuntime.js'
-import { readGeoMapOcclusionPadding } from './geoMapViewport.js'
 import { readCityGeoOverlay } from './cityGeoOverlay.js'
 import {
   readFlightGeoOverlay,
@@ -53,7 +52,7 @@ import {
   normalizeGeospatialViewMode,
   normalizePersistedGeospatialStyleUrl,
   resolveEffectiveGeospatialStyleUrl,
-  SAFE_SVG_FALLBACK_STYLE_SENTINEL,
+  sceneViewMode,
 } from './features/geospatial/basemapStyle.js'
 import {
   MAIN_PANEL_DEFAULT_GEOSPATIAL_POINT_STYLE_CONFIG,
@@ -62,7 +61,9 @@ import {
 } from './features/geospatial/pointStyleConfig.js'
 import type { FeatureCollection } from 'geojson'
 import { useEnhancedGeospatialHostLayers } from './useEnhancedGeospatialHostLayers.js'
-import { SvgGeospatialFallback } from './geospatialMediaStage.js'
+import { directoryRegion, useSceneDirectory, useDirectoryPalette } from './features/geospatial/sceneDirectory.js'
+import { SvgSceneMap } from './features/geospatial/SvgSceneMap.js'
+import { supportsMapWebGL } from 'agentic-geo/views'
 import { markSelectedGeoGraphFeatures, resolveSelectedGeoGraphNodeIds } from './features/geospatial/selectedGraphFeatureIds.js'
 import { bindGraphFeatureAffordances } from './features/geospatial/graphFeatureAffordances.js'
 
@@ -70,6 +71,7 @@ type GeospatialOverlayHostProps = {
   active?: boolean
   keyboardNavigationEnabled?: boolean
   gameplayPresentationOwner: GeospatialPresentationCameraOwner
+  cityDirectoryRequested?: boolean
   semanticMediaOwner?: MapLibreCanvasSemanticOwner | null
   snapshot?: unknown
   handlers?: unknown
@@ -394,7 +396,7 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
   const cityPlayerMoveHandlerRef = React.useRef<((coordinate: readonly [number, number]) => boolean) | null>(null)
   const [targetStyleUrl, setTargetStyleUrl] = React.useState<string | null>(() => readStyleUrl())
   const [pointStyleConfig, setPointStyleConfig] = React.useState(() => readGeospatialPointStyleConfig())
-  const [geospatialViewMode, setGeospatialViewMode] = React.useState<GeospatialViewMode>(
+  const [preferredViewMode, setGeospatialViewMode] = React.useState<GeospatialViewMode>(
     () => normalizeGeospatialViewMode(storeGeospatialViewMode || readPersistedViewMode()),
   )
 
@@ -426,10 +428,13 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
     })
   }, [])
 
+  const city = props.gameplayPresentationOwner === 'city'
+  const cityRequested = city || props.cityDirectoryRequested === true
+  const geospatialViewMode = sceneViewMode(preferredViewMode, cityRequested)
+  const showDirectory = active && geospatialViewMode === 'offline-directory'
   const show2dMapLibreClassic = active && geospatialViewMode === '2d'
   const show2dMapLibreModern = active && geospatialViewMode === '2d-modern'
-  const show2dMapLibre = show2dMapLibreClassic || show2dMapLibreModern
-  const show2dSvgFallback = active && geospatialViewMode === '2d-svg'
+  const show2dMapLibre = show2dMapLibreClassic || show2dMapLibreModern || showDirectory
   const show3dClassic = active && geospatialViewMode === '3d'
   const show3dModern = active && geospatialViewMode === '3d-modern'
   const show3d = show3dClassic || show3dModern
@@ -439,9 +444,9 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
   const fitPadding = show3d ? 0 : 24
   const providerLabel = React.useMemo(() => {
     if (isGrabMapsPresetActive(effectiveTargetStyleUrl, geospatialViewMode)) return 'grabmaps'
-    if (show2dSvgFallback) return 'svg'
+    if (showDirectory) return 'offline-directory'
     return 'maplibre'
-  }, [effectiveTargetStyleUrl, geospatialViewMode, show2dSvgFallback])
+  }, [effectiveTargetStyleUrl, geospatialViewMode, showDirectory])
   const snapshotGraphData = getSnapshotGraphData(props.snapshot)
   const snapshotGraphRevision = getSnapshotGraphRevision(props.snapshot)
   const selectedNodeIds = React.useMemo(() => resolveSelectedGeoGraphNodeIds(snapshotGraphData, getSnapshotSelectedNodeIds(props.snapshot)), [props.snapshot, snapshotGraphData])
@@ -607,9 +612,18 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
     nextIndex: number
   } | null>(null)
   const activateGraphMapFeature = useGraphFeatureActivation(props.snapshot, props.handlers, handlePoiClick)
+  const [mapGpuAvailable, setMapGpuAvailable] = React.useState(false)
+  React.useLayoutEffect(() => {
+    if (mapLibreRuntimeEnabled && rootRef.current) {
+      setMapGpuAvailable(supportsMapWebGL(rootRef.current.ownerDocument))
+    }
+  }, [mapLibreRuntimeEnabled])
 
+  const paletteRef = React.useRef<HTMLSpanElement>(null)
+  const directory = useSceneDirectory(directoryRegion(graphBounds, cityRequested), active, paletteRef)
   const basemap = useMapLibreBasemap({
-    enabled: mapLibreRuntimeEnabled,
+    enabled: mapLibreRuntimeEnabled && mapGpuAvailable && (!showDirectory || !!directory),
+    localDirectoryStyle: showDirectory ? directory?.style : null,
     rootRef,
     containerRef: mapContainerRef,
     targetStyleUrl: effectiveTargetStyleUrl,
@@ -624,6 +638,7 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
     onGrabMapsFallback: notifyGrabMapsFallback,
     onPoiClick: handlePoiClick,
   })
+  useDirectoryPalette(basemap.map, basemap.styleRevision, showDirectory ? directory : null)
   React.useEffect(() => {
     const gameModeOwnsKeyboard = gameModeOwnsKeyboardInput(gameModeGeoOverlay)
     const terminalGameModeNeedsMapNavigation = gameModeNeedsMapKeyboardFallback(gameModeGeoOverlay)
@@ -938,7 +953,7 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
 
   const shouldOverlaySvgFallbackBasemap = React.useMemo(() => {
     if (!active) return false
-    if (!show2dMapLibre) return false
+    if (!mapLibreRuntimeEnabled) return false
     // Only overlay the SVG basemap when MapLibre itself is unavailable/failed.
     // Avoid masking a healthy basemap during transient layer sync windows.
     const hasRenderableMapLibreBasemap = !!basemap.map && !basemap.basemapUnavailable && basemap.probe.tilesLoaded
@@ -949,9 +964,9 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
     if (!hasHardMapUnavailable) return false
     if (!basemapGraphDebug?.styleReady) return true
     return !basemapGraphDebug.pointsLayer && !basemapGraphDebug.routesLayer && !basemapGraphDebug.clusterLayer
-  }, [active, basemap.basemapUnavailable, basemap.map, basemap.mapError, basemap.probe.tilesLoaded, basemapGraphDebug, show2dMapLibre])
+  }, [active, basemap.basemapUnavailable, basemap.map, basemap.mapError, basemap.probe.tilesLoaded, basemapGraphDebug, mapLibreRuntimeEnabled])
 
-  const showSvgFallback = show2dSvgFallback || shouldOverlaySvgFallbackBasemap
+  const showSvgFallback = active && (!mapGpuAvailable || shouldOverlaySvgFallbackBasemap)
 
   React.useEffect(() => {
     if (!mapLibreRuntimeEnabled || showSvgFallback) return
@@ -963,23 +978,6 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
     if (!show2dMapLibre && !show3d) return true
     return !basemap.map || basemap.basemapUnavailable || !basemap.probe.tilesLoaded
   }, [basemap.basemapUnavailable, basemap.map, basemap.mapError, basemap.probe.tilesLoaded, show2dMapLibre, show3d])
-
-  const [svgOverlayInsetRight, setSvgOverlayInsetRight] = React.useState(12)
-  React.useEffect(() => {
-    const measure = () => {
-      const nextInsetRight = Math.max(
-        12,
-        readGeoMapOcclusionPadding(rootRef.current).right,
-      )
-      setSvgOverlayInsetRight(prev => (Math.abs(prev - nextInsetRight) > 1 ? nextInsetRight : prev))
-    }
-    measure()
-    if (typeof window === 'undefined') return
-    window.addEventListener('resize', measure)
-    return () => {
-      window.removeEventListener('resize', measure)
-    }
-  }, [])
 
   const svgFallbackClassName = shouldOverlaySvgFallbackBasemap
     ? 'absolute inset-0 z-[5] h-full w-full pointer-events-auto'
@@ -1130,17 +1128,20 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
       style={{ width: '100%', height: '100%' }}
       data-kg-geo-xr-aerial-geography-boundary={flightOverlayActive ? 'not-rendered' : undefined}
     >
-      {showSvgFallback ? (
-        <SvgGeospatialFallback
+      <span ref={paletteRef} className="agentic-map-panel" style={{display:'none'}} aria-hidden="true" />
+      {showSvgFallback && directory ? (
+        <SvgSceneMap
           featureCollection={graphFeatureCollection}
           selectedFeatureCollection={selectedFeatureCollection}
           className={svgFallbackClassName}
-          insetPadding={shouldOverlaySvgFallbackBasemap ? { top: 12, right: Math.max(220, svgOverlayInsetRight), bottom: 12, left: 12 } : undefined}
           semanticMediaOwner={props.semanticMediaOwner}
-          style={shouldOverlaySvgFallbackBasemap ? { transform: 'translateX(-220px)' } : undefined}
+          onSelect={activateGraphMapFeature}
+          directory={directory}
+          city={city}
+          onParcelSelect={handleCityParcelSelect}
         />
       ) : null}
-      {mapLibreRuntimeEnabled ? (
+      {mapLibreRuntimeEnabled && mapGpuAvailable ? (
         <section
           ref={mapContainerRef}
           className="absolute inset-0 pointer-events-auto opacity-100"
@@ -1148,6 +1149,14 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
           aria-label={`${show3d ? '3D' : '2D'} geospatial map host`}
           data-kg-geospatial-map-host={show3d ? '3d' : '2d'}
         />
+      ) : null}
+      {(showDirectory || showSvgFallback) && directory ? (
+        <aside className={`absolute bottom-0 right-0 z-10 max-w-full px-2 text-xs ${UI_THEME_TOKENS.panel.overlayBg} ${UI_THEME_TOKENS.text.secondary}`}>
+          <a href={directory.source} title={directory.credit} target="_blank" rel="noreferrer">
+            {directory.license ? 'Natural Earth · URA Master Plan 2019' : directory.credit}
+          </a>
+          {directory.license ? <> · <a href={directory.license} target="_blank" rel="noreferrer">Singapore Open Data Licence</a></> : null}
+        </aside>
       ) : null}
       <GeospatialPointLegend
         visible={(show2dMapLibre || show3d) && Array.isArray(graphFeatureCollection.features) && graphFeatureCollection.features.length > 0}
@@ -1184,7 +1193,7 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
           {basemap.mapError ? <p className="text-red-700 dark:text-red-300">err: {basemap.mapError}</p> : null}
         </aside>
       ) : null}
-      {!debug && shouldShowMapLibreErrorOverlay ? (
+      {!debug && !showSvgFallback && shouldShowMapLibreErrorOverlay ? (
         <output className={`absolute inset-0 flex items-center justify-center text-xs ${UI_THEME_TOKENS.panel.overlayBg} ${UI_THEME_TOKENS.text.secondary}`} aria-label="Geospatial map error">
           {basemap.mapError}
         </output>

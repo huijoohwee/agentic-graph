@@ -335,7 +335,7 @@ export function CitySimFloatingPanelView() {
             <button
               type="button"
               className="App-toolbar__btn"
-              disabled={busy || guestReadOnly || snapshot.phase === 'running' || !snapshot.webglSupported}
+              disabled={busy || guestReadOnly || snapshot.phase === 'running'}
               onClick={() => void runAction('start', startCitySim)}
               data-kg-city-sim-start="1"
             >
@@ -355,7 +355,7 @@ export function CitySimFloatingPanelView() {
           <button
             type="button"
             className="App-toolbar__btn"
-              disabled={busy || guestReadOnly || !snapshot.webglSupported || !cityContentReady}
+              disabled={busy || guestReadOnly || !cityContentReady}
             onClick={() => void runAction('open', openCitySimSurface)}
             data-kg-city-sim-open="1"
           >
