@@ -27,9 +27,8 @@ const PANEL_FORM_SINGLE_LINE_FILLED_CONTROL_CLASSNAME = cn(
 )
 
 const PANEL_FORM_MULTI_LINE_FILLED_CONTROL_CLASSNAME = cn(
-  'agentic-control-edge w-full min-w-0 max-w-full resize-y rounded-md',
+  'agentic-form-control w-full min-w-0 max-w-full resize-y',
   UI_THEME_TOKENS.input.bg,
-  UI_THEME_TOKENS.border.color,
   UI_THEME_TOKENS.input.text,
 )
 
@@ -40,8 +39,7 @@ const PANEL_FORM_SINGLE_LINE_TRANSPARENT_CONTROL_CLASSNAME = cn(
 )
 
 const PANEL_FORM_MULTI_LINE_TRANSPARENT_CONTROL_CLASSNAME = cn(
-  'agentic-control-edge w-full min-w-0 max-w-full resize-y rounded bg-transparent',
-  UI_THEME_TOKENS.border.color,
+  'agentic-form-control w-full min-w-0 max-w-full resize-y bg-transparent',
   UI_THEME_TOKENS.text.primary,
 )
 
