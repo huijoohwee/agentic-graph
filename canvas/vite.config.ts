@@ -6312,8 +6312,7 @@ export default defineConfig(({ command, mode }) => {
       'maplibre-gl', 'maplibre-gl/dist/maplibre-gl.js',
       'dagre',
       '@react-three/fiber', 'fflate', 'three/examples/jsm/loaders/GLTFLoader.js', 'three/src/renderers/webgpu/WebGPURenderer.js',
-      'yjs', 'agentic-design-system/ktv', 'agentic-design-system/react/hover', 'agentic-design-system/hover', 'agentic-design-system/hover/text',
-      'agentic-design-system/dropdown', 'agentic-design-system/react/dropdown',
+      'yjs', 'agentic-design-system/ktv', 'agentic-design-system/react/hover', 'agentic-design-system/hover', 'agentic-design-system/hover/text', 'agentic-design-system/dropdown', 'agentic-design-system/react/dropdown',
     ],
     exclude: ['gympgrph', 'grph-shared', 'entities'],
     esbuildOptions: {
