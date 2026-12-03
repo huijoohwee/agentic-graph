@@ -95,10 +95,11 @@ export function applyThemeMode(mode: ThemeMode, variant: DarkThemeVariant = 'bla
   const root = document.documentElement
   const resolved = mode === 'system' ? getSystemTheme() : mode
   root.setAttribute('data-theme', resolved)
-  root.setAttribute('data-dark-variant', variant)
   if (resolved === 'dark') {
+    root.setAttribute('data-dark-variant', variant)
     root.classList.add('dark')
   } else {
+    root.removeAttribute('data-dark-variant')
     root.classList.remove('dark')
   }
 }
