@@ -34,6 +34,14 @@ export function gameXrTransitionPaths(mode) {
     : [GAME_XR_DIRECTORY_PATH, GAME_XR_FLIGHT_RUNTIME_PATH]
 }
 
+export function gameXrCacheBaseUrl(origin) {
+  return new URL(GAME_XR_DIRECTORY_PATH, origin).href
+}
+
+export function gameXrCacheEntryUrl(entryPath, origin) {
+  return new URL(entryPath, gameXrCacheBaseUrl(origin)).href
+}
+
 export function validateGameXrPin(pin) {
   assert.deepEqual(Object.keys(pin).sort(), ['schema', 'repository', 'sourceRevision', 'artifactDigest',
     'integrationRunId', 'headersDigest', 'redirectsDigest'].sort())
@@ -202,6 +210,7 @@ async function browserTransition(mode, pin) {
   assert.ok(process.env.RUNNER_TEMP, 'A bounded release browser profile requires RUNNER_TEMP')
   const profile = path.join(temp, 'gamexr-returning-user'), evidence = path.join(temp, 'gamexr-before.json')
   const origin = 'https://airvio.co'
+  const cacheBaseUrl = gameXrCacheBaseUrl(origin)
   const before = mode === 'prewarm' ? null : await json(evidence)
   const manifest = JSON.parse((await fetchGameXrBytes(`${origin}/gamexr/precache-manifest.json`)).bytes)
   const release = JSON.parse((await fetchGameXrBytes(`${origin}/gamexr/release-manifest.json`)).bytes)
@@ -224,26 +233,26 @@ async function browserTransition(mode, pin) {
     if (mode === 'prewarm') await page.evaluate(() => localStorage.setItem('gamexr-release-sentinel', 'preserve'))
     else assert.equal(await page.evaluate(() => localStorage.getItem('gamexr-release-sentinel')), 'preserve')
     await page.evaluate(async () => { const registration = await navigator.serviceWorker.ready; await registration.update(); registration.waiting?.postMessage('gamexr:skip-waiting') })
-    await page.waitForFunction(async buildDigest => {
+    await page.waitForFunction(async ({ buildDigest, markerUrl }) => {
       const registration = await navigator.serviceWorker.getRegistration()
       registration?.waiting?.postMessage('gamexr:skip-waiting')
       const names = (await caches.keys()).filter(name => name.startsWith('gamexr-shell-'))
       if (!names.includes(`gamexr-shell-${buildDigest}`)) return false
-      const marker = await (await caches.open(`gamexr-shell-${buildDigest}`)).match(new URL('.gamexr-cache-active', document.URL))
+      const marker = await (await caches.open(`gamexr-shell-${buildDigest}`)).match(markerUrl)
       return names.length === 1 && names[0] === `gamexr-shell-${buildDigest}` && marker
         && (await marker.json()).buildDigest === buildDigest && Boolean(navigator.serviceWorker.controller)
-    }, manifest.buildDigest, { timeout: 90_000 })
+    }, { buildDigest: manifest.buildDigest, markerUrl: gameXrCacheEntryUrl('.gamexr-cache-active', origin) }, { timeout: 90_000 })
     await page.reload()
     await page.waitForFunction(() => Boolean(window.gameXR) && document.querySelector('#app')?.getAttribute('aria-busy') === 'false')
-    const cached = await page.evaluate(async manifest => {
+    const cached = await page.evaluate(async ({ manifest, cacheBaseUrl }) => {
       const cache = await caches.open(`gamexr-shell-${manifest.buildDigest}`)
       return Promise.all(manifest.entries.map(async entry => {
-        const response = await cache.match(new URL(entry.path, document.URL))
+        const response = await cache.match(new URL(entry.path, cacheBaseUrl).href)
         if (!response) return { path: entry.path, missing: true }
         const bytes = await response.arrayBuffer(), hash = await crypto.subtle.digest('SHA-256', bytes)
         return { path: entry.path, bytes: bytes.byteLength, sha256: [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('') }
       }))
-    }, manifest)
+    }, { manifest, cacheBaseUrl })
     assert.deepEqual(cached, manifest.entries.map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 })))
     const result = { schema: 'agentic-graph-gamexr-browser-transition/v1', origin, sourceRevision: release.sourceRevision,
       artifactDigest: release.artifactDigest, buildDigest: manifest.buildDigest, previousBuildDigest: before?.buildDigest || null,
