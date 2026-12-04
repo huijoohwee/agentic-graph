@@ -118,6 +118,8 @@ export const testCanvasDocDeepLinkSelectsDocumentBeforePassiveGraphApply = async
     || !localHandlerText.includes("import('@/features/source-files/sourceFilesRuntimeMaterialization')")
     || !localHandlerText.includes('activePathOverride: targetPath')
     || !localHandlerText.includes('workspaceEntries: entries')
+    || !localHandlerText.includes('activeWorkspaceEntriesSnapshot: [{ ...entry, text: entryText }]')
+    || !localHandlerText.includes('targetPath: resolveWorkspaceSourcePathKey(targetPath)')
     || !localHandlerText.includes('sourceFilesSnapshot: useGraphStore.getState().sourceFiles')
     || !localHandlerText.includes('applyToGraph: options.applyToGraph')
     || !localHandlerText.includes('enabledOnly: true')
