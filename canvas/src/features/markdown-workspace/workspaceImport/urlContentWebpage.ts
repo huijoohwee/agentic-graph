@@ -193,10 +193,8 @@ export async function fetchWorkspaceWebpageUrlContent(args: {
         if (!lastDomTitle && textTitle) lastDomTitle = textTitle
         const title = String(htmlDom?.title || textDom?.title || '').trim() || undefined
         const rawTextOnly = String(textDom?.text || '').trim()
-        const textOnly = (
-          looksLikeAuthenticationPageText(String(title || ''), rawTextOnly)
+        const textOnly = looksLikeAuthenticationPageText(String(title || ''), rawTextOnly)
           || looksLikeUnavailableErrorPageText(String(title || ''), rawTextOnly)
-        )
           ? ''
           : rawTextOnly
         const renderedTextMarkdown = textOnly.length >= 120 && !looksLikeJsShellText(textOnly) ? textOnly : ''

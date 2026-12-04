@@ -4286,16 +4286,11 @@ function createWebpageProxyHandler(): import('vite').Connect.NextHandleFunction 
         return
       }
 
-      const finalUpstreamUrl = (() => {
-        const candidate = String(upstream.url || '').trim()
-        return /^https?:\/\//i.test(candidate) ? candidate : ''
-      })()
-
+      const finalUpstreamUrl = /^https?:\/\//i.test(String(upstream.url || '').trim()) ? String(upstream.url || '').trim() : ''
       res.statusCode = upstream.status
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
       res.setHeader('Cache-Control', 'no-store')
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
-      if (finalUpstreamUrl) res.setHeader('X-Agentic-Os-Final-Url', finalUpstreamUrl)
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); if (finalUpstreamUrl) res.setHeader('X-Agentic-Os-Final-Url', finalUpstreamUrl)
       if (req.method === 'HEAD') {
         res.end()
         finished = true
