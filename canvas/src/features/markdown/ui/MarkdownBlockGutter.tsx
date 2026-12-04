@@ -105,6 +105,7 @@ export function MarkdownBlockGutterControls(props: {
   canInsertLine: boolean
   onInsertLine: () => void
   canReorder: boolean
+  keepReorderVisible?: boolean
   onDragStart: (e: React.DragEvent) => void
   onDragEnd: () => void
   iconSizeClass: string
@@ -130,14 +131,16 @@ export function MarkdownBlockGutterControls(props: {
 
   const targetId = React.useId().replace(/[^a-z0-9]/gi, '').toLowerCase()
   if (!canInsertLine && !canReorder) return null
-  const revealCls = revealClassName || 'group-hover:opacity-100'
+  const revealCls = [
+    'opacity-0 transition-opacity group-hover/gutter:opacity-100 group-focus-within/gutter:opacity-100',
+    revealClassName || 'group-hover:opacity-100',
+  ].join(' ')
 
   return (
     <span
       className={[
-        'absolute inset-y-0 z-10 opacity-0 transition-opacity hover:opacity-100 focus-within:opacity-100',
+        'group/gutter absolute inset-y-0 z-10',
         MARKDOWN_BLOCK_GUTTER_CONTROLS_INLINE_START_CLASS,
-        revealCls,
         UI_THEME_TOKENS.text.tertiary,
         'flex items-center gap-0.5',
         containerClassName || '',
@@ -146,7 +149,7 @@ export function MarkdownBlockGutterControls(props: {
       {canInsertLine && (
         <button
           type="button"
-          className="agentic-toolbar-item cursor-pointer"
+          className={`agentic-toolbar-item cursor-pointer ${revealCls}`}
           data-icon-only="true"
           data-selection-target={`viewer-add-line-${targetId}`}
           aria-label={labelInsert}
@@ -163,7 +166,7 @@ export function MarkdownBlockGutterControls(props: {
       {canReorder && (
         <button
           type="button"
-          className="agentic-toolbar-item cursor-grab active:cursor-grabbing"
+          className={`agentic-toolbar-item cursor-grab active:cursor-grabbing ${props.keepReorderVisible ? '' : revealCls}`}
           data-icon-only="true"
           data-selection-target={`viewer-reorder-line-${targetId}`}
           draggable
