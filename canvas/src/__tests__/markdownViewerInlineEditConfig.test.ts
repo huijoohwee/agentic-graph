@@ -28,6 +28,10 @@ export const testMarkdownViewerReadableColumnAlignsBodyWithFrontmatterRows = () 
   ) {
     throw new Error('expected Markdown block gutter controls to derive hover rail placement from the shared content-start offset without overlapping Viewer text')
   }
+  if (!gutterText.includes('data-selection-target={`viewer-add-line-${targetId}`}')
+    || !gutterText.includes('data-selection-target={`viewer-reorder-line-${targetId}`}')) {
+    throw new Error('expected both Viewer gutter actions to expose individual annotation targets')
+  }
   if(!dataViewTableText.includes("from '@agentic-base/views-react/table'")||!dataViewTableText.includes('TableHostProvider'))throw new Error('expected tables to reuse the canonical Base container-fit owner')
   if (!frontmatterPreviewText.includes('tableFit="container"')) {
     throw new Error('expected Markdown frontmatter properties preview to fill the readable Viewer column instead of rendering as a narrow content-sized table')

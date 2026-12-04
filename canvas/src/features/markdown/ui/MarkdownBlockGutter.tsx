@@ -128,6 +128,7 @@ export function MarkdownBlockGutterControls(props: {
     revealClassName,
   } = props
 
+  const targetId = React.useId().replace(/[^a-z0-9]/gi, '').toLowerCase()
   if (!canInsertLine && !canReorder) return null
   const revealCls = revealClassName || 'group-hover:opacity-100'
 
@@ -147,6 +148,7 @@ export function MarkdownBlockGutterControls(props: {
           type="button"
           className="agentic-toolbar-item cursor-pointer"
           data-icon-only="true"
+          data-selection-target={`viewer-add-line-${targetId}`}
           aria-label={labelInsert}
           title={labelInsert}
           onClick={(e: React.MouseEvent) => {
@@ -163,6 +165,7 @@ export function MarkdownBlockGutterControls(props: {
           type="button"
           className="agentic-toolbar-item cursor-grab active:cursor-grabbing"
           data-icon-only="true"
+          data-selection-target={`viewer-reorder-line-${targetId}`}
           draggable
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}
