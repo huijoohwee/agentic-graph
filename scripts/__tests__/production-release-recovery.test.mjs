@@ -130,8 +130,12 @@ test('release checks mirror bytes before activation and preserves all resources 
   assert.match(rollback, /steps\.rollback_eligibility\.outputs\.eligible == 'true'/)
   assert.match(workflow, /verify:\n    if: inputs\.release_target == 'platform' && inputs\.recovery_run_id == ''/)
   const recovery = fs.readFileSync(new URL('../../.github/workflows/production-release-recovery.yml', import.meta.url), 'utf8')
+  const recoveryWorkflow = YAML.parse(recovery)
   assert.match(recovery, /environment: production/)
   assert.doesNotMatch(recovery, /pages deploy|versions upload|d1 migrations apply/)
+  for (const job of ['prepare', 'apply']) {
+    assert.equal(recoveryWorkflow.jobs[job].steps[0].with.ref, '${{ github.sha }}')
+  }
 })
 
 test('each release job verifies pinned document ancestry before production effects', () => {
