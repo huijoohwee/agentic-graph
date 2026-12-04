@@ -57,7 +57,6 @@ export const graphTableHost: TableHostAdapter = {
     menuIconActionClass: UI_RESPONSIVE_MENU_ICON_ACTION_CLASSNAME,
     textTruncateClass: UI_TEXT_TRUNCATE,
     toolbarRowScrollClass: uiToolbarRowScrollClassName,
-    stickyHeaderClass: 'agentic-table-head',
   },
   icons: { iconByColumnType },
   components: {
