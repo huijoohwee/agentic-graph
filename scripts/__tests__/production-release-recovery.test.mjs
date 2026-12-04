@@ -128,7 +128,7 @@ test('release checks mirror bytes before activation and preserves all resources 
   const rollback = workflow.slice(workflow.indexOf('- name: Restore exact prior travel mesh versions'))
     .split('working-directory:')[0]
   assert.match(rollback, /steps\.rollback_eligibility\.outputs\.eligible == 'true'/)
-  assert.match(workflow, /verify:\n    if: inputs\.recovery_run_id == ''/)
+  assert.match(workflow, /verify:\n    if: inputs\.release_target == 'platform' && inputs\.recovery_run_id == ''/)
   const recovery = fs.readFileSync(new URL('../../.github/workflows/production-release-recovery.yml', import.meta.url), 'utf8')
   assert.match(recovery, /environment: production/)
   assert.doesNotMatch(recovery, /pages deploy|versions upload|d1 migrations apply/)
