@@ -23,9 +23,14 @@ export const testMarkdownViewerReadableColumnAlignsBodyWithFrontmatterRows = () 
   }
   if (
     !gutterText.includes('MARKDOWN_BLOCK_GUTTER_CONTROLS_INLINE_START_CLASS') ||
-    !gutterText.includes('left-[calc(var(--kg-content-start-offset-left,44px)-36px)]')
+    !gutterText.includes('end-[calc(100%_-_var(--kg-content-start-offset-left,44px))]') ||
+    !gutterText.includes('data-icon-only="true"')
   ) {
     throw new Error('expected Markdown block gutter controls to derive hover rail placement from the shared content-start offset without overlapping Viewer text')
+  }
+  if (!gutterText.includes('data-selection-target={`viewer-add-line-${targetId}`}')
+    || !gutterText.includes('data-selection-target={`viewer-reorder-line-${targetId}`}')) {
+    throw new Error('expected both Viewer gutter actions to expose individual annotation targets')
   }
   if(!dataViewTableText.includes("from '@agentic-base/views-react/table'")||!dataViewTableText.includes('TableHostProvider'))throw new Error('expected tables to reuse the canonical Base container-fit owner')
   if (!frontmatterPreviewText.includes('tableFit="container"')) {
