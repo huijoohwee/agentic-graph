@@ -1,4 +1,5 @@
 import React from 'react'
+import 'agentic-design-system/toolbar.css'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
@@ -53,15 +54,14 @@ export function MarkdownExplorerSection(props: {
     >
       <header
         className={[
-          'kg-workspace-section-header sticky top-0 z-20 w-full flex items-center justify-between px-2 py-1',
+          'kg-workspace-section-header agentic-sticky-header z-20 w-full flex items-center justify-between px-2 py-1',
           panelTypography.microLabelClass,
           'tracking-normal font-semibold uppercase',
-          UI_THEME_TOKENS.panel.bg,
-          'backdrop-blur',
           UI_THEME_TOKENS.button.text,
           UI_THEME_TOKENS.button.hoverBg,
         ].join(' ')}
         aria-label={`${title} header`}
+        data-agentic-sticky="true"
       >
         <button
           type="button"

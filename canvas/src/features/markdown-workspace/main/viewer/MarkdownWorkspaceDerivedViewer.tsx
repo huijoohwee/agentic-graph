@@ -448,9 +448,12 @@ export function MarkdownWorkspaceDerivedViewer(props: {
     )
   }
 
+  const nativeScroll = effectiveViewerMode === 'table' || effectiveViewerMode === 'multiDimTable'
   return (
-    <section className={`${UI_RESPONSIVE_WORKSPACE_DATA_VIEW_ROOT_CLASSNAME} h-full w-full flex flex-col`} aria-label="Workspace data view">
+    <section className={`${UI_RESPONSIVE_WORKSPACE_DATA_VIEW_ROOT_CLASSNAME} h-full w-full flex flex-col ${nativeScroll ? 'agentic-collection-scrollport' : ''}`}
+      aria-label="Workspace data view" data-agentic-scrollport-fill={nativeScroll || undefined} tabIndex={nativeScroll ? 0 : undefined}>
       <WorkspaceDataViewHeader
+        nativeScroll={nativeScroll}
         title={props.title || 'Workspace'}
         viewerMode={effectiveViewerMode}
         canMutate={canMutate}
@@ -478,7 +481,8 @@ export function MarkdownWorkspaceDerivedViewer(props: {
           ) : null
         }
       />
-      <main className={`${UI_RESPONSIVE_WORKSPACE_DATA_VIEW_MAIN_CLASSNAME} flex-1 min-h-0 overflow-auto`}>
+      <main className={`${UI_RESPONSIVE_WORKSPACE_DATA_VIEW_MAIN_CLASSNAME} flex-1 min-h-0 overflow-auto`}
+        data-agentic-collection-content={nativeScroll || undefined}>
         {!selected ? (
           <section className="p-4" aria-label="No data views">
             <p className={`${UI_THEME_TOKENS.text.tertiary} ${panelTypography.microLabelClass}`}>No eligible Markdown tables found.</p>

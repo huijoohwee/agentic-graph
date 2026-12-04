@@ -142,7 +142,7 @@ function StoryboardWidgetPortDetailRows({ row }: { row: StoryboardWidgetPortRow 
       data-kg-storyboard-widget-port-detail-node-id={row.nodeId}
       data-kg-storyboard-widget-port-detail-port-key={row.portKey}
     >
-      <KeyTypeValueHeader keyLabel="Property" typeLabel="Type" valueLabel="Value" stickyOffsetClassName="top-0" />
+      <KeyTypeValueHeader keyLabel="Property" typeLabel="Type" valueLabel="Value" />
       <KeyTypeValueSectionStack>
         <KeyTypeValueStaticRow
           {...compactStaticRowProps}

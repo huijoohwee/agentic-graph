@@ -16,7 +16,6 @@ export function KeyTypeValueHeader({
   typeLabel = KTV_DEFAULT_HEADER_LABELS.typeLabel,
   valueLabel = KTV_DEFAULT_HEADER_LABELS.valueLabel,
   actions,
-  stickyOffsetClassName = 'top-0',
   className,
   useMarkdownSigilBridge = true,
 }: CanvasKeyTypeValueHeaderProps) {
@@ -31,7 +30,6 @@ export function KeyTypeValueHeader({
       typeLabel={renderedTypeLabel}
       valueLabel={renderedValueLabel}
       actions={actions}
-      stickyOffsetClassName={stickyOffsetClassName}
       className={className}
       typographyClassName={panelTextClass}
     />

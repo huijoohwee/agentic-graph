@@ -230,7 +230,7 @@ export function assertPhase1(fixture: SourceFixture) {
     !responsiveElementClassesText.includes('UI_RESPONSIVE_BADGE_CHIP_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_BADGE_CHIP_DEFAULT_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_INLINE_STATUS_CHIP_CLASSNAME') ||
-    !responsiveElementClassesText.includes('UI_RESPONSIVE_PANEL_STICKY_OVERLAP_CLASSNAME') ||
+    responsiveElementClassesText.includes('UI_RESPONSIVE_PANEL_STICKY_OVERLAP_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_TOOLTIP_EXPANDED_BODY_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_TOOLTIP_KEY_LABEL_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_STATUS_BADGE_CLASSNAME') ||

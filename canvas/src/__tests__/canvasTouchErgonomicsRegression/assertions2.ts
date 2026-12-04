@@ -200,8 +200,7 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-inline-status-chip') ||
     !responsiveToolbarCssText.includes('--kg-inline-status-chip-padding-inline') ||
     !responsiveToolbarCssText.includes('--kg-inline-status-chip-padding-block') ||
-    !responsiveToolbarCssText.includes('.kg-panel-sticky-overlap') ||
-    !responsiveToolbarCssText.includes('--kg-panel-sticky-overlap-top') ||
+    responsiveToolbarCssText.includes('kg-panel-sticky-overlap') ||
     !responsiveToolbarCssText.includes('.kg-responsive-tooltip-expanded-body') ||
     !responsiveToolbarCssText.includes('.kg-responsive-tooltip-key-label') ||
     !responsiveToolbarCssText.includes('.kg-responsive-status-badge') ||

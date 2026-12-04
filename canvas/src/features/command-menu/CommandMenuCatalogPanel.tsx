@@ -125,7 +125,7 @@ export function CommandMenuReferenceCatalog({
         </section>
       </header>
       <section data-kg-command-menu-catalog="1">
-        <KeyTypeValueHeader keyLabel="Command" typeLabel="Prefix" valueLabel="Group / description" stickyOffsetClassName="top-0" />
+        <KeyTypeValueHeader keyLabel="Command" typeLabel="Prefix" valueLabel="Group / description" />
         <KeyTypeValueSectionStack>
         {commandMenuCatalogGroups.map(group => (
           group.actions.map(action => (

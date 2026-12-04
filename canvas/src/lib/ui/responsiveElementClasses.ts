@@ -423,7 +423,6 @@ export const UI_RESPONSIVE_BADGE_CHIP_DEFAULT_CLASSNAME = `${UI_RESPONSIVE_BADGE
 
 export const UI_RESPONSIVE_INLINE_STATUS_CHIP_CLASSNAME = 'kg-inline-status-chip'
 
-export const UI_RESPONSIVE_PANEL_STICKY_OVERLAP_CLASSNAME = 'kg-panel-sticky-overlap'
 
 
 
