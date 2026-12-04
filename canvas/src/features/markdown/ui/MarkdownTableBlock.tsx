@@ -137,16 +137,17 @@ export const MarkdownTableBlock = React.memo(function MarkdownTableBlock({
           <table
             className={[
               cardPreviewMode ? 'w-full table-fixed' : 'min-w-full table-auto',
-              'border-collapse',
+              'border-separate border-spacing-0',
               opts.markdownPresentationMode ? 'text-lg' : (cardPreviewMode ? 'text-xs' : 'text-sm'),
             ].join(' ')}
           >
-            <thead className={`${UI_THEME_TOKENS.table.headerBg} ${UI_THEME_TOKENS.table.text}`}>
+            <thead className="agentic-table-head">
               <tr>
                 {tbl.header.map((cell, j) => (
                   <th
                     key={j}
-                    className={`${cardPreviewMode ? 'px-2 py-1.5 break-words whitespace-normal' : 'px-4 py-2'} text-left font-semibold border-b ${UI_THEME_TOKENS.table.cellBorder} align-top sticky top-0 z-10 ${UI_THEME_TOKENS.table.headerBg}`}
+                    scope="col"
+                    className={`agentic-table-column-header align-top ${cardPreviewMode ? 'break-words whitespace-normal' : ''}`}
                   >
                     {renderInlineTokens(cell.tokens as unknown as Token[] | undefined, {
                       activeDocumentPath: opts.activeDocumentPath,
@@ -259,13 +260,14 @@ export const MarkdownTableBlock = React.memo(function MarkdownTableBlock({
         />
       ) : (
         <figure className={figureClassName}>
-          <table className={['min-w-full border-collapse table-auto', opts.markdownPresentationMode ? 'text-lg' : 'text-sm'].join(' ')}>
-            <thead className={`${UI_THEME_TOKENS.table.headerBg} ${UI_THEME_TOKENS.table.text}`}>
+          <table className={['min-w-full border-separate border-spacing-0 table-auto', opts.markdownPresentationMode ? 'text-lg' : 'text-sm'].join(' ')}>
+            <thead className="agentic-table-head">
               <tr>
                 {tbl.header.map((cell, j) => (
                   <th
                     key={j}
-                    className={`px-4 py-2 text-left font-semibold border-b ${UI_THEME_TOKENS.table.cellBorder} align-top sticky top-0 z-10 ${UI_THEME_TOKENS.table.headerBg}`}
+                    scope="col"
+                    className="agentic-table-column-header align-top"
                   >
                     {renderInlineTokens(cell.tokens as unknown as Token[] | undefined, {
                       activeDocumentPath: opts.activeDocumentPath,
