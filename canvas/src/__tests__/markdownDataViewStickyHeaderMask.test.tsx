@@ -48,7 +48,7 @@ export async function testMarkdownDataViewStickyHeadersUseOpaqueMaskClass() {
     const header = rowsContainer.querySelector('thead')
     const table = rowsContainer.querySelector('table')
     if (!frame || !header || !table) throw new Error('missing embedded table')
-    const bounds = (top: number, height: number) => ({ top, bottom: top + height, height } as DOMRect)
+    const bounds = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 300 } as DOMRect)
     rowsContainer.style.overflowY = 'auto'
     rowsContainer.style.scrollPaddingTop = '90px'
     Object.defineProperties(rowsContainer, { clientHeight: { value: 300 }, scrollHeight: { value: 900 } })
@@ -65,15 +65,24 @@ export async function testMarkdownDataViewStickyHeadersUseOpaqueMaskClass() {
       await new Promise<void>(resolve => dom.window.requestAnimationFrame(() => resolve()))
     }
     await scrollPane()
-    if (header.getBoundingClientRect().top !== 150) throw new Error('Viewer header must respect the pane edge and reserved sticky content')
+    if (header.getBoundingClientRect().top !== 60) throw new Error('Viewer header must pin to the pane edge')
     rowsContainer.style.scrollPaddingTop = '120px'
     await tick()
     await new Promise<void>(resolve => dom.window.requestAnimationFrame(() => resolve()))
-    if (header.getBoundingClientRect().top !== 180) throw new Error('shared header must follow changed reserved space without another scroll')
+    if (header.getBoundingClientRect().top !== 60) throw new Error('anchor navigation padding must not move the table header')
     innerScrollHeight = tableHeight = 1000
     tableBottom = 880
     await scrollPane()
-    if (header.getBoundingClientRect().top !== 180) throw new Error('an overflowing inner frame must also respect the outer scroll boundary')
+    if (header.getBoundingClientRect().top !== 60) throw new Error('an overflowing inner frame must respect the outer scroll boundary')
+    const section = dom.window.document.createElement('section')
+    section.style.position = 'sticky'
+    section.style.top = '0px'
+    section.getBoundingClientRect = () => bounds(60, 45)
+    section.append(dom.window.document.createElement('h2'))
+    rowsContainer.prepend(section)
+    await scrollPane()
+    if (header.getBoundingClientRect().top !== 105) throw new Error('Viewer header must remain visible below the pinned document heading')
+    section.remove()
     tableBottom = 80
     await scrollPane()
     if (header.getBoundingClientRect().bottom !== 80) throw new Error('shared header must release at the table boundary')
