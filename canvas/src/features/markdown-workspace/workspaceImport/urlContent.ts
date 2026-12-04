@@ -37,6 +37,7 @@ import { AGENTIC_OS_STORAGE_ROUTE_PATHS } from '@/lib/storage/agentic-graph-stor
 import { WEBPAGE_HTML_SOURCE_MAX_BYTES } from '@/lib/websites/webpageHtmlPreviewBudget'
 import { decodeWebpageHtmlEntities, recoverInlineSlideDeckMarkdown } from '@/lib/websites/webpageInlineSlideDeck'
 import { normalizeRecoveredWebpageMarkdown, type FetchWorkspaceUrlContentOpts } from './urlContentWebpageOptions'
+import { applyResolvedWorkspaceWebpageUrl } from './webpageResolvedUrl'
 export { setWorkspaceWebpageDomExportForTests } from './webpageMarkdownFidelity'
 const urlContentCacheGenerations = new Map<string, number>()
 let urlContentCacheGeneration = 0
@@ -478,15 +479,15 @@ async function fetchWorkspaceUrlContentImpl(rawUrl: string, opts?: FetchWorkspac
   }
   if (!looksLikeCodeOrData) {
     const { fetchWorkspaceWebpageUrlContent } = await import('./urlContentWebpage')
-    const webpage = await fetchWorkspaceWebpageUrlContent({
+    const webpage = applyResolvedWorkspaceWebpageUrl(await fetchWorkspaceWebpageUrlContent({
       normalizedUrl,
       opts,
       canvasPreset,
       isWeChat,
       requiresRecoverableExtensionlessContent,
-    })
+    }), normalizedUrl)
     return isHttpUrl
-      ? await enhanceWorkspaceWebpageUrlContent(webpage, { url: normalizedUrl, title: webpage.title, signal: opts?.signal })
+      ? await enhanceWorkspaceWebpageUrlContent(webpage, { url: webpage.normalizedUrl, title: webpage.title, signal: opts?.signal })
       : webpage
   }
 

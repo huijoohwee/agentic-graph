@@ -98,6 +98,62 @@ test('saved URL acceptance skips an earlier candidate without deleting it or cha
   assert.deepEqual(generic.createdPaths, [decoy]); assert.equal(writes(), beforeDecoy)
 })
 
+test('saved low-fidelity webpage shells are not reused as successful URL imports', async () => {
+  const fs = createMemoryWorkspaceFs()
+  const url = 'https://example.invalid/share/error-shell'
+  const path = await fs.createFile({
+    parentPath: '/',
+    name: 'Error.md',
+    text: [
+      '---',
+      `kgWebpageUrl: "${url}"`,
+      'kgWebpageView: "markdown"',
+      '---',
+      '',
+      '[//www.example.invalid/](https://www.example.invalid/)',
+      '',
+      '# Sorry, something went wrong.',
+      '',
+      "We're working on getting this fixed as soon as we can.",
+      '',
+      '[Go back](https://www.example.invalid/)',
+      '',
+      'Meta © 2026 · [Help](https://www.example.invalid/help)',
+    ].join('\n'),
+  })
+  await recordUrlImport(fs, path, url)
+  let fetched = 0
+  await assert.rejects(
+    importWorkspaceUrl({
+      fs,
+      urlRaw: url,
+      mirrorToHost: false,
+      fetchUrlContent: async () => {
+        fetched += 1
+        throw new Error('The page returned only an authentication or loading shell. Copy the rendered page in its browser tab and choose “Use copied page”, or connect the API-native browser runtime, then retry.')
+      },
+    }),
+    /Use copied page/,
+  )
+  assert.equal(fetched, 1, 'expected a stale saved error shell to force a fresh fetch attempt')
+  assert.equal(await fs.readFileText(path), [
+    '---',
+    `kgWebpageUrl: "${url}"`,
+    'kgWebpageView: "markdown"',
+    '---',
+    '',
+    '[//www.example.invalid/](https://www.example.invalid/)',
+    '',
+    '# Sorry, something went wrong.',
+    '',
+    "We're working on getting this fixed as soon as we can.",
+    '',
+    '[Go back](https://www.example.invalid/)',
+    '',
+    'Meta © 2026 · [Help](https://www.example.invalid/help)',
+  ].join('\n'))
+})
+
 test('source refresh sends validators, skips writes on unchanged data and preserves racing edits', async () => {
   const { fs, writes } = countedFs(), url = 'https://example.invalid/refresh', path = '/incremental-refresh.md'
   const original = `---\nkgWebpageUrl: "${url}"\n---\nSaved content\n`

@@ -1,19 +1,35 @@
-import { looksLikeWebpageShellText, pruneWebpageChromeText } from '@/lib/websites/webpageShellHeuristics'
+import { looksLikeErrorWebpageShellText, looksLikeWebpageShellText, pruneWebpageChromeText } from '@/lib/websites/webpageShellHeuristics'
 import { exportWebpageDomViaHiddenIframe } from '@/lib/websites/webpageDomExport'
 import { extractHtmlTextForShellProbe, extractWorkspaceWebpageHtmlTitle, looksLikeHydrationShellHtml } from './urlContentShell'
 import { looksLikeJsShellText } from './urlContentHeuristics'
 import { hasCollapsedWebpageDisclosures } from '@/lib/websites/webpageDisclosureExpansion'
 
 const AUTHENTICATION_PAGE_TITLE_PATTERN = /\b(?:sign[\s-]*in|log[\s-]*in|log[\s-]*on|sign[\s-]*up|authentication required)\b/i
+const ERROR_PAGE_TITLE_PATTERN = /\b(?:sorry[,!\s]+something\s+went\s+wrong|something\s+went\s+wrong|temporarily unavailable|page unavailable|error)\b/i
 export const AUTHENTICATED_WEBPAGE_IMPORT_MESSAGE =
   'The page returned only an authentication or loading shell. Copy the rendered page in its browser tab and choose “Use copied page”, or connect the API-native browser runtime, then retry.'
 
 export const looksLikeAuthenticationPageText = (title: string, visibleText: string): boolean =>
   AUTHENTICATION_PAGE_TITLE_PATTERN.test(String(title || '')) && String(visibleText || '').trim().length < 600
 
+export const looksLikeUnavailableErrorPageText = (title: string, visibleText: string): boolean => {
+  const text = String(visibleText || '').trim()
+  if (!text) return false
+  if (looksLikeErrorWebpageShellText(text)) return true
+  return ERROR_PAGE_TITLE_PATTERN.test(String(title || '')) && looksLikeErrorWebpageShellText(`${title}\n${text}`)
+}
+
 export function looksLikeAuthenticationPageShell(html: string): boolean {
   const source = String(html || '')
   return looksLikeAuthenticationPageText(
+    extractWorkspaceWebpageHtmlTitle(source),
+    extractHtmlTextForShellProbe(source),
+  )
+}
+
+export function looksLikeUnavailableErrorPageShell(html: string): boolean {
+  const source = String(html || '')
+  return looksLikeUnavailableErrorPageText(
     extractWorkspaceWebpageHtmlTitle(source),
     extractHtmlTextForShellProbe(source),
   )
