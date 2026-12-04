@@ -1146,7 +1146,6 @@
     min-width: 0;
     max-width: 100%;
   }
-  .kg-panel-sticky-overlap { top: var(--kg-panel-sticky-overlap-top, -2px); inset-block-start: var(--kg-panel-sticky-overlap-top, -2px); }
   .kg-responsive-viewport-scroll-panel { max-height: var(--kg-responsive-viewport-scroll-panel-max-height, 70vh); max-block-size: var(--kg-responsive-viewport-scroll-panel-max-height, 70vh); }
   .kg-responsive-viewport-scroll-panel--compact { --kg-responsive-viewport-scroll-panel-max-height: 60vh; }
   .kg-document-version-gitgraph-viewport { min-height: var(--kg-document-version-gitgraph-viewport-min-height, 5rem); min-block-size: var(--kg-document-version-gitgraph-viewport-min-height, 5rem); max-height: min(var(--kg-document-version-gitgraph-viewport-max-height, 14rem), var(--kg-overlay-max-height)); max-block-size: min(var(--kg-document-version-gitgraph-viewport-max-height, 14rem), var(--kg-overlay-max-height)); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; } .kg-document-version-gitgraph-viewport--compact { --kg-document-version-gitgraph-viewport-min-height: 4rem; --kg-document-version-gitgraph-viewport-max-height: 8rem; } .kg-document-version-gitgraph-surface { min-height: var(--kg-document-version-gitgraph-surface-min-height, 4rem); min-block-size: var(--kg-document-version-gitgraph-surface-min-height, 4rem); }

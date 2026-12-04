@@ -1,5 +1,6 @@
 import { KeyTypeValueRow } from 'agentic-design-system/react/ktv'
-import type { HTMLAttributes, ReactNode } from 'react'
+import 'agentic-design-system/toolbar.css'
+import type { HTMLAttributes, ReactNode, Ref } from 'react'
 import {
   KTV_DEFAULT_HEADER_LABELS,
   KTV_HEADER_LABEL_CLASS_NAME,
@@ -12,7 +13,7 @@ export interface KeyTypeValueHeaderProps {
   typeLabel?: ReactNode
   valueLabel?: ReactNode
   actions?: ReactNode
-  stickyOffsetClassName?: string
+  headerRef?: Ref<HTMLElement>
   className?: string
   typographyClassName?: string
 }
@@ -26,12 +27,12 @@ export function KeyTypeValueHeader({
   typeLabel = KTV_DEFAULT_HEADER_LABELS.typeLabel,
   valueLabel = KTV_DEFAULT_HEADER_LABELS.valueLabel,
   actions,
-  stickyOffsetClassName = 'top-0',
+  headerRef,
   className,
   typographyClassName,
 }: KeyTypeValueHeaderProps) {
   const rootClassName = [
-    `sticky ${stickyOffsetClassName} z-20 border-b ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} backdrop-blur-[4px]`,
+    `agentic-sticky-header z-20 border-b ${UI_THEME_TOKENS.panel.border}`,
     className || '',
     typographyClassName || '',
   ]
@@ -39,7 +40,7 @@ export function KeyTypeValueHeader({
     .join(' ')
 
   return (
-    <header className={rootClassName}>
+    <header ref={headerRef} className={rootClassName} data-agentic-sticky="true">
       <KeyTypeValueRow keyNode={keyLabel} typeNode={typeLabel}
         keyClassName={KTV_HEADER_LABEL_CLASS_NAME} typeClassName={KTV_HEADER_LABEL_CLASS_NAME} valueClassName={KTV_HEADER_LABEL_CLASS_NAME}
         valueNode={<section className="flex w-full min-w-0 items-center justify-start gap-1 overflow-hidden sm:justify-end">

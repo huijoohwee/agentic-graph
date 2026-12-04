@@ -1,12 +1,12 @@
 import React from 'react'
-import { Plus, ChevronDown } from 'lucide-react'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import type { MarkdownDataViewColumnType } from './markdownDataViewColumnType'
-import { labelForMarkdownDataViewColumnType } from './markdownDataViewColumnType'
-import { iconByColumnType } from './markdownDataViewColumnTypeMenuIcons'
-import { MarkdownDataViewColumnTypeMenu } from './MarkdownDataViewColumnTypeMenu'
-import { UI_RESPONSIVE_ACTION_ROW_CLASSNAME, UI_RESPONSIVE_MENU_ROW_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
-import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
+import { SemanticSelect } from 'agentic-design-system/react/dropdown'
+import { Plus } from 'lucide-react'
+import { DetailsMenu } from '@/components/ui/DetailsMenu'
+import {
+  MARKDOWN_DATA_VIEW_COLUMN_TYPE_OPTIONS,
+  isColumnTypeEditable,
+  type MarkdownDataViewColumnType,
+} from './markdownDataViewColumnType'
 
 export function MarkdownDataViewAddColumnMenu(props: {
   ariaLabel: string
@@ -17,94 +17,44 @@ export function MarkdownDataViewAddColumnMenu(props: {
   summaryContent?: React.ReactNode
   menuPositionClassName: string
 }) {
-  const detailsRef = React.useRef<HTMLDetailsElement | null>(null)
   const nameId = React.useId()
   const [name, setName] = React.useState('')
   const [type, setType] = React.useState<MarkdownDataViewColumnType>('text')
 
-  const close = React.useCallback(() => {
-    const el = detailsRef.current
-    if (el) el.open = false
-  }, [])
-
-  const add = React.useCallback(() => {
-    if (!props.onAddColumn) return
-    const nextName = String(name || '').trim() || `Column ${props.nextColumnNumber}`
-    props.onAddColumn({ name: nextName, columnType: type })
-    setName('')
-    setType('text')
-    close()
-  }, [close, name, props, type])
-
   if (!props.canMutate || !props.onAddColumn) return null
 
-  const TypeIcon = iconByColumnType[type]
-
-  return (
-    <details className="relative z-30 min-w-0" ref={detailsRef}>
-      <summary className={[props.summaryClassName, 'list-none'].join(' ')} aria-label={props.ariaLabel}>
-        {props.summaryContent || <Plus className={['w-4 h-4', UI_THEME_TOKENS.icon.color].join(' ')} aria-hidden="true" />}
-      </summary>
-      <menu
-        className={[
-          props.menuPositionClassName,
-          'rounded border shadow-[var(--kg-shadow-overlay)] p-2 z-40',
-          UI_THEME_TOKENS.panel.bg,
-          UI_THEME_TOKENS.panel.border,
-        ].join(' ')}
-        aria-label="Add column menu"
-      >
-        <li className="list-none">
-          <header className={['min-w-0 text-xs font-semibold px-1 py-1', UI_TEXT_TRUNCATE, UI_THEME_TOKENS.text.primary].join(' ')}>New column</header>
-        </li>
-        <li className="list-none px-1 pb-2">
-          <label className={['block text-xs mb-1', UI_THEME_TOKENS.text.secondary].join(' ')} htmlFor={nameId}>
-            Name
-          </label>
-          <input
-            id={nameId}
-            className={['w-full text-xs px-2 py-1 rounded border', UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.text.primary].join(' ')}
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder={`Column ${props.nextColumnNumber}`}
-          />
-        </li>
-        <li className="list-none px-1 pb-2">
-          <section className={['block text-xs mb-1', UI_THEME_TOKENS.text.secondary].join(' ')}>Type</section>
-          <details className="relative">
-            <summary
-              className={[
-                UI_RESPONSIVE_MENU_ROW_CLASSNAME,
-                'list-none gap-2 px-2 py-1 rounded border cursor-pointer text-xs',
-                UI_THEME_TOKENS.input.bg,
-                UI_THEME_TOKENS.input.border,
-                UI_THEME_TOKENS.text.primary,
-              ].join(' ')}
-            >
-              <TypeIcon className={['w-4 h-4 shrink-0', UI_THEME_TOKENS.icon.color].join(' ')} aria-hidden="true" />
-              <span className={['min-w-0 flex-1 text-left', UI_TEXT_TRUNCATE].join(' ')}>{labelForMarkdownDataViewColumnType(type)}</span>
-              <ChevronDown className={['w-4 h-4 shrink-0', UI_THEME_TOKENS.icon.color].join(' ')} aria-hidden="true" />
-            </summary>
-            <MarkdownDataViewColumnTypeMenu
-              ariaLabel="Select column type"
-              value={type}
-              className="absolute left-0 mt-2 w-full"
-              onSelect={setType}
-            />
-          </details>
-        </li>
-        <li className={['list-none my-2 h-px', UI_THEME_TOKENS.panel.divider].join(' ')} />
-        <li className="list-none px-1">
-          <button
-            type="button"
-            className={[UI_RESPONSIVE_ACTION_ROW_CLASSNAME, 'w-full justify-center gap-2 px-3 py-2 rounded border text-xs', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.button.hoverBg].join(' ')}
-            onClick={add}
-          >
-            <Plus className={['w-4 h-4 shrink-0', UI_THEME_TOKENS.icon.color].join(' ')} aria-hidden="true" />
-            <span className={UI_TEXT_TRUNCATE}>Add</span>
-          </button>
-        </li>
-      </menu>
-    </details>
-  )
+  return <DetailsMenu
+    ariaLabel={props.ariaLabel}
+    triggerElement="button"
+    onSummaryClick={(_, menu) => menu.toggle()}
+    summaryClassName={`agentic-toolbar-item ${props.summaryClassName}`}
+    summary={props.summaryContent ?? <Plus className="agentic-icon" aria-hidden="true" />}
+    portal
+    portalPlacement="bottom-end"
+    menu={({ close }) => (
+      <dialog open aria-label="New column" className="agentic-menu static m-0 w-full max-w-none">
+        <form className="grid min-w-40 gap-2 p-2" onSubmit={event => {
+          event.preventDefault()
+          props.onAddColumn?.({ name: name.trim() || `Column ${props.nextColumnNumber}`, columnType: type })
+          setName('')
+          setType('text')
+          close()
+        }}>
+          <strong>New column</strong>
+          <label htmlFor={nameId}>Name</label>
+          <input id={nameId} className="agentic-form-control" value={name}
+            onChange={event => setName(event.target.value)} placeholder={`Column ${props.nextColumnNumber}`} />
+          <SemanticSelect aria-label="Select column type" value={type} onValueChange={value => {
+            const option = MARKDOWN_DATA_VIEW_COLUMN_TYPE_OPTIONS.find(entry => entry.key === value)
+            if (option) setType(option.key)
+          }}>
+            {MARKDOWN_DATA_VIEW_COLUMN_TYPE_OPTIONS.map(option =>
+              <option key={option.key} value={option.key} disabled={!isColumnTypeEditable(option.key)}>{option.label}</option>
+            )}
+          </SemanticSelect>
+          <button type="submit" className="agentic-toolbar-item">Add</button>
+        </form>
+      </dialog>
+    )}
+  />
 }

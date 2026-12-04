@@ -21,7 +21,6 @@ import { LS_KEYS } from '@/lib/config'
 import { lsRemove } from '@/lib/persistence'
 import { SOURCE_FILES_FORMATS } from '@/lib/config-copy/importExportCopy'
 import { getIconSizeClass } from '@/lib/ui'
-import { UI_RESPONSIVE_PANEL_STICKY_OVERLAP_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 import { CHAT_DEFAULT_PROVIDER } from '@/lib/chatEndpoint'
 import { PAYMENTS_PROVIDERS, DEFAULT_PAYMENT_PROVIDER_ID, resolvePaymentsProviderSpec } from '@/features/payments/providers'
 import {
@@ -63,7 +62,6 @@ import {
 import { WorkspaceStorageOwnershipRow } from './WorkspaceStorageOwnershipRow'
 
 const WORKSPACE_IMPORT_ACCEPT = [...SOURCE_FILES_FORMATS.import, '.mdx'].join(',')
-const SETTINGS_MAIN_HEADER_STICKY_OFFSET = '2.25rem'
 const CANVAS_EMBED_SETTINGS_AREA = 'Canvas Embed'
 const CROSS_DEVICE_IDENTITY_SETTINGS_AREA = 'Cross-device Identity Gate'
 const DOCUMENT_STORAGE_SYNC_SETTINGS_AREA = 'Document Storage & Sync'
@@ -139,7 +137,20 @@ export default function SettingsView({
   }, [isRestoringWorkspace, pushUiToast])
   const uiIconScale = useGraphStore(s => s.uiIconScale)
   const uiIconStrokeWidth = useGraphStore(s => s.uiIconStrokeWidth)
-  const headerStickyTopClass = mode === 'integrations' || mode === 'mcp' ? 'top-0' : UI_RESPONSIVE_PANEL_STICKY_OVERLAP_CLASSNAME
+  const settingsHeaderRef = React.useRef<HTMLElement>(null)
+  React.useLayoutEffect(() => {
+    const header = settingsHeaderRef.current
+    const stack = header?.parentElement
+    if (!header || !stack) return
+    const measure = () => stack.style.setProperty('--kg-settings-chrome-block-size', `${header.getBoundingClientRect().height}px`)
+    measure()
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : undefined
+    observer?.observe(header, { box: 'border-box' })
+    return () => {
+      observer?.disconnect()
+      stack.style.removeProperty('--kg-settings-chrome-block-size')
+    }
+  }, [])
   const headerHasToolbarStrip = mode === 'all' || mode === 'payments'
   const ktvHeaderLabels = React.useMemo(() => resolveSettingsKtvHeaderLabels(mode), [mode])
   const settingsTypeIconSizeClass = getIconSizeClass(uiIconScale)
@@ -442,7 +453,7 @@ export default function SettingsView({
       )}
       <section className="space-y-0">
         <KeyTypeValueHeader
-          stickyOffsetClassName={headerStickyTopClass}
+          headerRef={settingsHeaderRef}
           keyLabel={ktvHeaderLabels.keyLabel}
           typeLabel={ktvHeaderLabels.typeLabel}
           valueLabel={ktvHeaderLabels.valueLabel}
@@ -524,7 +535,7 @@ export default function SettingsView({
             renderAreaIntro={renderSettingsAreaIntro}
             setExpanded={setExpanded}
             flushFirstSectionTop={!headerHasToolbarStrip}
-            stickyOffset={SETTINGS_MAIN_HEADER_STICKY_OFFSET}
+            stickyOffset="var(--kg-settings-chrome-block-size, 0px)"
             toggleArea={toggleArea}
             values={values}
           />
