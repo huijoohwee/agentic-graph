@@ -15,7 +15,6 @@ import {
   UI_RESPONSIVE_DATA_VIEW_SEARCH_FORM_CLASSNAME,
   UI_RESPONSIVE_DATA_VIEW_SEARCH_INPUT_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses'
-import { getDataViewIconButtonClassName } from '@/lib/ui/dataViewToolbarButton'
 import {
   uiToolbarRowScrollInlineClassName,
   uiToolbarRowScrollJustifyEndClassName,
@@ -48,6 +47,8 @@ export function WorkspaceDataViewHeader(props: {
   onSelectGeospatialView?: () => void
   supportsMultiDimLayout?: boolean
   onNewRecord?: () => void
+  sticky?: boolean
+  nativeScroll?: boolean
 }) {
   const setState = props.onChangeState
 
@@ -57,9 +58,7 @@ export function WorkspaceDataViewHeader(props: {
 
   const icon12Class = [UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME, UI_THEME_TOKENS.icon.color].join(' ')
   const icon14Class = getIconSizeClass(useGraphStore(s => s.uiIconScale))
-  const squareIconButtonClassName = getDataViewIconButtonClassName({
-    className: ['shrink-0', UI_THEME_TOKENS.button.square].join(' '),
-  })
+  const squareIconButtonClassName = 'agentic-toolbar-item'
   const viewModeLabel =
     props.viewConfig?.geospatialViewEnabled === true
       ? MARKDOWN_DATA_VIEW_COPY.geospatialViewLabel
@@ -84,13 +83,17 @@ export function WorkspaceDataViewHeader(props: {
     props.openSettings()
   }
 
-  return (
-    <WorkspaceHeader ariaLabel="Data view header" border="border" className="relative z-20 kg-data-view-header kg-data-view-new-record-hover-scope">
-      {props.viewConfig?.recoveryError && <p role="alert" className="p-2 text-xs">{props.viewConfig.recoveryError}</p>}
+  const recoveryAlert = props.viewConfig?.recoveryError && <p role="alert" className="p-2 text-xs">{props.viewConfig.recoveryError}</p>
+  const headerClass = props.nativeScroll ? 'agentic-sticky-header agentic-collection-toolbar-header' : props.sticky ? '' : 'relative'
+  return <>
+    {props.nativeScroll && recoveryAlert}
+    <WorkspaceHeader ariaLabel="Data view header" border="border" stickyCollectionToolbar={props.sticky && !props.nativeScroll}
+      className={`${headerClass} z-20 kg-data-view-header kg-data-view-new-record-hover-scope`}>
+      {!props.nativeScroll && recoveryAlert}
       <TableToolbar label="Data view controls">
         <button
           type="button"
-          className={squareIconButtonClassName}
+          className={squareIconButtonClassName} data-icon-only="true"
           aria-label={`Layout: ${viewModeLabel}`}
           onClick={() => openSettingsPanel('layout')}
         >
@@ -98,7 +101,7 @@ export function WorkspaceDataViewHeader(props: {
         </button>
         <button
           type="button"
-          className={squareIconButtonClassName}
+          className={squareIconButtonClassName} data-icon-only="true"
           aria-label={`Group by: ${groupByLabel}`}
           onClick={() => openSettingsPanel('group')}
         >
@@ -116,7 +119,7 @@ export function WorkspaceDataViewHeader(props: {
           {!searchExpanded ? (
             <button
               type="button"
-              className={squareIconButtonClassName}
+              className={squareIconButtonClassName} data-icon-only="true"
               aria-label={MARKDOWN_DATA_VIEW_COPY.searchLabel}
               onClick={() => {
                 setSearchExpandedRaw(true)
@@ -152,7 +155,7 @@ export function WorkspaceDataViewHeader(props: {
 
           <button
             type="button"
-            className={squareIconButtonClassName}
+            className={squareIconButtonClassName} data-icon-only="true"
             aria-label={MARKDOWN_DATA_VIEW_COPY.filterLabel}
             onClick={() => openSettingsPanel('filter')}
           >
@@ -161,7 +164,7 @@ export function WorkspaceDataViewHeader(props: {
 
           <button
             type="button"
-            className={squareIconButtonClassName}
+            className={squareIconButtonClassName} data-icon-only="true"
             aria-label={MARKDOWN_DATA_VIEW_COPY.sortLabel}
             onClick={() => openSettingsPanel('sort')}
           >
@@ -171,7 +174,7 @@ export function WorkspaceDataViewHeader(props: {
           {props.viewConfig ? (
             <button
               type="button"
-              className={squareIconButtonClassName}
+              className={squareIconButtonClassName} data-icon-only="true"
               aria-label={pivotLabel}
               title={pivotLabel}
               onMouseDown={event => {
@@ -193,7 +196,7 @@ export function WorkspaceDataViewHeader(props: {
 
           <button
             type="button"
-            className={squareIconButtonClassName}
+            className={squareIconButtonClassName} data-icon-only="true"
             aria-label="Add column"
             onClick={() => openSettingsPanel('properties')}
           >
@@ -202,7 +205,7 @@ export function WorkspaceDataViewHeader(props: {
 
           <button
             type="button"
-            className={squareIconButtonClassName}
+            className={squareIconButtonClassName} data-icon-only="true"
             aria-label="More"
             onClick={() => openSettingsPanel('properties')}
           >
@@ -211,7 +214,7 @@ export function WorkspaceDataViewHeader(props: {
 
           <button
             type="button"
-            className={squareIconButtonClassName}
+            className={squareIconButtonClassName} data-icon-only="true"
             aria-label={MARKDOWN_DATA_VIEW_COPY.viewSettingsLabel}
             onClick={() => openSettingsPanel('properties')}
           >
@@ -225,5 +228,5 @@ export function WorkspaceDataViewHeader(props: {
       </TableToolbar>
 
     </WorkspaceHeader>
-  )
+  </>
 }

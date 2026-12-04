@@ -253,6 +253,7 @@ export const MarkdownHeadingBlock = React.memo(function MarkdownHeadingBlock({
               canInsertLine={canInsertLine}
               onInsertLine={() => opts.onInsertLineAfter?.(endLine)}
               canReorder={canReorder}
+              retainReorderReveal
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
               iconSizeClass={iconSizeClass}
