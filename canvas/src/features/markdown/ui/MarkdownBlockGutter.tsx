@@ -101,11 +101,13 @@ export function useMarkdownLineBlockDnD(args: {
   }
 }
 
+const activeReorderReveal = new WeakMap<Document, () => void>()
+
 export function MarkdownBlockGutterControls(props: {
   canInsertLine: boolean
   onInsertLine: () => void
   canReorder: boolean
-  keepReorderVisible?: boolean
+  retainReorderReveal?: boolean
   onDragStart: (e: React.DragEvent) => void
   onDragEnd: () => void
   iconSizeClass: string
@@ -130,6 +132,42 @@ export function MarkdownBlockGutterControls(props: {
   } = props
 
   const targetId = React.useId().replace(/[^a-z0-9]/gi, '').toLowerCase()
+  const gutterRef = React.useRef<HTMLSpanElement>(null)
+  const [reorderRevealed, setReorderRevealed] = React.useState(false)
+  const retainReorderReveal = canReorder && props.retainReorderReveal
+  React.useEffect(() => {
+    const gutter = gutterRef.current
+    const host = gutter?.parentElement
+    if (!retainReorderReveal || !gutter || !host) return
+    const doc = gutter.ownerDocument
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') release()
+    }
+    const deactivate = () => {
+      if (activeReorderReveal.get(doc) !== release) return
+      activeReorderReveal.delete(doc)
+      doc.removeEventListener('keydown', dismiss)
+    }
+    const release = () => {
+      deactivate()
+      setReorderRevealed(false)
+    }
+    const reveal = () => {
+      const previous = activeReorderReveal.get(doc)
+      if (previous === release) return
+      previous?.()
+      activeReorderReveal.set(doc, release)
+      doc.addEventListener('keydown', dismiss)
+      setReorderRevealed(true)
+    }
+    host.addEventListener('pointerenter', reveal)
+    gutter.addEventListener('focusin', reveal)
+    return () => {
+      host.removeEventListener('pointerenter', reveal)
+      gutter.removeEventListener('focusin', reveal)
+      release()
+    }
+  }, [retainReorderReveal])
   if (!canInsertLine && !canReorder) return null
   const revealCls = [
     'opacity-0 transition-opacity group-hover/gutter:opacity-100 group-focus-within/gutter:opacity-100',
@@ -138,6 +176,7 @@ export function MarkdownBlockGutterControls(props: {
 
   return (
     <span
+      ref={gutterRef}
       className={[
         'group/gutter absolute inset-y-0 z-10',
         MARKDOWN_BLOCK_GUTTER_CONTROLS_INLINE_START_CLASS,
@@ -166,7 +205,7 @@ export function MarkdownBlockGutterControls(props: {
       {canReorder && (
         <button
           type="button"
-          className={`agentic-toolbar-item cursor-grab active:cursor-grabbing ${props.keepReorderVisible ? '' : revealCls}`}
+          className={`agentic-toolbar-item cursor-grab active:cursor-grabbing ${retainReorderReveal && reorderRevealed ? '' : revealCls}`}
           data-icon-only="true"
           data-selection-target={`viewer-reorder-line-${targetId}`}
           draggable
