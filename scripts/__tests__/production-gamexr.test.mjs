@@ -135,7 +135,6 @@ test('returning-browser cache lookup stays rooted at the GameXR directory', () =
   )
 })
 
-
 test('canonical shell redirect preserves byte verification and refuses cross-origin or arbitrary redirects', async () => {
   const url = 'https://example.test/gamexr/index.html'
   const calls = []

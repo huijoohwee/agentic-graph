@@ -41,7 +41,6 @@ export function gameXrCacheBaseUrl(origin) {
 export function gameXrCacheEntryUrl(entryPath, origin) {
   return new URL(entryPath, gameXrCacheBaseUrl(origin)).href
 }
-
 export function validateGameXrPin(pin) {
   assert.deepEqual(Object.keys(pin).sort(), ['schema', 'repository', 'sourceRevision', 'artifactDigest',
     'integrationRunId', 'headersDigest', 'redirectsDigest'].sort())
