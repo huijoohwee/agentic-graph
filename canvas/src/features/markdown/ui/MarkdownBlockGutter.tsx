@@ -5,7 +5,7 @@ import { UI_RESPONSIVE_CONTENT_START_PADDING_CLASSNAME } from '@/lib/ui/responsi
 
 export const MARKDOWN_BLOCK_GUTTER_PADDING_LEFT_CLASS = UI_RESPONSIVE_CONTENT_START_PADDING_CLASSNAME
 export const MARKDOWN_BLOCK_GUTTER_PADDING_RIGHT_CLASS = 'pr-2'
-export const MARKDOWN_BLOCK_GUTTER_CONTROLS_INLINE_START_CLASS = 'left-[calc(var(--kg-content-start-offset-left,44px)-36px)]'
+export const MARKDOWN_BLOCK_GUTTER_CONTROLS_INLINE_START_CLASS = 'end-[calc(100%_-_var(--kg-content-start-offset-left,44px))]'
 export const MARKDOWN_BLOCK_GUTTER_CONTROLS_LIST_ROW_ALIGNMENT_CLASS = ''
 
 export const LINE_BLOCK_TRANSFER_TYPE = 'application/x-kg-md-lineblock'
@@ -134,7 +134,7 @@ export function MarkdownBlockGutterControls(props: {
   return (
     <span
       className={[
-        'absolute inset-y-0 opacity-0 transition-opacity',
+        'absolute inset-y-0 z-10 opacity-0 transition-opacity hover:opacity-100 focus-within:opacity-100',
         MARKDOWN_BLOCK_GUTTER_CONTROLS_INLINE_START_CLASS,
         revealCls,
         UI_THEME_TOKENS.text.tertiary,
@@ -145,7 +145,8 @@ export function MarkdownBlockGutterControls(props: {
       {canInsertLine && (
         <button
           type="button"
-          className={`w-4 h-4 flex items-center justify-center rounded cursor-pointer ${UI_THEME_TOKENS.button.hoverText}`}
+          className="agentic-toolbar-item cursor-pointer"
+          data-icon-only="true"
           aria-label={labelInsert}
           title={labelInsert}
           onClick={(e: React.MouseEvent) => {
@@ -160,7 +161,8 @@ export function MarkdownBlockGutterControls(props: {
       {canReorder && (
         <button
           type="button"
-          className={`w-4 h-4 flex items-center justify-center cursor-grab active:cursor-grabbing ${UI_THEME_TOKENS.button.hoverText}`}
+          className="agentic-toolbar-item cursor-grab active:cursor-grabbing"
+          data-icon-only="true"
           draggable
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}

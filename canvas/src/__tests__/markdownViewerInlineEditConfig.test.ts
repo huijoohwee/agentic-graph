@@ -23,7 +23,8 @@ export const testMarkdownViewerReadableColumnAlignsBodyWithFrontmatterRows = () 
   }
   if (
     !gutterText.includes('MARKDOWN_BLOCK_GUTTER_CONTROLS_INLINE_START_CLASS') ||
-    !gutterText.includes('left-[calc(var(--kg-content-start-offset-left,44px)-36px)]')
+    !gutterText.includes('end-[calc(100%_-_var(--kg-content-start-offset-left,44px))]') ||
+    !gutterText.includes('data-icon-only="true"')
   ) {
     throw new Error('expected Markdown block gutter controls to derive hover rail placement from the shared content-start offset without overlapping Viewer text')
   }
