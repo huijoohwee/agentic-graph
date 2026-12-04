@@ -479,7 +479,7 @@ export const TEST_CASES_POST_PARSER_4: TestCaseTuple[] = [
   ["geospatial.host.poiRichMedia.preservesFeatureProperties","@/__tests__/geospatialHostIntegration.test","testGeospatialHostPreservesFeaturePropertiesForRichPoiRendering"],
   ["geospatial.host.maplibreHealthy.noSvgOverlayInterference","@/__tests__/geospatialHostIntegration.test","testGeospatialOverlayHostDoesNotOverlaySvgFallbackOnHealthyMapLibreBasemap"],
   ["geospatial.host.maplibreBlank.svgFallbackVisible","@/__tests__/geospatialHostIntegration.test","testGeospatialOverlayHostOverlaysSvgFallbackWhenMapLibreMountsBlank"],
-  ["canvas.viewport.geospatial.poiPreview.reusesOrCreatesPanel","@/__tests__/canvasViewportGeospatialPoiPanelMutationGuard.test","testGeospatialPoiPreviewReusesOrCreatesPanel"],
+  ["canvas.viewport.geospatial.poiPreview.reusesOrCreatesPanel","@/__tests__/canvasViewportGeospatialPoiPanelMutationGuard.test","testGeospatialPoiPreviewUsesTransientExistingPanelRuntime"],
   ["geospatial.gympgrphMapLibre.remountResetsStyleRevision","@/__tests__/geospatialHostIntegration.test","testGympgrphBasemapResetsStyleRevisionBeforeRemount"],
   ["geospatial.gympgrph.fitToSelection.requestExists","@/__tests__/geospatialHostIntegration.test","testGympgrphFitToSelectionRequestExists"],
   ["geospatial.host.zoomToSelection.callsSelectionFit","@/__tests__/geospatialHostIntegration.test","testHostGeoZoomToSelectionCallsGympgrphSelectionFit"],
