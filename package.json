@@ -360,12 +360,12 @@
     "spatial-workspace:full-app": "node canvas/scripts/run_spatial_workspace_full_app_smoke.mjs --build"
   },
   "dependencies": {
-    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/821e6cdb3174000846f3392bf8e6286be78bd0d2",
+    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5",
     "@huggingface/transformers": "3.8.1",
     "@x402/core": "^2.13.0",
     "@x402/evm": "^2.13.0",
     "@x402/hono": "^2.13.0",
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#7939d738d45a873525a25e1ad679a78fb9ba3805",
+    "agentic-design-system": "https://codeload.github.com/huijoohwee/agentic-design-system/tar.gz/054c6eeced28a145ff262f05e47af97c0657855d",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.13.14",
     "js-yaml": "^4.3.2",

@@ -120,8 +120,21 @@ const consumerPackage = JSON.parse(await read('canvas/package.json'))
 const lockfile = JSON.parse(await read('package-lock.json'))
 const designSystemDependency = consumerPackage.dependencies?.['agentic-design-system']
 const lockedDesignSystem = lockfile.packages?.[installedDesignSystem]?.resolved
-assert.match(designSystemDependency ?? '', /^github:huijoohwee\/agentic-design-system#[a-f0-9]{40}$/)
-assert(lockedDesignSystem?.endsWith(designSystemDependency.slice(-40)), 'Artifact must consume the exact locked Design System source')
+const designSystemOwner = 'huijoohwee/agentic-design-system'
+const archivePrefix = `https://codeload.github.com/${designSystemOwner}/tar.gz/`
+const gitPrefix = `github:${designSystemOwner}#`
+const revision = designSystemDependency?.slice(-40)
+assert.match(revision ?? '', /^[a-f0-9]{40}$/)
+const ownerArchive = archivePrefix + revision
+const ownerGit = gitPrefix + revision
+const lockedPackage = lockfile.packages?.[installedDesignSystem]
+assert(designSystemDependency === ownerArchive || designSystemDependency === ownerGit, 'Design System must name the exact owner and revision')
+assert.equal(lockfile.packages?.canvas?.dependencies?.['agentic-design-system'], designSystemDependency)
+const acceptableResolution = designSystemDependency === ownerArchive
+  ? lockedDesignSystem === ownerArchive && /^sha512-[A-Za-z0-9+/]{86}==$/.test(lockedPackage?.integrity ?? '')
+  : ['git+ssh://git@github.com/', 'git+https://github.com/'].some(prefix =>
+    lockedDesignSystem === `${prefix}${designSystemOwner}.git#${revision}`)
+assert(acceptableResolution, 'Artifact must consume the exact locked Design System source')
 const designSystemProfile = await read(`${designSystemPrefix}/site/vendor/shared-ui-profile.css`)
 const baseProfile = await read('node_modules/@agentic-base/views-react/packages/views-react/src/browser/shared-ui-profile.css')
 assert.equal(designSystemProfile, baseProfile, 'Base data-view projection must match its pinned Design System source')
@@ -137,7 +150,13 @@ for (const node of panelIndex.nodes.filter(node => node.type !== 'comment')) {
   assert(file && !panelSheets.has(file), 'Expected unique local stylesheets in the native panel entry')
   panelSheets.add(file)
   if (file !== 'vendor/shared-ui-profile.css' && file !== 'collection-layout.css') {
-    nativeStyles.push(shadowScope(await read(`${designSystemPrefix}/site/${file}`)))
+    const stylesheet = postcss.parse(await read(`${designSystemPrefix}/site/${file}`))
+    for (const rule of stylesheet.nodes.filter(rule => rule.type === 'atrule' && rule.name === 'import')) {
+      assert(rule.params === '"./toolbar.css"' && file !== 'toolbar.css' && panelSheets.has('toolbar.css'),
+        'Panel stylesheet imports must refer to the previously included owner toolbar')
+      rule.remove()
+    }
+    nativeStyles.push(shadowScope(stylesheet.toString()))
   }
 }
 assert.equal([...panelSheets][0], 'vendor/shared-ui-profile.css', 'Base must provide the first sheet in the native panel cascade')
