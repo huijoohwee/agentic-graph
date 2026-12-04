@@ -5,7 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import YAML from 'yaml'
-import { admitGameXr, assertAnalyticsDisabled, fetchGameXrBytes, GAME_XR_INSTALL_STEPS,
+import { admitGameXr, assertAnalyticsDisabled, fetchGameXrBytes, GAME_XR_DIRECTORY_PATH,
+  GAME_XR_FLIGHT_RUNTIME_PATH, GAME_XR_INSTALL_STEPS, gameXrTransitionPaths,
   validateGameXrPin, verifyGameXrArtifact, verifyGameXrFragments } from '../production-gamexr.mjs'
 
 const hash = value => createHash('sha256').update(value).digest('hex')
@@ -112,6 +113,13 @@ test('protected release seals GameXR before authorization and verifies it before
   assert.equal(pin.sourceRevision.length, 40)
   const { productionMirrorArtifactEntries } = await import('../production-mirror-artifact-entries.mjs')
   assert.ok(productionMirrorArtifactEntries.includes('content/gamexr'))
+})
+
+test('returning-browser verification follows the directory root before the flight runtime', () => {
+  assert.equal(GAME_XR_DIRECTORY_PATH, '/gamexr/')
+  assert.equal(GAME_XR_FLIGHT_RUNTIME_PATH, '/gamexr/games/spatial-flight-lab/')
+  assert.deepEqual(gameXrTransitionPaths('prewarm'), ['/gamexr/'])
+  assert.deepEqual(gameXrTransitionPaths('transition'), ['/gamexr/', '/gamexr/games/spatial-flight-lab/'])
 })
 
 

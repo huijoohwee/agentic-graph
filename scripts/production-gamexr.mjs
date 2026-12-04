@@ -18,12 +18,21 @@ const safePath = value => typeof value === 'string' && value.length > 0
   && !value.includes('\\') && !value.includes('\0') && !value.startsWith('/')
   && value.split('/').every(part => part && part !== '.' && part !== '..')
 const immutableArtifactPath = value => value.startsWith('assets/') || /(?:^|\/)assets\/.+/u.test(value)
+export const GAME_XR_DIRECTORY_PATH = '/gamexr/'
+export const GAME_XR_FLIGHT_RUNTIME_PATH = '/gamexr/games/spatial-flight-lab/'
 
 export const GAME_XR_INSTALL_STEPS = Object.freeze([
   Object.freeze({ command: 'npm', args: Object.freeze(['ci', '--ignore-scripts']), timeoutMs: 300_000 }),
   Object.freeze({ command: 'npx', args: Object.freeze(['playwright', 'install-deps', 'webkit']), timeoutMs: 900_000 }),
   Object.freeze({ command: 'npx', args: Object.freeze(['playwright', 'install', 'webkit']), timeoutMs: 300_000 }),
 ])
+
+export function gameXrTransitionPaths(mode) {
+  assert.ok(mode === 'prewarm' || mode === 'transition', 'GameXR transition mode is invalid')
+  return mode === 'prewarm'
+    ? [GAME_XR_DIRECTORY_PATH]
+    : [GAME_XR_DIRECTORY_PATH, GAME_XR_FLIGHT_RUNTIME_PATH]
+}
 
 export function validateGameXrPin(pin) {
   assert.deepEqual(Object.keys(pin).sort(), ['schema', 'repository', 'sourceRevision', 'artifactDigest',
@@ -204,8 +213,14 @@ async function browserTransition(mode, pin) {
   const context = await chromium.launchPersistentContext(profile, { headless: true })
   try {
     const page = await context.newPage()
-    await page.goto(`${origin}/gamexr/`)
-    await page.waitForFunction(() => window.gameXR && document.querySelector('#app')?.getAttribute('aria-busy') === 'false')
+    for (const targetPath of gameXrTransitionPaths(mode)) {
+      await page.goto(origin + targetPath)
+      await page.waitForFunction(
+        requireRuntime => document.querySelector('#app')?.getAttribute('aria-busy') === 'false'
+          && (!requireRuntime || Boolean(window.gameXR)),
+        targetPath === GAME_XR_FLIGHT_RUNTIME_PATH,
+      )
+    }
     if (mode === 'prewarm') await page.evaluate(() => localStorage.setItem('gamexr-release-sentinel', 'preserve'))
     else assert.equal(await page.evaluate(() => localStorage.getItem('gamexr-release-sentinel')), 'preserve')
     await page.evaluate(async () => { const registration = await navigator.serviceWorker.ready; await registration.update(); registration.waiting?.postMessage('gamexr:skip-waiting') })
@@ -219,7 +234,7 @@ async function browserTransition(mode, pin) {
         && (await marker.json()).buildDigest === buildDigest && Boolean(navigator.serviceWorker.controller)
     }, manifest.buildDigest, { timeout: 90_000 })
     await page.reload()
-    await page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false')
+    await page.waitForFunction(() => Boolean(window.gameXR) && document.querySelector('#app')?.getAttribute('aria-busy') === 'false')
     const cached = await page.evaluate(async manifest => {
       const cache = await caches.open(`gamexr-shell-${manifest.buildDigest}`)
       return Promise.all(manifest.entries.map(async entry => {
