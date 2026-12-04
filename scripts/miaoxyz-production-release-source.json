@@ -1,6 +1,6 @@
 {
   "schema": "agentic-graph/miaoxyz-source-pin/v1",
   "repository": "huijoohwee/MiaoXYZ",
-  "revision": "7ddcb59f663296a2b946a3fdc80af1516cf56944",
+  "revision": "24ad9989b79373d6f4bcd9d554bb697eaed8f82c",
   "manifestPath": "release/worker-source.json"
 }
