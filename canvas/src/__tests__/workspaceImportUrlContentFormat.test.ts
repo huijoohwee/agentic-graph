@@ -340,3 +340,47 @@ export async function testWorkspaceImportExtensionlessHtmlAuthShellRejectsWithou
     resetWorkspaceUrlContentCacheForTests()
   }
 }
+
+export async function testWorkspaceImportExtensionlessHtmlErrorShellRejectsWithoutPersistence(): Promise<void> {
+  const url = 'https://example.test/source?fixture=error-shell'
+  const shellHtml = [
+    '<!doctype html>',
+    '<html>',
+    '<head><title>Sorry, something went wrong.</title></head>',
+    '<body>',
+    '<main>',
+    '<h1>Sorry, something went wrong.</h1>',
+    '<p>We&apos;re working on getting this fixed as soon as we can.</p>',
+    '<a href="/back">Go back</a>',
+    '<a href="/help">Help</a>',
+    '</main>',
+    '</body>',
+    '</html>',
+  ].join('')
+  const g = globalThis as GlobalWithFetch
+  const previousFetch = g.fetch
+  const fs = createMemoryWorkspaceFs()
+  resetWorkspaceUrlContentCacheForTests()
+  g.fetch = (async (input: unknown, init?: RequestInit) => {
+    const requestUrl = input instanceof URL ? input.toString() : String(input || '')
+    const method = String(init?.method || 'GET').toUpperCase()
+    if (requestUrl === url && method === 'HEAD') return new Response(null, { status: 200, headers: { 'Content-Type': 'text/html' } })
+    if (requestUrl.startsWith('/__webpage_proxy?')) {
+      return new Response(shellHtml, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+    }
+    if (requestUrl === url) return new Response(shellHtml, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+    return new Response('not found', { status: 404 })
+  }) as typeof fetch
+  setWorkspaceWebpageDomExportForTests(async () => null)
+  try {
+    const rejected = await importWorkspaceUrl({ fs, urlRaw: url })
+      .then(() => false, error => String((error as { message?: unknown })?.message || error).includes('Use copied page'))
+    if (!rejected) throw new Error('Expected the default Import URL flow to reject a generic rendered error shell')
+    const persistedFiles = (await fs.listEntries()).filter(entry => entry.kind === 'file')
+    if (persistedFiles.length !== 0) throw new Error(`Expected error-shell rejection to persist zero files, got ${persistedFiles.map(entry => entry.path).join(', ')}`)
+  } finally {
+    setWorkspaceWebpageDomExportForTests(null)
+    g.fetch = previousFetch
+    resetWorkspaceUrlContentCacheForTests()
+  }
+}

@@ -1,6 +1,6 @@
 import { applySavedUrlVideoRenderer, isSavedUrlVideoDocument } from './savedUrlImportRenderer'
 import { findSavedUrlImport, recordUrlImport, type SavedUrlImport } from './incrementalImport'
-import { extractYamlFrontmatterHeaderBlock, readYamlFrontmatterValue } from '@/lib/markdown/frontmatter'
+import { extractYamlFrontmatterBlock, extractYamlFrontmatterHeaderBlock, parseWebpageFrontmatterMeta, readYamlFrontmatterValue } from '@/lib/markdown/frontmatter'
 import { readWorkspaceImportMarkdownSourceUrl, workspaceImportSourceUrlsMatch } from './sourceUrlIdentity'
 import type { WorkspaceFs, WorkspacePath } from '@/features/workspace-fs/types'
 import { WORKSPACE_ROOT_PATH, normalizeWorkspacePath } from '@/features/workspace-fs/path'
@@ -8,6 +8,7 @@ import { parseGitHubRepoUrl } from '../githubRepoApi'
 import { importGitHubFolder } from '../githubRepoImport'
 import type { WorkspaceImportProgress, WorkspaceImportResult, WorkspaceUrlContent } from './types'
 import { fetchWorkspaceUrlContent } from './urlContent'
+import { looksLikeUnavailableErrorPageText } from './webpageMarkdownFidelity'
 import type { Canvas2dRendererId } from '@/lib/config.render'
 import { normalizeWorkspaceUrlImportCanvas2dRenderer, videoUrlImportCanvasLines, type WorkspaceUrlImportDocumentModeId } from './canvasPresets'
 import { shouldApplyImportedCanvasDocumentToGraph } from './applyPolicy'
@@ -33,6 +34,7 @@ import { fitsVideoImportFile, VIDEO_IMPORT_SAMPLE_LIMIT } from './videoAgentImpo
 import { isLegacyVideoImportFolder } from '@/features/workspace-fs/videoImportDuplicates'
 import { websiteSourceBundlePath } from '@/lib/websites/websitePathUtils'
 import { getYouTubeId } from 'grph-shared/rich-media/providers'
+import { looksLowFidelityWebpageMarkdown } from '@/lib/websites/webpageClientConvert'
 
 /**
  * This describes the existing repository-aware workspace import route without
@@ -41,6 +43,15 @@ import { getYouTubeId } from 'grph-shared/rich-media/providers'
  */
 export function isWorkspaceRepositoryImportUrl(rawUrl: string): boolean {
   return parseGitHubRepoUrl(String(rawUrl || '').trim()) !== null
+}
+
+function rejectReusableSavedLowFidelityWebpageImport(saved: SavedUrlImport): boolean {
+  const webpage = parseWebpageFrontmatterMeta(saved.text)
+  if (!webpage || webpage.view !== 'markdown') return false
+  const bodyText = extractYamlFrontmatterBlock(saved.text)?.bodyText || saved.text
+  const normalizedBody = String(bodyText || '').trim()
+  if (!normalizedBody) return true
+  return looksLowFidelityWebpageMarkdown(normalizedBody) || looksLikeUnavailableErrorPageText('', normalizedBody)
 }
 
 async function writeImportedPageToExactDestination(args: {
@@ -211,6 +222,7 @@ export async function importWorkspaceUrl(args: {
       async candidate => {
         if (!workspaceImportSourceUrlsMatch(candidate.source.url, rawUrl)) return false
         if ((args.canvas2dRenderer || args.documentSemanticMode) && !isSavedUrlVideoDocument(candidate.path, expectedFolder)) return false
+        if (rejectReusableSavedLowFidelityWebpageImport(candidate)) return false
         const folder = candidate.path.slice(0, candidate.path.lastIndexOf('/'))
         const header = folder === expectedFolder ? null : extractYamlFrontmatterHeaderBlock(candidate.text)
         if (header && readYamlFrontmatterValue(header.rawBlock, 'kgVideoAgentImport') === 'true') {

@@ -37,6 +37,8 @@ import { AGENTIC_OS_STORAGE_ROUTE_PATHS } from '@/lib/storage/agentic-graph-stor
 import { WEBPAGE_HTML_SOURCE_MAX_BYTES } from '@/lib/websites/webpageHtmlPreviewBudget'
 import { decodeWebpageHtmlEntities, recoverInlineSlideDeckMarkdown } from '@/lib/websites/webpageInlineSlideDeck'
 import { normalizeRecoveredWebpageMarkdown, type FetchWorkspaceUrlContentOpts } from './urlContentWebpageOptions'
+import { parseWebpageFrontmatterMeta, upsertWebpageFrontmatterMeta } from '@/lib/markdown/frontmatter'
+import { readFetchedWebpageFinalUrl } from '@/lib/websites/webpageIframeSrcdoc'
 export { setWorkspaceWebpageDomExportForTests } from './webpageMarkdownFidelity'
 const urlContentCacheGenerations = new Map<string, number>()
 let urlContentCacheGeneration = 0
@@ -209,6 +211,24 @@ const forceWorkspaceImportFilenameExtension = (rawUrl: string, extension: string
   const derived = deriveFetchFilename(rawUrl, 'import').replace(/\.[a-z0-9]{1,16}$/i, '') || 'import'
   return `${derived}${extension}`
 }
+const readResolvedWorkspaceWebpageUrl = (requestedUrl: string): string => {
+  const tracked = readFetchedWebpageFinalUrl(requestedUrl)
+  if (!tracked) return requestedUrl
+  return tracked
+}
+
+const applyResolvedWorkspaceWebpageUrl = (content: WorkspaceUrlContent, requestedUrl: string): WorkspaceUrlContent => {
+  const resolvedUrl = readResolvedWorkspaceWebpageUrl(requestedUrl)
+  if (!resolvedUrl || resolvedUrl === requestedUrl) return content
+  const base = deriveFilenameFromUrl(resolvedUrl, 'webpage')
+  const name = `${base.replace(/\.[a-z0-9]+$/i, '') || 'webpage'}.md`
+  const frontmatter = parseWebpageFrontmatterMeta(content.text)
+  const text = frontmatter
+    ? upsertWebpageFrontmatterMeta(content.text, { ...frontmatter, url: resolvedUrl })
+    : content.text
+  return { ...content, normalizedUrl: resolvedUrl, name, text }
+}
+
 const fetchExtensionlessWorkspaceUrlText = async (args: {
   normalizedUrl: string
   onProgress?: (percentage: number) => void
@@ -478,15 +498,15 @@ async function fetchWorkspaceUrlContentImpl(rawUrl: string, opts?: FetchWorkspac
   }
   if (!looksLikeCodeOrData) {
     const { fetchWorkspaceWebpageUrlContent } = await import('./urlContentWebpage')
-    const webpage = await fetchWorkspaceWebpageUrlContent({
+    const webpage = applyResolvedWorkspaceWebpageUrl(await fetchWorkspaceWebpageUrlContent({
       normalizedUrl,
       opts,
       canvasPreset,
       isWeChat,
       requiresRecoverableExtensionlessContent,
-    })
+    }), normalizedUrl)
     return isHttpUrl
-      ? await enhanceWorkspaceWebpageUrlContent(webpage, { url: normalizedUrl, title: webpage.title, signal: opts?.signal })
+      ? await enhanceWorkspaceWebpageUrlContent(webpage, { url: webpage.normalizedUrl, title: webpage.title, signal: opts?.signal })
       : webpage
   }
 
