@@ -556,7 +556,6 @@ export const TEST_CASES_POST_PARSER_4: TestCaseTuple[] = [
   ["workspaceImport.urlContentFormat.extensionlessMarkdown","@/__tests__/workspaceImportUrlContentFormat.test","testWorkspaceImportExtensionlessMarkdownPreservesMarkdown"],
   ["workspaceImport.urlContentFormat.proxyTransportAffinity","@/__tests__/workspaceImportUrlContentFormat.test","testWorkspaceImportExtensionlessProbeKeepsProxyTransportForBody"],
   ["workspaceImport.urlContentFormat.authShellRejects","@/__tests__/workspaceImportUrlContentFormat.test","testWorkspaceImportExtensionlessHtmlAuthShellRejectsWithoutPersistence"],
-  ["workspaceImport.urlContentFormat.errorShellRejects","@/__tests__/workspaceImportUrlContentFormat.test","testWorkspaceImportExtensionlessHtmlErrorShellRejectsWithoutPersistence"],
   ["geospatial.gympgrphMapLibre.pickSkipsClusters","@/__tests__/gympgrphMapLibreBehaviors.test","testGympgrphPickPoiSelectionSkipsClusterFeatures"],
   ["geospatial.gympgrphMapLibre.coerceFeatureIds","@/__tests__/gympgrphMapLibreBehaviors.test","testGympgrphCoerceFeatureCollectionIdsAddsMissingIds"],
   ["geospatial.gympgrphMapLibre.pointOnly.true","@/__tests__/gympgrphMapLibreBehaviors.test","testGympgrphIsPointOnlyFeatureCollectionDetectsPointOnly"],

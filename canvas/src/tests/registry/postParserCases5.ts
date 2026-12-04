@@ -360,6 +360,7 @@ export const TEST_CASES_POST_PARSER_5: TestCaseTuple[] = [
   ["ui.canvas.liveHero.productEntryPreset","@/__tests__/liveCanvasHeroInteraction.test","testLiveCanvasHeroProductEntryPreset"],
   ["ui.canvas.liveHero.demoDocumentConversation","@/__tests__/liveCanvasHeroDemo.test","testLiveCanvasHeroDemoDocumentMatchesConversation"],
   ["ui.canvas.liveHero.demoSourceValidation","@/__tests__/liveCanvasHeroDemo.test","testLiveCanvasHeroDemoSourceRejectsInvalidRecords"],
+  ["workspaceImport.urlContentFormat.errorShellRejects","@/__tests__/workspaceImportUrlContentFormat.test","testWorkspaceImportExtensionlessHtmlErrorShellRejectsWithoutPersistence"],
   ["workspace.mirrorReadRoots.taskCanonicalDocs","@/__tests__/workspaceMirrorReadRoots.test","testWorkspaceMirrorReadRootsAdmitConfiguredCanonicalDocsFromTaskWorktree"],
   ["workspace.initializationDocsRoot.taskCanonicalDocs","@/__tests__/workspaceInitializationDocsRoot.test","testWorkspaceInitializationDocsRootFindsCanonicalSiblingFromTaskWorktree"],
   ["workspace.initializationDocsRoot.prefersDirectSibling","@/__tests__/workspaceInitializationDocsRoot.test","testWorkspaceInitializationDocsRootPrefersDirectSibling"],
