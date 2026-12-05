@@ -72,9 +72,9 @@ export function testGoogleMapsMcpToolValidationAndSkuGating() {
     throw new Error(`expected search_places page_size=5 to classify as essentials, got ${essentialsPlaces.skuTier}`)
   }
 
-  // Official *_UNSPECIFIED enums
+  // Official *_UNSPECIFIED enums + '+' in encoded Place IDs
   const unspecifiedRoute = validateGoogleMapsMcpToolCall('compute_routes', {
-    origin: { place_id: 'Ei1NYXJpbmEgQmF5IFNhbmRzLCBTaW5nYXBvcmU==' },
+    origin: { place_id: 'Ei1NYXJpbmEgQmF5+U2FuZHMsIFNpbmdhcG9yZQ==' },
     destination: { address: 'Changi Airport' },
     travel_mode: 'ROUTE_TRAVEL_MODE_UNSPECIFIED',
     routing_preference: 'ROUTING_PREFERENCE_UNSPECIFIED',

@@ -76,7 +76,7 @@ export type ValidatedGoogleMapsMcpToolCall = Readonly<{
 
 const REGION_CODE_PATTERN = /^[A-Z]{2}$/
 const LANGUAGE_CODE_PATTERN = /^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/
-const PLACE_ID_PATTERN = /^[A-Za-z0-9_=-]{1,512}$/
+const PLACE_ID_PATTERN = /^[A-Za-z0-9_+=-]{1,512}$/
 const RFC3339_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/
 const COMPUTE_ROUTES_MODES = new Set(['DRIVE', 'WALK', 'BICYCLE', 'TRANSIT', 'ROUTE_TRAVEL_MODE_UNSPECIFIED'])
 const ALONG_ROUTE_MODES = new Set(['DRIVE', 'WALK', 'BICYCLE', 'ROUTE_TRAVEL_MODE_UNSPECIFIED'])
