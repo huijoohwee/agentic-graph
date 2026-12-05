@@ -8,6 +8,64 @@ export const EXTERNAL_TOOL_GATEWAY_TOOL_NAMES = Object.freeze({
 });
 
 export const EXTERNAL_TOOL_ARTIFACT_KINDS = Object.freeze(["slides", "spreadsheet"]);
+export const EXTERNAL_TOOL_PROFILE_KINDS = Object.freeze(["office-artifact", "generic-mcp"]);
+export const EXTERNAL_TOOL_GENERIC_ARTIFACT_KINDS = Object.freeze([
+  "blender-scene",
+  "3d-asset",
+  "image-capture",
+]);
+export const EXTERNAL_TOOL_ALL_ARTIFACT_KINDS = Object.freeze([
+  ...EXTERNAL_TOOL_ARTIFACT_KINDS,
+  ...EXTERNAL_TOOL_GENERIC_ARTIFACT_KINDS,
+]);
+export const BLENDER_GATEWAY_APPROVAL_GATE_IDS = Object.freeze([
+  "blender-scene-mutate",
+  "blender-render",
+  "blender-code-exec",
+]);
+export const GENERIC_MCP_RESULT_ENVELOPE_SCHEMA = Object.freeze({
+  type: "object",
+  additionalProperties: false,
+  required: ["ok", "schema"],
+  properties: {
+    ok: { type: "boolean" },
+    schema: { type: "string", const: "agentic-graph/generic-mcp-result/v1" },
+    tool: { type: "string" },
+    tier: { type: "integer", minimum: 0, maximum: 3 },
+    route: { type: "string" },
+    instanceId: { type: ["string", "null"] },
+    blendFile: { type: ["string", "null"] },
+    actionDigest: { type: "string" },
+    structuredContent: { type: ["object", "null"], additionalProperties: true },
+    textBlocks: { type: "array", items: { type: "string" } },
+    imageBlocks: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["mimeType", "byteLength", "sha256", "data"],
+        properties: {
+          mimeType: { type: "string" },
+          byteLength: { type: "integer", minimum: 1 },
+          sha256: { type: "string", pattern: "^[0-9a-f]{64}$" },
+          data: { type: "string" },
+        },
+      },
+    },
+    snapshot: { type: ["object", "null"], additionalProperties: true },
+    error: {
+      type: "object",
+      additionalProperties: false,
+      required: ["code", "message"],
+      properties: {
+        code: { type: "string" },
+        message: { type: "string" },
+        stage: { type: "string" },
+        retryable: { type: "boolean" },
+      },
+    },
+  },
+});
 
 const ARTIFACT_KIND_FILTER_SCHEMA = Object.freeze({
   type: "array",

@@ -122,23 +122,153 @@ export function buildExternalToolTransport(profile, options = {}) {
 }
 
 export async function createExternalToolSession(profile, options = {}) {
-  const timeoutMs = profile.transport.timeoutMs;
-  const requestOptions = {
-    timeout: timeoutMs,
-    maxTotalTimeout: timeoutMs,
-    ...(options.signal ? { signal: options.signal } : {}),
+  const timeoutMs = options.timeoutMs ?? profile.transport.timeoutMs;
+  const buildRequestOptions = (callOptions = {}) => {
+    const effectiveTimeoutMs = callOptions.timeoutMs ?? timeoutMs;
+    const signal = callOptions.signal ?? options.signal;
+    return {
+      timeout: effectiveTimeoutMs,
+      maxTotalTimeout: effectiveTimeoutMs,
+      ...(signal ? { signal } : {}),
+    };
   };
   const client = new Client({ name: "agentic-graph-external-tool-gateway", version: "0.1.0" });
   const transport = buildExternalToolTransport(profile, options);
+  let closed = false;
+  const markClosed = () => { closed = true; };
+  transport.onclose = markClosed;
+  client.onclose = markClosed;
   try {
-    await client.connect(transport, requestOptions);
+    await client.connect(transport, buildRequestOptions());
   } catch (error) {
+    closed = true;
     await client.close().catch(() => undefined);
     throw error;
   }
+  const serverInfo = Object.freeze({
+    serverVersion: typeof client.getServerVersion === "function" ? client.getServerVersion() ?? null : null,
+    serverCapabilities: typeof client.getServerCapabilities === "function" ? client.getServerCapabilities() ?? null : null,
+    instructions: typeof client.getInstructions === "function" ? client.getInstructions() ?? null : null,
+  });
   return Object.freeze({
-    listTools: (cursor) => client.listTools(cursor ? { cursor } : undefined, requestOptions),
-    callTool: (name, argumentsValue) => client.callTool({ name, arguments: argumentsValue }, undefined, requestOptions),
-    close: () => client.close(),
+    listTools: (cursor, callOptions) => client.listTools(cursor ? { cursor } : undefined, buildRequestOptions(callOptions)),
+    callTool: (name, argumentsValue, callOptions) => client.callTool({ name, arguments: argumentsValue }, undefined, buildRequestOptions(callOptions)),
+    getServerInfo: () => serverInfo,
+    isClosed: () => closed,
+    close: async () => {
+      closed = true;
+      await client.close();
+    },
+  });
+}
+
+export function createExternalToolSessionPool(options = {}) {
+  const createSession = options.createSession || ((profile, sessionOptions) => createExternalToolSession(profile, sessionOptions));
+  const idleTtlMs = Number.isInteger(options.idleTtlMs) && options.idleTtlMs >= 1_000 ? options.idleTtlMs : 300_000;
+  const maxSessions = Number.isInteger(options.maxSessions) && options.maxSessions >= 1 ? options.maxSessions : 16;
+  const readNow = typeof options.now === "function" ? options.now : () => Date.now();
+  const entries = new Map();
+
+  const closeEntry = async (key, entry) => {
+    entries.delete(key);
+    if (!entry) return;
+    try {
+      const session = await entry.sessionPromise;
+      await session?.close?.();
+    } catch {
+      // Closing a failed or expired pooled session must never mask caller errors.
+    }
+  };
+
+  const pruneIdle = () => {
+    const nowMs = readNow();
+    for (const [key, entry] of entries) {
+      if (entry.closed || (entry.lastUsedAt + idleTtlMs <= nowMs && entry.inUse === 0)) {
+        void closeEntry(key, entry);
+      }
+    }
+  };
+
+  const acquire = async (profile, instanceKey = "default", sessionOptions = {}) => {
+    pruneIdle();
+    const key = `${profile.id}\u0000${String(instanceKey || "default")}`;
+    const existing = entries.get(key);
+    if (existing && !existing.closed) {
+      try {
+        const session = await existing.sessionPromise;
+        if (typeof session?.isClosed !== "function" || !session.isClosed()) {
+          existing.lastUsedAt = readNow();
+          existing.inUse += 1;
+          return {
+            session,
+            reused: true,
+            toolsCache: existing.toolsCache,
+            setToolsCache: (tools) => { existing.toolsCache = tools; },
+            release: () => {
+              existing.inUse = Math.max(0, existing.inUse - 1);
+              existing.lastUsedAt = readNow();
+            },
+          };
+        }
+      } catch {
+        // Fall through and recreate broken session.
+      }
+      await closeEntry(key, existing);
+    }
+    while (entries.size >= maxSessions) {
+      const oldest = [...entries.entries()].find(([, entry]) => entry.inUse === 0);
+      if (!oldest) break;
+      await closeEntry(oldest[0], oldest[1]);
+    }
+    const entry = {
+      sessionPromise: Promise.resolve(createSession(profile, sessionOptions)),
+      lastUsedAt: readNow(),
+      inUse: 1,
+      closed: false,
+      toolsCache: null,
+    };
+    entries.set(key, entry);
+    try {
+      const session = await entry.sessionPromise;
+      entry.lastUsedAt = readNow();
+      return {
+        session,
+        reused: false,
+        toolsCache: entry.toolsCache,
+        setToolsCache: (tools) => { entry.toolsCache = tools; },
+        release: () => {
+          entry.inUse = Math.max(0, entry.inUse - 1);
+          entry.lastUsedAt = readNow();
+        },
+      };
+    } catch (error) {
+      entry.closed = true;
+      entries.delete(key);
+      throw error;
+    }
+  };
+
+  const invalidate = async (profileId, instanceKey = "default") => {
+    const key = `${profileId}\u0000${String(instanceKey || "default")}`;
+    const entry = entries.get(key);
+    if (entry) {
+      entry.closed = true;
+      await closeEntry(key, entry);
+    }
+  };
+
+  const closeAll = async () => {
+    const pending = [...entries.entries()].map(([key, entry]) => {
+      entry.closed = true;
+      return closeEntry(key, entry);
+    });
+    await Promise.allSettled(pending);
+  };
+
+  return Object.freeze({
+    acquire,
+    invalidate,
+    closeAll,
+    size: () => entries.size,
   });
 }
