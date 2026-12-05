@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "agentic-workloads",
+  "main": "workloads/workload-edge-worker.mjs",
+  "compatibility_date": "2026-08-19",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "secrets": {
+    "required": ["WORKLOAD_BEARER_TOKEN"]
+  },
+  "observability": {
+    "enabled": true
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "AGENT_STATE",
+        "class_name": "AgentState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1_agentic_workloads_agent_state",
+      "new_sqlite_classes": ["AgentState"]
+    }
+  ],
+  "vars": {
+    "DEPLOY_LANE": "authoring",
+    "REQUEST_LIMIT_FAIL_OPEN": "false",
+    "WORKLOAD_ACCOUNT_DAILY_REQUEST_POOL": "100000",
+    "WORKLOAD_OWNER_SLICE_RATIO": "0.20",
+    "WORKLOAD_DEGRADE_RATIO": "0.80",
+    "WORKLOAD_HALT_RATIO": "1.00",
+    "WORKLOAD_MAX_ITER": "8",
+    "WORKLOAD_MAX_TOKENS": "40000",
+    "WORKLOAD_MAX_WALL_MS": "120000",
+    "WORKLOAD_MAX_SUBREQUESTS": "40",
+    "WORKLOAD_DEFAULT_PROVIDER": "stub-s0"
+  }
+}
