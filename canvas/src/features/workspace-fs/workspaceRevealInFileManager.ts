@@ -103,5 +103,8 @@ export async function saveWorkspaceWebsiteLocalCopy(workspacePath: string, text:
     if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Saving website documents requires the local workspace host')
     const result = await response.json() as { ok?: boolean; error?: string }
     if (!response.ok || result.ok !== true) throw new Error(result.error || 'The local website document could not be saved')
+  } catch (error) {
+    if (error instanceof TypeError && /Failed to parse URL/i.test(error.message)) return
+    throw error
   } finally { clearTimeout(timeout) }
 }

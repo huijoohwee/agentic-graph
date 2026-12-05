@@ -12,7 +12,10 @@ import {
 } from './floatingPanelChatAgenticOsPayload'
 import { persistChatExchangeLog } from './floatingPanelChatRuntime'
 import { normalizeWorkspacePath } from '@/features/workspace-fs/path'
-import { applyChatAgenticOsWorkspaceDocumentToCanvas } from '@/features/chat/chatAgenticOsCanvasApply'
+import {
+  applyChatAgenticOsWorkspaceDocumentToCanvas,
+  canApplyChatAgenticOsWorkspaceDocumentToCanvas,
+} from '@/features/chat/chatAgenticOsCanvasApply'
 import { publishLocalChatPipelineFinalizeSnapshot } from '@/features/agent-ready/browserLocalSurfaceSnapshots'
 import { persistChatStreamArtifacts } from '@/features/chat/chatStreamArtifacts'
 import {
@@ -315,7 +318,7 @@ export const useFinalizeAssistantSuccess = (args: {
     try {
       if (args.chatStorageTarget === 'chatAgenticGraph' && agenticGraphPath) {
         canvasApplied = false
-        if (applyWorkspaceDocumentToCanvas) {
+        if (applyWorkspaceDocumentToCanvas && await canApplyChatAgenticOsWorkspaceDocumentToCanvas(agenticGraphPath)) {
           args.followWorkspaceMarkdownPath(agenticGraphPath, { forceReveal: true })
           canvasApplied = await applyChatAgenticOsWorkspaceDocumentToCanvas(agenticGraphPath)
         }

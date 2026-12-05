@@ -53,7 +53,11 @@ import {
   mcpAppsHtmlResponse,
   healthResponse,
 } from "./agentic-graph-agent-ready-responses.mjs";
-import { handleGitHubWorkspaceWrite, isGitHubWorkspaceWriteRoutePath } from "./agentic-graph-agent-ready-github-write.mjs";
+import {
+  handleGitHubWorkspaceWrite,
+  handleGitHubWorkspaceWriteOptions,
+  isGitHubWorkspaceWriteRoutePath,
+} from "./agentic-graph-agent-ready-github-write.mjs";
 import {
   apiCatalog,
   openApi,
@@ -405,6 +409,9 @@ async function routeRequest(context) {
   const url = new URL(request.url);
 
   if (method === "OPTIONS") {
+    if (isGitHubWorkspaceWriteRoutePath(url.pathname)) {
+      return withAgenticGraphRouteHeaders(request, handleGitHubWorkspaceWriteOptions(request, env));
+    }
     return new Response(null, {
       status: 204,
       headers: {
@@ -420,8 +427,14 @@ async function routeRequest(context) {
     return withAgenticGraphRouteHeaders(request, await routeResponse(request, env));
   }
 
-  if (method === "POST" && isGitHubWorkspaceWriteRoutePath(url.pathname)) {
-    return withAgenticGraphRouteHeaders(request, await handleGitHubWorkspaceWrite(request, env));
+  if (isGitHubWorkspaceWriteRoutePath(url.pathname)) {
+    if (method === "POST") {
+      return withAgenticGraphRouteHeaders(request, await handleGitHubWorkspaceWrite(request, env));
+    }
+    return withAgenticGraphRouteHeaders(request, new Response(JSON.stringify({ ok: false, error: "unsupported_method" }, null, 2), {
+      status: 405,
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", allow: "POST, OPTIONS" },
+    }));
   }
 
   if (method !== "GET" && method !== "HEAD") {

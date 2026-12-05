@@ -23,7 +23,11 @@ const readPaymentRequiredHeader = (response) => {
 
 const normalizeAddress = (value) => String(value || '').trim().toLowerCase()
 
-export const assertAuthoritativeX402PaymentRequired = (payload, context = 'x402 payment requirement') => {
+export const assertAuthoritativeX402PaymentRequired = (
+  payload,
+  context = 'x402 payment requirement',
+  options = {},
+) => {
   if (payload?.x402Version !== 2) {
     throw new Error(`${context} must use x402Version=2.`)
   }
@@ -38,7 +42,7 @@ export const assertAuthoritativeX402PaymentRequired = (payload, context = 'x402 
   if (!matchingRequirement) {
     throw new Error(`${context} must expose exact-scheme network, ERC-20 asset, and EVM payTo requirements.`)
   }
-  if (normalizeAddress(matchingRequirement.payTo) === normalizeAddress(AGENTIC_COMMERCE_X402_FALLBACK_PAY_TO_ADDRESS)) {
+  if (!options?.allowFallbackPayTo && normalizeAddress(matchingRequirement.payTo) === normalizeAddress(AGENTIC_COMMERCE_X402_FALLBACK_PAY_TO_ADDRESS)) {
     throw new Error(`${context} uses the deterministic fallback payTo address; configure X402_PAY_TO_ADDRESS in agentic-graph-payment Worker [vars] and deploy before treating x402 as production-ready.`)
   }
   if (normalizeAddress(matchingRequirement.payTo) === normalizeAddress(AGENTIC_COMMERCE_X402_PLACEHOLDER_PAY_TO_ADDRESS)) {
@@ -47,7 +51,7 @@ export const assertAuthoritativeX402PaymentRequired = (payload, context = 'x402 
   return true
 }
 
-export const buildAgentReadyCommerceChecks = ({ originUrl, includeX402 = true }) => [
+export const buildAgentReadyCommerceChecks = ({ originUrl, includeX402 = true, allowFallbackX402 = false }) => [
   {
     name: 'commerce-acp-discovery',
     url: `${originUrl}${AGENTIC_COMMERCE_ROUTE_PATHS.acpDiscovery}`,
@@ -103,7 +107,7 @@ export const buildAgentReadyCommerceChecks = ({ originUrl, includeX402 = true })
       return response.status === 402
         && response.headers.get('content-type')?.includes('application/json')
         && Boolean(response.headers.get('payment-required'))
-        && assertAuthoritativeX402PaymentRequired(payload, 'commerce x402 paid-resource probe')
+        && assertAuthoritativeX402PaymentRequired(payload, 'commerce x402 paid-resource probe', { allowFallbackPayTo: allowFallbackX402 })
     },
   },
   {
@@ -113,7 +117,7 @@ export const buildAgentReadyCommerceChecks = ({ originUrl, includeX402 = true })
     assert: async (response) => {
       const payload = readPaymentRequiredHeader(response)
       return response.status === 402
-        && assertAuthoritativeX402PaymentRequired(payload, 'commerce x402 API-root probe')
+        && assertAuthoritativeX402PaymentRequired(payload, 'commerce x402 API-root probe', { allowFallbackPayTo: allowFallbackX402 })
     },
   },
 ].filter(({ name }) => includeX402 || !name.startsWith('commerce-x402-'))

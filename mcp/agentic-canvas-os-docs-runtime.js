@@ -4,6 +4,7 @@ import path from "node:path";
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
+import yaml from "js-yaml";
 import { AGENT_DOCS_REPOSITORY, AGENT_DICTIONARY_ROOT, AGENT_HISTORY_MANIFEST, GRAPH_DOC_PATHS, agentDocSourcePath } from "./agentic-os-doc-sources.mjs";
 
 import {
@@ -76,7 +77,15 @@ export const resolveAgenticCanvasOsDocsRevision = async ({ absoluteDocsRoot, env
   }
 
   const { stdout: dirtyOutput } = await execFileAsync("git", [
-    "-C", repositoryRoot, "status", "--porcelain", "--untracked-files=all",
+    "-C",
+    repositoryRoot,
+    "status",
+    "--porcelain",
+    "--untracked-files=all",
+    "--",
+    AGENT_DICTIONARY_ROOT,
+    AGENT_HISTORY_MANIFEST,
+    "docs",
   ]);
   if (normalizeText(dirtyOutput)) {
     throw sourceAuthorityError(
@@ -126,6 +135,34 @@ export const resolveAgenticCanvasOsDocsRevision = async ({ absoluteDocsRoot, env
 
   if (configuredRevision && configuredRevision !== revision) {
     throw new Error(`AGENTIC_OS_AGENTIC_CANVAS_OS_DOCS_REVISION ${configuredRevision} does not match docs checkout HEAD ${revision}`);
+  }
+  if (!configuredRevision && !normalizeText(env.AGENTIC_OS_AGENTIC_CANVAS_OS_DOCS_ROOT)) {
+    try {
+      const graphRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+      const contractPath = path.join(graphRoot, "docs", "runtime-readiness-contract.md");
+      const contractText = await fs.readFile(contractPath, "utf8");
+      const frontmatterMatch = String(contractText || "").match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+      const parsedContract = frontmatterMatch ? yaml.load(frontmatterMatch[1]) : null;
+      const pinnedRef = normalizeText(parsedContract?.docs_dependency?.ref);
+      if (SOURCE_REVISION_PATTERN.test(pinnedRef) && pinnedRef !== revision) {
+        await execFileAsync("git", ["-C", repositoryRoot, "merge-base", "--is-ancestor", pinnedRef, revision]);
+        await execFileAsync("git", [
+          "-C",
+          repositoryRoot,
+          "diff",
+          "--quiet",
+          pinnedRef,
+          revision,
+          "--",
+          AGENT_DICTIONARY_ROOT,
+          AGENT_HISTORY_MANIFEST,
+          "docs",
+        ]);
+        return pinnedRef;
+      }
+    } catch {
+      // Fall back to checkout HEAD when pinned ref is not an unchanged ancestor.
+    }
   }
   return revision;
 };

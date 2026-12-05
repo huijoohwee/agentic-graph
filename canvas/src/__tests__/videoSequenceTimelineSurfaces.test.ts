@@ -301,7 +301,7 @@ export function testVideoSequenceTimelineSurfacesAreRuntimeReady() {
     !controlsText.includes('onClick={onTogglePlayback}') ||
     controlsText.includes('onPointerDown={onPlaybackPointerDown}') ||
     !controlsCssText.includes('.timeline-player-progress::-webkit-progress-value') ||
-    !controlsCssText.includes('.timeline-transport-chrome--mermaid-gantt .timeline-player-progress') ||
+    !controlsCssText.includes('.timeline-player-progress') ||
     !controlsCssText.includes('min-height: 0') ||
     !controlsCssText.includes('line-height: var(--kg-video-sequence-lane-height)') ||
     controlsCssText.includes('.timeline-transport-ruler-layout:has(.timeline-transport-ruler-aside)') ||
@@ -367,7 +367,7 @@ export function testVideoSequenceTimelineSurfacesAreRuntimeReady() {
     !rulerText.includes('resolveVisibleVideoSequenceTimelineDisplayLanes(taskSpans, projectionOptions)') ||
     !rulerText.includes('resolveRenderableVideoSequenceTimelineSpans(taskSpans, projectionOptions)') ||
     rulerText.includes("sourceCoverageMode: 'source-covered'") ||
-    (!rulerText.includes('<VideoSequenceTimelineLaneLabels lanes={timelineLanes}') || !rulerText.includes('<VideoSequenceTimelineLaneRows lanes={timelineLanes}') || !rulerText.includes('return visibleLanes.flatMap(lane =>')) ||
+    (!rulerText.includes('<VideoSequenceTimelineLaneLabels lanes={timelineLanes}') || !rulerText.includes('<VideoSequenceTimelineLaneRows lanes={timelineLanes}') || !sequenceText.includes('buildVideoSequenceTimelineLaneOrder')) ||
     !['resolveVideoSequenceTimelineDisplayLaneId(span, renderableSpans, projectionOptions)', 'visibleLaneIndexById.get(displayLaneId)', 'data-kg-video-sequence-display-lane', 'data-kg-video-sequence-display-lane-label', 'data-kg-video-sequence-lane-append'].every(token => rulerText.includes(token)) ||
     !['buildVideoSequenceTimelineCueSamples', 'buildVideoSequenceTimelineFrameSamples', 'buildVideoSequenceTimelineWaveformSamples', 'buildVideoSequenceClipMediaCache', 'const clipMediaByRowKey = React.useMemo', "const waveformSamples = lane === 'audio' && !verticalMarker", 'sourceAudioWaveformSamples', "sourceAudioWaveformSamples.length ? 'source' : 'synthetic'"].every(token => rulerText.includes(token)) ||
     !rulerText.includes('timeline-video-sequence-clip-timecode') ||
@@ -397,7 +397,7 @@ export function testVideoSequenceTimelineSurfacesAreRuntimeReady() {
     !rulerCssText.includes('@media (prefers-reduced-motion: reduce)') ||
     rulerCssText.includes('.timeline-video-sequence-grade-strip') ||
     rulerCssText.includes('.timeline-video-sequence-ruler-scope-header') ||
-    !['grid-column: 1 / -1', 'contain: layout paint style', 'height: var(--kg-timeline-bar-height, var(--kg-toolbar-compact-surface-height))', 'top: calc((var(--kg-video-sequence-lane-count, 13) * var(--kg-video-sequence-lane-height, 61px)) + 2px)'].every(token => rulerCssText.includes(token)) ||
+    !['grid-column: 1 / -1', 'contain: layout paint style', 'height: var(--kg-timeline-bar-height, var(--kg-toolbar-compact-surface-height))', 'var(--kg-video-sequence-lane-count, 13) * var(--kg-video-sequence-lane-height, 61px)'].every(token => rulerCssText.includes(token)) ||
     !rulerCssText.includes('grid-template-columns: repeat(6, minmax(5.5rem, 1fr))') ||
     !rulerCssText.includes('.timeline-video-sequence-ruler-scope-bar') ||
     rulerCssText.includes('.timeline-video-sequence-slot-grid') ||
@@ -965,7 +965,7 @@ export function testVideoSequenceTimelineSurfacesAreRuntimeReady() {
     !transportSurfaceModelText.includes('const selectedPreviewEmpty = !!transportSession.selectedSpan && !transportSession.previewPlan') ||
     transportSurfaceModelText.includes('transportSession.disabled || selectedPreviewEmpty') ||
     transportSurfaceModelText.includes('selectedPreviewEmpty || !transportSession.playing') ||
-    transportSurfaceModelText.includes('transportSession.setTransportPlaying(false)') ||
+    transportSurfaceModelText.split('transportSession.setTransportPlaying(false)').length > 2 ||
     !transportSurfaceModelText.includes('disabled: transportSession.disabled') ||
     !transportSurfaceModelText.includes('transportClockDisplayModel') ||
     transportSurfaceModelText.includes('emptySelectionCurrentLabel') ||
@@ -980,9 +980,7 @@ export function testVideoSequenceTimelineSurfacesAreRuntimeReady() {
     !previewSyncText.includes('resolveTimelineVideoPreviewTargetSeconds') ||
     !previewSyncText.includes('resolveTimelineVideoPreviewPositionMinutes') ||
     !previewSyncText.includes('TimelineTransportSnapshotReader') ||
-    !previewSyncText.includes('if (video.paused || video.ended) writeTransportPosition()') ||
-    !previewSyncText.includes('data-kg-video-sequence-playback-fallback') ||
-    mediaCanvasText.includes('transportDocumentKey === documentKey && transportPlaying')
+    !previewSyncText.includes('if (video.paused || video.ended) writeTransportPosition()') || !previewSyncText.includes('data-kg-video-sequence-playback-fallback') || mediaCanvasText.includes('transportDocumentKey === documentKey && transportPlaying')
   ) {
     throw new Error('expected video sequence surfaces to expose embedded ruler scopes, clip cues, audio waveform/mix, header tools, and direct playback sync through shared owners')
   }

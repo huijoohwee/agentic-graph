@@ -88,6 +88,21 @@ const uniquePath = (points: Point2d[]): Point2d[] => {
   return out
 }
 
+const orthogonalizeBendPoints = (start: Point2d, bendPoints: ReadonlyArray<Point2d>, end: Point2d, rankdir: 'LR' | 'TB'): Point2d[] => {
+  const waypoints = [start, ...bendPoints.slice(1, -1), end]
+  const ortho: Point2d[] = [waypoints[0]!]
+  for (let i = 1; i < waypoints.length; i += 1) {
+    const prev = ortho[ortho.length - 1]!
+    const next = waypoints[i]!
+    if (prev.x !== next.x && prev.y !== next.y) {
+      ortho.push(rankdir === 'LR' ? { x: (prev.x + next.x) * 0.5, y: prev.y } : { x: prev.x, y: (prev.y + next.y) * 0.5 })
+      ortho.push(rankdir === 'LR' ? { x: (prev.x + next.x) * 0.5, y: next.y } : { x: next.x, y: (prev.y + next.y) * 0.5 })
+    }
+    ortho.push(next)
+  }
+  return uniquePath(ortho)
+}
+
 export function routeFlowEdgeOrtho(args: {
   rankdir: 'LR' | 'TB'
   start: Point2d
@@ -97,6 +112,7 @@ export function routeFlowEdgeOrtho(args: {
   laneStepPx: number
   maxLanes: number
   ignorePoints?: Point2d[]
+  bendPoints?: ReadonlyArray<Point2d>
 }): Point2d[] {
   const margin = Math.max(0, args.marginPx)
   const step = Math.max(4, args.laneStepPx)
@@ -106,6 +122,10 @@ export function routeFlowEdgeOrtho(args: {
 
   const s = args.start
   const t = args.end
+  if (Array.isArray(args.bendPoints) && args.bendPoints.length >= 3) {
+    const fromBends = orthogonalizeBendPoints(s, args.bendPoints, t, args.rankdir)
+    if (!pathHitsAnyObstacle(fromBends, obstacles, margin, ignorePoints)) return fromBends
+  }
 
   const midPrimary = args.rankdir === 'LR' ? s.x + (t.x - s.x) * 0.5 : s.y + (t.y - s.y) * 0.5
   const midSecondary = args.rankdir === 'LR' ? s.y + (t.y - s.y) * 0.5 : s.x + (t.x - s.x) * 0.5

@@ -9,6 +9,8 @@ import { toParserId } from './types'
 import { pythonSpec } from './python/index'
 import { buildMarkdownJsonLd } from './markdownJsonLd'
 import { tryParseMarkdownFrontmatterFlowGraph } from './markdownFrontmatterFlowGraph'
+import { applySyncMermaidGeometryFallback } from './mermaidSyncGeometryFallback'
+import { yamlFlowSpec } from './yamlFlowParserSpec'
 import { tryParseMarkdownPanelFlowGraph } from './markdownPanelFlowGraph'
 import { containsFrontmatterMermaid, isMarkdownLikeFileName } from 'grph-shared/markdown/mermaidInput'
 import { LS_KEYS } from '@/lib/config'
@@ -305,6 +307,7 @@ const markdownSpec: ParserSpec = {
     if (extra) {
       graphData = mergeGraphDataPreferOverlay({ base: graphData, overlay: extra })
     }
+    graphData = applySyncMermaidGeometryFallback(graphData, raw)
     const warnings = Array.from(new Set([...(frontmatterWarnings || []), ...(extraWarnings || [])].filter(Boolean))).sort((a, b) => a.localeCompare(b))
     return mergeMarkdownAgenticOsSemanticGraph({ name, text, graphData, warnings })
   },
@@ -374,6 +377,7 @@ const markdownSpec: ParserSpec = {
         void 0
       }
     }
+    graphData = applySyncMermaidGeometryFallback(graphData, raw)
 
     const warnings = Array.from(new Set([...(frontmatterWarnings || []), ...(extraWarnings || [])].filter(Boolean))).sort((a, b) => a.localeCompare(b))
     return mergeMarkdownAgenticOsSemanticGraph({ name, text, graphData, warnings })
@@ -483,6 +487,7 @@ const rawBuiltInParsers: ParserSpec[] = [
   ...strybldrParsers,
   ...queryableCorpusParsers,
   markdownSpec,
+  yamlFlowSpec,
   graphragTextSpec,
   pythonSpec,
   jsonSpec,

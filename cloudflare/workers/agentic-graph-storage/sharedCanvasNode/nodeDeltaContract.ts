@@ -1,15 +1,16 @@
 import { decodeYjsUpdateBase64 } from '../../../../grph-shared/src/collaboration/yjsSnapshot'
 
 export const NODE_DELTA_SCHEMA = 'agentic-graph-travel-node-delta/v1'
+export const DIAGRAM_NODE_DELTA_SCHEMA = 'agentic-graph-diagram-node-delta/v1'
 export const SHARED_CANVAS_NODE_SCHEMA = 'agentic-graph-travel-shared-canvas-node/v1'
 
-export type SharedCanvasNodeSide = 'shopper' | 'merchant'
+export type SharedCanvasNodeSide = 'shopper' | 'merchant' | 'author'
 export type SharedCanvasNodeScope = 'personal' | 'shared'
 export type SharedCanvasNodeExpectedScope = SharedCanvasNodeScope | null
 
 export type NodeDeltaEnvelope = {
   type: 'node.delta'
-  schema: typeof NODE_DELTA_SCHEMA
+  schema: typeof NODE_DELTA_SCHEMA | typeof DIAGRAM_NODE_DELTA_SCHEMA
   nodeId: string
   transactionId: string
   writerSide: SharedCanvasNodeSide
@@ -106,10 +107,14 @@ export const validateNodeDeltaEnvelope = (args: {
   if (configError) return configError
   if (!isRecord(args.value)) return invalid('', 'delta envelope must be an object')
   if (args.value.type !== 'node.delta') return invalid('type', 'must be node.delta')
-  if (args.value.schema !== NODE_DELTA_SCHEMA) return invalid('schema', `must be ${NODE_DELTA_SCHEMA}`)
+  if (args.value.schema !== NODE_DELTA_SCHEMA && args.value.schema !== DIAGRAM_NODE_DELTA_SCHEMA) {
+    return invalid('schema', `must be ${NODE_DELTA_SCHEMA} or ${DIAGRAM_NODE_DELTA_SCHEMA}`)
+  }
+  const envelopeSchema = args.value.schema
 
   const nodeId = String(args.value.nodeId || '').trim()
-  const transactionId = String(args.value.transactionId || '').trim()
+  const rawTransactionId = String(args.value.transactionId || '').trim()
+  const transactionId = rawTransactionId || (envelopeSchema === DIAGRAM_NODE_DELTA_SCHEMA ? 'diagram' : '')
   const updateBase64 = String(args.value.updateBase64 || '').trim()
   const clientSeq = args.value.clientSeq
   const updateByteLength = args.value.updateByteLength
@@ -139,7 +144,7 @@ export const validateNodeDeltaEnvelope = (args: {
     ok: true,
     envelope: {
       type: 'node.delta',
-      schema: NODE_DELTA_SCHEMA,
+      schema: envelopeSchema,
       nodeId,
       transactionId,
       writerSide: args.resolvedWriterSide,

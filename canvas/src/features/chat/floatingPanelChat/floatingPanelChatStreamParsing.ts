@@ -8,10 +8,24 @@ export type ChatStreamUsage = {
   numSearchQueries: number | null
 }
 
+export type ChatToolCallDelta = {
+  index: number
+  id: string
+  name: string
+  argumentsDelta: string
+}
+
+export type ChatAssistantToolCall = {
+  id: string
+  name: string
+  arguments: string
+}
+
 export type AssistantStreamDelta = {
   contentDelta: string
   reasoningTextDelta: string
   reasoningStepSummaries: string[]
+  toolCallDeltas?: ChatToolCallDelta[]
   finishReason: string | null
   usage: ChatStreamUsage | null
   modelId: string | null
@@ -213,6 +227,82 @@ const readChatStreamUsage = (...records: Array<Record<string, unknown> | null>):
   }
 }
 
+const extractToolCallDeltasFromRecord = (record: Record<string, unknown> | null): ChatToolCallDelta[] => {
+  if (!record) return []
+  const out: ChatToolCallDelta[] = []
+  const calls = Array.isArray(record.tool_calls) ? record.tool_calls : []
+  calls.forEach((call, fallbackIdx) => {
+    if (!isObjectRecord(call)) return
+    const fn = isObjectRecord(call.function) ? call.function : null
+    const index = typeof call.index === 'number' && Number.isFinite(call.index) ? call.index : fallbackIdx
+    const id = readRecordStringField(call, 'id') || readRecordStringField(call, 'call_id')
+    const name = readRecordStringField(fn, 'name') || readRecordStringField(call, 'name')
+    const rawArgs = fn?.arguments !== undefined ? fn.arguments : call.arguments
+    const argumentsDelta = typeof rawArgs === 'string'
+      ? rawArgs
+      : isObjectRecord(rawArgs)
+        ? JSON.stringify(rawArgs)
+        : ''
+    if (id || name || argumentsDelta) out.push({ index, id, name, argumentsDelta })
+  })
+  if (isObjectRecord(record.function_call)) {
+    const fc = record.function_call
+    const name = readRecordStringField(fc, 'name')
+    const args = typeof fc.arguments === 'string' ? fc.arguments : isObjectRecord(fc.arguments) ? JSON.stringify(fc.arguments) : ''
+    if (name || args) out.push({ index: 0, id: '', name, argumentsDelta: args })
+  }
+  const outputItems = Array.isArray(record.output) ? record.output : isObjectRecord(record.item) ? [record.item] : []
+  outputItems.forEach((item, idx) => {
+    if (!isObjectRecord(item)) return
+    const itemType = readRecordStringField(item, 'type').toLowerCase()
+    if (itemType !== 'function_call' && itemType !== 'tool_call') return
+    const id = readRecordStringField(item, 'call_id') || readRecordStringField(item, 'id')
+    const name = readRecordStringField(item, 'name')
+    const args = typeof item.arguments === 'string' ? item.arguments : isObjectRecord(item.arguments) ? JSON.stringify(item.arguments) : ''
+    if (id || name || args) out.push({ index: idx, id, name, argumentsDelta: args })
+  })
+  if (readRecordStringField(record, 'type').toLowerCase() === 'response.function_call_arguments.delta') {
+    const args = typeof record.delta === 'string' ? record.delta : ''
+    const idx = typeof record.output_index === 'number' ? record.output_index : 0
+    const id = readRecordStringField(record, 'item_id') || readRecordStringField(record, 'call_id')
+    if (args) out.push({ index: idx, id, name: '', argumentsDelta: args })
+  }
+  return out
+}
+
+export const accumulateAssistantToolCalls = (
+  existing: readonly ChatAssistantToolCall[],
+  deltas: readonly ChatToolCallDelta[],
+): ChatAssistantToolCall[] => {
+  if (!deltas.length) return [...existing]
+  const next = existing.map(item => ({ ...item }))
+  for (const delta of deltas) {
+    const matchIdx = delta.id
+      ? next.findIndex(item => item.id === delta.id)
+      : next[delta.index]
+        ? delta.index
+        : -1
+    if (matchIdx >= 0 && next[matchIdx]) {
+      const entry = next[matchIdx]!
+      if (delta.id && !entry.id) entry.id = delta.id
+      if (delta.name && !entry.name) entry.name = delta.name
+      if (delta.argumentsDelta) {
+        entry.arguments = entry.arguments && delta.argumentsDelta.startsWith('{') && entry.arguments.trim().endsWith('}')
+          ? delta.argumentsDelta
+          : `${entry.arguments}${delta.argumentsDelta}`
+      }
+    } else {
+      const slot = Math.max(0, Math.min(next.length, delta.index))
+      next.splice(slot, 0, {
+        id: delta.id || `call_${slot}`,
+        name: delta.name,
+        arguments: delta.argumentsDelta,
+      })
+    }
+  }
+  return next
+}
+
 export const extractAssistantStreamDelta = (payload: unknown): AssistantStreamDelta => {
   if (!payload || typeof payload !== 'object') {
     return {
@@ -259,6 +349,12 @@ export const extractAssistantStreamDelta = (payload: unknown): AssistantStreamDe
       || extractAssistantContentText(record),
     reasoningTextDelta,
     reasoningStepSummaries: reasoningSteps,
+    toolCallDeltas: [
+      ...extractToolCallDeltasFromRecord(delta),
+      ...extractToolCallDeltasFromRecord(message),
+      ...extractToolCallDeltasFromRecord(response),
+      ...extractToolCallDeltasFromRecord(record),
+    ],
     finishReason:
       typeof first?.finish_reason === 'string'
         ? String(first.finish_reason)

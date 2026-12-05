@@ -50,20 +50,59 @@ export function readAuthoringFlow(text: string, required = false): AuthoringFlow
   return result
 }
 
-export function editableFlow(state: GraphState) {
+export function editableFlow(state: GraphState): AuthoringFlow {
   const flow = readAuthoringFlow(state.markdownDocumentText ?? '')
   const ownedNodes = ids(flow.nodes, 'node')
-  if (state.graphData?.nodes.some(node => !ownedNodes.has(node.id))) throw new Error('Choose the Markdown source that owns these nodes.')
-  return flow
+  const liveNodes = state.graphData?.nodes ?? []
+  if (!liveNodes.some(node => !ownedNodes.has(node.id))) return flow
+  const mergedNodes: Row[] = [...flow.nodes]
+  for (const node of liveNodes) {
+    if (!node.id || ownedNodes.has(node.id)) continue
+    ownedNodes.add(node.id)
+    mergedNodes.push({
+      id: node.id,
+      label: String(node.label || node.id),
+      type: String(node.type || 'Concept'),
+      position: {
+        x: typeof node.x === 'number' && Number.isFinite(node.x) ? node.x : 0,
+        y: typeof node.y === 'number' && Number.isFinite(node.y) ? node.y : 0,
+      },
+      properties: { 'visual:shape': 'rect', 'visual:width': 150, 'visual:height': 56 },
+    })
+  }
+  const ownedEdges = ids(flow.edges, 'edge')
+  const mergedEdges: Row[] = [...flow.edges]
+  for (const edge of state.graphData?.edges ?? []) {
+    const edgeId = String(edge.id || '')
+    const source = String(edge.source || '')
+    const target = String(edge.target || '')
+    if (!edgeId || ownedEdges.has(edgeId) || !ownedNodes.has(source) || !ownedNodes.has(target)) continue
+    ownedEdges.add(edgeId)
+    mergedEdges.push({ id: edgeId, source, target, label: String(edge.label || '') })
+  }
+  const ownedGroups = ids(flow.subgraphs ?? [], 'subgraph')
+  const mergedGroups: Row[] = [...(flow.subgraphs ?? [])]
+  for (const group of state.graphData ? readSubgraphs(state.graphData) : []) {
+    const members = group.memberNodeIds.filter(id => ownedNodes.has(id))
+    if (!group.id || ownedGroups.has(group.id) || !members.length) continue
+    ownedGroups.add(group.id)
+    mergedGroups.push({ id: group.id, label: group.label || group.id, memberNodeIds: members })
+  }
+  return {
+    ...flow,
+    nodes: mergedNodes,
+    edges: mergedEdges,
+    ...(mergedGroups.length ? { subgraphs: mergedGroups } : {}),
+  }
 }
 
 export function stageFlow(name: string | null, text: string, unchangedNodes?: ReadonlySet<string>) {
   const flow = readAuthoringFlow(text, true)
   const parsed = tryParseMarkdownFrontmatterFlowGraph(name || 'Canvas.md', text)
   const invalid = parsed?.warnings.find(warning => {
-    if (warning.startsWith('Untyped connection: ')) return false
+    if (warning.startsWith('Untyped connection: ') || warning.startsWith('Flow node type defaulted to default: ')) return false
     // Adding positioned nodes can make implicit layout on an untouched note node report a warning.
-    const fallback = /^(?:Node missing pos|Flow node type defaulted to default): (.+)$/.exec(warning)
+    const fallback = /^Node missing pos: (.+)$/.exec(warning)
     return !fallback || !unchangedNodes?.has(fallback[1])
   })
   if (!flow.nodes.length || !parsed || invalid || parsed.graphData.nodes.length !== flow.nodes.length
