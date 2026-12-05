@@ -1,3 +1,5 @@
+import { decodePolyline6ToLngLatPairs } from 'agentic-geo/routes'
+
 export const GOOGLE_MAPS_MCP_DOC_AREA = 'Google Maps Experience MCP Configuration'
 export const GOOGLE_MAPS_MCP_DOCS_URL = 'https://developers.google.com/maps/ai/maps-experience-agent-tools/reference/mcp'
 export const GOOGLE_MAPS_MCP_OVERVIEW_URL = 'https://developers.google.com/maps/ai/maps-experience-agent-tools'
@@ -77,14 +79,16 @@ const LANGUAGE_CODE_PATTERN = /^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/
 const PLACE_ID_PATTERN = /^[A-Za-z0-9_=-]{1,512}$/
 const RFC3339_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/
 const COMPUTE_ROUTES_MODES = new Set(['DRIVE', 'WALK', 'BICYCLE', 'TRANSIT', 'ROUTE_TRAVEL_MODE_UNSPECIFIED'])
-const ALONG_ROUTE_MODES = new Set(['DRIVE', 'WALK', 'BICYCLE'])
+const ALONG_ROUTE_MODES = new Set(['DRIVE', 'WALK', 'BICYCLE', 'ROUTE_TRAVEL_MODE_UNSPECIFIED'])
 const ROUTING_PREFERENCES = new Set([
+  'ROUTING_PREFERENCE_UNSPECIFIED',
   'ROUTING_PREFERENCE_TRAFFIC_UNAWARE',
   'ROUTING_PREFERENCE_TRAFFIC_AWARE_OPTIMAL',
 ])
 const WEATHER_CAPABILITIES = new Set(['WEATHER', 'AIR_QUALITY', 'POLLEN'])
-const UNITS_SYSTEMS = new Set(['METRIC', 'IMPERIAL'])
-const GOOGLE_MAPS_URL_HOSTS = new Set(['www.google.com', 'google.com', 'maps.google.com', 'maps.app.goo.gl', 'goo.gl'])
+const UNITS_SYSTEMS = new Set(['UNITS_SYSTEM_UNSPECIFIED', 'METRIC', 'IMPERIAL'])
+const GOOGLE_MAPS_REGIONAL_HOST_PATTERN = /^(?:www\.|maps\.)?google\.[a-z]{2,3}(?:\.[a-z]{2})?$/
+const EARLIEST_LOCAL_HORIZON_OFFSET_MS = 14 * 3_600_000
 
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -170,10 +174,36 @@ const isValidGoogleMapsPlaceUrl = (raw: unknown): raw is string => {
   }
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false
   const host = parsed.hostname.toLowerCase()
-  if (!GOOGLE_MAPS_URL_HOSTS.has(host)) return false
-  return host === 'www.google.com' || host === 'google.com'
-    ? parsed.pathname.startsWith('/maps')
-    : parsed.pathname.length > 1 || parsed.search.length > 1
+  if (host === 'maps.app.goo.gl') return parsed.pathname.length > 1
+  if (host === 'goo.gl') return parsed.pathname.startsWith('/maps/') && parsed.pathname.length > '/maps/'.length
+  if (!GOOGLE_MAPS_REGIONAL_HOST_PATTERN.test(host)) return false
+  if (host.startsWith('maps.google.')) {
+    return parsed.pathname.length > 1 || parsed.search.length > 1
+  }
+  return parsed.pathname.startsWith('/maps') && (parsed.pathname.length > '/maps'.length || parsed.search.length > 1)
+}
+
+const assertValidE5Polyline = (value: unknown, label: string): string => {
+  if (typeof value !== 'string' || value.length < 2 || value.length > 65_536 || /\s/.test(value)) {
+    fail('MAPS_MCP_INVALID_POLYLINE', `${label} must be a non-empty E5 encoded polyline string`)
+  }
+  let scaled6: Array<[number, number]>
+  try {
+    scaled6 = decodePolyline6ToLngLatPairs(value, { strict: true }) as Array<[number, number]>
+  } catch {
+    fail('MAPS_MCP_INVALID_POLYLINE', `${label} is not a valid encoded polyline`)
+  }
+  if (!Array.isArray(scaled6) || scaled6.length < 2) {
+    fail('MAPS_MCP_INVALID_POLYLINE', `${label} must contain at least 2 route vertices`)
+  }
+  for (const [lng6, lat6] of scaled6) {
+    const lng = Math.round(lng6 * 1e6) / 1e5
+    const lat = Math.round(lat6 * 1e6) / 1e5
+    if (!Number.isFinite(lng) || !Number.isFinite(lat) || Math.abs(lng) > 180 || Math.abs(lat) > 90) {
+      fail('MAPS_MCP_INVALID_POLYLINE', `${label} vertex falls outside WGS84 bounds`)
+    }
+  }
+  return value
 }
 
 const assertCivilDate = (value: unknown, label: string): { year: number; month: number; day: number } => {
@@ -194,17 +224,28 @@ const assertCivilDate = (value: unknown, label: string): { year: number; month: 
   return { year, month, day }
 }
 
-const isPastCivilDateOrHour = (
+const isPastOrAmbiguousAirQualityDateOrHour = (
   date: { year: number; month: number; day: number } | undefined,
   hour: number | undefined,
   referenceLocal?: { year: number; month: number; day: number; hour?: number },
+  nowMs?: number,
 ): boolean => {
-  if (!date || !referenceLocal) return false
+  if (!date) return false
+  const effectiveNowMs = typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : Date.now()
+  const horizon = new Date(effectiveNowMs + EARLIEST_LOCAL_HORIZON_OFFSET_MS)
+  const ref = referenceLocal ?? {
+    year: horizon.getUTCFullYear(),
+    month: horizon.getUTCMonth() + 1,
+    day: horizon.getUTCDate(),
+    hour: horizon.getUTCHours(),
+  }
   const targetDay = date.year * 10_000 + date.month * 100 + date.day
-  const refDay = referenceLocal.year * 10_000 + referenceLocal.month * 100 + referenceLocal.day
+  const refDay = ref.year * 10_000 + ref.month * 100 + ref.day
   if (targetDay < refDay) return true
   if (targetDay > refDay) return false
-  return typeof hour === 'number' && typeof referenceLocal.hour === 'number' && hour < referenceLocal.hour
+  if (typeof hour !== 'number') return false
+  if (typeof ref.hour !== 'number') return true
+  return hour < ref.hour
 }
 
 export function validateGoogleMapsMcpToolCall(
@@ -213,6 +254,7 @@ export function validateGoogleMapsMcpToolCall(
   options: {
     allowProUnderZeroCapProof?: boolean
     referenceLocalDateTime?: { year: number; month: number; day: number; hour?: number }
+    nowMs?: number
   } = {},
 ): ValidatedGoogleMapsMcpToolCall {
   if (!(GOOGLE_MAPS_MCP_TOOL_NAMES as readonly string[]).includes(tool)) {
@@ -281,11 +323,12 @@ export function validateGoogleMapsMcpToolCall(
     if (routeSpecs.length !== 1) {
       fail('MAPS_MCP_INVALID_ROUTE_SPEC', 'search_along_route requires exactly one of retrieval_token, route_endpoints, or encoded_polyline')
     }
-    const travelMode = typeof rawArgs.travel_mode === 'undefined' ? 'DRIVE' : String(rawArgs.travel_mode)
-    if (!ALONG_ROUTE_MODES.has(travelMode)) {
-      fail('MAPS_MCP_INVALID_TRAVEL_MODE', 'search_along_route supports DRIVE, WALK, or BICYCLE only')
+    const rawTravelMode = typeof rawArgs.travel_mode === 'undefined' ? undefined : String(rawArgs.travel_mode)
+    if (typeof rawTravelMode !== 'undefined' && !ALONG_ROUTE_MODES.has(rawTravelMode)) {
+      fail('MAPS_MCP_INVALID_TRAVEL_MODE', 'search_along_route supports DRIVE, WALK, BICYCLE, or ROUTE_TRAVEL_MODE_UNSPECIFIED')
     }
-    if (typeof rawArgs.travel_mode !== 'undefined') normalized.travel_mode = travelMode
+    if (typeof rawTravelMode !== 'undefined') normalized.travel_mode = rawTravelMode
+    const effectiveTravelMode = !rawTravelMode || rawTravelMode === 'ROUTE_TRAVEL_MODE_UNSPECIFIED' ? 'DRIVE' : rawTravelMode
     if (routeSpecs[0] === 'route_endpoints') {
       if (!isPlainRecord(rawArgs.route_endpoints)) fail('MAPS_MCP_INVALID_ROUTE_SPEC', 'route_endpoints must be { origin, destination }')
       assertAllowedKeys(rawArgs.route_endpoints, ['origin', 'destination'], 'search_along_route.route_endpoints')
@@ -293,15 +336,18 @@ export function validateGoogleMapsMcpToolCall(
         origin: assertWaypoint(rawArgs.route_endpoints.origin, 'route_endpoints.origin'),
         destination: assertWaypoint(rawArgs.route_endpoints.destination, 'route_endpoints.destination'),
       }
+    } else if (routeSpecs[0] === 'encoded_polyline') {
+      if (effectiveTravelMode !== 'DRIVE') fail('MAPS_MCP_INVALID_ROUTE_SPEC', 'encoded_polyline requires travel_mode DRIVE')
+      normalized.encoded_polyline = assertValidE5Polyline(rawArgs.encoded_polyline, 'search_along_route.encoded_polyline')
     } else {
-      if (travelMode !== 'DRIVE') fail('MAPS_MCP_INVALID_ROUTE_SPEC', `${routeSpecs[0]} requires travel_mode DRIVE`)
-      normalized[routeSpecs[0]!] = assertNonEmptyText(rawArgs[routeSpecs[0]!], `search_along_route.${routeSpecs[0]}`, 16_384)
+      if (effectiveTravelMode !== 'DRIVE') fail('MAPS_MCP_INVALID_ROUTE_SPEC', 'retrieval_token requires travel_mode DRIVE')
+      normalized.retrieval_token = assertNonEmptyText(rawArgs.retrieval_token, 'search_along_route.retrieval_token', 16_384)
     }
     if (typeof rawArgs.routing_preference !== 'undefined') {
       if (typeof rawArgs.routing_preference !== 'string' || !ROUTING_PREFERENCES.has(rawArgs.routing_preference)) {
         fail('MAPS_MCP_INVALID_ROUTING_PREFERENCE', 'Unsupported routing_preference')
       }
-      if (rawArgs.routing_preference === 'ROUTING_PREFERENCE_TRAFFIC_AWARE_OPTIMAL' && travelMode !== 'DRIVE') {
+      if (rawArgs.routing_preference === 'ROUTING_PREFERENCE_TRAFFIC_AWARE_OPTIMAL' && effectiveTravelMode !== 'DRIVE') {
         fail('MAPS_MCP_INVALID_ROUTING_PREFERENCE', 'TRAFFIC_AWARE_OPTIMAL is valid only for DRIVE in search_along_route')
       }
       normalized.routing_preference = rawArgs.routing_preference
@@ -394,7 +440,7 @@ export function validateGoogleMapsMcpToolCall(
     let topUnits: string | undefined
     if (typeof rawArgs.units_system !== 'undefined') {
       if (typeof rawArgs.units_system !== 'string' || !UNITS_SYSTEMS.has(rawArgs.units_system)) {
-        fail('MAPS_MCP_INVALID_UNITS', 'units_system must be METRIC or IMPERIAL')
+        fail('MAPS_MCP_INVALID_UNITS', 'units_system must be METRIC, IMPERIAL, or UNITS_SYSTEM_UNSPECIFIED')
       }
       topUnits = rawArgs.units_system
       normalized.units_system = topUnits
@@ -405,9 +451,16 @@ export function validateGoogleMapsMcpToolCall(
       if (typeof rawArgs.weather_options.units_system !== 'undefined') {
         const optUnits = rawArgs.weather_options.units_system
         if (typeof optUnits !== 'string' || !UNITS_SYSTEMS.has(optUnits)) {
-          fail('MAPS_MCP_INVALID_UNITS', 'weather_options.units_system must be METRIC or IMPERIAL')
+          fail('MAPS_MCP_INVALID_UNITS', 'weather_options.units_system must be METRIC, IMPERIAL, or UNITS_SYSTEM_UNSPECIFIED')
         }
-        if (topUnits && topUnits !== optUnits) fail('MAPS_MCP_UNITS_CONFLICT', 'units_system conflicts with weather_options.units_system')
+        if (
+          topUnits
+          && topUnits !== 'UNITS_SYSTEM_UNSPECIFIED'
+          && optUnits !== 'UNITS_SYSTEM_UNSPECIFIED'
+          && topUnits !== optUnits
+        ) {
+          fail('MAPS_MCP_UNITS_CONFLICT', 'units_system conflicts with weather_options.units_system')
+        }
         normalized.weather_options = { units_system: optUnits }
       } else {
         normalized.weather_options = {}
@@ -426,7 +479,10 @@ export function validateGoogleMapsMcpToolCall(
       normalized.air_quality_options = aq
     }
     const caps = (normalized.capabilities as string[] | undefined) ?? ['WEATHER']
-    if (caps.includes('POLLEN') || (caps.includes('AIR_QUALITY') && isPastCivilDateOrHour(date, hour, options.referenceLocalDateTime))) {
+    if (
+      caps.includes('POLLEN')
+      || (caps.includes('AIR_QUALITY') && isPastOrAmbiguousAirQualityDateOrHour(date, hour, options.referenceLocalDateTime, options.nowMs))
+    ) {
       skuTier = 'pro'
     }
   } else if (typedTool === 'resolve_names') {

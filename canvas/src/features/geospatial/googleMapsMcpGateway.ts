@@ -241,11 +241,13 @@ export async function callGoogleMapsMcpViaGateway(
   const validated = validateGoogleMapsMcpToolCall(request.tool, request.arguments ?? {}, {
     allowProUnderZeroCapProof: allowProSku,
     referenceLocalDateTime: request.referenceLocalDateTime,
+    nowMs: host.nowMs?.(),
   })
 
   const createGateway =
-    host.gatewayOverrides?.createHostedMcpGateway
-    ?? (gatewayProviderProfiles as unknown as GatewayProviderProfilesModule).createHostedMcpGateway
+    host.gatewayOverrides && 'createHostedMcpGateway' in host.gatewayOverrides
+      ? host.gatewayOverrides.createHostedMcpGateway
+      : (gatewayProviderProfiles as unknown as GatewayProviderProfilesModule).createHostedMcpGateway
   if (typeof createGateway !== 'function') {
     return Object.freeze({
       ok: false,

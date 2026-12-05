@@ -2,6 +2,7 @@ import { parseGraph, parseGraphFromJson } from '@/lib/graph/io/adapter'
 import {
   GOOGLE_MAPS_MCP_ATTRIBUTION_TEXT,
   GOOGLE_MAPS_MCP_OAUTH_SCOPE,
+  GOOGLE_MAPS_MCP_PROTOCOL_VERSION,
   GOOGLE_MAPS_MCP_PROVIDER_ID,
   GOOGLE_MAPS_MCP_REMOTE_URL,
   GOOGLE_MAPS_MCP_WALKING_BETA_WARNING,
@@ -49,10 +50,15 @@ export function testGoogleMapsMcpToolValidationAndSkuGating() {
   }
 
   const freeUrls = validateGoogleMapsMcpToolCall('resolve_maps_urls', {
-    urls: ['https://maps.app.goo.gl/abc123'],
+    urls: [
+      'https://maps.app.goo.gl/abc123',
+      'https://maps.google.com/?cid=10281119596374313554',
+      'https://www.google.com.sg/maps/place/Marina+Bay+Sands',
+      'https://maps.google.co.jp/?q=Tokyo+Station',
+    ],
   })
-  if (freeUrls.skuTier !== 'free_ids_only') {
-    throw new Error(`expected resolve_maps_urls to classify as free_ids_only, got ${freeUrls.skuTier}`)
+  if (freeUrls.skuTier !== 'free_ids_only' || (freeUrls.arguments.urls as string[]).length !== 4) {
+    throw new Error(`expected resolve_maps_urls regional/CID URLs to classify as free_ids_only, got ${JSON.stringify(freeUrls)}`)
   }
 
   const essentialsPlaces = validateGoogleMapsMcpToolCall('search_places', {
@@ -64,6 +70,26 @@ export function testGoogleMapsMcpToolValidationAndSkuGating() {
   })
   if (essentialsPlaces.skuTier !== 'essentials') {
     throw new Error(`expected search_places page_size=5 to classify as essentials, got ${essentialsPlaces.skuTier}`)
+  }
+
+  // Official *_UNSPECIFIED enums
+  const unspecifiedRoute = validateGoogleMapsMcpToolCall('compute_routes', {
+    origin: { place_id: 'Ei1NYXJpbmEgQmF5IFNhbmRzLCBTaW5nYXBvcmU==' },
+    destination: { address: 'Changi Airport' },
+    travel_mode: 'ROUTE_TRAVEL_MODE_UNSPECIFIED',
+    routing_preference: 'ROUTING_PREFERENCE_UNSPECIFIED',
+  })
+  if (unspecifiedRoute.skuTier !== 'essentials') {
+    throw new Error(`expected UNSPECIFIED compute_routes to classify as essentials, got ${unspecifiedRoute.skuTier}`)
+  }
+  const unspecifiedWeather = validateGoogleMapsMcpToolCall('lookup_weather', {
+    location: { address: 'Singapore' },
+    capabilities: ['WEATHER'],
+    units_system: 'UNITS_SYSTEM_UNSPECIFIED',
+    weather_options: { units_system: 'METRIC' },
+  })
+  if (unspecifiedWeather.skuTier !== 'essentials') {
+    throw new Error(`expected UNITS_SYSTEM_UNSPECIFIED weather to classify as essentials, got ${unspecifiedWeather.skuTier}`)
   }
 
   // Pro SKU triggers fail closed by default under ADLC $0 hard-cap policy
@@ -90,6 +116,9 @@ export function testGoogleMapsMcpToolValidationAndSkuGating() {
     /MAPS_MCP_PRO_SKU_BLOCKED/,
     'lookup_weather POLLEN without Pro proof',
   )
+
+  // Fail-closed UTC+14 horizon when referenceLocalDateTime is omitted
+  const dec5EveningUtc = Date.parse('2026-12-05T20:00:00Z') // UTC+14 is already 2026-12-06 10:00
   assertThrows(
     () =>
       validateGoogleMapsMcpToolCall(
@@ -97,30 +126,81 @@ export function testGoogleMapsMcpToolValidationAndSkuGating() {
         {
           location: { lat_lng: { latitude: 35.6762, longitude: 139.6503 } },
           capabilities: ['AIR_QUALITY'],
-          date: { year: 2026, month: 12, day: 1 },
+          date: { year: 2026, month: 11, day: 20 },
         },
-        { referenceLocalDateTime: { year: 2026, month: 12, day: 5 } },
       ),
     /MAPS_MCP_PRO_SKU_BLOCKED/,
-    'lookup_weather past AIR_QUALITY without Pro proof',
+    'lookup_weather historical AIR_QUALITY without referenceLocalDateTime',
   )
+  assertThrows(
+    () =>
+      validateGoogleMapsMcpToolCall(
+        'lookup_weather',
+        {
+          location: { lat_lng: { latitude: 35.6762, longitude: 139.6503 } },
+          capabilities: ['AIR_QUALITY'],
+          date: { year: 2026, month: 12, day: 5 },
+        },
+        { nowMs: dec5EveningUtc },
+      ),
+    /MAPS_MCP_PRO_SKU_BLOCKED/,
+    'lookup_weather timezone-ambiguous UTC today AIR_QUALITY (already yesterday in UTC+14)',
+  )
+  assertThrows(
+    () =>
+      validateGoogleMapsMcpToolCall(
+        'lookup_weather',
+        {
+          location: { lat_lng: { latitude: 35.6762, longitude: 139.6503 } },
+          capabilities: ['AIR_QUALITY'],
+          date: { year: 2026, month: 12, day: 6 },
+          hour: 2,
+        },
+        { nowMs: dec5EveningUtc },
+      ),
+    /MAPS_MCP_PRO_SKU_BLOCKED/,
+    'lookup_weather past local hour in UTC+14 without referenceLocalDateTime',
+  )
+  const futureAirQuality = validateGoogleMapsMcpToolCall(
+    'lookup_weather',
+    {
+      location: { lat_lng: { latitude: 35.6762, longitude: 139.6503 } },
+      capabilities: ['AIR_QUALITY'],
+      date: { year: 2026, month: 12, day: 7 },
+    },
+    { nowMs: dec5EveningUtc },
+  )
+  if (futureAirQuality.skuTier !== 'essentials') {
+    throw new Error(`expected unambiguously future AIR_QUALITY forecast to stay essentials, got ${futureAirQuality.skuTier}`)
+  }
 
-  // Explicit $0 hard-cap proof admits Pro tool validation (including base64-padded street-address Place IDs)
+  // Explicit $0 hard-cap proof admits Pro tool validation (including +/base64 Place IDs and valid E5 polyline)
   const proAdmitted = validateGoogleMapsMcpToolCall(
     'search_along_route',
     {
       text_query: 'coffee',
-      route_endpoints: {
-        origin: { place_id: 'Ei1NYXJpbmEgQmF5IFNhbmRzLCBZaW5nYW4gQm91bGV2YXJkLCBTaW5nYXBvcmU==' },
-        destination: { place_id: 'ChIJ483Qk9YX2jERA0VOQV7d1tY' },
-      },
-      travel_mode: 'WALK',
+      encoded_polyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@',
+      travel_mode: 'ROUTE_TRAVEL_MODE_UNSPECIFIED',
+      routing_preference: 'ROUTING_PREFERENCE_UNSPECIFIED',
     },
     { allowProUnderZeroCapProof: true },
   )
   if (proAdmitted.skuTier !== 'pro') {
     throw new Error(`expected admitted search_along_route to retain pro tier, got ${proAdmitted.skuTier}`)
   }
+  assertThrows(
+    () =>
+      validateGoogleMapsMcpToolCall(
+        'search_along_route',
+        {
+          text_query: 'coffee',
+          encoded_polyline: 'invalid_polyline_@@@',
+        },
+        { allowProUnderZeroCapProof: true },
+      ),
+    /MAPS_MCP_INVALID_POLYLINE/,
+    'malformed E5 polyline in search_along_route',
+  )
   assertThrows(
     () =>
       validateGoogleMapsMcpToolCall('compute_routes', {
@@ -130,8 +210,6 @@ export function testGoogleMapsMcpToolValidationAndSkuGating() {
     /MAPS_MCP_INVALID_WAYPOINT/,
     'places/ resource prefix inside bare place_id waypoint',
   )
-
-  // Protocol & schema rejections
   assertThrows(
     () => validateGoogleMapsMcpToolCall('lookup_weather', { location: { address: 'SG' }, capabilities: ['WEATHER'], hour: 9 }),
     /MAPS_MCP_DATE_REQUIRED_FOR_HOUR/,
@@ -221,7 +299,6 @@ export async function testGoogleMapsMcpGatewayZeroCostReservationAndFailClosed()
     'wrong OAuth scope',
   )
 
-  // Optional undefined fields on apiKey grant are accepted cleanly
   const validApiKeyGrant = assertGoogleMapsZeroCostGrant(
     effect,
     {
@@ -241,11 +318,12 @@ export async function testGoogleMapsMcpGatewayZeroCostReservationAndFailClosed()
     throw new Error('expected apiKey grant with undefined optional fields to pass')
   }
 
-  // Against pinned a23bf79 runtime, fails closed with provider_profile_pending_release and zero fetch calls
+  // Missing createHostedMcpGateway fails closed with provider_profile_pending_release and zero fetch calls
   let fetchCalled = false
   const pending = await callGoogleMapsMcpViaGateway(
     {
       authMode: 'api-key',
+      gatewayOverrides: { createHostedMcpGateway: undefined },
       fetchImpl: (async () => {
         fetchCalled = true
         throw new Error('must not call fetch directly')
@@ -268,80 +346,48 @@ export async function testGoogleMapsMcpGatewayZeroCostReservationAndFailClosed()
     throw new Error(`expected fail-closed provider_profile_pending_release without fetch, got ${JSON.stringify(pending)}`)
   }
 
-  // With injected gateway override matching agentic-gateway's new profile, executes cleanly under $0 reservation
-  const discovery = discoverGoogleMapsMcpProfile(
-    [GOOGLE_MAPS_HOST_FACT_API_KEY, GOOGLE_MAPS_HOST_FACT_ZERO_COST_CAP],
-    {
-      discoverProviderProfiles: (() => [
-        {
-          manifest: { id: GOOGLE_MAPS_GATEWAY_PROFILE_ID },
-          routes: [
-            { route: 'api-key', available: true, missing: [] },
-            { route: 'oauth', available: false, missing: ['google-maps-oauth'] },
-          ],
+  // Discovery + Streamable HTTP execution under $0 reservation (supports both upgraded and pre-upgrade gateway pins)
+  const discovery = discoverGoogleMapsMcpProfile([GOOGLE_MAPS_HOST_FACT_API_KEY, GOOGLE_MAPS_HOST_FACT_ZERO_COST_CAP])
+  if (discovery.profilePresentInPinnedGateway) {
+    if (discovery.status !== 'ready' || !discovery.availableRoutes.includes('api-key')) {
+      throw new Error(`expected installed agentic-gateway geo/google-maps-mcp discovery ready, got ${JSON.stringify(discovery)}`)
+    }
+    let capturedUrl = ''
+    let capturedHeaders: Record<string, string> = {}
+    let reservedGrantVerified = false
+    const connected = await callGoogleMapsMcpViaGateway(
+      {
+        projectId: 'agentic-maps-demo',
+        authMode: 'oauth-bearer',
+        fetchImpl: (async (input: RequestInfo | URL, init?: RequestInit) => {
+          capturedUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+          capturedHeaders = Object.fromEntries(new Headers(init?.headers).entries())
+          const reqBody = JSON.parse(String(init?.body || '{}')) as { id?: string | number }
+          const sc = { results: [{ entity: { place: 'places/ChIJzV2p9pMZ2jER123456' }, confidence: 'HIGH' }], saveToMapsUrl: 'https://www.google.com/maps/@?api=1&map_action=map' }
+          return new Response(
+            `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: reqBody.id, result: { content: [{ type: 'text', text: JSON.stringify(sc) }], structuredContent: sc } })}\n\n`,
+            { status: 200, headers: { 'content-type': 'text/event-stream' } },
+          )
+        }) as typeof globalThis.fetch,
+        reserve: async eff => {
+          reservedGrantVerified = true
+          return { effect: eff, freeTier: true, providerHardCapUsd: 0, reservedCalls: 1, expiresAt: Date.now() + 15_000, bearerToken: 'valid_oauth_bearer_token', oauthScope: GOOGLE_MAPS_MCP_OAUTH_SCOPE }
         },
-      ]) as never,
-    },
-  )
-  if (
-    !discovery.profilePresentInPinnedGateway
-    || discovery.status !== 'ready'
-    || discovery.availableRoutes[0] !== 'api-key'
-    || discovery.routes.length !== 2
-  ) {
-    throw new Error(`unexpected discovery result: ${JSON.stringify(discovery)}`)
-  }
-
-  let reservedGrantVerified = false
-  const connected = await callGoogleMapsMcpViaGateway(
-    {
-      projectId: 'agentic-maps-demo',
-      authMode: 'oauth-bearer',
-      nowMs: () => now,
-      reserve: async eff => ({
-        effect: eff,
-        freeTier: true,
-        providerHardCapUsd: 0,
-        reservedCalls: 1,
-        expiresAt: now + 15_000,
-        bearerToken: 'valid_oauth_bearer_token',
-        oauthScope: GOOGLE_MAPS_MCP_OAUTH_SCOPE,
-      }),
-      gatewayOverrides: {
-        createHostedMcpGateway: (async (bindings: Array<{ reserve: (e: GoogleMapsReservationEffect) => Promise<unknown> }>) => ({
-          callTool: async (req: { provider: string; tool: string; arguments: Record<string, unknown> }) => {
-            const eff: GoogleMapsReservationEffect = Object.freeze({
-              provider: req.provider,
-              scope: 'agentic-maps-demo',
-              endpoint: GOOGLE_MAPS_MCP_REMOTE_URL,
-              tool: req.tool,
-              skuTier: 'free_ids_only',
-              argumentsJson: JSON.stringify(req.arguments),
-            })
-            await bindings[0]!.reserve(eff)
-            reservedGrantVerified = true
-            return {
-              structuredContent: {
-                results: [{ entity: { place: 'places/ChIJzV2p9pMZ2jER123456' }, confidence: 'HIGH' }],
-                saveToMapsUrl: 'https://www.google.com/maps/@?api=1&map_action=map',
-              },
-            }
-          },
-        })) as never,
       },
-    },
-    {
-      tool: 'resolve_names',
-      arguments: { queries: [{ text: 'Gardens by the Bay' }] },
-    },
-  )
-  if (!connected.ok || !reservedGrantVerified || connected.skuTier !== 'free_ids_only') {
-    throw new Error(`expected connected gateway call to succeed after $0 reservation, got ${JSON.stringify(connected)}`)
+      { tool: 'resolve_names', arguments: { queries: [{ text: 'Gardens by the Bay' }] } },
+    )
+    if (!connected.ok || !reservedGrantVerified || connected.skuTier !== 'free_ids_only' || capturedUrl !== GOOGLE_MAPS_MCP_REMOTE_URL || capturedHeaders['mcp-protocol-version'] !== GOOGLE_MAPS_MCP_PROTOCOL_VERSION || capturedHeaders.authorization !== 'Bearer valid_oauth_bearer_token') {
+      throw new Error(`expected real gateway SSE call to succeed with verified headers, got ${JSON.stringify({ connected, capturedUrl, capturedHeaders })}`)
+    }
+  } else {
+    const stubDisc = discoverGoogleMapsMcpProfile([GOOGLE_MAPS_HOST_FACT_API_KEY, GOOGLE_MAPS_HOST_FACT_ZERO_COST_CAP], {
+      discoverProviderProfiles: (() => [{ manifest: { id: GOOGLE_MAPS_GATEWAY_PROFILE_ID }, routes: [{ route: 'api-key', available: true, missing: [] }] }]) as never,
+    })
+    if (stubDisc.status !== 'ready' || stubDisc.availableRoutes[0] !== 'api-key') throw new Error(`unexpected override discovery: ${JSON.stringify(stubDisc)}`)
   }
 }
 
 export function testGoogleMapsMcpGeometryAndGraphDataProjections() {
-  // Canonical Google E5 polyline vector: _p~iF~ps|U_ulLnnqC_mqNvxq`@
   const decoded = decodeGoogleMapsPolyline5ToLngLatPairs('_p~iF~ps|U_ulLnnqC_mqNvxq`@')
   const expectedE5 = [
     [-120.2, 38.5],
@@ -352,7 +398,7 @@ export function testGoogleMapsMcpGeometryAndGraphDataProjections() {
     throw new Error(`E5 polyline mismatch: got ${JSON.stringify(decoded)}, expected ${JSON.stringify(expectedE5)}`)
   }
 
-  // Coordinate order swap & antimeridian viewport round-trip
+  // Coordinate order swap, antimeridian viewport round-trip, and 360-degree full-globe span
   const pt = googleMapsLatLngToLngLat({ latitude: 1.2834, longitude: 103.8607 })
   if (pt[0] !== 103.8607 || pt[1] !== 1.2834) {
     throw new Error(`LatLng -> [lng, lat] swap failed: ${JSON.stringify(pt)}`)
@@ -368,6 +414,13 @@ export function testGoogleMapsMcpGeometryAndGraphDataProjections() {
   if (roundtripVp.low.longitude !== 170 || roundtripVp.high.longitude !== -170) {
     throw new Error(`expected viewport wrap back to [-180, 180], got ${JSON.stringify(roundtripVp)}`)
   }
+  const fullWorldVp = boundsToGoogleMapsViewport([
+    [0, -10],
+    [360, 10],
+  ])
+  if (fullWorldVp.low.longitude !== -180 || fullWorldVp.high.longitude !== 180) {
+    throw new Error(`expected 360-degree bounds to map to [-180, 180], got ${JSON.stringify(fullWorldVp)}`)
+  }
 
   // Surface Terms §3.2.3(e) guard
   if (assertGoogleMapsRenderViewPolicy('2d-svg') !== '2d-svg') {
@@ -379,29 +432,32 @@ export function testGoogleMapsMcpGeometryAndGraphDataProjections() {
     'non-Google tile surface rejection',
   )
 
-  // Places + WALK Route + ephemeral contentToken stripping through parseGraph / adapter
+  // Places + WALK Route + ephemeral content_token stripping + snake_case aliases through parseGraph
   const mcpReply = {
     structuredContent: {
       summary: 'Found [0] Marina Bay Sands along walking route.',
-      contentToken: 'ephemeral_ui_kit_token_must_not_persist',
-      places: [
+      content_token: 'ephemeral_ui_kit_token_must_not_persist',
+      results: [
         {
-          place: 'places/ChIJ483Qk9YX2jERA0VOQV7d1tY',
-          id: 'ChIJ483Qk9YX2jERA0VOQV7d1tY',
-          displayName: 'Marina Bay Sands',
-          location: { latitude: 1.2834, longitude: 103.8607 },
-          googleMapsLinks: {
-            placeUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJ483Qk9YX2jERA0VOQV7d1tY',
+          place: {
+            place: 'places/ChIJ483Qk9YX2jERA0VOQV7d1tY',
+            id: 'ChIJ483Qk9YX2jERA0VOQV7d1tY',
+            displayName: { text: 'Marina Bay Sands' },
+            lat_lng: { latitude: 1.2834, longitude: 103.8607 },
+            google_maps_links: {
+              place_url: 'https://www.google.com/maps/place/?q=place_id:ChIJ483Qk9YX2jERA0VOQV7d1tY',
+            },
+            attribution: { title: 'Google Maps', url: 'https://www.google.com/maps' },
           },
-          attribution: { title: 'Google Maps', url: 'https://www.google.com/maps' },
+          detour_summary: { detour_duration: '120s', localized_detour_distance: '0.4 km' },
         },
       ],
-      travelMode: 'WALK',
+      travel_mode: 'WALK',
       routes: [
         {
-          distanceMeters: 850,
-          duration: '620s',
-          encodedPolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@',
+          distance_meters: 850,
+          static_duration: { seconds: 620, nanos: 0 },
+          encoded_polyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@',
           attribution: { title: 'Google Maps' },
         },
       ],
@@ -428,37 +484,84 @@ export function testGoogleMapsMcpGeometryAndGraphDataProjections() {
   if (!placeNode || (placeNode.properties?.placeId as string) !== 'ChIJ483Qk9YX2jERA0VOQV7d1tY') {
     throw new Error(`missing projected Place node: ${JSON.stringify(parsed.data.nodes)}`)
   }
+  const detour = placeNode.properties?.detourSummary as Record<string, unknown> | undefined
+  if (detour?.detourDurationSeconds !== 120 || detour?.localizedDetourDistance !== '0.4 km') {
+    throw new Error(`missing snake_case detourSummary projection: ${JSON.stringify(detour)}`)
+  }
   const attr = placeNode.properties?.attribution as Record<string, unknown>
   if (attr?.provider !== GOOGLE_MAPS_MCP_ATTRIBUTION_TEXT || attr.translate !== 'no' || attr.noWrap !== true) {
     throw new Error(`missing required Google Maps attribution fields: ${JSON.stringify(attr)}`)
   }
 
-  // Weather + URL resolution projection
+  // Multi-domain lookup_weather attributions + daily top-level weather fields + snake_case URL resolution
   const weatherAndResolve = tryBuildGoogleMapsMcpGraphDataFromJson({
     name: 'weather-resolve.json',
     json: {
-      returnedLocation: { latLng: { latitude: 35.6762, longitude: 139.6503 }, address: 'Tokyo, Japan' },
-      timeZone: 'Asia/Tokyo',
-      weather: { attribution: { title: 'Google Maps' } },
+      returned_location: { lat_lng: { latitude: 35.6762, longitude: 139.6503 }, address: 'Tokyo, Japan' },
+      time_zone: { id: 'Asia/Tokyo' },
+      attribution: { title: 'Japan Meteorological Agency', url: 'https://www.jma.go.jp' },
+      max_temperature: { degrees: 14, unit: 'CELSIUS' },
+      air_quality: { attribution: { title: 'Ministry of the Environment', url: 'https://www.env.go.jp' } },
+      pollen: { attribution: { title: 'Pollen Network' } },
       entities: [{ place: 'places/ChIJ51cu8IcbXWARiRtXIothAS4' }, {}],
-      failedRequests: { '1': { code: 3, message: 'Failed to resolve Maps URL to a place.' } },
-      saveToMapsUrl: 'https://www.google.com/maps/@?api=1&map_action=map&shortlist=verbatim',
+      failed_requests: { '1': { code: 3, message: 'Failed to resolve Maps URL to a place.' } },
+      save_to_maps_url: 'https://maps.google.co.jp/maps/@?api=1&map_action=map&shortlist=verbatim',
     },
   })
   if (!weatherAndResolve) throw new Error('expected weather + resolve payload to project')
+  const weatherNode = weatherAndResolve.graphData.nodes.find(n => n.type === 'WeatherObservation')
+  const weatherAttr = weatherNode?.properties?.attribution as { creditText?: string; sources?: Array<{ title: string }> } | undefined
+  if (
+    !weatherAttr?.creditText?.includes('Japan Meteorological Agency')
+    || !weatherAttr.creditText.includes('Ministry of the Environment')
+    || !weatherAttr.creditText.includes('Pollen Network')
+    || weatherAttr.sources?.length !== 3
+  ) {
+    throw new Error(`expected multi-domain weather attributions to be preserved, got ${JSON.stringify(weatherAttr)}`)
+  }
   if (
     (weatherAndResolve.graphData.metadata as Record<string, unknown>).saveToMapsUrl
-    !== 'https://www.google.com/maps/@?api=1&map_action=map&shortlist=verbatim'
+    !== 'https://maps.google.co.jp/maps/@?api=1&map_action=map&shortlist=verbatim'
   ) {
-    throw new Error('expected saveToMapsUrl to be preserved verbatim')
+    throw new Error('expected regional saveToMapsUrl to be preserved verbatim')
   }
   if (!weatherAndResolve.warnings.some(w => w.includes('Failed to resolve Maps URL'))) {
     throw new Error(`expected failedRequests diagnostic warning, got ${JSON.stringify(weatherAndResolve.warnings)}`)
   }
+  assertThrows(
+    () =>
+      tryBuildGoogleMapsMcpGraphDataFromJson({
+        name: 'bad-failed-index.json',
+        json: {
+          entities: [{ place: 'places/ChIJ51cu8IcbXWARiRtXIothAS4' }],
+          failedRequests: { '5': { code: 3, message: 'Out of range' } },
+        },
+      }),
+    /out of bounds/,
+    'out-of-bounds failedRequests index',
+  )
 
-  // Non-Google JSON stays untouched by Google Maps projector
   const plainJson = parseGraphFromJson('plain.json', { nodes: [{ id: 'a', label: 'A', properties: {} }], edges: [] })
   if (plainJson.data.context === 'google-maps-mcp') {
     throw new Error('plain Graph JSON must not be claimed by Google Maps MCP adapter')
+  }
+
+  const gwProjected = tryBuildGoogleMapsMcpGraphDataFromJson({
+    name: 'gw-projected.json',
+    json: {
+      provider: 'google-maps',
+      tool: 'resolve_names',
+      attribution: { text: 'Google Maps', sources: [{ title: 'Partner Directory', url: 'https://maps.google.com' }] },
+      results: [
+        { index: 0, resolved: true, id: 'ChIJabc', place: 'places/ChIJabc', resourceName: 'places/ChIJabc', confidence: 'HIGH', error: null },
+        { index: 1, resolved: false, id: null, place: null, resourceName: null, confidence: null, error: { code: 5, message: 'Not found' } },
+      ],
+      routes: [{ distanceMeters: 400, duration: '300s', encodedPolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' }],
+      walkingBetaWarning: 'Walking routes are in beta.',
+      saveToMapsUrl: 'https://maps.app.goo.gl/list1',
+    },
+  })
+  if (!gwProjected || !gwProjected.warnings.includes(GOOGLE_MAPS_MCP_WALKING_BETA_WARNING) || !gwProjected.warnings.some(w => w.includes('Not found'))) {
+    throw new Error(`expected gateway-projected resolve_names + walkingBetaWarning compatibility, got ${JSON.stringify(gwProjected)}`)
   }
 }

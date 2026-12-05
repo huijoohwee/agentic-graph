@@ -212,7 +212,7 @@ const GOOGLE_MAPS_MCP_DOC_ROWS: ReadonlyArray<GoogleMapsMcpDocRow> = [
     typeLabel: 'tool',
     value: 'lookup_weather',
     responsibility: 'Current, hourly, and daily WEATHER, AIR_QUALITY, and POLLEN conditions by location and local civil date/hour.',
-    notes: 'Requires capabilities array and date whenever hour is set; POLLEN and past AIR_QUALITY shift to Pro.',
+    notes: 'Requires date whenever hour is set; POLLEN and past or timezone-ambiguous (UTC+14 horizon) AIR_QUALITY shift to Pro and fail closed without $0 hard-cap proof.',
     searchHints: ['lookup_weather', 'AIR_QUALITY', 'POLLEN', 'units_system'],
   },
   {

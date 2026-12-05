@@ -1,6 +1,11 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
+import { createMapPanel } from 'agentic-design-system/map-panel'
 import McpHubView from '@/features/panels/views/McpHubView'
+import {
+  buildGoogleMapsMcpPanelCredit,
+  tryBuildGoogleMapsMcpGraphDataFromJson,
+} from '@/lib/graph/io/googleMapsMcp'
 import {
   GOOGLE_MAPS_MCP_DOC_AREA,
   GOOGLE_MAPS_MCP_DOCS_URL,
@@ -105,6 +110,43 @@ export async function testMcpHubSurfacesGoogleMapsMcpConfig() {
       throw new Error(`unexpected Google Maps MCP row anchor id ${anchor}`)
     }
     assertNoGoogleMapsSecretMaterial(combined)
+
+    // Verify Google Maps attribution inside agentic-design-system createMapPanel without token overrides or inline styles
+    const doc = container.ownerDocument
+    const projected = tryBuildGoogleMapsMcpGraphDataFromJson({
+      name: 'panel-credit-check.json',
+      json: {
+        travelMode: 'WALK',
+        routes: [
+          {
+            distanceMeters: 420,
+            duration: '300s',
+            encodedPolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@',
+            attribution: { title: 'Transit Partner', url: 'https://www.google.com/maps' },
+          },
+        ],
+        entities: [{ place: 'places/ChIJ483Qk9YX2jERA0VOQV7d1tY' }],
+        saveToMapsUrl: 'https://www.google.com/maps/@?api=1&map_action=map',
+      },
+    })
+    if (!projected) throw new Error('expected projected GraphData for panel attribution check')
+    const panel = createMapPanel(doc, {
+      title: 'Grounded route preview',
+      fitLabel: 'Fit',
+      onFit: () => undefined,
+      credit: buildGoogleMapsMcpPanelCredit(doc, projected.graphData),
+    })
+    const attrNode = panel.element.querySelector('.agentic-map-attribution')
+    const brandSpan = attrNode?.querySelector('span[translate="no"]')
+    if (!attrNode || !brandSpan || brandSpan.textContent !== GOOGLE_MAPS_MCP_ATTRIBUTION_TEXT || !brandSpan.classList.contains('whitespace-nowrap')) {
+      throw new Error(`expected agentic-design-system .agentic-map-attribution with translate="no" nowrap Google Maps span, got ${attrNode?.outerHTML}`)
+    }
+    if (attrNode.querySelector('[style]')) {
+      throw new Error('expected CSP-safe attribution credit without inline style attributes')
+    }
+    if (!attrNode.textContent?.includes('Transit Partner') || !attrNode.textContent?.includes('Open shortlist') || !attrNode.textContent?.includes('Walking directions are in beta')) {
+      throw new Error(`expected source attribution, shortlist link, and WALK beta warning in panel credit, got ${attrNode.textContent}`)
+    }
   })
 }
 
