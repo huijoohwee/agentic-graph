@@ -44,8 +44,20 @@
       "zod": "4.6.7"
     },
     "mermaid@12.2.0": {
-      "dompurify": "3.4.17"
+      "dompurify": "3.5.1"
     },
+    "dompurify": "3.5.1",
+    "cross-spawn": "7.1.2",
+    "glob": {
+      "minimatch": "11.0.10"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.10"
+    },
+    "react-router": "7.18.7",
+    "react-router-dom": "7.18.7",
+    "terser": "5.51.4",
+    "ws": "8.23.1",
     "markdown-it": "14.3.3",
     "workbox-build": {
       "glob": "14.0.6"
