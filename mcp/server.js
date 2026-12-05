@@ -1,4 +1,5 @@
 import { WIDGET_COMMAND_TOOL, runWidgetCommand } from "./widget-command-runtime.js";
+import { AUTHOR_DIAGRAM_TOOL_NAME, runAuthorDiagramLocalTool } from "./author-diagram-runtime.js";
 import fs from "node:fs/promises"; import path from "node:path"; import process from "node:process";
 import { spawn } from "node:child_process"; import net from "node:net";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
@@ -539,13 +540,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     if (toolName === AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.htmlVideoRender) {
       const validationError = validateHtmlVideoMcpArgs(args);
       if (validationError) return jsonToolResult(buildHtmlVideoMcpFailure("invalid_spec", validationError), true);
-      const engineId = typeof args.engine_hint === "string" && args.engine_hint.trim()
-        ? args.engine_hint.trim()
-        : String(process.env[AGENTIC_OS_HTML_VIDEO_ENGINE] || "").trim();
-      if (!engineId) {
-        return jsonToolResult(buildHtmlVideoMcpFailure("engine_not_configured", "AGENTIC_OS_HTML_VIDEO_ENGINE is not configured."), true);
-      }
-      return jsonToolResult(buildHtmlVideoMcpFailure("engine_not_configured", `No local stdio adapter is registered for ${engineId}.`, engineId), true);
+      const engineId = (typeof args.engine_hint === "string" && args.engine_hint.trim()) || String(process.env[AGENTIC_OS_HTML_VIDEO_ENGINE] || "").trim();
+      return jsonToolResult(buildHtmlVideoMcpFailure("engine_not_configured", engineId ? `No local stdio adapter is registered for ${engineId}.` : "AGENTIC_OS_HTML_VIDEO_ENGINE is not configured.", engineId || undefined), true);
     }
 
     if (toolName === AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.annotateImage) { const payload = await handleAnnotateImageTool(args); return jsonToolResult(payload, payload.ok === false); }
@@ -557,6 +553,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     }
     if (toolName === AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.repositoryPack) { const payload = await runRepositoryPackTool(args, { rootDir: AGENTIC_OS_ROOT, signal: extra?.signal }); return jsonToolResult(payload, payload.ok === false); }
     if (toolName === WIDGET_COMMAND_TOOL) return jsonToolResult(runWidgetCommand(args));
+    if (toolName === AUTHOR_DIAGRAM_TOOL_NAME) return jsonToolResult(await runAuthorDiagramLocalTool(args, { rootDir: AGENTIC_OS_ROOT }));
     if (WORKSPACE_ARTIFACT_RUNTIME.supports(toolName)) { const payload = await WORKSPACE_ARTIFACT_RUNTIME.run(toolName, args); return jsonToolResult(payload, payload.ok === false); }
     if ([AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.sealionDetectLanguageVariant, AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.sealionTranslateLocalize, AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.sealionSafetyCheck].includes(toolName)) return jsonToolResult(await callSealionSidecarTool(toolName, args, { env: process.env }));
     if (typeof toolName === "string" && toolName.startsWith("agentic-graph.showrunner.")) return runShowrunnerLocalTool(toolName, args, { rootDir: AGENTIC_OS_ROOT });

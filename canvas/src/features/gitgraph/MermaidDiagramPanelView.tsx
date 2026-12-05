@@ -3,6 +3,7 @@ import React from 'react'
 import { uiSelectedRowStateClassName } from 'grph-shared/ui/selectedRowClasses'
 import { useShallow } from 'zustand/react/shallow'
 import { InteractiveMermaidDiagram, type InteractiveMermaidSelectionRow } from '@/lib/diagram/InteractiveMermaidDiagram'
+import { sanitizeMermaidSvg } from '@/lib/mermaid/mermaidSvg'
 import type { MermaidDiagramCodeModel, MermaidStructuredDiagramKind } from '@/lib/mermaid/mermaidDiagramCode'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import {
@@ -54,7 +55,7 @@ const buildStructuredMermaidFallbackSvg = (
   kind: MermaidStructuredDiagramKind,
 ): string => {
   if (kind !== 'architecture' && kind !== 'eventmodeling') return ''
-  const rows = model.rows.filter(row => row.kind !== 'line').slice(0, 18)
+  const rows = model.rows.filter(row => row.kind !== 'line')
   if (!rows.length) return ''
   const width = 860
   const height = kind === 'architecture'
@@ -108,7 +109,7 @@ const buildStructuredMermaidFallbackSvg = (
   })
   svg += '<defs><marker id="kg-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#94a3b8"/></marker></defs>'
   svg += '</svg>'
-  return svg
+  return sanitizeMermaidSvg(svg) || svg
 }
 
 function StructuredMermaidFallbackPreview({

@@ -93,6 +93,7 @@ export const AGENTIC_OS_LOCAL_MCP_TOOL_NAMES = Object.freeze({
   applicationPlan: "agentic-graph.application.plan",
   applicationExecute: "agentic-graph.application.execute",
   voiceStudio: "agentic-graph.voice.studio",
+  authorDiagram: `agentic-graph.${AGENTIC_OS_AGENT_READY_TOOL_IDS.authorDiagram}`,
 });
 
 export const buildAgenticGraphLocalMcpToolNameList = () => Object.values(AGENTIC_OS_LOCAL_MCP_TOOL_NAMES);

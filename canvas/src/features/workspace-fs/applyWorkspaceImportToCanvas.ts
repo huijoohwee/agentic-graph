@@ -67,6 +67,7 @@ export function applyInteractiveImportModes(args?: { graphData?: GraphData | nul
   const rawText = String(args?.rawText || '')
   // Restoring a plain source must not replace the operator's saved record view.
   if (store.canvasRenderMode === '2d' && isDataViewCanvas2dRenderer(store.canvas2dRenderer)
+    && (store.canvas2dRenderer !== 'multiDimTable' || (!graphData && !frontmatterOnlyDoc))
     && !resolveCanvasFrontmatterPreset({ graphData, rawText })
     && !shouldActivateStrybldrImportSurface({ graphData, rawText })) return
 

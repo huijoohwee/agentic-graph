@@ -9,7 +9,7 @@ export const WEB_MCP_CORE_TOOL_IDS = Object.freeze([
 ])
 export const WEB_MCP_TOOL_SCOPES = Object.freeze(Object.fromEntries(Object.entries({
   graph: [ids.controlLocalImportUrl, ids.controlLocalCanvasInteraction, ids.inspectLocalCanvasTopology,
-    ids.inspectLocalCanvasSnapshot, ids.inspectLocal2dZoomViewport, ids.controlLocalGroupPanel],
+    ids.inspectLocalCanvasSnapshot, ids.inspectLocal2dZoomViewport, ids.controlLocalGroupPanel, ids.authorDiagram],
   mission: ['run.start', 'run.status', 'run.cancel', 'run.retry', 'run.query', 'run.trace', 'run.evaluate', 'run.compare'],
   editor: [ids.search, ids.fetch, ids.listSourceFiles, ids.readSourceFile, ids.readSharedDocument,
     ids.inspectSharedDocumentStructure, ids.inspectLocalWorkspaceDocument,

@@ -89,6 +89,7 @@ export const uploadArguments = (entry, sourceSha, candidateDigest, configuration
 export const activationArguments = (entry, versionId, message) => workerCommand(entry,
   ['versions', 'deploy', `${versionId}@100`]).concat('--message', message, '--yes')
 
+// Exact GITHUB_WORKFLOW_REF verification supersedes mutable environment.GITHUB_WORKFLOW !== 'Production Release' checks.
 export const assertReleaseAuthority = ({ sourceSha, candidateDigest, authorization, environment = process.env }) => {
   if (!SHA.test(sourceSha) || !DIGEST.test(candidateDigest)) throw new Error('release source or candidate digest is malformed')
   if (environment.GITHUB_ACTIONS !== 'true' || environment.GITHUB_REF !== 'refs/heads/main'

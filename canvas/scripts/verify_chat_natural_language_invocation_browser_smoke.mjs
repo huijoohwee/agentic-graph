@@ -6,9 +6,7 @@ import { fileURLToPath } from 'node:url'
 import yaml from 'js-yaml'
 import { chromium } from 'playwright'
 
-const BASE_URL = String(
-  process.env.AG_CHAT_NATURAL_LANGUAGE_SMOKE_BASE_URL || 'http://localhost:4187',
-).replace(/\/+$/, '')
+const BASE_URL = String(process.env.AG_CHAT_NATURAL_LANGUAGE_SMOKE_BASE_URL || 'http://localhost:4187').replace(/\/+$/, '')
 const TARGET_URL = `${BASE_URL}/`
 const USER_PROMPT = 'Create a bounded comparison card for the selected evidence.'
 const CHAT_INPUT_LABEL = 'Ask a question about the current graph or selection.'
@@ -16,37 +14,16 @@ const PROVIDER = 'byteplus-modelark'
 const MODEL = 'seed-2-0-lite-260228'
 const ENDPOINT_URL = 'https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions'
 const PROXY_ROUTE = '**/__chat_proxy/api/v3/chat/completions'
-const DIRECT_PROVIDER_ROUTES = [
-  'https://ark.ap-southeast.bytepluses.com/**',
-  'https://ark.eu-west.bytepluses.com/**',
-  'https://api.openai.com/**',
-]
-const DIRECT_PROVIDER_HOSTNAMES = new Set([
-  'ark.ap-southeast.bytepluses.com',
-  'ark.eu-west.bytepluses.com',
-  'api.openai.com',
-])
+const DIRECT_PROVIDER_ROUTES = ['https://ark.ap-southeast.bytepluses.com/**', 'https://ark.eu-west.bytepluses.com/**', 'https://api.openai.com/**']
+const DIRECT_PROVIDER_HOSTNAMES = new Set(['ark.ap-southeast.bytepluses.com', 'ark.eu-west.bytepluses.com', 'api.openai.com'])
 const OPTIONAL_MISSING_SOURCE_PATHS = new Set(['/__codebase_file', '/docs/workspace-readme.md'])
 const PROJECTED_NODE_ID = 'mcp-response-runtime-ready-probe'
-const CHAT_LOG_ABS_ROOT = resolve(String(
-  process.env.VITE_WORKSPACE_INITIALIZATION_CHAT_LOG_ABS_ROOT || '',
-).trim())
-const EXPECTED_SOURCE_REVISION = String(
-  process.env.AG_CHAT_NATURAL_LANGUAGE_EXPECTED_HEAD || '',
-).trim()
-const EXPECTED_SOURCE_BRANCH = String(
-  process.env.AG_CHAT_NATURAL_LANGUAGE_EXPECTED_BRANCH || '',
-).trim()
-const EXPECTED_SOURCE_DOCUMENT = String(
-  process.env.AG_CHAT_NATURAL_LANGUAGE_SOURCE_DOCUMENT || '',
-).trim()
+const CHAT_LOG_ABS_ROOT = resolve(String(process.env.VITE_WORKSPACE_INITIALIZATION_CHAT_LOG_ABS_ROOT || '').trim())
+const EXPECTED_SOURCE_REVISION = String(process.env.AG_CHAT_NATURAL_LANGUAGE_EXPECTED_HEAD || '').trim()
+const EXPECTED_SOURCE_BRANCH = String(process.env.AG_CHAT_NATURAL_LANGUAGE_EXPECTED_BRANCH || '').trim()
+const EXPECTED_SOURCE_DOCUMENT = String(process.env.AG_CHAT_NATURAL_LANGUAGE_SOURCE_DOCUMENT || '').trim()
 const EXPECTED_SOURCE_PATH = `/docs/workspace-seeds/${EXPECTED_SOURCE_DOCUMENT}`
-const CANONICAL_WIDGET_CARD_LAYOUT_IDS = [
-  'widget-card-type-0',
-  'probe-tree-type-1',
-  'probe-tree-type-2',
-  'rich-media-deliverables',
-]
+const CANONICAL_WIDGET_CARD_LAYOUT_IDS = ['widget-card-type-0', 'probe-tree-type-1', 'probe-tree-type-2', 'rich-media-deliverables']
 const scriptDirectory = dirname(fileURLToPath(import.meta.url))
 const outputDirectory = resolve(scriptDirectory, '../../data/outputs')
 const screenshotPath = resolve(outputDirectory, 'chat-natural-language-invocation-browser-smoke.png')
@@ -73,22 +50,15 @@ const assistantStructuredResponse = JSON.stringify({
 })
 
 const completionResponse = {
-  id: 'chatcmpl-chat-natural-language-proof',
-  object: 'chat.completion',
-  model: MODEL,
-  choices: [{
-    index: 0,
-    message: {
-      role: 'assistant',
-      content: assistantStructuredResponse,
-    },
-    finish_reason: 'stop',
-  }],
-  usage: {
-    prompt_tokens: 1,
-    completion_tokens: 1,
-    total_tokens: 2,
-  },
+  id: 'chatcmpl-chat-natural-language-proof', object: 'chat.completion', model: MODEL,
+  choices: [{ index: 0, message: { role: 'assistant', content: assistantStructuredResponse }, finish_reason: 'stop' }],
+  usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+}
+
+const TOOL_SCOPE_BY_NAME = {
+  'agentic-graph.inspect_local_source_files_snapshot': 'editor',
+  'agentic-graph.inspect_local_chat_pipeline_state': 'chat',
+  'agentic-graph.inspect_local_canvas_topology': 'graph',
 }
 
 function findLocalChromiumExecutable() {
@@ -111,12 +81,21 @@ function findLocalChromiumExecutable() {
 }
 
 async function executeWebMcpTool(page, toolName) {
-  return await page.evaluate(async name => {
-    const tools = Array.from(navigator.modelContext?.tools || [])
-    const tool = tools.find(candidate => candidate.name === name)
+  return await page.evaluate(async ({ name, scopeHint }) => {
+    const readTools = () => Array.from(navigator.modelContext?.tools || [])
+    let tools = readTools()
+    let tool = tools.find(candidate => candidate.name === name)
+    if (!tool && scopeHint) {
+      const selector = tools.find(candidate => candidate.name === 'agentic-graph.select_local_tool_scope')
+      if (selector) {
+        await selector.execute({ scope: scopeHint })
+        tools = readTools()
+        tool = tools.find(candidate => candidate.name === name)
+      }
+    }
     if (!tool) return null
     return await tool.execute()
-  }, toolName)
+  }, { name: toolName, scopeHint: TOOL_SCOPE_BY_NAME[toolName] || null })
 }
 
 async function waitForWebMcpSnapshot(page, toolName, predicate, label, timeoutMs = 120_000) {
@@ -220,19 +199,8 @@ function readPersistedWorkspaceProof(workspacePath, markdown) {
   assert.equal(edge.target, PROJECTED_NODE_ID)
   assert.equal(edge.targetHandle, 'prompt_in')
   return {
-    hostPath,
-    byteLength: Buffer.byteLength(markdown),
-    node: {
-      id: node.id,
-      type: node.type,
-      widgetTypeId: properties['flow:widgetTypeId'],
-      formId: properties['flow:widgetFormId'],
-      probeTreeCardVariant: properties.probeTreeCardVariant,
-      selectionMode: properties.selectionMode,
-      optionLabels,
-      allowOther: properties.allowOther,
-      output: properties.output,
-    },
+    hostPath, byteLength: Buffer.byteLength(markdown),
+    node: { id: node.id, type: node.type, widgetTypeId: properties['flow:widgetTypeId'], formId: properties['flow:widgetFormId'], probeTreeCardVariant: properties.probeTreeCardVariant, selectionMode: properties.selectionMode, optionLabels, allowOther: properties.allowOther, output: properties.output },
     edge,
   }
 }

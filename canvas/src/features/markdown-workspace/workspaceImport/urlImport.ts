@@ -373,7 +373,7 @@ export async function importWorkspaceUrl(args: {
     const { persistVideoSourceBundle } = await import('./videoSourceBundle')
     const folder = websiteSourceBundlePath(sourceUrl, normalizeWorkspacePath(parentPath))
     const path = folder + '/' + buildVideoSequenceWorkspaceDocumentName([asset])
-    await persistVideoSourceBundle(args.fs, folder, [{ path, text: buildVideoSequenceTimelineImportMarkdown([asset], videoCanvasLines) }], args.mirrorToHost)
+    await persistVideoSourceBundle(args.fs, folder, [{ path, text: buildVideoSequenceTimelineImportMarkdown([asset], args.canvas2dRenderer ? videoCanvasLines : undefined) }], args.mirrorToHost)
     return path
   }
   const exactDestinationPath = args.destinationPath ? normalizeWorkspacePath(args.destinationPath) : ''

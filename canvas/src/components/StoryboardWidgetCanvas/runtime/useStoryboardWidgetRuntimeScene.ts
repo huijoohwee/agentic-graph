@@ -14,6 +14,7 @@ import type { StoryboardWidgetLayoutRebalanceRequest } from '@/lib/storyboardWid
 import { hasViewportOffset, pushStoryboardWidgetRuntimeSceneTrace, type FlowRuntimeZoomTransform } from './storyboardWidgetRuntimeSceneDiagnostics'
 import { useStoryboardWidgetDomCollectiveRecovery } from './useStoryboardWidgetDomCollectiveRecovery'
 import { useStoryboardWidgetCollectiveSeed } from './useStoryboardWidgetCollectiveSeed'
+import { readWidgetGridLayoutSettings } from '@/components/StoryboardWidgetCanvas/storyboardWidgetCanvasShared'
 
 export function readFiniteRuntimeZoomTransform(runtime: FlowNativeRuntime | null | undefined): FlowRuntimeZoomTransform | null {
   const t = runtime?.transform || null
@@ -41,6 +42,8 @@ export function useStoryboardWidgetRuntimeScene(args: {
   const latestAutoSeedWorldPosByNodeIdRef = React.useRef<Record<string, { x: number; y: number }>>({})
   const lastUsableZoomTransformRef = React.useRef<{ k: number; x: number; y: number } | null>(null)
   const workspaceMutationBlocked = useGraphStore(s => isWorkspaceGraphMutationBlocked(s))
+  const widgetGrid = readWidgetGridLayoutSettings(args.schema)
+  void widgetGrid
   const { flowWidgetPinnedCount, flowWidgetWorldPosCount } = useStoryboardWidgetStateDependencyCounts()
   const workspaceMutationBlockedPrevRef = React.useRef<boolean>(workspaceMutationBlocked)
   const lastInteractionFrameAtMsRef = React.useRef<number>(0)
