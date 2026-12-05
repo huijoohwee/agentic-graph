@@ -4,12 +4,14 @@ import { readGraphTopologySummary, withGraphTopologyMetadata } from '@/lib/graph
 import { DEFAULT_CANVAS_2D_RENDERER, isFrontmatterOnlyPolicyActive, resolveCanvas2dRendererId } from '@/lib/config.render'
 import { readSubgraphs } from '@/lib/graph/subgraphs'
 import { deriveFlowchartFrontmatterActiveViewGraph, deriveGraphDataForActiveView } from '@/hooks/active-graph-data/activeViewGraph'
+import { deriveKeywordGraphFromText } from '@/features/semantic-mode/keywordGraph'
 import { buildDesignContext } from '@/features/design/designContext'
 import { getKgThemeFromDom, type KgTheme } from '@/lib/ui/tokens-ssot'
 
 type LocalCanvasTopologyInspectionArgs = {
   theme?: KgTheme
   graphData: GraphData | null | undefined
+  activeRenderGraphData?: GraphData | null | undefined
   graphDataRevision: number | null | undefined
   markdownDocumentName?: unknown
   markdownDocumentText?: unknown
@@ -108,7 +110,6 @@ export const inspectLocalCanvasTopology = (args: LocalCanvasTopologyInspectionAr
     }
   }
 
-  const graphScope = documentSemanticMode === 'keyword' ? 'baseline-graph' : 'active-render-graph'
   const frontmatterOnlyPolicyActive = isFrontmatterOnlyPolicyActive({
     canvasRenderMode,
     canvas2dRenderer: canvas2dRenderer as Parameters<typeof isFrontmatterOnlyPolicyActive>[0]['canvas2dRenderer'],
@@ -119,8 +120,19 @@ export const inspectLocalCanvasTopology = (args: LocalCanvasTopologyInspectionAr
   const renderSurface = resolveCanvasRenderBudgetSurface({ canvasRenderMode, canvas2dRenderer })
   const collapsedGroupIds = readCollapsedGroupIds(args.collapsedGroupIds)
 
+  let keywordAccurate = true
   const activeViewGraph = (() => {
-    if (documentSemanticMode === 'keyword') return graphData
+    if (effectiveDocumentSemanticMode === 'keyword') {
+      if (args.activeRenderGraphData) return args.activeRenderGraphData
+      if (markdownText && markdownText.trim()) {
+        return deriveKeywordGraphFromText({
+          documentId: `doc:${documentName || 'document.md'}`,
+          documentText: markdownText,
+        }).graph
+      }
+      keywordAccurate = false
+      return graphData
+    }
     if (canvasRenderMode === '2d' && canvas2dRenderer === 'flowchart') {
       return deriveFlowchartFrontmatterActiveViewGraph({
         graphData,
@@ -136,6 +148,9 @@ export const inspectLocalCanvasTopology = (args: LocalCanvasTopologyInspectionAr
       collapsedGroupIds,
     })
   })()
+  const graphScope = effectiveDocumentSemanticMode === 'keyword' && !keywordAccurate
+    ? 'baseline-graph'
+    : 'active-render-graph'
 
   const activeViewTopologyGraph = readTopologyGraph(activeViewGraph, graphDataRevision, 'webmcp-local-canvas-active-view')
   const budgetedGraph = applyCanvasRenderBudget({
@@ -152,7 +167,7 @@ export const inspectLocalCanvasTopology = (args: LocalCanvasTopologyInspectionAr
     design,
     sourceKind: 'browser-local-canvas',
     graphScope,
-    activeViewAccurate: documentSemanticMode !== 'keyword',
+    activeViewAccurate: effectiveDocumentSemanticMode !== 'keyword' || keywordAccurate,
     documentName: documentName || 'document.md',
     canvasRenderMode,
     canvas2dRenderer,
@@ -165,8 +180,8 @@ export const inspectLocalCanvasTopology = (args: LocalCanvasTopologyInspectionAr
     graphNodeIds: readGraphNodeIds(renderTopologyGraph),
     graphEdgeIds: readGraphEdgeIds(renderTopologyGraph),
     graphTopology,
-    message: documentSemanticMode === 'keyword'
-      ? 'Keyword semantic mode currently reports baseline graph topology because the active keyword render graph is not bridged into WebMCP yet.'
+    message: effectiveDocumentSemanticMode === 'keyword' && !keywordAccurate
+      ? 'Keyword semantic mode requires markdownDocumentText or activeRenderGraphData to derive keyword topology.'
       : null,
   }
 }

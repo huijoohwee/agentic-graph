@@ -564,6 +564,7 @@ export function syncSourceFileTextFromParsedGraph(args: {
       ...(isActiveMarkdownSourceFile(args.state, file) ? { markdownDocumentText: nextText } : {}),
     }
   }
+  if (!isFrontmatterFlowGraphData(args.parsedGraphData)) return { sourceFiles: args.sourceFiles }
   const nextText = upsertFrontmatterFlowMarkdownText(currentText, args.parsedGraphData, {
     documentName: readComposedSourceFilePath(file) || file.name,
   })

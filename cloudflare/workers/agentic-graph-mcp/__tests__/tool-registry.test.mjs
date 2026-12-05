@@ -30,6 +30,7 @@ import {
   executeAgenticGraphMcpTool,
   executeAgenticGraphMcpToolAsync,
   AGENT_RUNTIME_TOOL_NAME,
+  AUTHOR_DIAGRAM_TOOL_NAME,
   AGENTIC_CANVAS_OS_DOCS_MCP_TOOL_NAME,
   AGENTIC_OS_MCP_DIRECTOR_TOOL_NAME,
   AGENTIC_OS_MCP_STAGE_GATES,
@@ -38,18 +39,19 @@ import {
   RUN_NOTE_TOOL_NAME,
 } from "../tool-registry.mjs";
 
-test("tool surface lists the agent runtime, Director, stage tools, run note, OS status, and docs", () => {
+test("tool surface lists the agent runtime, author_diagram, Director, stage tools, run note, OS status, and docs", () => {
   const definitions = buildAgenticGraphMcpToolDefinitions();
   const names = definitions.map((tool) => tool.name);
   assert.ok(names.includes(AGENTIC_OS_MCP_DIRECTOR_TOOL_NAME));
   assert.ok(names.includes(AGENT_RUNTIME_TOOL_NAME));
+  assert.ok(names.includes(AUTHOR_DIAGRAM_TOOL_NAME));
   for (const stageName of Object.values(AGENTIC_OS_MCP_STAGE_TOOL_NAMES)) {
     assert.ok(names.includes(stageName), `missing stage tool: ${stageName}`);
   }
   assert.ok(names.includes(AGENTIC_OS_OS_STATUS_TOOL_NAME));
   assert.ok(names.includes(RUN_NOTE_TOOL_NAME));
   assert.ok(names.includes(AGENTIC_CANVAS_OS_DOCS_MCP_TOOL_NAME));
-  assert.equal(definitions.length, 12);
+  assert.equal(definitions.length, 13);
 });
 
 test("Property 26 / R14.4: every listed tool exposes a non-empty input schema AND output schema", () => {
@@ -270,4 +272,47 @@ test("unknown tool name yields an unknown_tool envelope", () => {
   const result = executeAgenticGraphMcpTool("agentic-graph.unknown.tool", {});
   assert.equal(result.ok, false);
   assert.equal(result.structuredContent?.status, "unknown_tool");
+});
+
+test("approved storyboard stage emits real canvasDocumentMarkdown and flow without mutating Run_Manifest", () => {
+  const result = executeAgenticGraphMcpTool(
+    AGENTIC_OS_MCP_STAGE_TOOL_NAMES.storyboard,
+    {
+      brief: "Hero launch sequence",
+      evidencePack: { sources: [{ sourceId: "s1", url: "https://airvio.co/agentic-graph" }] },
+      shotCount: 3,
+      approvals: ["paid-model-call"],
+    },
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.structuredContent?.status, "completed");
+  assert.equal(result.structuredContent?.runManifestStateChanged, false);
+  assert.match(String(result.structuredContent?.canvasDocumentMarkdown || ""), /agentic-os-computing-flow\/v1/);
+  assert.equal(result.structuredContent?.flow?.nodes?.length, 3);
+  assert.equal(result.structuredContent?.flow?.edges?.length, 2);
+});
+
+test("author_diagram and superagent.run diagram-architect / inputPath reconciliation work remotely", () => {
+  const authored = executeAgenticGraphMcpTool(AUTHOR_DIAGRAM_TOOL_NAME, {
+    mode: "replace",
+    format: "structured",
+    title: "Service Flow",
+    nodes: [
+      { id: "gateway", label: "API Gateway" },
+      { id: "worker", label: "Worker Runtime" },
+    ],
+    edges: [{ source: "gateway", target: "worker", label: "RPC" }],
+  });
+  assert.equal(authored.ok, true);
+  assert.equal(authored.structuredContent?.summary?.nodeCount, 2);
+  assert.match(String(authored.structuredContent?.markdown || ""), /flow:/);
+
+  const superagent = executeAgenticGraphMcpTool(AGENT_RUNTIME_TOOL_NAME, {
+    invocation: "/diagram-architect-agent",
+    inputPath: "docs/architecture-brief.md",
+    mode: "dry-run",
+  });
+  assert.equal(superagent.ok, true);
+  assert.equal(superagent.structuredContent?.agentDefinitionId, "agent.diagram-architect");
+  assert.match(String(superagent.structuredContent?.result?.canvasDocumentMarkdown || ""), /flow:/);
 });
