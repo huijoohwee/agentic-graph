@@ -1,4 +1,4 @@
-import type { PaymentRequired, SettleResponse } from '@x402/core/types'
+import type { PaymentRequired, SettleResponse } from './agenticCommerceX402Wire'
 
 import {
   AGENTIC_COMMERCE_PAID_RESOURCE_CONTRACT,

@@ -1,5 +1,9 @@
-import { parsePaymentRequired, parsePaymentRequirements } from '@x402/core/schemas'
-import type { PaymentRequired, PaymentRequirements } from '@x402/core/types'
+import {
+  parsePaymentRequired,
+  parsePaymentRequirements,
+  type PaymentRequired,
+  type PaymentRequirements,
+} from './agenticCommerceX402Wire'
 
 import {
   AGENTIC_COMMERCE_PAID_RESOURCE_ENV_KEYS,

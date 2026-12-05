@@ -224,10 +224,16 @@ const QUERY_INPUT_SCHEMA = Object.freeze({
       ...SNAPSHOT_DIGEST_SCHEMA,
       description: "Exact snapshot digest returned by ingestion; mismatch fails closed instead of selecting a replaced snapshot.",
     },
-    mode: { enum: ["search", "path", "neighbors", "impact", "summary"] },
+    mode: { enum: ["search", "path", "neighbors", "impact", "impact_closure", "reverse_importers", "summary"] },
     query: { type: "string", maxLength: 4000 },
     from: { type: "string", maxLength: 1000 },
     to: { type: "string", maxLength: 1000 },
+    seedPaths: {
+      ...stringArray("Repo-relative seed paths for deterministic impact_closure / reverse_importers write-scope discovery.", 64),
+      minItems: 1,
+    },
+    maxHops: { type: "integer", minimum: 1, maximum: 6, default: 2 },
+    includeTests: { type: "boolean", default: true },
     direction: { enum: ["outgoing", "incoming", "both"], default: "both" },
     edgeLabels: stringArray("Optional exact edge-label allowlist for traversal.", 64),
     afterEdgeId: {

@@ -16,6 +16,7 @@ const {
   AGENTIC_COMMERCE_ENV_KEYS,
   AGENTIC_COMMERCE_X402_FALLBACK_PAY_TO_ADDRESS,
   AGENTIC_COMMERCE_X402_PLACEHOLDER_PAY_TO_ADDRESS,
+  isAgenticCommerceValidX402PayToAddress,
   readAgenticCommerceX402PayToAddress,
 } = await loadAgenticCommerceSsot()
 const {
@@ -68,14 +69,17 @@ const readConfigVars = () => {
 
 const validateX402PayToAddress = (value, source) => {
   const normalized = String(value || '').trim()
-  if (!/^0x[0-9a-fA-F]{40}$/.test(normalized)) {
-    return `${x402PayToKey} from ${source} must be an EVM address.`
+  if (!normalized) {
+    return `${x402PayToKey} from ${source} must be an operator-owned receiving wallet address.`
   }
   if (normalizeAddress(normalized) === normalizeAddress(AGENTIC_COMMERCE_X402_FALLBACK_PAY_TO_ADDRESS)) {
     return `${x402PayToKey} from ${source} must not equal the deterministic fallback payTo address.`
   }
   if (normalizeAddress(normalized) === normalizeAddress(AGENTIC_COMMERCE_X402_PLACEHOLDER_PAY_TO_ADDRESS)) {
     return `${x402PayToKey} from ${source} is only a future-setup placeholder; replace it with an operator-owned receiving wallet before deploying x402.`
+  }
+  if (!isAgenticCommerceValidX402PayToAddress(normalized)) {
+    return `${x402PayToKey} from ${source} must be a valid operator-owned receiving wallet address.`
   }
   return null
 }

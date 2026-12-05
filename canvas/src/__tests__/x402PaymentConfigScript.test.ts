@@ -87,7 +87,7 @@ export function testX402PaymentConfigScriptRejectsMissingPayToAuthority() {
     throw new Error(`expected missing x402 payTo to fail, got ${JSON.stringify({ status: result.status, summary })}`)
   }
   const payTo = readCheck(summary, 'x402-pay-to-address-input')
-  if (payTo.status !== 'fail' || !String(payTo.details || '').includes('must be an EVM address')) {
+  if (payTo.status !== 'fail' || !String(payTo.details || '').includes('operator-owned receiving wallet')) {
     throw new Error(`expected missing x402 payTo to fail closed, got ${JSON.stringify(payTo)}`)
   }
 }
@@ -192,5 +192,13 @@ export function testX402PaymentConfigScriptRequiresApplyBeforeDeployingVisibleVa
   }
   if (configText.includes('X402_PAY_TO_ADDRESS')) {
     throw new Error(`expected x402 payTo not to be written when deploy/apply guard fails, got ${configText}`)
+  }
+  const nonEvm = runConfig({ X402_PAY_TO_ADDRESS: '3cUh3LBCi9PKYfJmE1vDLteA94ppWKqhzyap5mpQxb38' }, [
+    '--write-visible-vars',
+    '--yes',
+    '--confirm=apply-stripe-payment-worker-config',
+  ])
+  if (nonEvm.result.status !== 0 || nonEvm.summary.ok !== true) {
+    throw new Error(`expected non-EVM x402 payTo write to pass, got ${JSON.stringify(nonEvm)}`)
   }
 }

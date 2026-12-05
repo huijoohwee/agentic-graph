@@ -15,6 +15,9 @@ const {
   AGENTIC_COMMERCE_OPTIONAL_VISIBLE_ENV_KEYS,
   AGENTIC_COMMERCE_REQUIRED_SECRET_ENV_KEYS,
   AGENTIC_COMMERCE_REQUIRED_VISIBLE_ENV_KEYS,
+  AGENTIC_COMMERCE_X402_ASSET_PATTERN,
+  AGENTIC_COMMERCE_X402_NETWORK_PATTERN,
+  buildAgenticCommerceDepositAddress,
 } = await loadAgenticCommerceSsot()
 
 const defaultWranglerConfig = 'cloudflare/workers/agentic-graph-payment/wrangler.toml'
@@ -123,16 +126,18 @@ const validateVisibleValue = (name, value) => {
     case AGENTIC_COMMERCE_ENV_KEYS.web3Enabled:
       return isTruthyFlag(value) ? null : `${name} must be enabled for full agentic-payment readiness.`
     case AGENTIC_COMMERCE_ENV_KEYS.web3DepositAddress:
-      return isEvmAddress(value) ? null : `${name} must be an operator-owned EVM address.`
+      return buildAgenticCommerceDepositAddress({ [AGENTIC_COMMERCE_ENV_KEYS.web3DepositAddress]: value })
+        ? null
+        : `${name} must be an operator-owned EVM address.`
     case AGENTIC_COMMERCE_ENV_KEYS.baseConfirmationBlocks:
     case AGENTIC_COMMERCE_ENV_KEYS.x402Amount:
       return isPositiveInteger(value) ? null : `${name} must be a positive integer string.`
     case AGENTIC_COMMERCE_ENV_KEYS.x402Network:
-      return /^[a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,64}$/.test(String(value || '').trim())
+      return AGENTIC_COMMERCE_X402_NETWORK_PATTERN.test(String(value || '').trim())
         ? null
-        : `${name} must follow CAIP-style network syntax such as eip155:84532.`
+        : `${name} must follow CAIP-2 network syntax.`
     case AGENTIC_COMMERCE_ENV_KEYS.x402Asset:
-      return /^[A-Za-z0-9:_-]{2,128}$/.test(String(value || '').trim())
+      return AGENTIC_COMMERCE_X402_ASSET_PATTERN.test(String(value || '').trim())
         ? null
         : `${name} must be a token symbol or asset identifier.`
     case AGENTIC_COMMERCE_ENV_KEYS.x402Price:
