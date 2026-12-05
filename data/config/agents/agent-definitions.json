@@ -43,6 +43,7 @@
       "title": "Collaboration Manager Agent",
       "summary": "Bounded multi-agent coordination that frames work, reconciles specialist evidence, preserves uncertainty, and owns the final synthesis.",
       "planProfile": "superagent.full.v1",
+      "modelRequirements": { "providerId": "cloudflare-workers-ai", "features": ["text"], "transport": { "delivery": "complete", "connection": "per-run" } },
       "capabilities": ["task.framing", "agent.delegation", "evidence.synthesis", "conflict.reconciliation", "review.coordination", "artifact.export", "audit", "cost"],
       "inputSchemaRef": "agentic-graph.agent-run.input/v1",
       "outputSchemaRef": "agentic-graph.agent-run.output/v1",
@@ -59,6 +60,7 @@
       "title": "Evidence Scout Agent",
       "summary": "General evidence analysis that separates claims, support, contradictions, assumptions, unknowns, and verification steps.",
       "planProfile": "superagent.full.v1",
+      "modelRequirements": { "providerId": "cloudflare-workers-ai", "features": ["text"], "transport": { "delivery": "complete", "connection": "per-run" } },
       "capabilities": ["evidence.research", "claim.ledger", "contradiction.review", "verification.plan", "artifact.export", "audit", "cost"],
       "inputSchemaRef": "agentic-graph.agent-run.input/v1",
       "outputSchemaRef": "agentic-graph.agent-run.output/v1",
@@ -75,6 +77,7 @@
       "title": "Risk Reviewer Agent",
       "summary": "General operational risk review across dependencies, failure modes, safeguards, reversibility, and human-decision boundaries.",
       "planProfile": "superagent.full.v1",
+      "modelRequirements": { "providerId": "cloudflare-workers-ai", "features": ["text"], "transport": { "delivery": "complete", "connection": "per-run" } },
       "capabilities": ["risk.assessment", "dependency.review", "safeguard.design", "reversibility.review", "review.handoff", "artifact.export", "audit", "cost"],
       "inputSchemaRef": "agentic-graph.agent-run.input/v1",
       "outputSchemaRef": "agentic-graph.agent-run.output/v1",
@@ -91,6 +94,7 @@
       "title": "Investment Research Agent",
       "summary": "Source-grounded investment research with claims, evidence, contradictions, assumptions, and review-first graph candidates.",
       "planProfile": "superagent.full.v1",
+      "modelRequirements": { "providerId": "cloudflare-workers-ai", "features": ["text"], "transport": { "delivery": "complete", "connection": "per-run" } },
       "capabilities": ["evidence.research", "claim.ledger", "contradiction.review", "graph.review", "artifact.export", "audit", "cost"],
       "inputSchemaRef": "agentic-graph.agent-run.input/v1",
       "outputSchemaRef": "agentic-graph.agent-run.output/v1",
@@ -139,6 +143,23 @@
       "fallback": "Return source metadata, frame and transcript evidence, a deterministic render plan, and a structured provider-unavailable error without inventing media URLs.",
       "vccs": ["Every media artifact preserves source and prompt provenance.", "Dry-run makes zero paid calls and emits no invented URLs.", "Render and publish mutations remain approval-gated."],
       "promptContract": ["Compile source metadata, transcript windows, frame evidence, annotations, and user-provided creative references into editable story, scene, shot, and timeline plans with stable identities.", "Keep shot timing, camera intent, subject and prop choreography, and optional spatial blocking renderer-neutral; reuse the existing Canvas, Media, Assets, and Timeline owners when available.", "Treat Geo and XR staging as optional local previs; preserve source provenance, rights state, and the distinction between observed references and authored or inferred details.", "Route text, image, audio, and video generation only through registered modality adapters; expose provider availability, approvals, token limits, actual cost, and artifact persistence as separate evidence.", "Use only the exact `/video-agent` route and source-backed `@` bindings and `#` semantics; return a typed gap for unsupported tokens instead of inventing aliases.", "Dry-run emits zero paid calls and no invented asset URLs; render, publish, and provider-side mutations require their existing explicit gates."]
+    },
+    {
+      "id": "agent.diagram-architect",
+      "version": "1.0.0",
+      "title": "Diagram Architect Agent",
+      "summary": "Structured text-to-diagram and chat-to-diagram synthesis across editable flow: YAML subgraphs, Mermaid diagrams, and ID-preserving graph patches.",
+      "planProfile": "superagent.full.v1",
+      "modelRequirements": { "providerId": "cloudflare-workers-ai", "features": ["text"], "transport": { "delivery": "complete", "connection": "per-run" } },
+      "capabilities": ["diagram.synthesis", "graph.layout", "mermaid.compile", "flow.patch", "artifact.export", "audit", "cost"],
+      "inputSchemaRef": "agentic-graph.agent-run.input/v1",
+      "outputSchemaRef": "agentic-graph.agent-run.output/v1",
+      "policyRefs": ["source-grounding", "review-before-graph-mutation", "paid-model-call-approval"],
+      "renderers": ["markdown", "canvas", "audit"],
+      "bounds": { "maxSteps": 24, "maxRetriesPerTask": 1, "maxWallSeconds": 300, "maxConcurrentWorkers": 2 },
+      "fallback": "Return a deterministic flow: YAML and Mermaid diagram plan with explicit node/edge IDs without inventing external dependencies.",
+      "vccs": ["Generated node and edge IDs remain stable across multi-turn patches.", "Output compiles cleanly to both editable flow: YAML and Mermaid.", "Live model execution requires paid-model-call approval."],
+      "promptContract": ["Synthesize clean nodes, subgraphs, and directed edges with stable IDs from the brief.", "Preserve existing node IDs when patching an active diagram.", "Emit valid flow: YAML frontmatter or fenced Mermaid without unsafe HTML."]
     }
   ]
 }

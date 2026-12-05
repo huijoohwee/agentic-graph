@@ -14,7 +14,30 @@ const git = (root, args) => execFileSync('git', args, {
   stdio: ['ignore', 'pipe', 'pipe'],
 }).trim()
 
-const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+const gitBuffer = (root, args) => execFileSync('git', args, {
+  cwd: root,
+  stdio: ['ignore', 'pipe', 'pipe'],
+  maxBuffer: 16 * 1024 * 1024,
+})
+
+const isAncestorCommit = (root, ancestor, descendant) => {
+  try {
+    execFileSync('git', ['merge-base', '--is-ancestor', ancestor, descendant], {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+const listModulesAtCommit = (root, commit) => git(root, ['ls-tree', '-r', '--name-only', commit, 'src'])
+  .split('\n')
+  .map(line => line.trim())
+  .filter(line => line.startsWith('src/') && line.endsWith('.mjs'))
+  .map(line => line.slice('src/'.length))
+  .sort((left, right) => left.localeCompare(right))
 
 const replaceOnce = (source, before, after, label) => {
   const count = source.split(before).length - 1
@@ -34,6 +57,8 @@ async function listModules(directory, prefix = '') {
   }
   return files
 }
+
+const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 
 export function resolveAgenticBaseDemoSourceRoot(graphRoot) {
   const configured = String(process.env.AGENTIC_BASE_DEMO_SOURCE_ROOT || '').trim()
@@ -56,22 +81,29 @@ export async function createAgenticBaseDemoArtifact({
   }
 
   const root = path.resolve(sourceRoot)
-  const sourceRevision = git(root, ['rev-parse', 'HEAD'])
+  const headRevision = git(root, ['rev-parse', 'HEAD'])
+  const readFromGitObject = headRevision !== pin.revision && isAncestorCommit(root, pin.revision, headRevision)
+  const sourceRevision = readFromGitObject ? pin.revision : headRevision
   if (sourceRevision !== pin.revision) {
-    throw new Error('Base demo source revision mismatch: expected ' + pin.revision + ', observed ' + sourceRevision)
+    throw new Error('Base demo source revision mismatch: expected ' + pin.revision + ', observed ' + headRevision)
   }
-  if (git(root, ['status', '--porcelain', '--untracked-files=all'])) {
+  if (!readFromGitObject && git(root, ['status', '--porcelain', '--untracked-files=all'])) {
     throw new Error('Base demo source checkout must be clean')
   }
 
-  const modulePaths = await listModules(path.join(root, 'src'))
+  const modulePaths = readFromGitObject
+    ? listModulesAtCommit(root, pin.revision)
+    : await listModules(path.join(root, 'src'))
   if (!modulePaths.includes('index.mjs')) throw new Error('Base source is missing src/index.mjs')
   const outputs = new Map()
   const add = (relativePath, body) => {
     if (outputs.has(relativePath)) throw new Error('Duplicate Base demo artifact path: ' + relativePath)
     outputs.set(relativePath, Buffer.isBuffer(body) ? body : Buffer.from(body, 'utf8'))
   }
-  const readText = async relativePath => fs.readFile(path.join(root, relativePath), 'utf8')
+  const readBytes = async relativePath => readFromGitObject
+    ? gitBuffer(root, ['show', `${pin.revision}:${relativePath}`])
+    : fs.readFile(path.join(root, relativePath))
+  const readText = async relativePath => (await readBytes(relativePath)).toString('utf8')
 
   let html = await readText('demo/index.html')
   html = replaceOnce(html, '/demo/manifest.webmanifest', './manifest.webmanifest', 'demo/index.html')
@@ -120,12 +152,12 @@ export async function createAgenticBaseDemoArtifact({
 
   add('index.html', html)
   add('app.mjs', app)
-  add('styles.css', await fs.readFile(path.join(root, 'demo/styles.css')))
+  add('styles.css', await readBytes('demo/styles.css'))
   add('manifest.webmanifest', JSON.stringify(manifest, null, 2) + '\n')
   add('sw.js', serviceWorker)
-  add('LICENSE', await fs.readFile(path.join(root, 'LICENSE')))
+  add('LICENSE', await readBytes('LICENSE'))
   for (const relativePath of modulePaths) {
-    add('src/' + relativePath, await fs.readFile(path.join(root, 'src', relativePath)))
+    add('src/' + relativePath, await readBytes('src/' + relativePath))
   }
 
   for (const [relativePath, body] of outputs) {

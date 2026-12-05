@@ -2,6 +2,7 @@ export type ExportMenuActionKey =
   | 'duplicateInWorkspace'
   | 'workspaceFileJsonLd'
   | 'markdown'
+  | 'mermaid'
   | 'png'
   | 'gltf'
   | 'glb'
@@ -26,6 +27,7 @@ export const WORKSPACE_EXPORT_MENU_ITEMS: readonly ExportMenuItem[] = [
   { id: 'duplicateInWorkspace', menuLabel: 'Duplicate in workspace', toastLabel: 'Duplicate in workspace' },
   { id: 'workspaceFileJsonLd', menuLabel: 'Workspace file (.jsonld)', toastLabel: 'Workspace file' },
   { id: 'markdown', menuLabel: 'Markdown (.md)', toastLabel: 'Markdown' },
+  { id: 'mermaid', menuLabel: 'Mermaid (.mmd)', toastLabel: 'Mermaid' },
   { id: 'png', menuLabel: 'PNG (.png)', toastLabel: 'PNG' },
   { id: 'gltf', menuLabel: 'GLTF (.gltf) - 3D scene', toastLabel: 'GLTF' },
   { id: 'mp4', menuLabel: 'MP4 (.mp4) — XR scene (silent)', toastLabel: 'XR MP4' },

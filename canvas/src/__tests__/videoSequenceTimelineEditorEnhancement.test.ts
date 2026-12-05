@@ -25,7 +25,7 @@ export function testVideoSequenceTimelineEditorEnhancementContracts() {
   const mermaidTransportCssText = readSource('components', 'timeline', 'TimelineTransportControlsMermaidGantt.css')
   const laneCssText = readSource('components', 'timeline', 'TimelineTransportLane.css')
   const transportCssText = ['TimelineTransportControls.css', 'TimelinePlayhead.css', 'TimelineTransportPlayer.css', 'TimelineTransportControlsMermaidGantt.css', 'TimelineTransportLane.css'].map(file => readSource('components', 'timeline', file)).join('\n')
-  const timelineTransportText = readSource('components', 'timeline', 'timelineTransport.ts')
+  const timelineTransportText = ['timelineTransport.ts', 'timelineTransportMath.ts'].map(file => readSource('components', 'timeline', file)).join('\n')
   const videoSequenceToolButtonText = readSource('components', 'timeline', 'VideoSequenceTimelineToolButton.tsx')
   const transportText = readSource('components', 'timeline', 'TimelineTransportControls.tsx')
   const transportHeaderToolsText = readSource('features', 'gitgraph', 'GanttTimelineTransportHeaderTools.tsx')
@@ -49,7 +49,7 @@ export function testVideoSequenceTimelineEditorEnhancementContracts() {
     'VideoSequenceTimelineRulerTicks',
     'resolveVideoSequenceRulerInsetLeft',
     'resolveVideoSequenceRulerInsetWidth',
-    'buildVideoSequenceTimelineZoomTicks({ displayTicks, frameRate: mediaFrameRate, maxMinutes: timelineScaleMaxMinutes, mediaDurationSeconds, timelineZoom })',
+    'buildVideoSequenceTimelineZoomTicks({ displayTicks, frameRate: mediaFrameRate, maxMinutes: timelineScaleMaxMinutes, mediaDurationSeconds, rulerWidthPx: rulerDims.width, timelineZoom })',
     'resolveVideoSequenceTimelineScaleMaxMinutes({ maxMinutes, mediaDurationSeconds })',
     'resolveVideoSequenceTimelineAppendSpacePercent(timelineZoom)',
     'resolveVideoSequenceTimelineContentZoom({ frameRate: mediaFrameRate, mediaDurationSeconds, timelineZoom })',
@@ -105,7 +105,6 @@ export function testVideoSequenceTimelineEditorEnhancementContracts() {
     "/^\\d+f$/i",
     '<time className="timeline-transport-ruler-tick-label"',
     'dateTime={resolveVideoSequenceTickDateTime(tick)}',
-    'aria-hidden="true"',
   ], 'expected semantic time-axis tick token');
   expectSourceIncludes(rulerTimeAxisCssText, [
     '.timeline-transport-ruler--video-sequence .timeline-transport-ruler-tick',
@@ -113,10 +112,9 @@ export function testVideoSequenceTimelineEditorEnhancementContracts() {
     'justify-content: flex-start',
     'font-size: var(--kg-text-xs)',
     'font-variant-numeric: tabular-nums',
-    '.timeline-transport-ruler--video-sequence .timeline-transport-ruler-tick-line',
-    'height: 5px',
-    ':not([data-kg-video-sequence-major-tick="1"])',
-    'border-left-width: 2px',
+    'background: linear-gradient(var(--kg-border), var(--kg-border)) center 3px / 1px 5px no-repeat',
+    '.timeline-transport-ruler--video-sequence .timeline-transport-ruler-tick[data-kg-video-sequence-major-tick="1"]',
+    'background-size: 2px 5px',
     '.timeline-transport-ruler--video-sequence .timeline-transport-ruler-tick-label',
     '.timeline-transport-ruler--video-sequence .timeline-video-sequence-ruler-append-space',
     'border-top: 1px dashed',
@@ -212,7 +210,7 @@ export function testVideoSequenceTimelineEditorEnhancementContracts() {
   const scrollWorkspaceLayout = resolveVideoSequenceTimelineWorkspaceLayout({ appendSpacePercent: 40, timelineContentZoom: 2 })
   if (scrollWorkspaceLayout.workspaceWidthPercent !== 240 || Math.abs(scrollWorkspaceLayout.viewportFlexPercent - 83.3333) > 0.01 || Math.abs(scrollWorkspaceLayout.appendFlexPercent - 16.6667) > 0.01) throw new Error(`expected zoomed BottomPanel source timeline to own real scrollable workspace width, got ${JSON.stringify(scrollWorkspaceLayout)}`)
   expectSourceIncludes(clipThumbnailStripText, [
-    'aria-label={`${span.label} thumbnail ${formatVideoSequenceTimelineSecondsOffset(thumbnail.timestampSeconds)} ${thumbnail.format}/${thumbnail.rasterFormat}`}',
+    'aria-label={`${span.label} thumbnail ${formatTime(thumbnail.timestampSeconds)} ${thumbnail.format}/${thumbnail.rasterFormat}`}',
     'buildVideoSequenceThumbnailDragPayload',
     'beginMediaPointerDragPayload',
     'writeMediaDragPayload(event.dataTransfer, payload)',
@@ -431,9 +429,8 @@ export function testVideoSequenceTimelineEditorEnhancementContracts() {
     'border-top: 0',
     'min-height: 0',
     '.timeline-transport-chrome--mermaid-gantt .timeline-video-sequence-ruler-scroll-content',
-    '.timeline-transport-chrome--mermaid-gantt .timeline-video-sequence-ruler-surface',
-    '.timeline-transport-chrome--mermaid-gantt .timeline-transport-ruler-tick:not([data-kg-video-sequence-major-tick="1"]) .timeline-transport-ruler-tick-label',
-    'color-mix(in srgb, var(--kg-panel-bg-hover, #f9fafb) 62%, var(--kg-panel-bg, #fff))',
+    '.timeline-transport-chrome--mermaid-gantt .timeline-video-sequence-ruler-content',
+    'color-mix(in srgb, var(--kg-panel-bg-hover, #f9fafb) 70%, var(--kg-panel-bg, #fff))',
     '.timeline-transport-chrome--mermaid-gantt .timeline-tool-menu:not([open]) > .timeline-tool-menu-panel',
     '.timeline-transport-chrome--mermaid-gantt .timeline-player-context:empty',
     '.timeline-transport-chrome--mermaid-gantt .timeline-transport-status-bar',
@@ -441,7 +438,7 @@ export function testVideoSequenceTimelineEditorEnhancementContracts() {
     '.timeline-transport-chrome--mermaid-gantt .timeline-transport-media-player-slot',
     '.timeline-transport-chrome--mermaid-gantt .timeline-transport-media-player-frame',
     '.timeline-transport-chrome--mermaid-gantt .timeline-transport-media-player-media',
-    'flex-wrap: nowrap',
+    'flex-wrap: wrap',
     'gap: 2px',
     'color-mix(in srgb, var(--kg-canvas-accent',
     'background: color-mix(in srgb, var(--kg-panel-bg-hover',
@@ -478,7 +475,7 @@ export function testVideoSequenceTimelineEditorEnhancementContracts() {
   if (
     !transportHeaderToolsText.includes('@/components/timeline/VideoSequenceTimelineToolButton') ||
     transportHeaderToolsText.indexOf('args.model.syncModeButton.ariaLabel') > transportHeaderToolsText.indexOf('timeline-tool-menu--edit') ||
-    transportHeaderToolsText.indexOf('timeline-tool-menu--edit') > transportHeaderToolsText.indexOf('args.model.clipActionButtons.map') ||
+    transportHeaderToolsText.indexOf('timeline-tool-menu--edit') > transportHeaderToolsText.indexOf('primaryClipActionButtons.map') ||
     rulerText.includes('TimelineVideoSequenceToolButton') ||
     rulerText.includes('VIDEO_SEQUENCE_TOOL_ICONS') ||
     rulerText.includes('VIDEO_SEQUENCE_TIMELINE_TOOLS.map')

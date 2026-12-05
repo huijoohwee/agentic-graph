@@ -2,7 +2,9 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import { useMarkdownExplorerStore } from '@/features/markdown-explorer/store'
 import { appendChatHistoryWorkspaceFile } from '@/features/chat/chatHistoryWorkspace'
 import { applyChatAgenticOsWorkspaceDocumentToCanvas } from '@/features/chat/chatAgenticOsCanvasApply'
-import { normalizeWorkspacePath, workspaceBasename } from '@/features/workspace-fs/path'
+import { compileAuthorDiagramOperation } from './authorDiagramAgentReadyContract.mjs'
+import { ancestorPathsForWorkspacePath, normalizeWorkspacePath, workspaceBasename } from '@/features/workspace-fs/path'
+import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
 import type { Canvas2dRendererId } from '@/lib/config'
 import type { DocumentSemanticMode, WorkspaceViewMode } from '@/hooks/store/types'
 
@@ -44,10 +46,39 @@ export type WorkspaceRuntimeCommandApplyAssistantResponseArgs = {
   workspaceCanvasPaneOpen?: boolean
 }
 
+export type WorkspaceRuntimeCommandAuthorDiagramArgs = {
+  mode?: 'replace' | 'merge' | 'patch'
+  format?: 'flow' | 'mermaid' | 'structured'
+  title?: string
+  workspacePath?: string
+  markdown?: string
+  mermaid?: string
+  nodes?: Array<{ id: string; label?: string; type?: string; shape?: string; subgraphId?: string; x?: number; y?: number }>
+  edges?: Array<{ id?: string; source: string; target: string; label?: string; type?: string }>
+  subgraphs?: Array<{ id: string; label?: string; parentId?: string; nodeIds?: string[] }>
+  removeNodeIds?: string[]
+  removeEdgeIds?: string[]
+  applyToCanvas?: boolean
+}
+
+export type WorkspaceRuntimeCommandAuthorDiagramResult = {
+  ok: boolean
+  status: 'applied' | 'compiled' | 'failed'
+  mode: 'replace' | 'merge' | 'patch'
+  format: 'flow' | 'mermaid' | 'structured'
+  workspacePath: string | null
+  applied: boolean
+  markdown: string
+  mermaid: string | null
+  summary: { nodeCount: number; edgeCount: number; subgraphCount: number }
+  error?: string
+}
+
 export type WorkspaceRuntimeCommand = {
   readState: () => WorkspaceRuntimeCommandState
   applyMarkdownDocument: (args: WorkspaceRuntimeCommandApplyDocumentArgs) => Promise<WorkspaceRuntimeCommandState & { applied: boolean }>
   applyChatAssistantResponse: (args: WorkspaceRuntimeCommandApplyAssistantResponseArgs) => Promise<WorkspaceRuntimeCommandState & { applied: boolean; workspacePath: string | null }>
+  authorDiagram: (args: WorkspaceRuntimeCommandAuthorDiagramArgs) => Promise<WorkspaceRuntimeCommandAuthorDiagramResult>
 }
 
 export const WORKSPACE_RUNTIME_COMMAND_EVENT = 'agentic-graph-workspace-command'
@@ -183,6 +214,9 @@ const installWorkspaceRuntimeCommandEventBridge = (command: WorkspaceRuntimeComm
       if (action === 'applyChatAssistantResponse') {
         return await command.applyChatAssistantResponse((request.args || {}) as WorkspaceRuntimeCommandApplyAssistantResponseArgs)
       }
+      if (action === 'authorDiagram') {
+        return await command.authorDiagram((request.args || {}) as WorkspaceRuntimeCommandAuthorDiagramArgs)
+      }
       throw new Error(`Unsupported workspace runtime command action: ${action || 'unknown'}`)
     }
     void run()
@@ -263,6 +297,77 @@ export const createWorkspaceRuntimeCommand = (): WorkspaceRuntimeCommand => ({
       ...readWorkspaceRuntimeCommandState(),
       applied,
       workspacePath: workspacePath || null,
+    }
+  },
+  authorDiagram: async (args: WorkspaceRuntimeCommandAuthorDiagramArgs) => {
+    const state = useGraphStore.getState()
+    const rawRequestedPath = readOptionalString(args?.workspacePath)
+    const activeName = readOptionalString(state.markdownDocumentName)
+    const requestedMode = args?.mode || 'replace'
+    const fallbackPath = `/diagrams/diagram-${Date.now()}.md`
+    const candidatePath = rawRequestedPath
+      || ((requestedMode === 'merge' || requestedMode === 'patch') && activeName ? activeName : fallbackPath)
+    const withExt = /\.[a-z0-9]+$/i.test(candidatePath) ? candidatePath : `${candidatePath}.md`
+    const targetPath = normalizeWorkspacePath(withExt.startsWith('/') ? withExt : `/diagrams/${withExt}`) || fallbackPath
+
+    const fs = await getWorkspaceFs()
+    let existingMarkdown = ''
+    if (requestedMode === 'merge' || requestedMode === 'patch') {
+      if (activeName && normalizeWorkspacePath(activeName) === targetPath && typeof state.markdownDocumentText === 'string') {
+        existingMarkdown = state.markdownDocumentText
+      } else {
+        existingMarkdown = (await fs.readFileText(targetPath)) || ''
+      }
+    }
+
+    const compiled = compileAuthorDiagramOperation(args || {}, { existingMarkdown })
+    const ancestors = ancestorPathsForWorkspacePath(targetPath).filter(p => p && p !== '/')
+    for (const folderPath of ancestors) {
+      const lastSlash = folderPath.lastIndexOf('/')
+      const parentPath = lastSlash <= 0 ? '/' : folderPath.slice(0, lastSlash)
+      const folderName = folderPath.slice(lastSlash + 1)
+      if (!folderName) continue
+      try {
+        await fs.createFolder({ parentPath, name: folderName, requireExactPath: false })
+      } catch {
+        void 0
+      }
+    }
+    const existingDiskText = await fs.readFileText(targetPath)
+    if (existingDiskText === null) {
+      const lastSlash = targetPath.lastIndexOf('/')
+      const parentPath = lastSlash <= 0 ? '/' : targetPath.slice(0, lastSlash)
+      const fileName = targetPath.slice(lastSlash + 1)
+      await fs.createFile({ parentPath, name: fileName, text: compiled.markdown, requireExactPath: true })
+    } else {
+      await fs.writeFileText(targetPath, compiled.markdown)
+    }
+
+    const applyToCanvas = args?.applyToCanvas !== false
+    let applied = false
+    if (applyToCanvas) {
+      useMarkdownExplorerStore.getState().setActivePath(targetPath)
+      if (compiled.format !== 'mermaid') {
+        state.setFrontmatterModeEnabled(true)
+      }
+      applied = await state.setActiveMarkdownDocument({
+        name: targetPath,
+        text: compiled.markdown,
+        applyToGraph: true,
+        forceApplyToGraph: true,
+        applyViewPreset: compiled.mode === 'replace',
+      })
+    }
+    return {
+      ok: true,
+      status: applied ? 'applied' : 'compiled',
+      mode: compiled.mode as 'replace' | 'merge' | 'patch',
+      format: compiled.format as 'flow' | 'mermaid' | 'structured',
+      workspacePath: targetPath,
+      applied,
+      markdown: compiled.markdown,
+      mermaid: compiled.mermaid,
+      summary: compiled.summary,
     }
   },
 })

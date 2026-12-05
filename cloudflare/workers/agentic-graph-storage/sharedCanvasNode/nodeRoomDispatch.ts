@@ -1,6 +1,5 @@
-import { type SharedCanvasNodeSide } from './nodeDeltaContract'
-import { type SharedCanvasNodeStore, type SharedNodeApplyResult } from './nodeStorage'
-import type { SharedNodeStorageLike } from './nodeStorage'
+import { DIAGRAM_NODE_DELTA_SCHEMA, type SharedCanvasNodeSide } from './nodeDeltaContract'
+import { type SharedCanvasNodeStore, type SharedNodeApplyResult, type SharedNodeStorageLike } from './nodeStorage'
 
 export type SharedNodeSocket = Pick<WebSocket, 'send'>
 
@@ -26,10 +25,21 @@ const sendJson = (socket: SharedNodeSocket, body: unknown): void => {
   }
 }
 
-const resolveTransactionSide = (attachment: SharedNodeRoomAttachment): SharedCanvasNodeSide | null =>
-  attachment.transactionSide === 'shopper' || attachment.transactionSide === 'merchant'
-    ? attachment.transactionSide
-    : null
+const isDiagramSharedNodePayload = (payload: Record<string, unknown>): boolean =>
+  payload.schema === DIAGRAM_NODE_DELTA_SCHEMA || payload.domain === 'diagram'
+
+const resolveTransactionSide = (
+  attachment: SharedNodeRoomAttachment,
+  payload: Record<string, unknown>,
+): SharedCanvasNodeSide | null => {
+  if (attachment.transactionSide === 'shopper' || attachment.transactionSide === 'merchant') {
+    return attachment.transactionSide
+  }
+  if (isDiagramSharedNodePayload(payload)) {
+    return 'author'
+  }
+  return null
+}
 
 export const handleSharedNodeRoomMessage = async (args: {
   store: SharedCanvasNodeStore
@@ -43,16 +53,30 @@ export const handleSharedNodeRoomMessage = async (args: {
   ) => Promise<void>
   nowMs?: () => number
 }): Promise<void> => {
-  const viewerSide = resolveTransactionSide(args.attachment)
+  if (args.payload.type === 'node.delta' && args.attachment.role === 'viewer') {
+    sendJson(args.socket, {
+      type: 'node.delta.rejected',
+      rejection: { code: 'role-forbidden', fieldPath: 'role', reason: 'viewer role cannot publish node deltas' },
+    })
+    return
+  }
+
+  const viewerSide = resolveTransactionSide(args.attachment, args.payload)
   if (!viewerSide) {
-    sendJson(args.socket, { type: 'node.delta.rejected', rejection: { code: 'transaction-side-missing', fieldPath: 'membershipId', reason: 'membership transaction side is required' } })
+    sendJson(args.socket, {
+      type: 'node.delta.rejected',
+      rejection: { code: 'transaction-side-missing', fieldPath: 'membershipId', reason: 'membership transaction side is required' },
+    })
     return
   }
 
   if (args.payload.type === 'node.snapshot.request' || args.payload.type === 'node.subscribe' || args.payload.type === 'node.resume') {
     const nodeId = readString(args.payload, 'nodeId')
     if (!nodeId) {
-      sendJson(args.socket, { type: 'node.delta.rejected', rejection: { code: 'node-delta-schema-invalid', fieldPath: 'nodeId', reason: 'nodeId is required' } })
+      sendJson(args.socket, {
+        type: 'node.delta.rejected',
+        rejection: { code: 'node-delta-schema-invalid', fieldPath: 'nodeId', reason: 'nodeId is required' },
+      })
       return
     }
     const node = await args.store.readNode(args.attachment.workspaceId, args.attachment.roomId, nodeId)
@@ -71,20 +95,19 @@ export const handleSharedNodeRoomMessage = async (args: {
     return
   }
 
+  const isDiagram = isDiagramSharedNodePayload(args.payload)
   const result = await args.store.applyDelta({
     workspaceId: args.attachment.workspaceId,
     roomId: args.attachment.roomId,
     value: args.payload,
     resolvedWriterSide: viewerSide,
-    onPersist: args.onAccepted,
+    onPersist: isDiagram ? undefined : args.onAccepted,
   })
   if (!result.ok) {
     const rejection = (result as Extract<SharedNodeApplyResult, { ok: false }>).rejection
     sendJson(args.socket, { type: 'node.delta.rejected', rejection })
     return
   }
-  // Shared-node persistence and any injected trigger side effect commit in one
-  // Durable Object storage transaction before the accepted broadcast.
   args.broadcastJson({
     type: 'node.delta.accepted',
     node: result.node,

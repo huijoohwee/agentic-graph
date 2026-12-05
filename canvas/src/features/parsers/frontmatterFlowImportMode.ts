@@ -36,7 +36,11 @@ export const applyFrontmatterFlowImportModes = (
   if (!graphData || !isFrontmatterFlowGraph(graphData)) return false
   const store = useGraphStore.getState()
   const explicitPreset = resolveCanvasFrontmatterPreset({ graphData, rawText: opts.rawText, preset: opts.preset })
-  const retainRecordView = store.canvasRenderMode === '2d' && isDataViewCanvas2dRenderer(store.canvas2dRenderer) && !explicitPreset
+  const retainRecordView =
+    store.canvasRenderMode === '2d' &&
+    isDataViewCanvas2dRenderer(store.canvas2dRenderer) &&
+    store.canvas2dRenderer !== 'multiDimTable' &&
+    !explicitPreset
   if (opts.applyViewPreset !== false && !retainRecordView) {
     applyCanvasFrontmatterPreset({
       graphData,

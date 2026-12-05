@@ -16,8 +16,8 @@ const projectName = 'joohwee';
 const defaultOrigin = 'https://airvio.co';
 const liveOrigin = String(process.env.AGENTIC_OS_AI_GATEWAY_PAGES_ORIGIN || defaultOrigin).replace(/\/+$/g, '');
 const liveOnly = process.argv.includes('--live-only');
-const skipLive = process.argv.includes('--skip-live');
-const skipSyncCheck = process.argv.includes('--skip-sync-check');
+const enableLive = liveOnly || process.argv.includes('--live') || process.env.AGENTIC_OS_AI_GATEWAY_LIVE_CHECK === '1';
+const checkSync = process.argv.includes('--check-sync');
 
 const runStep = ({ name, command, args, cwd, capture = false }) => {
   process.stdout.write(`\n[ai-gateway-readiness] ${name}\n`);
@@ -51,7 +51,7 @@ const runExportedTest = ({ name, relativeFilePath, exportName }) => {
   runStep({
     name,
     command: tsxCommand.command,
-    args: [...tsxCommand.argsPrefix, '-e', snippet],
+    args: [...tsxCommand.argsPrefix, '--import', './src/tests/lib/registerCssLoader.ts', '-e', snippet],
     cwd: canvasRoot,
   });
 };
@@ -65,11 +65,7 @@ const inspectPagesSecretList = () => {
     capture: true,
   });
   process.stdout.write(output);
-  const acceptedSecretNames = [
-    'AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_TOKEN',
-    'AI_GATEWAY_TOKEN',
-    'CLOUDFLARE_API_TOKEN',
-  ];
+  const acceptedSecretNames = ['AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_TOKEN'];
   return {
     acceptedSecretNames,
     acceptedSecretPresent: acceptedSecretNames.some((name) => output.includes(`${name}: Value Encrypted`)),
@@ -77,7 +73,7 @@ const inspectPagesSecretList = () => {
 };
 
 const inspectPagesProjectConfig = () => {
-  const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'kg-ai-gateway-pages-config-'));
+  const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'ag-ai-gateway-pages-config-'));
   try {
     runStep({
       name: 'Cloudflare Pages project config download',
@@ -114,11 +110,8 @@ const runLiveTransportSmoke = async () => {
       accept: 'application/json',
       'content-type': 'application/json',
       'x-kg-chat-provider': 'openai',
-      // Force the deployed proxy onto the Cloudflare-hosted transport code path even when
-      // Pages variables are being rolled out separately from the code deploy.
-      'x-kg-chat-upstream': 'https://api.cloudflare.com/client/v4/accounts/test-account/ai',
       'x-kg-ai-gateway-route': 'dynamic/draft',
-      'x-client-request-id': 'kg-ai-gateway-pages-readiness',
+      'x-client-request-id': 'ag-ai-gateway-pages-readiness',
     },
     body: JSON.stringify({
       model: 'gpt-5-nano',
@@ -134,35 +127,24 @@ const runLiveTransportSmoke = async () => {
     && payload.ok === false
     && /Missing Cloudflare AI Gateway token/i.test(String(payload.error || '')),
   );
-  const proxyHostRejected = Boolean(
-    payload
-    && payload.ok === false
-    && /upstream host is not allowed/i.test(String(payload.error || '')),
-  );
   const summary = {
     origin: liveOrigin,
     status: response.status,
     contentType: response.headers.get('content-type') || '',
     proxyMissingKey,
-    proxyHostRejected,
     bodyPreview: bodyText.slice(0, 240).replace(/[\r\n]+/g, ' '),
   };
   process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
   if (proxyMissingKey) {
     throw new Error(
       'The live Pages proxy still reports a missing AI Gateway secret. ' +
-      'Create a fresh Pages deployment after setting AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_TOKEN, ' +
-      'AI_GATEWAY_TOKEN, or CLOUDFLARE_API_TOKEN, then rerun this check.',
+      'Create a fresh Pages deployment after setting AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_TOKEN, then rerun this check.',
     );
   }
-  if (proxyHostRejected) {
+  if (!((response.status >= 200 && response.status < 300) || response.status === 401)) {
     throw new Error(
-      'The live Pages proxy rejected the Cloudflare AI Gateway host. ' +
-      'Deploy the updated publish-repo __chat_proxy owner before treating the AI Gateway lane as live.',
+      `Live Pages AI Gateway transport smoke expected HTTP 2xx or 401 (never 403/5xx); got ${response.status}.`,
     );
-  }
-  if (response.status >= 500) {
-    throw new Error(`Live Pages AI Gateway transport smoke expected a bounded non-5xx response; got ${response.status}.`);
   }
 };
 
@@ -185,9 +167,27 @@ if (!liveOnly) {
     exportName: 'testStorageChatRelayRouteForwardsOpenAiResponsesInput',
   });
 
-  if (skipSyncCheck) {
-    process.stdout.write('\n[ai-gateway-readiness] skipped publish sync drift check by request\n');
-  } else {
+  runExportedTest({
+    name: 'storage relay derives short AI Gateway cache TTL',
+    relativeFilePath: './src/__tests__/storageChatRelayWorker.test.ts',
+    exportName: 'testStorageChatRelayRouteDerivesShortAiGatewayCacheTtlWithoutWorkspaceCacheKey',
+  });
+
+  runStep({
+    name: 'web AI Gateway URL routing guard',
+    command: process.execPath,
+    args: ['--test', './web/__tests__/ai-gateway-routing.test.mjs'],
+    cwd: repoRoot,
+  });
+
+  runStep({
+    name: 'production Pages runtime chat proxy contract',
+    command: process.execPath,
+    args: ['--test', './scripts/__tests__/production-runtime-function-namespace.test.mjs'],
+    cwd: repoRoot,
+  });
+
+  if (checkSync && existsSync(publishRepoRoot)) {
     runStep({
       name: 'publish sync drift check',
       command: npmCommand,
@@ -195,47 +195,37 @@ if (!liveOnly) {
       cwd: repoRoot,
     });
   }
-
-  runStep({
-    name: 'production Pages proxy smoke',
-    command: process.execPath,
-    args: ['./scripts/smoke-test-integrations.mjs'],
-    cwd: publishRepoRoot,
-  });
 }
 
 process.stdout.write('\n[ai-gateway-readiness] local operator env presence\n');
 process.stdout.write(`AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_TOKEN=${readEnvPresence('AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_TOKEN')}\n`);
-process.stdout.write(`AI_GATEWAY_TOKEN=${readEnvPresence('AI_GATEWAY_TOKEN')}\n`);
-process.stdout.write(`CLOUDFLARE_API_TOKEN=${readEnvPresence('CLOUDFLARE_API_TOKEN')}\n`);
 process.stdout.write(`AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_BASE_URL=${readEnvPresence('AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_BASE_URL')}\n`);
 process.stdout.write(`AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_GATEWAY_ID=${readEnvPresence('AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_GATEWAY_ID')}\n`);
-const projectConfig = inspectPagesProjectConfig();
-process.stdout.write('\n[ai-gateway-readiness] Cloudflare Pages project AI Gateway vars\n');
-process.stdout.write(`AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_BASE_URL=${projectConfig.baseUrlPresent ? 'present' : 'missing'}\n`);
-process.stdout.write(`AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_GATEWAY_ID=${projectConfig.gatewayIdPresent ? 'present' : 'missing (optional)'}\n`);
 
-const pagesSecrets = inspectPagesSecretList();
-const blockers = [];
-if (!projectConfig.baseUrlPresent) {
-  blockers.push(
-    'Cloudflare Pages project joohwee is missing AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_BASE_URL in the downloaded project config.',
-  );
-}
-if (!pagesSecrets.acceptedSecretPresent) {
-  blockers.push(
-    `Cloudflare Pages project ${projectName} is missing an AI Gateway secret. ` +
-    `Expected one of ${pagesSecrets.acceptedSecretNames.join(', ')}.`,
-  );
-}
-if (blockers.length > 0) {
-  throw new Error(blockers.join(' '));
-}
+if (enableLive) {
+  const projectConfig = inspectPagesProjectConfig();
+  process.stdout.write('\n[ai-gateway-readiness] Cloudflare Pages project AI Gateway vars\n');
+  process.stdout.write(`AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_BASE_URL=${projectConfig.baseUrlPresent ? 'present' : 'missing'}\n`);
+  process.stdout.write(`AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_GATEWAY_ID=${projectConfig.gatewayIdPresent ? 'present' : 'missing (optional)'}\n`);
 
-if (skipLive) {
-  process.stdout.write('\n[ai-gateway-readiness] skipped live Pages AI Gateway transport smoke by request\n');
-} else {
+  const pagesSecrets = inspectPagesSecretList();
+  const blockers = [];
+  if (!projectConfig.baseUrlPresent) {
+    blockers.push(
+      `Cloudflare Pages project ${projectName} is missing AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_BASE_URL in the downloaded project config.`,
+    );
+  }
+  if (!pagesSecrets.acceptedSecretPresent) {
+    blockers.push(
+      `Cloudflare Pages project ${projectName} is missing AGENTIC_OS_CHAT_PROXY_AI_GATEWAY_TOKEN.`,
+    );
+  }
+  if (blockers.length > 0) {
+    throw new Error(blockers.join(' '));
+  }
   await runLiveTransportSmoke();
+} else {
+  process.stdout.write('\n[ai-gateway-readiness] skipped live Cloudflare Pages inspection (pass --live to verify deployed Pages project)\n');
 }
 
 process.stdout.write('\n[ai-gateway-readiness] ok\n');

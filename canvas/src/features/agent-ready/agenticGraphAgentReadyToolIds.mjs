@@ -14,6 +14,7 @@ import { CANVAS_VIEW_AGENT_READY_TOOL_IDS } from './canvasViewAgentReadyContract
 import { CANVAS_INTERACTION_AGENT_READY_TOOL_IDS } from './canvasInteractionAgentReadyContract.mjs'
 import { WORKSPACE_LAUNCH_AGENT_READY_TOOL_IDS } from './workspaceLaunchAgentReadyContract.mjs'
 import { TOOLBAR_ACTION_AGENT_READY_TOOL_IDS } from './toolbarActionAgentReadyContract.mjs'
+import { AUTHOR_DIAGRAM_AGENT_READY_TOOL_IDS } from './authorDiagramAgentReadyContract.mjs'
 import { DURABLE_RUN_AGENT_READY_TOOL_IDS } from './durableRunAgentReadyContract.mjs'
 import { SEMANTIC_SPACE_TOOL_IDS } from './semanticSpaceAgentReadyContract.mjs'
 export const AGENTIC_OS_AGENT_READY_TOOL_IDS = Object.freeze({
@@ -49,6 +50,7 @@ export const AGENTIC_OS_AGENT_READY_TOOL_IDS = Object.freeze({
   ...CANVAS_INTERACTION_AGENT_READY_TOOL_IDS,
   ...WORKSPACE_LAUNCH_AGENT_READY_TOOL_IDS,
   ...TOOLBAR_ACTION_AGENT_READY_TOOL_IDS,
+  ...AUTHOR_DIAGRAM_AGENT_READY_TOOL_IDS,
   ...DURABLE_RUN_AGENT_READY_TOOL_IDS,
   ...SEMANTIC_SPACE_TOOL_IDS,
   inspectLocal3dLayoutPositions: 'inspect_local_3d_layout_positions',

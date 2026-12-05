@@ -1,4 +1,5 @@
 import { TOOLBAR_ACTION_AGENT_READY_TOOL_IDS } from './toolbarActionAgentReadyContract.mjs'
+import { AUTHOR_DIAGRAM_AGENT_READY_TOOL_IDS } from './authorDiagramAgentReadyContract.mjs'
 import { EVIDENCE_ANALYSIS_TOOL_IDS, isEvidenceToolName } from './evidenceAnalysisAgentReadyContract.mjs'
 import { WORKSPACE_LAUNCH_AGENT_READY_TOOL_IDS } from './workspaceLaunchAgentReadyContract.mjs'
 import { CANVAS_INTERACTION_AGENT_READY_TOOL_IDS } from './canvasInteractionAgentReadyContract.mjs'
@@ -36,8 +37,10 @@ import { inspectLocalCanvasTopology } from './localCanvasTopologyInspection'
 import { inspectLocalCanvasSnapshot } from './localCanvasSnapshotInspection'
 import { inspectLocalThreeCameraPose } from './localThreeCameraPoseInspection'
 import { inspectLocalThreeLayoutPositions } from './localThreeLayoutPositionsInspection'
-import { inspectLocal2dZoomViewport } from './local2dZoomViewportInspection'
-import { inspectLocalSourceFilesSnapshot } from './localSourceFilesSnapshotInspection'
+import {
+  buildInspectLocal2dZoomViewportTool,
+  buildInspectLocalSourceFilesSnapshotTool,
+} from './localViewportAndSourceWebMcpTools'
 import { inspectLocalMainPanelState } from './localMainPanelStateInspection'
 import { inspectLocalEditorWorkspaceState } from './localEditorWorkspaceStateInspection'
 import { inspectLocalChatPipelineState } from './localChatPipelineStateInspection'
@@ -189,6 +192,7 @@ const CANVAS_VIEW_WEB_MCP_TOOL_BUILDERS = lazyToolBuilders(Object.values(CANVAS_
 const CANVAS_INTERACTION_WEB_MCP_TOOL_BUILDERS = lazyToolBuilders(Object.values(CANVAS_INTERACTION_AGENT_READY_TOOL_IDS), () => import('./canvasInteractionWebMcpTools').then(m => m.buildCanvasInteractionWebMcpToolBuilders(findWebToolContract)))
 const WORKSPACE_LAUNCH_WEB_MCP_TOOL_BUILDERS = lazyToolBuilders(Object.values(WORKSPACE_LAUNCH_AGENT_READY_TOOL_IDS), () => import('./workspaceLaunchWebMcpTools').then(m => m.buildWorkspaceLaunchWebMcpToolBuilders(findWebToolContract)))
 const TOOLBAR_ACTION_WEB_MCP_TOOL_BUILDERS = lazyToolBuilders(Object.values(TOOLBAR_ACTION_AGENT_READY_TOOL_IDS), () => import('./toolbarActionWebMcpTools').then(m => m.buildToolbarActionWebMcpToolBuilders(findWebToolContract)))
+const AUTHOR_DIAGRAM_WEB_MCP_TOOL_BUILDERS = lazyToolBuilders(Object.values(AUTHOR_DIAGRAM_AGENT_READY_TOOL_IDS), () => import('./authorDiagramWebMcpTools').then(m => m.buildAuthorDiagramWebMcpToolBuilders(findWebToolContract)))
 const SEARCH_TOOL_CONTRACT = findWebToolContract(AGENTIC_OS_AGENT_READY_TOOL_IDS.search)
 const FETCH_TOOL_CONTRACT = findWebToolContract(AGENTIC_OS_AGENT_READY_TOOL_IDS.fetch)
 const SOURCE_FILES_TOOL_CONTRACT = findWebToolContract(AGENTIC_OS_AGENT_READY_TOOL_IDS.listSourceFiles)
@@ -225,8 +229,6 @@ const INSPECT_LOCAL_CANVAS_TOPOLOGY_TOOL_NAME = INSPECT_LOCAL_CANVAS_TOPOLOGY_TO
 const INSPECT_LOCAL_CANVAS_SNAPSHOT_TOOL_NAME = INSPECT_LOCAL_CANVAS_SNAPSHOT_TOOL_CONTRACT.webName
 const INSPECT_LOCAL_3D_CAMERA_POSE_TOOL_NAME = INSPECT_LOCAL_3D_CAMERA_POSE_TOOL_CONTRACT.webName
 const INSPECT_LOCAL_3D_LAYOUT_POSITIONS_TOOL_NAME = INSPECT_LOCAL_3D_LAYOUT_POSITIONS_TOOL_CONTRACT.webName
-const INSPECT_LOCAL_2D_ZOOM_VIEWPORT_TOOL_NAME = INSPECT_LOCAL_2D_ZOOM_VIEWPORT_TOOL_CONTRACT.webName
-const INSPECT_LOCAL_SOURCE_FILES_SNAPSHOT_TOOL_NAME = INSPECT_LOCAL_SOURCE_FILES_SNAPSHOT_TOOL_CONTRACT.webName
 const INSPECT_AGENT_SURFACE_TOOL_NAME = INSPECT_AGENT_SURFACE_TOOL_CONTRACT.webName
 const WEB_MCP_DEFAULT_STORAGE_BASE_URL = 'https://airvio.co'
 const WEB_MCP_DEFAULT_AGENT_READY_BASE_URL = 'https://airvio.co/agentic-graph'
@@ -470,50 +472,6 @@ const buildInspectLocal3dLayoutPositionsTool = (): WebMcpTool => ({
     })
   },
 })
-const buildInspectLocal2dZoomViewportTool = (): WebMcpTool => ({
-  name: INSPECT_LOCAL_2D_ZOOM_VIEWPORT_TOOL_NAME,
-  title: INSPECT_LOCAL_2D_ZOOM_VIEWPORT_TOOL_CONTRACT.title,
-  description: INSPECT_LOCAL_2D_ZOOM_VIEWPORT_TOOL_CONTRACT.description,
-  inputSchema: INSPECT_LOCAL_2D_ZOOM_VIEWPORT_TOOL_CONTRACT.inputSchema,
-  annotations: INSPECT_LOCAL_2D_ZOOM_VIEWPORT_TOOL_CONTRACT.annotations,
-  execute: async () => {
-    const state = useGraphStore.getState()
-    return inspectLocal2dZoomViewport({
-      markdownDocumentName: state.markdownDocumentName,
-      canvasRenderMode: state.canvasRenderMode,
-      canvas2dRenderer: state.canvas2dRenderer,
-      schema: state.schema,
-      graphData: state.graphData,
-      documentSemanticMode: state.documentSemanticMode,
-      frontmatterModeEnabled: state.frontmatterModeEnabled,
-      multiDimTableModeEnabled: state.multiDimTableModeEnabled,
-      documentStructureBaselineLock: state.documentStructureBaselineLock,
-      renderMediaAsNodes: state.renderMediaAsNodes,
-      mediaPanelDensity: state.mediaPanelDensity,
-      collapsedGroupIds: state.collapsedGroupIds,
-      designRendererWebpageLayoutKey: state.designRendererWebpageLayoutKey,
-      viewPinned: state.viewPinned,
-      fitToScreenMode: state.fitToScreenMode,
-      zoomToSelectionMode: state.zoomToSelectionMode,
-      zoomState: state.zoomState,
-      zoomStateByKey: state.zoomStateByKey,
-    })
-  },
-})
-const buildInspectLocalSourceFilesSnapshotTool = (): WebMcpTool => ({
-  name: INSPECT_LOCAL_SOURCE_FILES_SNAPSHOT_TOOL_NAME,
-  title: INSPECT_LOCAL_SOURCE_FILES_SNAPSHOT_TOOL_CONTRACT.title,
-  description: INSPECT_LOCAL_SOURCE_FILES_SNAPSHOT_TOOL_CONTRACT.description,
-  inputSchema: INSPECT_LOCAL_SOURCE_FILES_SNAPSHOT_TOOL_CONTRACT.inputSchema,
-  annotations: INSPECT_LOCAL_SOURCE_FILES_SNAPSHOT_TOOL_CONTRACT.annotations,
-  execute: async () => {
-    const state = useGraphStore.getState()
-    return inspectLocalSourceFilesSnapshot({
-      sourceFiles: state.sourceFiles,
-      activePath: useMarkdownExplorerStore.getState().activePath,
-    })
-  },
-})
 
 const WEB_MCP_TOOL_BUILDERS: Record<string, () => WebMcpTool> = {
   [AGENTIC_OS_AGENT_READY_TOOL_IDS.search]: () => buildPublishedTool(SEARCH_TOOL_CONTRACT),
@@ -548,12 +506,13 @@ const WEB_MCP_TOOL_BUILDERS: Record<string, () => WebMcpTool> = {
   ...CANVAS_INTERACTION_WEB_MCP_TOOL_BUILDERS,
   ...WORKSPACE_LAUNCH_WEB_MCP_TOOL_BUILDERS,
   ...TOOLBAR_ACTION_WEB_MCP_TOOL_BUILDERS,
+  ...AUTHOR_DIAGRAM_WEB_MCP_TOOL_BUILDERS,
   ...lazyToolBuilders(Object.values(DURABLE_RUN_AGENT_READY_TOOL_IDS), () => import('./durableRunWebMcpTools').then(m => m.buildDurableRunWebMcpToolBuilders(findWebToolContract))),
   ...lazyToolBuilders(Object.values(PYTHON_LEARNING_TOOL_IDS), () => import('../python-learning/learningWebMcp').then(m => m.buildPythonLearningWebMcpToolBuilders(findWebToolContract))),
   ...XR_SCENE_WEB_MCP_TOOL_BUILDERS,
   ...SEMANTIC_SPACE_WEB_MCP_TOOL_BUILDERS,
-  [AGENTIC_OS_AGENT_READY_TOOL_IDS.inspectLocal2dZoomViewport]: buildInspectLocal2dZoomViewportTool,
-  [AGENTIC_OS_AGENT_READY_TOOL_IDS.inspectLocalSourceFilesSnapshot]: buildInspectLocalSourceFilesSnapshotTool,
+  [AGENTIC_OS_AGENT_READY_TOOL_IDS.inspectLocal2dZoomViewport]: () => buildInspectLocal2dZoomViewportTool(INSPECT_LOCAL_2D_ZOOM_VIEWPORT_TOOL_CONTRACT),
+  [AGENTIC_OS_AGENT_READY_TOOL_IDS.inspectLocalSourceFilesSnapshot]: () => buildInspectLocalSourceFilesSnapshotTool(INSPECT_LOCAL_SOURCE_FILES_SNAPSHOT_TOOL_CONTRACT),
   [AGENTIC_OS_AGENT_READY_TOOL_IDS.readLocalRuntimeIdentity]: () => buildReadLocalRuntimeIdentityTool(READ_LOCAL_RUNTIME_IDENTITY_TOOL_CONTRACT),
   [AGENTIC_OS_AGENT_READY_TOOL_IDS.inspectAgentSurface]: () => buildPublishedTool(INSPECT_AGENT_SURFACE_TOOL_CONTRACT),
 }

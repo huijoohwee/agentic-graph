@@ -57,7 +57,7 @@ export default function WidgetPalette(args: {
       aria-label="Widget palette"
       data-main-panel-no-drag="true"
     >
-      <CollapsibleSection headingAs="h3" title="Widgets" defaultCollapsed={false}>
+      <CollapsibleSection headingAs="h3" title={<>Widgets</>} defaultCollapsed={false}>
         <p className={`${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}>
           {selectionLinkSession
             ? <>Choose a target Widget to link to “{selectionSummary}”.</>

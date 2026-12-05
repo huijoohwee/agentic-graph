@@ -94,6 +94,15 @@ export async function applyChatAgenticOsDocumentTextToCanvas({
   })
 }
 
+export async function canApplyChatAgenticOsWorkspaceDocumentToCanvas(path: string): Promise<boolean> {
+  const workspacePath = normalizeWorkspacePath(path)
+  if (!workspacePath) return false
+  const fs = await getWorkspaceFs()
+  await fs.ensureSeed()
+  const text = String((await fs.readFileText(workspacePath)) || '')
+  return shouldApplyImportedCanvasDocumentToGraph({ path: workspacePath, text })
+}
+
 export async function applyChatAgenticOsWorkspaceDocumentToCanvas(path: string): Promise<boolean> {
   const workspacePath = normalizeWorkspacePath(path)
   if (!workspacePath) return false
@@ -117,16 +126,30 @@ export async function applyChatAgenticOsWorkspaceDocumentToCanvas(path: string):
 export async function applyCanvasAuthoringReply(
   initial: ReturnType<typeof useGraphStore.getState>, controller: AbortController, reply: string, drawing = false,
   generatePaths?: (prompt: string) => Promise<string[][]>,
+  generateSpec?: (prompt: string, state: ReturnType<typeof useGraphStore.getState>) => Promise<import('@/features/graph-editor/canvasDiagramPatch').CanvasDiagramAuthoringSpec>,
 ) {
   return runCanvasAuthoringTurn(initial, controller, 'Apply canvas diagram', async state => {
     if (drawing) {
+      const { isExplicitLocalCanvasSyntax } = await import('./promptPresetInvocation')
+      if (generateSpec && !isExplicitLocalCanvasSyntax(reply)) {
+        const { stageDiagramAuthoringSpec } = await import('@/features/graph-editor/canvasDiagramPatch')
+        const spec = await generateSpec(reply, state)
+        controller.signal.throwIfAborted()
+        return stageDiagramAuthoringSpec(state, spec)
+      }
       const { stageSketchPrompt, CanvasDescriptionNeedsModel } = await import('@/features/graph-editor/canvasSketchPrompt')
       controller.signal.throwIfAborted()
       try {
-        return stageSketchPrompt(state, reply, undefined, !!generatePaths)
+        return stageSketchPrompt(state, reply, undefined, !!(generatePaths || generateSpec))
       } catch (error) {
-        if (!(error instanceof CanvasDescriptionNeedsModel) || !generatePaths) throw error
-        const paths = await generatePaths(reply)
+        if (!(error instanceof CanvasDescriptionNeedsModel) || (!generatePaths && !generateSpec)) throw error
+        if (generateSpec) {
+          const { stageDiagramAuthoringSpec } = await import('@/features/graph-editor/canvasDiagramPatch')
+          const spec = await generateSpec(reply, state)
+          controller.signal.throwIfAborted()
+          return stageDiagramAuthoringSpec(state, spec)
+        }
+        const paths = await generatePaths!(reply)
         controller.signal.throwIfAborted()
         return stageSketchPrompt(state, reply, paths)
       }

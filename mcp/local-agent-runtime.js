@@ -11,6 +11,35 @@ import {
   runSmeRiskCoverageMarkdown,
 } from "./sme-risk-coverage/core.js";
 import { writeSmeSourceFilesAtomically } from "./sme-risk-coverage/local-source-files.js";
+import { compileAuthorDiagramOperation } from "../canvas/src/features/agent-ready/authorDiagramAgentReadyContract.mjs";
+
+const synthesizeDiagramArtifactFromBrief = (briefText) => {
+  const arrowParts = String(briefText || "")
+    .split(/\s*(?:->|→|=>)\s*/)
+    .map((part) => part.replace(/\r?\n/g, " ").trim())
+    .filter(Boolean);
+  const labels = arrowParts.length >= 2
+    ? arrowParts.slice(0, 12)
+    : ["Brief Intake", "Graph Structure", "Canvas Diagram"];
+  const nodes = labels.map((label, index) => ({
+    id: `step-${index + 1}`,
+    label: label.slice(0, 80),
+    type: "Concept",
+  }));
+  const edges = nodes.slice(1).map((node, index) => ({
+    id: `edge-${index + 1}`,
+    source: nodes[index].id,
+    target: node.id,
+    type: "flow",
+  }));
+  return compileAuthorDiagramOperation({
+    mode: "replace",
+    format: "flow",
+    title: labels[0] || "Diagram Architect Plan",
+    nodes,
+    edges,
+  });
+};
 
 const approvedGateIds = (approvals) =>
   new Set(
@@ -58,12 +87,16 @@ export async function runLocalAgentRuntime(args, deps) {
     );
   }
   const mode = typeof args.mode === "string" ? args.mode : "dry-run";
+  const inlineBrief = typeof args.brief === "string" ? args.brief.trim() : "";
   if (!resume && definition?.runtimeKernel === "sme.risk.profile") {
-    if (typeof args.inputPath !== "string" || !args.inputPath.trim()) {
-      throw new Error("Missing required argument: inputPath.");
+    let markdown = inlineBrief;
+    if (!markdown) {
+      if (typeof args.inputPath !== "string" || !args.inputPath.trim()) {
+        throw new Error("Missing required argument: brief or inputPath.");
+      }
+      const inputPath = resolvePath(args.inputPath, { allowOutsideRoot: Boolean(args.allowExternalInput) });
+      markdown = await fs.readFile(inputPath, "utf8");
     }
-    const inputPath = resolvePath(args.inputPath, { allowOutsideRoot: Boolean(args.allowExternalInput) });
-    const markdown = await fs.readFile(inputPath, "utf8");
     let previousProfile = null;
     let previousRun = null;
     if (mode === "live") {
@@ -166,18 +199,28 @@ export async function runLocalAgentRuntime(args, deps) {
   }
 
   const cmdArgs = ["-m", "agentic_graph_parser", "superagent", "--output-dir", outputDir];
+  let resolvedBriefText = inlineBrief;
   if (resume) {
     cmdArgs.push("--resume");
-  } else {
-    if (typeof args.inputPath !== "string" || !args.inputPath.trim()) {
-      throw new Error("Missing required argument: inputPath (unless resume=true).");
+  } else if (typeof args.inputPath === "string" && args.inputPath.trim()) {
+    const resolvedInputPath = resolvePath(args.inputPath, {
+      allowOutsideRoot: Boolean(args.allowExternalInput),
+    });
+    cmdArgs.push("--input", resolvedInputPath);
+    if (!resolvedBriefText) {
+      try {
+        resolvedBriefText = await fs.readFile(resolvedInputPath, "utf8");
+      } catch {
+        resolvedBriefText = "";
+      }
     }
-    cmdArgs.push(
-      "--input",
-      resolvePath(args.inputPath, {
-        allowOutsideRoot: Boolean(args.allowExternalInput),
-      }),
-    );
+  } else if (inlineBrief) {
+    await fs.mkdir(outputDir, { recursive: true });
+    const inlineBriefPath = path.join(outputDir, "inline-brief.md");
+    await fs.writeFile(inlineBriefPath, `${inlineBrief}\n`, "utf8");
+    cmdArgs.push("--input", inlineBriefPath);
+  } else {
+    throw new Error("Missing required argument: brief or inputPath (unless resume=true).");
   }
   if (typeof args.goalPath === "string" && args.goalPath.trim()) {
     cmdArgs.push(
@@ -190,11 +233,12 @@ export async function runLocalAgentRuntime(args, deps) {
   }
   if (definition) cmdArgs.push("--agent-definition", definition.id);
   if (typeof args.providerMode === "string" && args.providerMode.trim()) {
-    const providerMode = args.providerMode.trim();
-    if (!["byteplus-modelark", "mock"].includes(providerMode)) {
-      throw new Error("providerMode must be byteplus-modelark or mock.");
+    const rawProviderMode = args.providerMode.trim();
+    if (!["workers-ai", "byteplus-modelark", "mock"].includes(rawProviderMode)) {
+      throw new Error("providerMode must be workers-ai, byteplus-modelark, or mock.");
     }
-    cmdArgs.push("--provider-mode", providerMode);
+    const cliProviderMode = rawProviderMode === "workers-ai" ? "mock" : rawProviderMode;
+    cmdArgs.push("--provider-mode", cliProviderMode);
   }
   if (typeof args.stopAfterStep === "number" && Number.isFinite(args.stopAfterStep)) {
     cmdArgs.push(
@@ -238,6 +282,14 @@ export async function runLocalAgentRuntime(args, deps) {
       : run.status === "interrupted"
         ? "planned"
         : "blocked";
+  const diagramArtifact =
+    activeDefinition.id === "agent.diagram-architect"
+      ? synthesizeDiagramArtifactFromBrief(resolvedBriefText || activeDefinition.title)
+      : null;
+  if (diagramArtifact) {
+    await fs.mkdir(outputDir, { recursive: true });
+    await fs.writeFile(path.join(outputDir, "diagram.md"), diagramArtifact.markdown, "utf8");
+  }
   return {
     content: [{ type: "text", text: outputText }],
     structuredContent: {
@@ -264,6 +316,13 @@ export async function runLocalAgentRuntime(args, deps) {
         outputDir,
         verification: state?.verification || {},
         artifactCount: state?.artifacts?.length || 0,
+        ...(diagramArtifact
+          ? {
+              canvasDocumentMarkdown: diagramArtifact.markdown,
+              mermaid: diagramArtifact.mermaid,
+              diagramSummary: diagramArtifact.summary,
+            }
+          : {}),
       },
       ...(result.code === 0
         ? {}

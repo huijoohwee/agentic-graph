@@ -387,4 +387,7 @@ export const TEST_CASES_POST_PARSER_2: TestCaseTuple[] = [
   ["ui.themeSystemModeApplyAndSubscribe","@/__tests__/theme.test","testThemeSystemModeApplyAndSubscribe"],
   ["ui.themeToolbar.singleButtonSystemLightDark","@/__tests__/theme.test","testToolbarThemeUsesSingleSharedCycleButton"],
   ["ui.tokens.ssot.indexCssDefinesAll","@/__tests__/kgTokenSsot.test","testKgTokenSsotIndexCssDefinesAllVars"],
+  ["chat.diagramReadiness.nlRoutingAndMultiTurnRefinement","@/__tests__/diagramReadiness/chatDiagramReadiness.test","testPlainNaturalLanguageDiagramRoutingAndMultiTurnRefinement"],
+  ["chat.diagramReadiness.toolCallsAiGatewayAndRateLimit","@/__tests__/diagramReadiness/chatDiagramReadiness.test","testChatToolCallsLoopAndAiGatewayStreamRateLimitContracts"],
+  ["chat.diagramReadiness.pagesProxyProvidersAndStorageRelayQuotaSse","@/__tests__/diagramReadiness/chatDiagramReadiness.test","testPagesChatProxyAllProvidersAndStorageRelayQuotaSse"],
 ]
