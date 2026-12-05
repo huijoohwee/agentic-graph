@@ -62,19 +62,17 @@ const createMockMarkdownResponse = (body: string, status = 200): Response =>
   }) as Response
 
 const requestAgentReadyJson = async (pathname: string): Promise<unknown> => {
-  const response = await onRequest({
-    request: new Request(`https://airvio.co${pathname}`, {
-      method: 'GET',
-      headers: { accept: 'application/json' },
-    }),
+  const response = await onRequest({ request: new Request(`https://airvio.co${pathname}`, { method: 'GET', headers: { accept: 'application/json' } }), env: {}, next: async () => new Response('unexpected next()') } as never)
+  if (!response.ok) throw new Error(`expected GET ${pathname} to succeed, received ${response.status}`)
+  return response.json()
+}
+
+const postMcpRequest = (body: Record<string, unknown>) =>
+  onRequest({
+    request: new Request('https://airvio.co/agentic-graph/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) }),
     env: {},
     next: async () => new Response('unexpected next()'),
   } as never)
-  if (!response.ok) {
-    throw new Error(`expected GET ${pathname} to succeed, received ${response.status}`)
-  }
-  return response.json()
-}
 
 export async function testPublishedToolExecutorsSharePublishedBehavior(): Promise<void> {
   const fetchCalls: string[] = []
@@ -187,32 +185,15 @@ export async function testAgentReadyHttpMcpTransportMatchesSharedContractExactly
   if (unavailable.some((response) => response.status !== 503 || response.headers.has('payment-required'))) throw new Error('expected incomplete x402 configuration to fail closed')
   const paymentRequired = await buildAgenticGraphX402PaymentRequiredResponse(new Request('https://airvio.co/api/payments/commerce/x402'), { X402_PAY_TO_ADDRESS: '0x1111111111111111111111111111111111111111', X402_NETWORK: 'eip155:8453', X402_ASSET: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', X402_AMOUNT: '1000' }).json() as { accepts?: unknown[] }
   if (!Array.isArray(paymentRequired.accepts) || paymentRequired.accepts.length <= 0) throw new Error(`expected x402 payment-required response body, got ${JSON.stringify(paymentRequired)}`)
-  if (
-    !staticMcpAppHtml
-    || !String(staticMcpAppHtml.contentType || '').includes(AGENTIC_OS_MCP_APPS_RESOURCE_MIME_TYPE)
-    || !String(staticMcpAppHtml.body || '').includes(AGENTIC_OS_MCP_APP_RESOURCE_URI)
-    || !String(staticMcpAppHtml.body || '').includes(AGENTIC_OS_MCP_APPS_PROTOCOL_VERSION)
-    || !String(staticMcpAppHtml.body || '').includes('Fastest Path')
-    || !String(staticMcpAppHtml.body || '').includes('control-plane/mcp')
-    || !String(staticMcpAppHtml.body || '').includes('agentic-graph.agentic_canvas_os.docs.invoke')
-    || !String(staticMcpAppHtml.body || '').includes('/mcp.capabilities')
-    || !String(staticMcpAppHtml.body || '').includes('@mcp-gateway')
-    || !String(staticMcpAppHtml.body || '').includes('agentic-graph-superagent-harness.md')
-    || !String(staticMcpAppHtml.body || '').includes('Promotion Recovery')
-    || !String(staticMcpAppHtml.body || '').includes('#promotion.retry &lt;path...&gt;')
-    || !String(staticMcpAppHtml.body || '').includes('mirror-saved-local-artifacts-only')
-    || !String(staticMcpAppHtml.body || '').includes('browser-local finalize inspection after a real mirroring failure')
-    || !String(staticMcpAppHtml.body || '').includes("request('ui/initialize'")
-    || !String(staticMcpAppHtml.body || '').includes('appCapabilities')
-    || !String(staticMcpAppHtml.body || '').includes('ui/notifications/initialized')
-    || !String(staticMcpAppHtml.body || '').includes('ui/notifications/size-changed')
-    || !String(staticMcpAppHtml.body || '').includes('ui/notifications/host-context-changed')
-    || !String(staticMcpAppHtml.body || '').includes('window.openai')
-    || !String(staticMcpAppHtml.body || '').includes('openai:set_globals')
-    || !String(staticMcpAppHtml.body || '').includes('openaiAppsBridge')
-    || !String(staticMcpAppHtml.body || '').includes('mcpAppsServerReadiness')
-    || !String(staticMcpAppHtml.body || '').includes('MCP Apps server-ready')
-  ) {
+  const requiredHtmlSnippets = [
+    AGENTIC_OS_MCP_APP_RESOURCE_URI, AGENTIC_OS_MCP_APPS_PROTOCOL_VERSION, 'Fastest Path', 'control-plane/mcp',
+    'agentic-graph.agentic_canvas_os.docs.invoke', '/mcp.capabilities', '@mcp-gateway', 'agentic-graph-superagent-harness.md',
+    'Promotion Recovery', '#promotion.retry &lt;path...&gt;', 'mirror-saved-local-artifacts-only',
+    'browser-local finalize inspection after a real mirroring failure', "request('ui/initialize'", 'appCapabilities',
+    'ui/notifications/initialized', 'ui/notifications/size-changed', 'ui/notifications/host-context-changed',
+    'window.openai', 'openai:set_globals', 'openaiAppsBridge', 'mcpAppsServerReadiness', 'MCP Apps server-ready',
+  ]
+  if (!staticMcpAppHtml || !String(staticMcpAppHtml.contentType || '').includes(AGENTIC_OS_MCP_APPS_RESOURCE_MIME_TYPE) || requiredHtmlSnippets.some((snippet) => !String(staticMcpAppHtml.body || '').includes(snippet))) {
     throw new Error(`expected static MCP Apps HTML artifact to be generated from the shared app resource contract, got ${JSON.stringify(staticMcpAppHtml)}`)
   }
   if (!serverCard.capabilities?.extensions?.[AGENTIC_OS_MCP_APPS_EXTENSION_ID]?.mimeTypes?.includes(AGENTIC_OS_MCP_APPS_RESOURCE_MIME_TYPE)) {
@@ -285,30 +266,16 @@ export async function testAgentReadyHttpMcpTransportMatchesSharedContractExactly
     throw new Error(`expected mcp server-card surface roles to advertise live remote grammar invocation on the control plane, got ${JSON.stringify(serverCard.surfaceRoles)}`)
   }
 
-  const initializeResponse = await onRequest({
-    request: new Request('https://airvio.co/agentic-graph/mcp', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 10,
-        method: 'initialize',
-        params: {
-          protocolVersion: '2025-06-18',
-          capabilities: {
-            extensions: {
-              [AGENTIC_OS_MCP_APPS_EXTENSION_ID]: {
-                mimeTypes: [AGENTIC_OS_MCP_APPS_RESOURCE_MIME_TYPE],
-              },
-            },
-          },
-          clientInfo: { name: 'agentic-graph-test-host', version: '1.0.0' },
-        },
-      }),
-    }),
-    env: {},
-    next: async () => new Response('unexpected next()'),
-  } as never)
+  const initializeResponse = await postMcpRequest({
+    jsonrpc: '2.0',
+    id: 10,
+    method: 'initialize',
+    params: {
+      protocolVersion: '2025-06-18',
+      capabilities: { extensions: { [AGENTIC_OS_MCP_APPS_EXTENSION_ID]: { mimeTypes: [AGENTIC_OS_MCP_APPS_RESOURCE_MIME_TYPE] } } },
+      clientInfo: { name: 'agentic-graph-test-host', version: '1.0.0' },
+    },
+  })
 
   const initializePayload = await initializeResponse.json() as { result?: { capabilities?: Record<string, unknown> } }
   if (!initializeResponse.ok || !(initializePayload.result?.capabilities as Record<string, unknown>)?.resources) {
@@ -323,10 +290,7 @@ export async function testAgentReadyHttpMcpTransportMatchesSharedContractExactly
   }
 
   const transportMetadataResponse = await onRequest({
-    request: new Request('https://airvio.co/agentic-graph/mcp', {
-      method: 'GET',
-      headers: { accept: 'application/json' },
-    }),
+    request: new Request('https://airvio.co/agentic-graph/mcp', { method: 'GET', headers: { accept: 'application/json' } }),
     env: {},
     next: async () => new Response('unexpected next()'),
   } as never)
@@ -345,33 +309,13 @@ export async function testAgentReadyHttpMcpTransportMatchesSharedContractExactly
     throw new Error(`expected MCP GET text/event-stream to be declined with empty 405, got ${eventStreamGetResponse.status} ${JSON.stringify(eventStreamGetBody)}`)
   }
 
-  const initializedNotificationResponse = await onRequest({
-    request: new Request('https://airvio.co/agentic-graph/mcp', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
-    }),
-    env: {},
-    next: async () => new Response('unexpected next()'),
-  } as never)
+  const initializedNotificationResponse = await postMcpRequest({ jsonrpc: '2.0', method: 'notifications/initialized' })
   const initializedNotificationBody = await initializedNotificationResponse.text()
   if (initializedNotificationResponse.status !== 202 || initializedNotificationBody !== '') {
     throw new Error(`expected MCP client notification to be accepted with empty 202, got ${initializedNotificationResponse.status} ${JSON.stringify(initializedNotificationBody)}`)
   }
 
-  const response = await onRequest({
-    request: new Request('https://airvio.co/agentic-graph/mcp', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/list',
-      }),
-    }),
-    env: {},
-    next: async () => new Response('unexpected next()'),
-  } as never)
+  const response = await postMcpRequest({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
 
   if (!response.ok) {
     throw new Error(`expected MCP tools/list to succeed, received ${response.status}`)
@@ -413,117 +357,42 @@ export async function testAgentReadyHttpMcpTransportMatchesSharedContractExactly
   }
   assertReadOnlyAnnotations(inspectTool)
 
-  const promptsListResponse = await onRequest({
-    request: new Request('https://airvio.co/agentic-graph/mcp', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 13,
-        method: 'prompts/list',
-      }),
-    }),
-    env: {},
-    next: async () => new Response('unexpected next()'),
-  } as never)
+  const promptsListResponse = await postMcpRequest({ jsonrpc: '2.0', id: 13, method: 'prompts/list' })
   const promptsListPayload = await promptsListResponse.json() as { result?: { prompts?: Array<any> } }
   if (!promptsListResponse.ok || JSON.stringify(promptsListPayload.result?.prompts) !== JSON.stringify(EXPECTED_PROMPT_CONTRACTS)) {
     throw new Error(`expected MCP prompts/list to return shared prompt templates, got ${JSON.stringify(promptsListPayload)}`)
   }
 
-  const promptGetResponse = await onRequest({
-    request: new Request('https://airvio.co/agentic-graph/mcp', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 14,
-        method: 'prompts/get',
-        params: {
-          name: AGENTIC_OS_AGENT_READY_PROMPT_NAMES.researchSourceFiles,
-          arguments: {
-            query: 'renderer architecture',
-            limit: '3',
-          },
-        },
-      }),
-    }),
-    env: {},
-    next: async () => new Response('unexpected next()'),
-  } as never)
+  const promptGetResponse = await postMcpRequest({
+    jsonrpc: '2.0',
+    id: 14,
+    method: 'prompts/get',
+    params: { name: AGENTIC_OS_AGENT_READY_PROMPT_NAMES.researchSourceFiles, arguments: { query: 'renderer architecture', limit: '3' } },
+  })
   const promptGetPayload = await promptGetResponse.json() as { result?: { messages?: Array<{ role?: string, content?: { type?: string, text?: string } }> } }
   const promptText = String(promptGetPayload.result?.messages?.[0]?.content?.text || '')
   if (!promptGetResponse.ok || promptGetPayload.result?.messages?.[0]?.role !== 'user' || !promptText.includes('Call search') || !promptText.includes('call fetch') || !promptText.includes('renderer architecture')) {
     throw new Error(`expected MCP prompts/get to render the Source Files research prompt, got ${JSON.stringify(promptGetPayload)}`)
   }
 
-  const resourceTemplatesListResponse = await onRequest({
-    request: new Request('https://airvio.co/agentic-graph/mcp', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 15,
-        method: 'resources/templates/list',
-      }),
-    }),
-    env: {},
-    next: async () => new Response('unexpected next()'),
-  } as never)
+  const resourceTemplatesListResponse = await postMcpRequest({ jsonrpc: '2.0', id: 15, method: 'resources/templates/list' })
   const resourceTemplatesListPayload = await resourceTemplatesListResponse.json() as { result?: { resourceTemplates?: Array<any> } }
   if (!resourceTemplatesListResponse.ok || JSON.stringify(resourceTemplatesListPayload.result?.resourceTemplates) !== JSON.stringify(EXPECTED_RESOURCE_TEMPLATE_CONTRACTS)) {
     throw new Error(`expected MCP resources/templates/list to return shared Source Files resource templates, got ${JSON.stringify(resourceTemplatesListPayload)}`)
   }
 
-  const resourcesListResponse = await onRequest({
-    request: new Request('https://airvio.co/agentic-graph/mcp', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 11,
-        method: 'resources/list',
-      }),
-    }),
-    env: {},
-    next: async () => new Response('unexpected next()'),
-  } as never)
+  const resourcesListResponse = await postMcpRequest({ jsonrpc: '2.0', id: 11, method: 'resources/list' })
   const resourcesListPayload = await resourcesListResponse.json() as { result?: { resources?: Array<any> } }
   const appResource = resourcesListPayload.result?.resources?.find((resource) => resource?.uri === AGENTIC_OS_MCP_APP_RESOURCE_URI)
   if (!resourcesListResponse.ok || appResource?.mimeType !== AGENTIC_OS_MCP_APPS_RESOURCE_MIME_TYPE || appResource?._meta?.ui?.prefersBorder !== true) {
     throw new Error(`expected MCP resources/list to expose the MCP Apps HTML resource, got ${JSON.stringify(resourcesListPayload)}`)
   }
 
-  const resourcesReadResponse = await onRequest({
-    request: new Request('https://airvio.co/agentic-graph/mcp', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 12,
-        method: 'resources/read',
-        params: { uri: AGENTIC_OS_MCP_APP_RESOURCE_URI },
-      }),
-    }),
-    env: {},
-    next: async () => new Response('unexpected next()'),
-  } as never)
+  const resourcesReadResponse = await postMcpRequest({ jsonrpc: '2.0', id: 12, method: 'resources/read', params: { uri: AGENTIC_OS_MCP_APP_RESOURCE_URI } })
   const resourcesReadPayload = await resourcesReadResponse.json() as { result?: { contents?: Array<any> } }
   const appResourceContent = resourcesReadPayload.result?.contents?.[0]
-  if (
-    !resourcesReadResponse.ok
-    || appResourceContent?.mimeType !== AGENTIC_OS_MCP_APPS_RESOURCE_MIME_TYPE
-    || !String(appResourceContent?.text || '').includes("request('ui/initialize'")
-    || !String(appResourceContent?.text || '').includes('ui/notifications/tool-result')
-    || !String(appResourceContent?.text || '').includes('ui/notifications/tool-input-partial')
-    || !String(appResourceContent?.text || '').includes('ui/notifications/tool-cancelled')
-    || !String(appResourceContent?.text || '').includes('ui/notifications/size-changed')
-    || !String(appResourceContent?.text || '').includes('window.openai')
-    || !String(appResourceContent?.text || '').includes('openai:set_globals')
-    || !String(appResourceContent?.text || '').includes('openaiAppsBridge')
-    || !String(appResourceContent?.text || '').includes('mcpAppsServerReadiness')
-    || appResourceContent?._meta?.ui?.prefersBorder !== true
-  ) {
+  const requiredResourceSnippets = ["request('ui/initialize'", 'ui/notifications/tool-result', 'ui/notifications/tool-input-partial', 'ui/notifications/tool-cancelled', 'ui/notifications/size-changed', 'window.openai', 'openai:set_globals', 'openaiAppsBridge', 'mcpAppsServerReadiness']
+  if (!resourcesReadResponse.ok || appResourceContent?.mimeType !== AGENTIC_OS_MCP_APPS_RESOURCE_MIME_TYPE || appResourceContent?._meta?.ui?.prefersBorder !== true || requiredResourceSnippets.some((snippet) => !String(appResourceContent?.text || '').includes(snippet))) {
     throw new Error(`expected MCP resources/read to return native MCP Apps HTML content, got ${JSON.stringify(resourcesReadPayload)}`)
   }
 
@@ -563,20 +432,7 @@ export async function testAgentReadyHttpMcpTransportMatchesSharedContractExactly
       return originalFetch(input, init)
     }) as typeof fetch
     const sourceFileResourceUri = buildAgenticGraphSourceFileResourceUri('kgdoc::docs%2Fresource-template.md')
-    const sourceFileReadResponse = await onRequest({
-      request: new Request('https://airvio.co/agentic-graph/mcp', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({
-          jsonrpc: '2.0',
-          id: 16,
-          method: 'resources/read',
-          params: { uri: sourceFileResourceUri },
-        }),
-      }),
-      env: {},
-      next: async () => new Response('unexpected next()'),
-    } as never)
+    const sourceFileReadResponse = await postMcpRequest({ jsonrpc: '2.0', id: 16, method: 'resources/read', params: { uri: sourceFileResourceUri } })
     const sourceFileReadPayload = await sourceFileReadResponse.json() as { result?: { contents?: Array<any> } }
     const sourceFileContent = sourceFileReadPayload.result?.contents?.[0]
     if (!sourceFileReadResponse.ok || sourceFileContent?.uri !== sourceFileResourceUri || sourceFileContent?.mimeType !== AGENTIC_OS_SOURCE_FILE_RESOURCE_MIME_TYPE || sourceFileContent?.text !== '# Resource Template Source File' || sourceFileContent?._meta?.metadata?.canonicalPath !== 'docs/resource-template.md') {
@@ -586,23 +442,7 @@ export async function testAgentReadyHttpMcpTransportMatchesSharedContractExactly
     globalThis.fetch = originalFetch
   }
 
-  const inspectResponse = await onRequest({
-    request: new Request('https://airvio.co/agentic-graph/mcp', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 2,
-        method: 'tools/call',
-        params: {
-          name: 'inspect_agent_surface',
-          arguments: {},
-        },
-      }),
-    }),
-    env: {},
-    next: async () => new Response('unexpected next()'),
-  } as never)
+  const inspectResponse = await postMcpRequest({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'inspect_agent_surface', arguments: {} } })
 
   if (!inspectResponse.ok) {
     throw new Error(`expected MCP inspect_agent_surface to succeed, received ${inspectResponse.status}`)
@@ -621,76 +461,17 @@ export async function testAgentReadyHttpMcpTransportMatchesSharedContractExactly
   if (JSON.stringify(inspectPayload.result?.structuredContent) !== JSON.stringify(expectedInspection)) {
     throw new Error(`expected MCP inspect_agent_surface payload to match the shared inspection payload exactly, got ${JSON.stringify(inspectPayload.result?.structuredContent)}`)
   }
-  const readiness = (inspectPayload.result?.structuredContent as {
-    mcpAppsServerReadiness?: {
-      ready?: boolean
-      checklist?: Array<{ ok?: boolean }>
-      prompts?: {
-        ready?: boolean
-        names?: string[]
-        requiredPrompts?: string[]
-      }
-      resourceTemplates?: {
-        ready?: boolean
-        uriTemplates?: string[]
-      }
-      onboarding?: {
-        canonicalOperatorContract?: string
-        canonicalTransportRule?: string
-        grammarToolName?: string
-        grammarExamples?: string[]
-        hostedBuilderExamples?: string[]; hostedGrammarDefaultPath?: string; hostedGrammarFallback?: string
-        grammarExecutionBoundary?: string
-        publicReadMcpUrl?: string
-        controlPlaneMcpUrl?: string
-        cheapestProofPath?: string
-        steps?: Array<{
-          order?: number
-          label?: string
-          action?: string
-        }>
-      }
-      operatorContracts?: {
-        promotionRecovery?: {
-          availability?: string
-          scope?: string
-          commandTemplate?: string
-          exactCommandSource?: string
-          reusesSavedLocalArtifacts?: boolean
-          rerunsValidation?: boolean
-          reappliesCanvas?: boolean
-          githubBeforeStorage?: boolean
-          insertionMode?: string
-          surfaces?: string[]
-          note?: string
-        }
-      }
-      clients?: Record<string, any>
-      tool?: {
-        securitySchemes?: Array<{ type?: string }>
-        mirroredSecuritySchemes?: Array<{ type?: string }>
-        widgetAccessible?: boolean
-        openAiWidgetBridge?: boolean
-        annotationsReady?: boolean
-        openWorld?: boolean
-        destructive?: boolean
-        idempotent?: boolean
-      }
-      retrieval?: {
-        mode?: string
-        tools?: Array<{
-          name?: string
-          readOnly?: boolean
-          outputSchemaReady?: boolean
-          annotationsReady?: boolean
-          openWorld?: boolean
-          destructive?: boolean
-          idempotent?: boolean
-          requiredOutputFields?: string[]
-        }>
-      }
-    }
-  } | undefined)?.mcpAppsServerReadiness
+  type ReadinessShape = {
+    ready?: boolean; checklist?: Array<{ id?: string; ok?: boolean }>
+    prompts?: { ready?: boolean; names?: string[]; requiredPrompts?: string[] }
+    resourceTemplates?: { ready?: boolean; uriTemplates?: string[] }
+    onboarding?: { canonicalOperatorContract?: string; canonicalTransportRule?: string; grammarToolName?: string; grammarExamples?: string[]; hostedBuilderExamples?: string[]; hostedGrammarDefaultPath?: string; hostedGrammarFallback?: string; grammarExecutionBoundary?: string; publicReadMcpUrl?: string; controlPlaneMcpUrl?: string; cheapestProofPath?: string; steps?: Array<{ order?: number; label?: string; action?: string }> }
+    operatorContracts?: { promotionRecovery?: { availability?: string; scope?: string; commandTemplate?: string; exactCommandSource?: string; reusesSavedLocalArtifacts?: boolean; rerunsValidation?: boolean; reappliesCanvas?: boolean; githubBeforeStorage?: boolean; insertionMode?: string; surfaces?: string[]; note?: string } }
+    clients?: Record<string, any>
+    tool?: { securitySchemes?: Array<{ type?: string }>; mirroredSecuritySchemes?: Array<{ type?: string }>; widgetAccessible?: boolean; openAiWidgetBridge?: boolean; annotationsReady?: boolean; openWorld?: boolean; destructive?: boolean; idempotent?: boolean }
+    retrieval?: { mode?: string; tools?: Array<{ name?: string; readOnly?: boolean; outputSchemaReady?: boolean; annotationsReady?: boolean; openWorld?: boolean; destructive?: boolean; idempotent?: boolean; requiredOutputFields?: string[] }> }
+  }
+  const readiness = (inspectPayload.result?.structuredContent as { mcpAppsServerReadiness?: ReadinessShape } | undefined)?.mcpAppsServerReadiness
   if (readiness?.ready !== true || !Array.isArray(readiness.checklist) || !readiness.checklist.every((check) => check.ok === true)) {
     throw new Error(`expected inspect_agent_surface to expose complete MCP Apps server-readiness, got ${JSON.stringify(readiness)}`)
   }
