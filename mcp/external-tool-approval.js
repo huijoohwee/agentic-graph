@@ -3,8 +3,27 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { hashExternalToolValue, stableExternalToolJson } from "./external-tool-profile-registry.js";
 
 export const EXTERNAL_FILE_WRITE_GATE_ID = "external-file-write";
+export const BLENDER_TOOL_GATE_IDS = Object.freeze({
+  sceneMutate: "blender-scene-mutate",
+  render: "blender-render",
+  codeExec: "blender-code-exec",
+});
+export const EXTERNAL_TOOL_GATE_IDS = Object.freeze([
+  EXTERNAL_FILE_WRITE_GATE_ID,
+  BLENDER_TOOL_GATE_IDS.sceneMutate,
+  BLENDER_TOOL_GATE_IDS.render,
+  BLENDER_TOOL_GATE_IDS.codeExec,
+]);
 export const EXTERNAL_MCP_APPROVAL_SECRET_ENV = "AGENTIC_OS_EXTERNAL_MCP_APPROVAL_SECRET";
 export const EXTERNAL_MCP_APPROVAL_TTL_MS = 15 * 60 * 1000;
+
+const resolveGateId = (gateId) => {
+  const value = typeof gateId === "undefined" ? EXTERNAL_FILE_WRITE_GATE_ID : String(gateId || "").trim();
+  if (!EXTERNAL_TOOL_GATE_IDS.includes(value)) {
+    throw new ExternalToolApprovalError("approval_gate_mismatch", `Unsupported approval gateId: ${value || "(empty)"}.`);
+  }
+  return value;
+};
 
 export class ExternalToolApprovalError extends Error {
   constructor(code, message, actionDigest = "") {
@@ -49,8 +68,29 @@ const safeSignatureEqual = (left, right) => {
 };
 
 export function computeExternalToolActionDigest(args = {}) {
+  const gateId = resolveGateId(args.gateId);
+  if (args.effect && typeof args.effect === "object" && !Array.isArray(args.effect)) {
+    const effect = args.effect;
+    return hashExternalToolValue({
+      gateId,
+      capabilityId: String(args.capabilityId || "").trim(),
+      capabilityRevision: String(args.capabilityRevision || "").trim(),
+      effect: {
+        schema: String(effect.schema || ""),
+        provider: String(effect.provider || ""),
+        transport: String(effect.transport || ""),
+        route: String(effect.route || ""),
+        tool: String(effect.tool || ""),
+        tier: Number(effect.tier),
+        scope: effect.scope ?? null,
+        argumentsSha256: String(effect.argumentsSha256 || ""),
+        codeSha256: effect.codeSha256 ?? null,
+      },
+      idempotencyKey: String(args.idempotencyKey || "").trim(),
+    });
+  }
   return hashExternalToolValue({
-    gateId: EXTERNAL_FILE_WRITE_GATE_ID,
+    gateId,
     capabilityId: String(args.capabilityId || "").trim(),
     capabilityRevision: String(args.capabilityRevision || "").trim(),
     artifact: args.artifact,
@@ -60,6 +100,7 @@ export function computeExternalToolActionDigest(args = {}) {
 
 export function createExternalToolApprovalToken(args = {}) {
   const secret = assertApprovalSecret(args.secret);
+  const gateId = resolveGateId(args.gateId);
   const issuedAt = readNowMs(args.now);
   const ttlMs = Number(args.ttlMs ?? EXTERNAL_MCP_APPROVAL_TTL_MS);
   if (!Number.isInteger(ttlMs) || ttlMs < 1_000 || ttlMs > EXTERNAL_MCP_APPROVAL_TTL_MS) {
@@ -67,9 +108,9 @@ export function createExternalToolApprovalToken(args = {}) {
   }
   const actionDigest = typeof args.actionDigest === "string" && /^[0-9a-f]{64}$/.test(args.actionDigest)
     ? args.actionDigest
-    : computeExternalToolActionDigest(args);
+    : computeExternalToolActionDigest({ ...args, gateId });
   const token = {
-    gateId: EXTERNAL_FILE_WRITE_GATE_ID,
+    gateId,
     tokenId: String(args.tokenId || randomUUID()).trim(),
     actionDigest,
     issuedAt,
@@ -81,16 +122,17 @@ export function createExternalToolApprovalToken(args = {}) {
 
 export function verifyExternalToolApproval(args = {}) {
   const actionDigest = String(args.actionDigest || "").trim();
+  const expectedGateId = resolveGateId(args.expectedGateId ?? args.gateId);
   const token = args.token;
   if (!token || typeof token !== "object" || Array.isArray(token)) {
-    throw new ExternalToolApprovalError("approval_required", "External file creation requires an approval token.", actionDigest);
+    throw new ExternalToolApprovalError("approval_required", `External action (${expectedGateId}) requires an approval token.`, actionDigest);
   }
   const secret = assertApprovalSecret(args.secret);
-  if (token.gateId !== EXTERNAL_FILE_WRITE_GATE_ID) {
-    throw new ExternalToolApprovalError("approval_gate_mismatch", `Approval token must target ${EXTERNAL_FILE_WRITE_GATE_ID}.`, actionDigest);
+  if (token.gateId !== expectedGateId) {
+    throw new ExternalToolApprovalError("approval_gate_mismatch", `Approval token must target ${expectedGateId}.`, actionDigest);
   }
   if (token.actionDigest !== actionDigest) {
-    throw new ExternalToolApprovalError("approval_digest_mismatch", "Approval token does not match this exact external artifact action.", actionDigest);
+    throw new ExternalToolApprovalError("approval_digest_mismatch", "Approval token does not match this exact external action.", actionDigest);
   }
   const tokenId = typeof token.tokenId === "string" ? token.tokenId.trim() : "";
   const issuedAt = Number(token.issuedAt);
@@ -111,7 +153,7 @@ export function verifyExternalToolApproval(args = {}) {
   if (consumedTokenIds.has(tokenId)) {
     throw new ExternalToolApprovalError("approval_consumed", "Approval token has already been consumed.", actionDigest);
   }
-  return Object.freeze({ ok: true, gateId: EXTERNAL_FILE_WRITE_GATE_ID, tokenId, actionDigest });
+  return Object.freeze({ ok: true, gateId: expectedGateId, tokenId, actionDigest });
 }
 
 export function authorizeExternalToolAction(args = {}) {

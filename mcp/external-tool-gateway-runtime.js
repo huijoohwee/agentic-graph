@@ -24,6 +24,7 @@ import {
   loadExternalToolProfileRegistry,
 } from "./external-tool-profile-registry.js";
 import { createExternalToolSession } from "./external-tool-session.js";
+import { createBlenderMcpRuntime } from "./external-tool-blender-runtime.js";
 
 const MAX_TOOL_LIST_PAGES = 10;
 const MAX_TOOL_LIST_COUNT = 500;
@@ -39,8 +40,15 @@ const sourceDigest = (relativePaths) => {
 };
 export const EXTERNAL_TOOL_GATEWAY_OWNER_EVIDENCE = Object.freeze({
   ownerId: "agentic-graph.external-tool-gateway",
-  implementationRevision: "1.0.0",
-  implementationDigest: sourceDigest(["./external-tool-gateway-runtime.js", "./external-tool-gateway-contract.js", "./external-tool-profile-registry.js", "./external-tool-approval.js", "./external-tool-session.js"]),
+  implementationRevision: "1.1.0",
+  implementationDigest: sourceDigest([
+    "./external-tool-gateway-runtime.js",
+    "./external-tool-gateway-contract.js",
+    "./external-tool-profile-registry.js",
+    "./external-tool-approval.js",
+    "./external-tool-session.js",
+    "./external-tool-blender-runtime.js",
+  ]),
 });
 
 class ExternalToolGatewayError extends Error {
@@ -424,6 +432,24 @@ export function createExternalToolGatewayRuntime(options = {}) {
     throw new ExternalToolGatewayError("unknown_gateway_tool", "Unknown external MCP gateway tool.");
   };
 
+  const blenderRuntime = options.blenderRuntime || createBlenderMcpRuntime({
+    env,
+    registry,
+    approvalSecret,
+    consumedTokenIds,
+    consumedTokenExpiries,
+    approvalReservations,
+    now,
+    createSession,
+    sessionPool: options.sessionPool,
+    sandboxPolicy: options.sandboxPolicy,
+    workspaceRoot: options.workspaceRoot,
+    contractAdapter: options.contractAdapter,
+    maxQueueDepth: options.maxQueueDepth,
+    maxReadRetries: options.maxReadRetries,
+    unreachableTripCount: options.unreachableTripCount,
+  });
+
   return Object.freeze({
     ownerEvidence: EXTERNAL_TOOL_GATEWAY_OWNER_EVIDENCE,
     listApplicationIntegrations,
@@ -435,6 +461,12 @@ export function createExternalToolGatewayRuntime(options = {}) {
     call,
     createApprovalToken,
     run,
+    prepareBlenderCall: (args) => blenderRuntime.prepareBlenderCall(args),
+    createBlenderApprovalToken: (args, approvalOptions) => blenderRuntime.createBlenderApprovalToken(args, approvalOptions),
+    callBlender: (args, internalContext) => blenderRuntime.callBlender(args, internalContext),
+    resetBlenderInstance: (instanceKey, resetOptions) => blenderRuntime.resetBlenderInstance(instanceKey, resetOptions),
+    getBlenderInstanceStatus: (instanceKey) => blenderRuntime.getBlenderInstanceStatus(instanceKey),
+    close: () => blenderRuntime.close(),
   });
 }
 
