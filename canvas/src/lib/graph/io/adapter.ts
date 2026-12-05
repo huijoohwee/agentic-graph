@@ -11,6 +11,7 @@ import { buildGraphDataFromFeatureCollection } from '@/lib/graph/io/geojsonToGra
 import { pmfVoxelToGraphData } from '@/lib/graph/io/pmfVoxel'
 import { coerceGeoJsonToFeatureCollection } from '@/lib/gympgrph/api'
 import { tryBuildGrabMapsGraphDataFromJson } from '@/lib/graph/io/grabmaps'
+import { tryBuildGoogleMapsMcpGraphDataFromJson } from '@/lib/graph/io/googleMapsMcp'
 import { tryBuildBytePlusLuminaCanvasGraphData } from '@/lib/graph/io/byteplusLuminaCanvas'
 
 export type ParseDiagnostics = {
@@ -115,6 +116,11 @@ export const parseGraphFromJson = (
   const grab = tryBuildGrabMapsGraphDataFromJson({ name, json })
   if (grab) {
     return { data: grab.graphData, diag: { format: 'json', warnings: grab.warnings } }
+  }
+
+  const googleMaps = tryBuildGoogleMapsMcpGraphDataFromJson({ name, json })
+  if (googleMaps) {
+    return { data: googleMaps.graphData, diag: { format: 'json', warnings: googleMaps.warnings } }
   }
 
   const nestedGeo = tryBuildGeodataGraphDataFromJson({ name, json, maxRecords: 15000 })

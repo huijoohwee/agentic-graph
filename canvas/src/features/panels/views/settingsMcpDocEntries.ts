@@ -2,6 +2,17 @@ import { normalized as normalizeText } from '@/features/panels/utils/json'
 import type { VirtualSettingsEntry } from './byteplusSharedTextApiDocs'
 import { GRABMAPS_MCP_REQUEST_DOC_ENTRIES, getGrabMapsMcpApiRowAnchorId } from './grabmapsMcpApiDocs'
 import {
+  GOOGLE_MAPS_MCP_CODEX_CONFIG_KEY,
+  GOOGLE_MAPS_MCP_DOC_AREA,
+  GOOGLE_MAPS_MCP_DOC_ENTRIES,
+  GOOGLE_MAPS_MCP_READINESS_MANIFEST_KEY,
+  GOOGLE_MAPS_MCP_REMOTE_CONFIG_KEY,
+  buildGoogleMapsCodexMcpAddCommand,
+  buildGoogleMapsMcpReadinessManifestJson,
+  buildGoogleMapsRemoteMcpConfigJson,
+  getGoogleMapsMcpApiRowAnchorId,
+} from './googleMapsMcpApiDocs'
+import {
   API_NATIVE_BROWSER_MCP_AGENT_CONFIG_KEY,
   API_NATIVE_BROWSER_MCP_BRIDGE_CONFIG_KEY,
   API_NATIVE_BROWSER_MCP_DOC_AREA,
@@ -170,6 +181,7 @@ export function buildMcpDocEntries(
     ...AGENTIC_OS_VDEOXPLN_DOC_ENTRIES,
     ...OPERATOR_DEPLOY_MCP_DOC_ENTRIES,
     ...VIDEODB_MCP_DOC_ENTRIES,
+    ...GOOGLE_MAPS_MCP_DOC_ENTRIES,
     ...mapsAndMcpDocEntries.filter(entry => isMcpOwnedSetting(entry.meta.key, entry.details.area)),
     ...GRABMAPS_MCP_REQUEST_DOC_ENTRIES,
   ]
@@ -217,6 +229,8 @@ export function buildMcpVirtualEntry(
         ? getOperatorDeployMcpApiRowAnchorId(entry.meta.key)
       : area === VIDEODB_MCP_DOC_AREA
         ? getVideodbMcpApiRowAnchorId(entry.meta.key)
+      : area === GOOGLE_MAPS_MCP_DOC_AREA
+        ? getGoogleMapsMcpApiRowAnchorId(entry.meta.key)
         : getGrabMapsMcpApiRowAnchorId(entry.meta.key)
   const mappedEntry = buildDocMappedEntry(entry, values, anchorId)
   const configJson =
@@ -270,6 +284,12 @@ export function buildMcpVirtualEntry(
                       ? buildVideodbPipxMcpConfigJson(values)
                       : entry.meta.key === VIDEODB_MCP_CLAUDE_CODE_COMMAND_KEY
                         ? buildVideodbClaudeCodeMcpCommand(values)
+                      : entry.meta.key === GOOGLE_MAPS_MCP_CODEX_CONFIG_KEY
+                        ? buildGoogleMapsCodexMcpAddCommand()
+                      : entry.meta.key === GOOGLE_MAPS_MCP_REMOTE_CONFIG_KEY
+                        ? buildGoogleMapsRemoteMcpConfigJson()
+                      : entry.meta.key === GOOGLE_MAPS_MCP_READINESS_MANIFEST_KEY
+                        ? buildGoogleMapsMcpReadinessManifestJson()
                   : ''
   if (!configJson) return mappedEntry
   return {

@@ -18,6 +18,7 @@ import { GEMINI_VIDEO_GENERATION_API_DOC_AREA, GEMINI_VIDEO_GENERATION_API_DOCS_
 import { MAPS_GEO_DOC_AREA, MAPS_MAPLIBRE_DOC_AREA, MAPS_GRABMAPS_DOC_AREA } from './mapsApiDocs'
 import { MAPS_GRABMAPS_DIRECTIONS_REQUEST_DOC_AREA } from './grabmapsDirectionsApiDocs'
 import { MAPS_GRABMAPS_MCP_DOC_AREA } from './grabmapsMcpApiDocs'
+import { GOOGLE_MAPS_MCP_DOC_AREA, GOOGLE_MAPS_MCP_DOCS_URL } from './googleMapsMcpApiDocs'
 import { API_NATIVE_BROWSER_MCP_DOC_AREA } from './apiNativeBrowserMcpApiDocs'
 import {
   CLOUDFLARE_AI_GATEWAY_MCP_DOC_AREA,
@@ -245,7 +246,13 @@ export const MCP_SECTION_META: Readonly<Record<string, SectionMeta>> = {
     docsLabel: 'Open GrabMaps MCP Docs',
     panelLabel: `Open FloatingPanel Props Panel ${getGrabMapsDiscoveryWidgetLabel()}`,
     openPanel: () => emitPropsPanelOpen(),
-  }
+  },
+  [GOOGLE_MAPS_MCP_DOC_AREA]: {
+    docsUrl: GOOGLE_MAPS_MCP_DOCS_URL,
+    docsLabel: 'Open Google Maps Experience MCP Docs',
+    panelLabel: 'Open FloatingPanel Geo',
+    openPanel: () => emitFloatingPanelOpen({ tab: 'geo', open: true }),
+  },
 }
 
 export const MAPS_SECTION_META: Readonly<Record<string, SectionMeta>> = {
