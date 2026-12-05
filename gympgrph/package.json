@@ -167,7 +167,7 @@
     "@turf/bbox": "^7.2.0",
     "@types/d3": "^7.4.3",
     "@types/geojson": "^7946.0.16",
-    "agentic-geo": "github:huijoohwee/agentic-geo#3a536741c94e302019a1b46a502d0247354b74ec",
+    "agentic-geo": "https://codeload.github.com/huijoohwee/agentic-geo/tar.gz/187253af825d40cb6781f938b747ca3e5d27b40f",
     "d3": "^7.9.0",
     "grph-shared": "file:../grph-shared",
     "maplibre-gl": "6.4.1",
