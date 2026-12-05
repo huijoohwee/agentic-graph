@@ -16,6 +16,8 @@ import type { HeadlessResponseRunResult } from '../headlessResponseCoordinator'
 const INVALID_TOKEN_PATTERN = /(invalid token|invalid api key|invalid authorization|api key format is incorrect|无效的令牌)/i
 const MISSING_API_KEY_PATTERN = /(missing [\w\s-]*api key|requires an api key)/i
 const AUTHENTICATION_FAILURE_PATTERN = /(status\s*401|http\s*401|unauthenticated|authentication credentials|expected oauth 2 access token)/i
+const WORKSPACE_QUOTA_EXCEEDED_PATTERN = /workspace monthly (request|token|spend) limit[^.\n]*/i
+const RATE_LIMIT_FAILURE_PATTERN = /(status\s*429|http\s*429|rate[-\s]?limit|too many requests|quota exceeded|insufficient_quota)/i
 
 const resolveRequestIdSuffix = (raw: string): string => {
   const requestId = raw.match(/request\s+id:\s*([a-z0-9-]+)/i)?.[1] || ''
@@ -90,6 +92,16 @@ export const resolveSubmitRuntimeFriendlyMessage = (args: {
   }
   const credentialFriendly = resolveProviderCredentialFriendlyMessage(args)
   if (credentialFriendly) return credentialFriendly
+  const quotaMatch = WORKSPACE_QUOTA_EXCEEDED_PATTERN.exec(raw)
+  if (quotaMatch) {
+    const providerLabel = getChatProviderLabel(args.chatProvider || 'openai')
+    return `${providerLabel} request blocked: ${quotaMatch[0]}. Ask a workspace owner or provider-admin to raise the monthly policy limit, or switch to BYOK.`
+  }
+  if (RATE_LIMIT_FAILURE_PATTERN.test(raw)) {
+    const providerLabel = getChatProviderLabel(args.chatProvider || 'openai')
+    const requestIdSuffix = resolveRequestIdSuffix(raw)
+    return `${providerLabel} rate limit or quota reached (HTTP 429). Wait briefly before retrying or select another model/provider.${requestIdSuffix}`
+  }
   return isNetwork
     ? endpoint
       ? UI_COPY.chatUnableToReachEndpointError(endpoint)

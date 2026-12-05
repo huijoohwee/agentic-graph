@@ -14,6 +14,7 @@ from .common import (
     utc_now_iso,
 )
 from .markdown_blocks import Block, parse_blocks, split_lines, parse_frontmatter, extract_images, extract_links
+from .mermaid_extractor import detect_mermaid_diagram_kind, extract_mermaid_elements
 from .config_utils import (
     env_float,
     env_int,
@@ -220,27 +221,17 @@ def _process_blocks(
 
         if b.kind == "code":
             c_id = f"blk:{gid}:code:{start_line}:{order}"
+            lang_val = b.extra["language"].strip() if b.extra and isinstance(b.extra.get("language"), str) and b.extra["language"].strip() else ""
             props: Dict[str, Any] = {"code": b.text, "order": order, "charCount": len(b.text)}
-            if b.extra and isinstance(b.extra.get("language"), str) and b.extra["language"].strip():
-                props["language"] = b.extra["language"].strip()
-            nodes.append({
-                "@id": c_id,
-                "@type": "CodeBlock",
-                "labels": ["CodeBlock"],
-                "name": f"Code {order}",
-                "chunk_text": (b.text[:800] if b.text else ""),
-                "properties": props,
-                "metadata": meta_block,
-            })
+            if lang_val:
+                props["language"] = lang_val
+            nodes.append({"@id": c_id, "@type": "CodeBlock", "labels": ["CodeBlock"], "name": f"Code {order}", "chunk_text": (b.text[:800] if b.text else ""), "properties": props, "metadata": meta_block})
             _add_edge(edges, parent_id, "hasBlock", c_id, props={"order": order}, meta=meta_block)
             _add_sequence(edges, last_block_id, c_id, meta=meta_block)
             last_block_id = c_id
-            semantic_sources.append({
-                "blockId": c_id,
-                "blockType": "CodeBlock",
-                "text": b.text,
-                "meta": meta_block,
-            })
+            if lang_val.lower() in ("mermaid", "mmd") or (not lang_val and detect_mermaid_diagram_kind(b.text)):
+                extract_mermaid_elements(code=b.text, gid=gid, owner_id=c_id, diagram_key=f"code-{start_line}-{order}", nodes=nodes, edges=edges, node_id_set=node_id_set, meta_block=meta_block, add_edge=_add_edge)
+            semantic_sources.append({"blockId": c_id, "blockType": "CodeBlock", "text": b.text, "meta": meta_block})
             continue
 
         if b.kind == "table":
@@ -496,34 +487,12 @@ def parse_markdown_text_to_graph_jsonld(
                 "communityProperty": "communityId",
             },
             "documentStructure": {
-                "nodeTypes": [
-                    "Document",
-                    "Section",
-                    "Paragraph",
-                    "CodeBlock",
-                    "Table",
-                    "List",
-                    "ListItem",
-                ],
-                "edgeLabels": ["hasSection", "hasBlock", "hasItem", "next", "linksTo"],
+                "nodeTypes": ["Document", "Section", "Paragraph", "CodeBlock", "Table", "List", "ListItem", "MermaidDiagram", "MermaidNode"],
+                "edgeLabels": ["hasSection", "hasBlock", "hasItem", "next", "linksTo", "hasMermaidDiagram", "hasMermaidNode", "pointsTo"],
             },
-            "property": {
-                "nodePropertyContainer": "properties",
-                "edgePropertyContainer": "properties",
-            },
+            "property": {"nodePropertyContainer": "properties", "edgePropertyContainer": "properties"},
         },
-        "suggestedTraversalEdges": [
-            "hasSection",
-            "hasBlock",
-            "hasItem",
-            "linksTo",
-            "next",
-            "hasMention",
-            "mentionOf",
-            "refersTo",
-            "semanticRelation",
-            "coOccursWith",
-        ],
+        "suggestedTraversalEdges": ["hasSection", "hasBlock", "hasItem", "linksTo", "next", "hasMention", "mentionOf", "refersTo", "semanticRelation", "coOccursWith", "hasMermaidDiagram", "hasMermaidNode", "pointsTo"],
     }
     traversal_default_depth = env_int("AG_TRAVERSAL_DEFAULT_DEPTH", 3)
     traversal_max_depth = env_int("AG_TRAVERSAL_MAX_DEPTH", 7)

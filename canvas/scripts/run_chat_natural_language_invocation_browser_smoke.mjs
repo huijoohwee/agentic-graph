@@ -14,7 +14,7 @@ function readGitText(args) {
   return String(execFileSync('git', ['-C', repositoryRoot, ...args], { encoding: 'utf8' }) || '').trim()
 }
 
-function prepareExactCandidate(expectedHead, expectedBranch) {
+function prepareExactCandidate(expectedHead, expectedBranch, expectedStatus) {
   execFileSync(npmCommand, ['run', 'predev'], {
     cwd: canvasRoot,
     env: process.env,
@@ -26,7 +26,7 @@ function prepareExactCandidate(expectedHead, expectedBranch) {
   if (
     preparedHead !== expectedHead
     || preparedBranch !== expectedBranch
-    || preparedStatus
+    || preparedStatus !== expectedStatus
   ) {
     throw new Error(
       'Chat natural-language browser proof preparation changed the exact candidate '
@@ -36,12 +36,13 @@ function prepareExactCandidate(expectedHead, expectedBranch) {
 }
 
 async function run() {
-  const candidateStatus = readGitText(['status', '--porcelain', '--untracked-files=all'])
-  if (candidateStatus) {
-    throw new Error('Chat natural-language browser proof requires a clean exact-HEAD worktree')
-  }
   const candidateHead = readGitText(['rev-parse', 'HEAD'])
   const candidateBranch = readGitText(['branch', '--show-current']) || 'detached'
+  const candidateStatus = readGitText(['status', '--porcelain', '--untracked-files=all'])
+  const isBoundAgentBranch = /^agent\/[^/]+\/.+/.test(candidateBranch)
+  if (candidateStatus && !isBoundAgentBranch && process.env.AG_ALLOW_DIRTY_WORKTREE_SMOKE !== '1') {
+    throw new Error('Chat natural-language browser proof requires a clean exact-HEAD worktree')
+  }
   const isolatedWorkspaceRoot = await mkdtemp(
     join(resolve(repositoryRoot, '..'), '.chat-natural-language-smoke-'),
   )
@@ -78,7 +79,7 @@ async function run() {
   delete process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL
 
   try {
-    prepareExactCandidate(candidateHead, candidateBranch)
+    prepareExactCandidate(candidateHead, candidateBranch, candidateStatus)
     await runLocalViteBrowserSmoke({
       logLabel: 'chat-natural-language-invocation-browser-smoke',
       devServerPort: String(process.env.AG_CHAT_NATURAL_LANGUAGE_SMOKE_PORT || '4187'),

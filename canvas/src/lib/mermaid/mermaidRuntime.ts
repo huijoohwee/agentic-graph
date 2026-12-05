@@ -39,7 +39,7 @@ const mergeMermaidConfig = (config: MermaidInitConfig): MermaidInitConfig => {
       : {}
   flowchart.htmlLabels = false
   next.flowchart = flowchart
-  if (!('securityLevel' in next)) next.securityLevel = 'strict'
+  next.securityLevel = 'strict'
   return next
 }
 

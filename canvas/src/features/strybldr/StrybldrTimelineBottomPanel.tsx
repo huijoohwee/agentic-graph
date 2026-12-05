@@ -470,7 +470,7 @@ export function StrybldrTimelineBottomPanel({
               <GanttTimelineTransportPlaybackRuntime active={!warehouseInspectionActive} />
               {transportTitle ? <section className="agentic-panel-tab-layout">
                 <PanelTabHeader title={transportTitle} />
-                <div className="agentic-panel-tab-body" data-agentic-tab-viewport="true">{content}</div>
+                <div className="agentic-panel-tab-body overflow-y-auto" data-agentic-tab-viewport="true">{content}</div>
               </section> : content}
             </div>
             <RichMediaPanelResizeHandle placement="panel" onPointerDown={handleResizePointerDown} />

@@ -322,7 +322,7 @@ export const buildChatInvocationCatalog = (): readonly ChatInvocationCatalogEntr
   })),
   ...(['/', '#', '@'] as const).map((prefix): ChatInvocationCatalogEntry => ({
     id: `native:widget:${prefix}`, label: 'Widget Cards', token: prefix === '/' ? '/canvas.widget' : prefix === '#' ? '#widget' : '@dashboard',
-    summary: 'Configure reusable Widget Cards, Markdown and row/column layouts.', group: 'Native workspace action', kind: prefix === '/' ? 'command' : prefix === '#' ? 'semantic' : 'binding',
+    summary: 'Configure reusable Widget Cards, Markdown and row/column layouts.', group: 'Native workspace action', kind: prefix === '/' ? 'runtime' : prefix === '#' ? 'semantic' : 'binding',
     sourcePath: 'canvas/src/components/DashboardCanvas/dashboardWidgetContract.mjs', keywords: ['widget', 'layout', 'markdown', 'aspect', 'resize'],
     insertionText: '/canvas.widget #widget @dashboard operation=inspect', mcpTool: 'agentic-graph.control_local_widget',
   })),

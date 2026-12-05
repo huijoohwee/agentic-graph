@@ -264,10 +264,11 @@ export function useFlowComputedPositions(args: {
 
                 const dagre = () =>
                   buildDagreLayout({
-                    nodes: nodeList.map(n => ({ id: String(n.id) })),
+                    nodes: nodeList as ReadonlyArray<{ id: string; properties?: Record<string, unknown> }>,
                     edges: edgeList.map(e => ({ source: String((e as { source?: unknown }).source), target: String((e as { target?: unknown }).target) })),
                     rankdir,
                     nodeSize: { widthPx: flowConfig.node.widthPx, heightPx: flowConfig.node.heightPx },
+                    subgraphs: sceneGroups.map(gr => ({ id: gr.id, parentId: (gr as { parentId?: string | null }).parentId ?? null, memberNodeIds: gr.memberNodeIds })),
                     spacingPx: storyboardWidgetMode === true
                       ? {
                           nodesep: Math.max(14, Math.min(90, Math.round(flowConfig.node.widthPx * 0.12))),
@@ -275,31 +276,27 @@ export function useFlowComputedPositions(args: {
                         }
                       : undefined,
                   })
-
                 const grid = () =>
                   buildFastGridLayout({
                     nodes: nodeList.map(n => ({ id: String(n.id) })),
                     nodeSize: { widthPx: flowConfig.node.widthPx, heightPx: flowConfig.node.heightPx },
                   })
-
                 const allowElk = nodeList.length <= DEFAULT_FLOW_ELK_MAX_NODES
                 const allowDagre = nodeList.length <= DEFAULT_FLOW_DAGRE_MAX_NODES
-
                 if (flowConfig.engine === 'grid') return grid()
                 if (flowConfig.engine === 'dagre') return allowDagre ? dagre() : grid()
                 if (flowConfig.engine === 'elk') {
                   if (!allowElk) return allowDagre ? dagre() : grid()
                   try {
-                    return await buildElkLayout({ graphData: { nodes: nodeList, edges: edgeList }, config: flowConfig })
+                    return await buildElkLayout({ graphData: g || { nodes: nodeList, edges: edgeList }, config: flowConfig })
                   } catch {
                     return dagre()
                   }
                 }
-
                 if (!allowDagre) return grid()
                 if (!allowElk) return dagre()
                 try {
-                  return await buildElkLayout({ graphData: { nodes: nodeList, edges: edgeList }, config: flowConfig })
+                  return await buildElkLayout({ graphData: g || { nodes: nodeList, edges: edgeList }, config: flowConfig })
                 } catch {
                   return dagre()
                 }

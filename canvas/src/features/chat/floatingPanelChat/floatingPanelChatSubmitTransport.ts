@@ -94,6 +94,36 @@ export const resolvePreferredFallbackModel = (args: {
   return preferredFallback || args.availableModelIds.find(id => id !== args.effectiveModel) || args.availableModelIds[0] || ''
 }
 
+export const parseRetryAfterDelayMs = (headerValue: string | null | undefined, defaultMs = 400): number => {
+  const raw = String(headerValue || '').trim()
+  if (!raw) return defaultMs
+  const seconds = Number(raw)
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.max(25, Math.min(4_000, Math.round(seconds * 1_000)))
+  }
+  const dateMs = Date.parse(raw)
+  if (Number.isFinite(dateMs)) {
+    return Math.max(25, Math.min(4_000, dateMs - Date.now()))
+  }
+  return defaultMs
+}
+
+const waitWithAbort = async (delayMs: number, signal: AbortSignal): Promise<void> => {
+  if (delayMs <= 0) return
+  signal.throwIfAborted()
+  await new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal.reason instanceof Error ? signal.reason : new Error('Request aborted'))
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }, delayMs)
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
 export const executeChatSubmitTransportAttempt = async (args: {
   effectiveModel: string
   tokenLimitKey: ChatSubmitTokenLimitKey
@@ -130,7 +160,17 @@ export const executeChatSubmitTransportAttempt = async (args: {
 
   if (!response.ok) {
     detail = await args.parseErrorBody(response)
-    if (shouldRetryWithTokenFallback(response.status, detail)) {
+    if (response.status === 429 && !/monthly (?:request|token|spend) limit/i.test(String(detail || ''))) {
+      const retryDelayMs = parseRetryAfterDelayMs(response.headers?.get?.('retry-after'))
+      await waitWithAbort(retryDelayMs, args.controller.signal)
+      response = await sendChatWithTransportTimeout({
+        controller: args.controller,
+        timeoutMs: args.transportTimeoutMs,
+        sendChat: async () => await args.sendChat(effectiveModel, tokenLimitKey),
+      })
+      detail = response.ok ? null : await args.parseErrorBody(response)
+    }
+    if (!response.ok && shouldRetryWithTokenFallback(response.status, detail)) {
       tokenLimitKey = flipTokenLimitKey(tokenLimitKey)
       response = await sendChatWithTransportTimeout({
         controller: args.controller,
