@@ -130,8 +130,8 @@ export async function applyCanvasAuthoringReply(
 ) {
   return runCanvasAuthoringTurn(initial, controller, 'Apply canvas diagram', async state => {
     if (drawing) {
-      const { isExplicitLocalCanvasSyntax } = await import('./promptPresetInvocation')
-      if (generateSpec && !isExplicitLocalCanvasSyntax(reply)) {
+      const { isStructuredDiagramAuthoringPrompt } = await import('./promptPresetInvocation')
+      if (generateSpec && isStructuredDiagramAuthoringPrompt(reply)) {
         const { stageDiagramAuthoringSpec } = await import('@/features/graph-editor/canvasDiagramPatch')
         const spec = await generateSpec(reply, state)
         controller.signal.throwIfAborted()
@@ -140,16 +140,10 @@ export async function applyCanvasAuthoringReply(
       const { stageSketchPrompt, CanvasDescriptionNeedsModel } = await import('@/features/graph-editor/canvasSketchPrompt')
       controller.signal.throwIfAborted()
       try {
-        return stageSketchPrompt(state, reply, undefined, !!(generatePaths || generateSpec))
+        return stageSketchPrompt(state, reply, undefined, !!generatePaths)
       } catch (error) {
-        if (!(error instanceof CanvasDescriptionNeedsModel) || (!generatePaths && !generateSpec)) throw error
-        if (generateSpec) {
-          const { stageDiagramAuthoringSpec } = await import('@/features/graph-editor/canvasDiagramPatch')
-          const spec = await generateSpec(reply, state)
-          controller.signal.throwIfAborted()
-          return stageDiagramAuthoringSpec(state, spec)
-        }
-        const paths = await generatePaths!(reply)
+        if (!(error instanceof CanvasDescriptionNeedsModel) || !generatePaths) throw error
+        const paths = await generatePaths(reply)
         controller.signal.throwIfAborted()
         return stageSketchPrompt(state, reply, paths)
       }

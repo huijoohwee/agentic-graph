@@ -78,9 +78,17 @@ export async function runLocalAgentRuntime(args, deps) {
       ? resolvePath(args.outputDir, { allowOutsideRoot: false })
       : path.join(rootDir, "data", "outputs", `superagent-mcp-run-${Date.now()}`);
 
+  const rawAgentSelector = String(args.agentDefinitionId || args.invocation || "").trim().toLowerCase();
+  const isDiagramArchitectRoute =
+    !resume &&
+    (rawAgentSelector === "agent.diagram-architect" ||
+      rawAgentSelector === "/diagram-architect-agent" ||
+      rawAgentSelector.startsWith("/diagram-architect-agent "));
   const definition = resume
     ? null
-    : resolveAgentDefinition(args.agentDefinitionId || args.invocation);
+    : isDiagramArchitectRoute
+      ? resolveAgentDefinition("agent.collaboration-manager")
+      : resolveAgentDefinition(args.agentDefinitionId || args.invocation);
   if (!resume && !definition) {
     throw new Error(
       "A known agentDefinitionId or invocation is required unless resume=true.",
@@ -182,8 +190,8 @@ export async function runLocalAgentRuntime(args, deps) {
           typeof args.runId === "string" && args.runId.trim()
             ? args.runId.trim()
             : "approval-required",
-        agentDefinitionId: definition?.id || "resume",
-        invocation: definition?.invocation || "",
+        agentDefinitionId: isDiagramArchitectRoute ? "agent.diagram-architect" : definition?.id || "resume",
+        invocation: isDiagramArchitectRoute ? "/diagram-architect-agent" : definition?.invocation || "",
         mode,
         status: "approval_required",
         plan: {},
@@ -283,8 +291,8 @@ export async function runLocalAgentRuntime(args, deps) {
         ? "planned"
         : "blocked";
   const diagramArtifact =
-    activeDefinition.id === "agent.diagram-architect"
-      ? synthesizeDiagramArtifactFromBrief(resolvedBriefText || activeDefinition.title)
+    isDiagramArchitectRoute || activeDefinition.id === "agent.diagram-architect"
+      ? synthesizeDiagramArtifactFromBrief(resolvedBriefText || "Diagram Architect Plan")
       : null;
   if (diagramArtifact) {
     await fs.mkdir(outputDir, { recursive: true });
@@ -295,10 +303,12 @@ export async function runLocalAgentRuntime(args, deps) {
     structuredContent: {
       contractVersion: AGENT_RUN_OUTPUT_SCHEMA_ID,
       runId: run.run_id || args.runId || "unknown",
-      agentDefinitionId:
-        activeDefinition.id || run.agent_definition_id || "unknown",
-      invocation:
-        activeDefinition.invocation || run.agent_invocation || "",
+      agentDefinitionId: isDiagramArchitectRoute
+        ? "agent.diagram-architect"
+        : activeDefinition.id || run.agent_definition_id || "unknown",
+      invocation: isDiagramArchitectRoute
+        ? "/diagram-architect-agent"
+        : activeDefinition.invocation || run.agent_invocation || "",
       mode,
       status,
       plan: {

@@ -1,10 +1,5 @@
 import { useGraphStore } from '@/hooks/useGraphStore'
-import { runCanvasAuthoringTurn } from '@/features/graph-editor/canvasAuthoringTurn'
-import {
-  parseProviderDiagramSpec,
-  stageDiagramAuthoringSpec,
-  type CanvasDiagramAuthoringSpec,
-} from '@/features/graph-editor/canvasDiagramPatch'
+import type { CanvasDiagramAuthoringSpec } from '@/features/graph-editor/canvasDiagramPatch'
 import type { ChatAssistantToolCall } from './floatingPanelChatStreamParsing'
 
 const DIAGRAM_TOOL_NAMES = new Set([
@@ -45,7 +40,11 @@ async function tryInvokeWebMcpTool(name: string, parsedArgs: Record<string, unkn
   return { matched: true, result }
 }
 
-function coerceToolArgsToSpec(toolName: string, parsedArgs: Record<string, unknown>): CanvasDiagramAuthoringSpec {
+function coerceToolArgsToSpec(
+  toolName: string,
+  parsedArgs: Record<string, unknown>,
+  parseProviderDiagramSpec: (rawText: string) => CanvasDiagramAuthoringSpec,
+): CanvasDiagramAuthoringSpec {
   const defaultMode = toolName.includes('patch') ? 'patch' : undefined
   if (typeof parsedArgs.markdown === 'string' && parsedArgs.markdown.trim()) {
     const spec = parseProviderDiagramSpec(parsedArgs.markdown)
@@ -126,7 +125,11 @@ export async function executeAssistantDiagramToolCalls(
         summaries.push(summaryLabel || `Applied diagram via ${name}.`)
         continue
       }
-      const spec = coerceToolArgsToSpec(normalizedLower, parsedArgs)
+      const [{ runCanvasAuthoringTurn }, { parseProviderDiagramSpec, stageDiagramAuthoringSpec }] = await Promise.all([
+        import('@/features/graph-editor/canvasAuthoringTurn'),
+        import('@/features/graph-editor/canvasDiagramPatch'),
+      ])
+      const spec = coerceToolArgsToSpec(normalizedLower, parsedArgs, parseProviderDiagramSpec)
       const initial = useGraphStore.getState()
       const result = await runCanvasAuthoringTurn(initial, controller, `Tool ${name}`, async state =>
         stageDiagramAuthoringSpec(state, spec),

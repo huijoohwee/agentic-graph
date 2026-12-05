@@ -36,7 +36,7 @@ export async function submitCanvasProjection(
   const drawing = drawingPrompt !== null
   const reply = drawingPrompt ?? request.trimStart().split(/\r?\n/).slice(1).join('\n').trimStart()
   const isCanvasProjectPreset = /^\s*\/canvas\.project\b/i.test(request)
-  const generatePaths = drawing ? generate : undefined
+  const generatePaths = drawing && isCanvasProjectPreset ? generate : undefined
   const activeGenerateSpec = drawing && !isCanvasProjectPreset ? generateSpec : undefined
   const prompt = (generatePaths || activeGenerateSpec) && isCanvasProjectPreset
     ? await resolveEditedCanvasPresetBody(reply)

@@ -6,6 +6,7 @@ import {
   isCanvasDiagramRefinementRequest,
   isCanvasDrawingRequest,
   isExplicitLocalCanvasSyntax,
+  isStructuredDiagramAuthoringPrompt,
 } from '@/features/chat/promptPresetInvocation'
 import { submitCanvasProjection } from '@/features/chat/floatingPanelChat/canvasProjectionSubmit'
 import { generateCanvasDiagramPaths, generateCanvasDiagramSpec } from '@/features/chat/floatingPanelChat/canvasDiagramGeneration'
@@ -54,6 +55,29 @@ export async function testPlainNaturalLanguageDiagramRoutingAndMultiTurnRefineme
     assert.equal(isCanvasDrawingRequest('Create a bounded comparison card for the selected evidence.'), false)
     assert.equal(isExplicitLocalCanvasSyntax('Diagram Draft → Review → Publish'), true)
     assert.equal(isExplicitLocalCanvasSyntax('Diagram an OAuth2 login flow'), false)
+    assert.equal(isStructuredDiagramAuthoringPrompt('Draw a platypus'), false)
+    assert.equal(isStructuredDiagramAuthoringPrompt('Sketch a robot pair-programming with a human'), false)
+    assert.equal(isStructuredDiagramAuthoringPrompt('Draw an OAuth2 login flow'), true)
+    assert.equal(isStructuredDiagramAuthoringPrompt('Diagram an OAuth2 login flow'), true)
+
+    // Bare figure sketches ('Draw a platypus') fail locally with a 'Try …' hint instead of calling remote LLM spec synthesis.
+    let sketchMessages: ChatMessage[] = []
+    let sketchInput = 'Draw a platypus'
+    await submitCanvasProjection(
+      {
+        input: sketchInput,
+        historyKey: 'nl-bare-sketch-test',
+        abortRef: { current: new AbortController() },
+        setMessages: next => { sketchMessages = typeof next === 'function' ? next(sketchMessages) : next },
+        setInput: next => { sketchInput = typeof next === 'function' ? next(sketchInput) : next },
+      },
+      useGraphStore.getState(),
+      new AbortController(),
+      async () => { throw new Error('generatePaths should not run for bare NL sketch') },
+      async () => { throw new Error('generateSpec should not run for bare NL sketch') },
+    )
+    assert.equal(sketchMessages.at(-1)?.canvasOutcome, 'failed')
+    assert.ok(String(sketchMessages.at(-1)?.content || '').includes('Try'))
 
     // 2. Plain NL "Diagram an OAuth2 login flow" invokes LLM spec synthesis (not a 1-node whole-sentence box)
     // and persists untitled diagrams into workspaceFs.

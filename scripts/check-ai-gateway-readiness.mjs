@@ -19,13 +19,13 @@ const liveOnly = process.argv.includes('--live-only');
 const enableLive = liveOnly || process.argv.includes('--live') || process.env.AGENTIC_OS_AI_GATEWAY_LIVE_CHECK === '1';
 const checkSync = process.argv.includes('--check-sync');
 
-const runStep = ({ name, command, args, cwd, capture = false }) => {
+const runStep = ({ name, command, args, cwd, capture = false, env = process.env }) => {
   process.stdout.write(`\n[ai-gateway-readiness] ${name}\n`);
   process.stdout.write(`$ ${[command, ...args].join(' ')}\n`);
   return execFileSync(command, args, {
     cwd,
     stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
-    env: process.env,
+    env,
     encoding: capture ? 'utf8' : undefined,
   });
 };
@@ -48,11 +48,13 @@ const runExportedTest = ({ name, relativeFilePath, exportName }) => {
     "console.log('ok');",
     '})()',
   ].join('\n');
+  const tsxNodeOptions = [process.env.NODE_OPTIONS, '--preserve-symlinks'].filter(Boolean).join(' ');
   runStep({
     name,
     command: tsxCommand.command,
     args: [...tsxCommand.argsPrefix, '--import', './src/tests/lib/registerCssLoader.ts', '-e', snippet],
     cwd: canvasRoot,
+    env: { ...process.env, NODE_OPTIONS: tsxNodeOptions },
   });
 };
 

@@ -24,12 +24,12 @@ export function buildLocalAgentRuntimeToolDefinition(toolName) {
       properties: {
         agentDefinitionId: {
           type: "string",
-          enum: definitions.map((definition) => definition.id),
+          enum: [...definitions.map((definition) => definition.id), "agent.diagram-architect"],
           description: "Canonical agent definition id.",
         },
         invocation: {
           type: "string",
-          enum: definitions.map((definition) => definition.invocation),
+          enum: [...definitions.map((definition) => definition.invocation), "/diagram-architect-agent"],
           description: "Canonical slash invocation derived from the agent id.",
         },
         brief: {

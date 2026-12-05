@@ -42,14 +42,26 @@ export const AGENT_RUNTIME_TOOL_DEFINITION = Object.freeze({
   outputSchema: AGENT_RUN_OUTPUT_SCHEMA,
 });
 
+const isDiagramArchitectSelector = (args = {}) => {
+  const id = typeof args.agentDefinitionId === "string" ? args.agentDefinitionId.trim().toLowerCase() : "";
+  const inv = typeof args.invocation === "string" ? args.invocation.trim().toLowerCase().split(/\s+/, 1)[0] : "";
+  if (id && inv && (id === "agent.diagram-architect") !== (inv === "/diagram-architect-agent")) return false;
+  return id === "agent.diagram-architect" || inv === "/diagram-architect-agent";
+};
+
 const normalizeAgentRuntimeArgs = (rawArgs = {}) => {
   const args = rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs) ? { ...rawArgs } : {};
+  const diagramArchitectRoute = isDiagramArchitectSelector(args);
   const brief = typeof args.brief === "string" && args.brief.trim()
     ? args.brief
     : typeof args.inputPath === "string" && args.inputPath.trim()
       ? `Brief from inputPath: ${args.inputPath.trim()}`
       : args.brief;
   const { inputPath, outputDir, ...rest } = args;
+  if (diagramArchitectRoute) {
+    rest.agentDefinitionId = "agent.collaboration-manager";
+    delete rest.invocation;
+  }
   const nextContext =
     inputPath || outputDir
       ? {
@@ -59,20 +71,28 @@ const normalizeAgentRuntimeArgs = (rawArgs = {}) => {
         }
       : rest.context;
   return {
-    ...rest,
-    ...(brief !== undefined ? { brief } : {}),
-    ...(nextContext !== undefined ? { context: nextContext } : {}),
+    diagramArchitectRoute,
+    kernelArgs: {
+      ...rest,
+      ...(brief !== undefined ? { brief } : {}),
+      ...(nextContext !== undefined ? { context: nextContext } : {}),
+    },
   };
 };
 
-const attachDiagramArtifactIfApplicable = (result, normalizedArgs) => {
-  if (!result?.payload || result.payload.agentDefinitionId !== "agent.diagram-architect") {
+const attachDiagramArtifactIfApplicable = (result, { diagramArchitectRoute, kernelArgs }) => {
+  if (!diagramArchitectRoute || !result?.payload) {
     return result;
   }
-  if (result.payload.status !== "planned" && result.payload.status !== "completed") {
-    return result;
+  const basePayload = {
+    ...result.payload,
+    agentDefinitionId: "agent.diagram-architect",
+    invocation: "/diagram-architect-agent",
+  };
+  if (basePayload.status !== "planned" && basePayload.status !== "completed") {
+    return { ...result, payload: basePayload };
   }
-  const sourceText = String(result.payload.result?.text || normalizedArgs.brief || "Diagram");
+  const sourceText = String(basePayload.result?.text || kernelArgs.brief || "Diagram");
   const parts = sourceText
     .split(/\s*(?:->|→|=>)\s*/)
     .map((part) => part.replace(/\r?\n/g, " ").trim())
@@ -99,9 +119,9 @@ const attachDiagramArtifactIfApplicable = (result, normalizedArgs) => {
   return {
     ...result,
     payload: {
-      ...result.payload,
+      ...basePayload,
       result: {
-        ...(result.payload.result || {}),
+        ...(basePayload.result || {}),
         canvasDocumentMarkdown: compiled.markdown,
         mermaid: compiled.mermaid,
         diagramSummary: compiled.summary,
@@ -119,12 +139,12 @@ const toToolResult = (result) => ({
 
 export function executeAgentRuntimeTool(rawArgs = {}) {
   const normalized = normalizeAgentRuntimeArgs(rawArgs);
-  return toToolResult(attachDiagramArtifactIfApplicable(compileAgentRun(normalized), normalized));
+  return toToolResult(attachDiagramArtifactIfApplicable(compileAgentRun(normalized.kernelArgs), normalized));
 }
 
 export async function executeAgentRuntimeToolAsync(rawArgs = {}, deps = {}) {
   const normalized = normalizeAgentRuntimeArgs(rawArgs);
-  const rawResult = await executeAgentRun(normalized, {
+  const rawResult = await executeAgentRun(normalized.kernelArgs, {
     modelResolver: deps.agentModelResolver,
     runningAgentAdapters: deps.runningAgentAdapters,
   });

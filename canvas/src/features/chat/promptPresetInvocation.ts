@@ -19,7 +19,17 @@ const explicitConnectors = /\s*(?:->|→)\s*|\s+(?:connects? to|flows? (?:in)?to
 const explicitFigureSubject = /\b(robot|droid|human|person|developer|coder|computer|laptop|monitor|workstation|circle|oval|ellipse|rectangle|box|square|triangle|diamond|star|cloud|tree|house|sun)\b/gi
 const canvasTokens = new Set(['@canvas', '#canvas', '@source.frontmatter', '@source.body', '#frontmatter', '#runtime-ready'])
 
-/** True only when the user entered deterministic local sketch/arrow/path/stroke syntax. */
+const bareSketchIllustrationPrefix = /^(?:please\s+)?(?:sketch|draw)\b/i
+const diagramDomainCue = /\b(?:diagram|flowchart|workflow|pipeline|architecture|sequence|er\s+diagram|entity[-\s]+relationship|class\s+diagram|state\s+diagram|mind\s*map|gantt|git\s*graph|topology|dataflow|graph|process|system|network|service|microservice|api|oauth\w*|auth\w*|login|checkout|step|steps|stage|stages|node|nodes|edge|edges|branch|subgraph)\b/i
+
+/** True when a drawing/refinement prompt describes a structured diagram rather than a bare vector figure sketch. */
+export function isStructuredDiagramAuthoringPrompt(prompt: string): boolean {
+  if (isExplicitLocalCanvasSyntax(prompt)) return false
+  const trimmed = prompt.trim()
+  if (!trimmed) return false
+  if (bareSketchIllustrationPrefix.test(trimmed) && !diagramDomainCue.test(trimmed)) return false
+  return true
+}
 export function isExplicitLocalCanvasSyntax(prompt: string): boolean {
   const body = prompt.trim().replace(/^(?:please\s+)?(?:sketch|draw|diagram)\b\s*:?\s*/i, '').replace(/[.!?]+$/, '').trim()
   if (!body || body.length > 2000) return false

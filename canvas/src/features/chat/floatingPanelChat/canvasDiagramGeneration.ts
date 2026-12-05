@@ -5,13 +5,7 @@ import { readAssistantResponseText } from './floatingPanelChatStreaming'
 import { CHAT_DEFAULT_ENDPOINT_URL, CHAT_PROVIDER_OPENAI, getChatProviderLabel, isResponsesEndpointUrl, normalizeChatProviderId } from '@/lib/chatEndpoint'
 import { AssistantResponseTerminalError } from './floatingPanelChatTerminal'
 import type { GraphState } from '@/hooks/store/types'
-import {
-  buildOfflineFallbackDiagramSpec,
-  detectRequestedMermaidFamily,
-  extractBoundedCanvasDiagramContext,
-  parseProviderDiagramSpec,
-  type CanvasDiagramAuthoringSpec,
-} from '@/features/graph-editor/canvasDiagramPatch'
+import type { CanvasDiagramAuthoringSpec } from '@/features/graph-editor/canvasDiagramPatch'
 
 const pathsDiagramInstructions = 'Describe the requested diagram as JSON with one "paths" field. Each path is an ordered array of two or more short node labels. Adjacent labels are connected. Reuse labels to join branches. Prefer 4 to 8 nodes and only the paths needed to explain the request. Never exceed 32 nodes or 32 paths. Return only the JSON object.'
 
@@ -75,6 +69,8 @@ function buildDiagramMessages(
   args: FloatingPanelChatSubmitArgs,
   state: GraphState | null,
   prompt: string,
+  detectRequestedMermaidFamily: (p: string, active?: string | null) => string | null,
+  extractBoundedCanvasDiagramContext: (s: GraphState) => string | null,
 ): ChatSubmitMessage[] {
   const messages: ChatSubmitMessage[] = []
   if (args.chatSystemPrompt?.trim()) messages.push({ role: 'system', content: args.chatSystemPrompt })
@@ -105,6 +101,12 @@ export async function generateCanvasDiagramSpec(
   controller: AbortController,
   prompt: string,
 ): Promise<CanvasDiagramAuthoringSpec> {
+  const {
+    buildOfflineFallbackDiagramSpec,
+    detectRequestedMermaidFamily,
+    extractBoundedCanvasDiagramContext,
+    parseProviderDiagramSpec,
+  } = await import('@/features/graph-editor/canvasDiagramPatch')
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false
   let detail = ''
   const url = isOffline
@@ -120,7 +122,7 @@ export async function generateCanvasDiagramSpec(
     throw new Error(detail || 'Select a Chat provider and model to generate diagram steps.')
   }
   controller.signal.throwIfAborted()
-  const messages = buildDiagramMessages(args, state, prompt)
+  const messages = buildDiagramMessages(args, state, prompt, detectRequestedMermaidFamily, extractBoundedCanvasDiagramContext)
   const send = createChatSubmitRequestSender({
     submitArgs: specSubmitArgs(args),
     requestUrl: url,

@@ -56,10 +56,16 @@ class SuperAgentHarnessTests(unittest.TestCase):
 
     def test_agent_definition_registry_resolves_exact_invocations(self) -> None:
         definitions = list_agent_definitions()
-        invocations = [definition["invocation"] for definition in definitions]
-        self.assertTrue(
-            {"/investment-research-agent", "/sme-care-agent", "/video-agent"}.issubset(set(invocations)),
-            f"missing core invocations in {invocations}",
+        self.assertEqual(
+            [definition["invocation"] for definition in definitions],
+            [
+                "/collaboration-manager-agent",
+                "/evidence-scout-agent",
+                "/risk-reviewer-agent",
+                "/investment-research-agent",
+                "/sme-care-agent",
+                "/video-agent",
+            ],
         )
         for definition in definitions:
             self.assertEqual(resolve_agent_definition(definition["invocation"])["id"], definition["id"])
