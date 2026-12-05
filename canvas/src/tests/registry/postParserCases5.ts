@@ -377,4 +377,10 @@ export const TEST_CASES_POST_PARSER_5: TestCaseTuple[] = [
   ["canvas.xrV2.permissionsPolicy.staticAndIframe","@/__tests__/agentic-graph-xr-permissions-policy.test","testAgenticGraphXrPermissionsPolicyMatchesStaticAndIframeDelegation"],
   ["canvas.xrV2.deviceSensors.explicitAndCleanup","@/__tests__/motionControlDeviceSensorRuntime.test","testMotionControlDeviceSensorsRequireExplicitPermissionAndCleanUp"],
   ["canvas.xrV2.deviceSensors.noPersistenceOrEgress","@/__tests__/motionControlDeviceSensorRuntime.test","testMotionControlDeviceSensorsHaveNoPersistenceOrEgressPath"],
+  ["ui.mainPanel.mcpHub.surfacesGoogleMapsMcpConfig","@/__tests__/mainPanelMcpGoogleMaps.test","testMcpHubSurfacesGoogleMapsMcpConfig"],
+  ["ui.mainPanel.mcpHub.googleMapsGeneratedConfigsNonSecret","@/__tests__/mainPanelMcpGoogleMaps.test","testGoogleMapsMcpGeneratedConfigsStayRemoteAndNonSecret"],
+  ["ui.mainPanel.mcpHub.googleMapsReadinessManifestZeroCap","@/__tests__/mainPanelMcpGoogleMaps.test","testGoogleMapsMcpReadinessManifestEnforcesZeroCapAndTerms"],
+  ["geospatial.googleMapsMcp.toolValidationAndSkuGating","@/__tests__/googleMapsMcpPipeline.test","testGoogleMapsMcpToolValidationAndSkuGating"],
+  ["geospatial.googleMapsMcp.gatewayZeroCostReservation","@/__tests__/googleMapsMcpPipeline.test","testGoogleMapsMcpGatewayZeroCostReservationAndFailClosed"],
+  ["geospatial.googleMapsMcp.geometryAndGraphDataProjections","@/__tests__/googleMapsMcpPipeline.test","testGoogleMapsMcpGeometryAndGraphDataProjections"],
 ]
