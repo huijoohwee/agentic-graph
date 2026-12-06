@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { realpathSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { authorizeAgentSandboxOperation } from "./agent-sandbox-policy-runtime.js";
 import {
   BLENDER_TOOL_GATE_IDS, EXTERNAL_MCP_APPROVAL_SECRET_ENV, ExternalToolApprovalError,
@@ -23,6 +25,14 @@ const deepFreeze = (v) => {
   return v;
 };
 const sha256Hex = (text) => createHash("sha256").update(String(text)).digest("hex");
+const allowedBlendFilePath = (profile, value, root) => {
+  try {
+    const target = realpathSync(resolve(root, value));
+    return (profile.allowedBlendRoots || []).some((entry) => {
+      try { const base = realpathSync(resolve(root, entry)), rel = relative(base, target); return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)); } catch { return false; }
+    }) ? target : null;
+  } catch { return null; }
+};
 
 // Compact spec-identical fallback matching agentic-gateway/connectors/blender-mcp.mjs (Stage 1A PR #78).
 // Used until Stage 2B adds the agentic-gateway tarball pin to mcp/package.json; dynamically delegates to
@@ -320,7 +330,7 @@ export function createBlenderMcpRuntime(options = {}) {
   const readNow = () => Math.floor(Number(typeof options.now === "function" ? options.now() : options.now ?? Date.now()));
   const sessionPool = options.sessionPool || createExternalToolSessionPool({
     createSession: options.createSession || ((profile, sOpts) => createExternalToolSession(profile, sOpts)),
-    idleTtlMs: options.idleTtlMs, now: readNow,
+    idleTtlMs: options.idleTtlMs, maxSessions: options.maxSessions, now: readNow,
   });
   const instanceStates = new Map();
   const getInstanceState = (instanceKey) => {
@@ -359,6 +369,8 @@ export function createBlenderMcpRuntime(options = {}) {
   };
 
   const runSandboxPreflight = (profile, effect) => {
+    if (effect.scope.blendFile && !profile.allowedBlendRoots?.length && !sandboxPolicy) rejectCode(BLENDER_ERROR_CODES.BLENDER_INVALID_PATH);
+    if (effect.scope.blendFile && profile.allowedBlendRoots?.length && allowedBlendFilePath(profile, effect.scope.blendFile, workspaceRoot) !== effect.scope.blendFile) rejectCode(BLENDER_ERROR_CODES.BLENDER_INVALID_PATH);
     if (!sandboxPolicy) return;
     const procAuth = authorizeAgentSandboxOperation(sandboxPolicy, {
       kind: "process.execute", executable: profile.transport.command, runtime_ms: effect.timeoutMs,
@@ -379,13 +391,15 @@ export function createBlenderMcpRuntime(options = {}) {
   const prepareBlenderCall = async (args = {}) => {
     const contract = await resolveBlenderMcpContract(options.contractAdapter);
     const profile = resolveProfile(args.profileId);
+    const blendFile = typeof args.blendFile === "string" && profile.allowedBlendRoots?.length ? allowedBlendFilePath(profile, args.blendFile, workspaceRoot) : args.blendFile;
+    if (typeof args.blendFile === "string" && profile.allowedBlendRoots?.length && !blendFile) rejectCode(BLENDER_ERROR_CODES.BLENDER_INVALID_PATH);
     const effect = await contract.buildBlenderToolEffect({
       tool: args.tool,
       ...(typeof args.arguments !== "undefined" ? { arguments: args.arguments } : {}),
       ...(typeof args.route !== "undefined" ? { route: args.route } : profile.route ? { route: profile.route } : {}),
       ...(typeof args.transport !== "undefined" ? { transport: args.transport } : { transport: profile.transport.type }),
       ...(typeof args.instanceId !== "undefined" ? { instanceId: args.instanceId } : profile.instanceId && (args.route || profile.route) === "live-addon" ? { instanceId: profile.instanceId } : {}),
-      ...(typeof args.blendFile !== "undefined" ? { blendFile: args.blendFile } : {}),
+      ...(typeof blendFile !== "undefined" ? { blendFile } : {}),
       ...(typeof args.timeoutMs !== "undefined" ? { timeoutMs: args.timeoutMs } : {}),
     });
     if (profile.tools.length > 0 && !profile.tools.some((t) => t.enabled && t.name === effect.tool)) {
