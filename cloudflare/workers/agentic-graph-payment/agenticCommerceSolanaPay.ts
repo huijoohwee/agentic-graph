@@ -18,6 +18,7 @@ import {
   readRecordString,
   type AgenticCommerceSessionRow,
 } from './agenticCommercePersistence'
+import { readBoundedJson } from './travelAgency/boundedJson'
 
 type SolanaPaySessionSeed = {
   id: string
@@ -41,6 +42,9 @@ type SolanaPayConfirmResult =
   | { ok: true; details: Record<string, unknown> }
   | { ok: false; status: number; error: string }
 
+const SOLANA_RPC_TIMEOUT_MS = 10_000
+const SOLANA_RPC_MAX_BYTES = 480_000
+
 const readArray = (value: unknown): unknown[] => Array.isArray(value) ? value : []
 
 const normalizeSignature = (value: string): string =>
@@ -52,6 +56,17 @@ const decimalToUnits = (value: string, decimals: number): bigint => {
   const [whole, fraction = ''] = text.split('.')
   const padded = fraction.padEnd(decimals, '0').slice(0, decimals)
   return BigInt(`${whole}${padded}`.replace(/^0+(?=\d)/, '') || '0')
+}
+
+const readLamportsBigInt = (value: unknown): bigint | null => {
+  if (typeof value === 'bigint') return value >= 0n ? value : null
+  if (typeof value === 'number') {
+    return Number.isSafeInteger(value) && value >= 0 ? BigInt(value) : null
+  }
+  if (typeof value === 'string' && /^(?:0|[1-9][0-9]{0,38})$/.test(value.trim())) {
+    return BigInt(value.trim())
+  }
+  return null
 }
 
 const readAccountKey = (value: unknown): string => {
@@ -136,13 +151,24 @@ const validateSolanaPayTransaction = (
     return { ok: true, details: { reference: expected.reference, token_delta: delta.toString(), decimals } }
   }
   const recipientIndex = accountKeys.indexOf(expected.recipient)
-  const preBalance = Number(readArray(meta.preBalances)[recipientIndex] ?? 0)
-  const postBalance = Number(readArray(meta.postBalances)[recipientIndex] ?? 0)
+  const preBalance = recipientIndex >= 0 ? readLamportsBigInt(readArray(meta.preBalances)[recipientIndex] ?? 0) : null
+  const postBalance = recipientIndex >= 0 ? readLamportsBigInt(readArray(meta.postBalances)[recipientIndex] ?? 0) : null
   const expectedLamports = decimalToUnits(expected.amount, 9)
-  if (recipientIndex < 0 || BigInt(Math.max(0, postBalance - preBalance)) < expectedLamports) {
+  const deltaLamports = preBalance !== null && postBalance !== null && postBalance > preBalance
+    ? postBalance - preBalance
+    : 0n
+  if (recipientIndex < 0 || preBalance === null || postBalance === null || deltaLamports < expectedLamports) {
     return { ok: false, status: 422, error: 'Solana Pay SOL transfer amount or recipient does not match the checkout session.' }
   }
-  return { ok: true, details: { reference: expected.reference, lamports_delta: Math.max(0, postBalance - preBalance) } }
+  return {
+    ok: true,
+    details: {
+      reference: expected.reference,
+      lamports_delta: deltaLamports <= BigInt(Number.MAX_SAFE_INTEGER)
+        ? Number(deltaLamports)
+        : deltaLamports.toString(),
+    },
+  }
 }
 
 export const buildAgenticCommerceSolanaPaySessionResponse = (
@@ -207,27 +233,36 @@ export const confirmAgenticCommerceSolanaPayTransfer = async (
   if (!expected) return { ok: false, status: 422, error: 'Solana Pay checkout session is missing payment request metadata.' }
   const rpcUrl = readAgenticCommerceSolanaPayRpcUrl(env)
   if (!rpcUrl) return { ok: false, status: 503, error: 'SOLANA_PAY_RPC_URL is required for Solana Pay settlement.' }
-  const response = await fetch(rpcUrl, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: session.id,
-      method: 'getTransaction',
-      params: [
-        normalizedSignature,
-        {
-          encoding: 'jsonParsed',
-          commitment: readAgenticCommerceSolanaPayCommitment(env),
-          maxSupportedTransactionVersion: 0,
-        },
-      ],
-    }),
-  }).catch(() => null)
-  if (!response?.ok) return { ok: false, status: 502, error: 'Solana RPC transaction lookup failed.' }
-  const body = asRecord(await response.json().catch(() => null))
-  const transaction = asRecord(body?.result)
-  if (!transaction) return { ok: false, status: 409, error: 'Solana Pay transaction is not confirmed yet.' }
-  const validated = validateSolanaPayTransaction(transaction, expected)
-  return validated.ok ? { ok: true, details: { ...validated.details, signature: normalizedSignature } } : validated
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), SOLANA_RPC_TIMEOUT_MS)
+  try {
+    const response = await fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      redirect: 'error',
+      signal: controller.signal,
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: session.id,
+        method: 'getTransaction',
+        params: [
+          normalizedSignature,
+          {
+            encoding: 'jsonParsed',
+            commitment: readAgenticCommerceSolanaPayCommitment(env),
+            maxSupportedTransactionVersion: 0,
+          },
+        ],
+      }),
+    }).catch(() => null)
+    if (!response?.ok) return { ok: false, status: 502, error: 'Solana RPC transaction lookup failed.' }
+    const body = asRecord(await readBoundedJson(response, SOLANA_RPC_MAX_BYTES))
+    if (!body) return { ok: false, status: 502, error: 'Solana RPC transaction lookup failed.' }
+    const transaction = asRecord(body.result)
+    if (!transaction) return { ok: false, status: 409, error: 'Solana Pay transaction is not confirmed yet.' }
+    const validated = validateSolanaPayTransaction(transaction, expected)
+    return validated.ok ? { ok: true, details: { ...validated.details, signature: normalizedSignature } } : validated
+  } finally {
+    clearTimeout(timeout)
+  }
 }

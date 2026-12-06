@@ -16,13 +16,18 @@ import {
   selectPairedSearchEdges,
 } from "./query-core.mjs";
 import { iterateAgentGraphSnapshotShards } from "./query-shards.mjs";
+import {
+  createQueryCheckpoint,
+  evidenceForEdge,
+  queryAgentGraphImpactClosure,
+} from "./query-impact.mjs";
 import { queryAgentGraphSnapshotTraversal } from "./query-traversal.mjs";
 import {
   fitAgentGraphProjectionRecords,
   normalizeAgentGraphProjectionByteLimit,
 } from "./projection-budget.mjs";
 
-export { explainAgentGraphEdgeFromArtifact, queryAgentGraph };
+export { explainAgentGraphEdgeFromArtifact, queryAgentGraph, queryAgentGraphImpactClosure };
 
 const normalized = (value) => String(value || "").trim().toLowerCase();
 const tokenize = (value) => normalized(value).slice(0, 4000).split(/[^\p{L}\p{N}_.$/@-]+/u).filter(Boolean).slice(0, 64);
@@ -31,23 +36,6 @@ const boundedInteger = (value, fallback, minimum, maximum) => {
   const number = Number(value);
   return Number.isFinite(number) ? Math.max(minimum, Math.min(maximum, Math.floor(number))) : fallback;
 };
-
-function createQueryCheckpoint(options = {}, stage = "snapshot-query") {
-  let operations = 0;
-  const checkpoint = () => {
-    operations += 1;
-    if (operations % 128 === 0) {
-      checkAgentGraphBudget({ ...options, stage, details: { operations } });
-    }
-  };
-  checkpoint.force = () => checkAgentGraphBudget({
-    ...options,
-    stage,
-    details: { operations },
-  });
-  checkpoint.force();
-  return checkpoint;
-}
 
 function withCorpusCompleteness(snapshot, result) {
   const stored = snapshot.manifest.completeness || {
@@ -122,32 +110,6 @@ function lexicalScore(text, terms, exactLabel = "") {
     else if (term.length >= 4 && text.includes(term)) score += 5;
   }
   return score;
-}
-
-function evidenceForEdge(edge) {
-  const properties = edge?.properties || {};
-  return {
-    edgeId: edge.id,
-    sourcePath: String(properties["evidence:sourcePath"] || ""),
-    lineStart: Number(properties["evidence:lineStart"] || 1),
-    lineEnd: Number(properties["evidence:lineEnd"] || properties["evidence:lineStart"] || 1),
-    columnStart: Number(properties["evidence:columnStart"] || 1),
-    columnEnd: Number(properties["evidence:columnEnd"] || properties["evidence:columnStart"] || 1),
-    excerpt: String(properties["evidence:excerpt"] || ""),
-    excerptHash: String(properties["evidence:excerptHash"] || ""),
-    kind: String(properties["evidence:kind"] || ""),
-    confidence: String(properties["evidence:confidence"] || ""),
-    certainty: String(properties["evidence:certainty"] || ""),
-    ruleId: String(properties["evidence:ruleId"] || ""),
-    explanation: String(properties["evidence:explanation"] || ""),
-    parserId: String(properties["evidence:parserId"] || ""),
-    parserVersion: String(properties["evidence:parserVersion"] || ""),
-    parserDigest: String(properties["evidence:parserDigest"] || ""),
-    sourceDigest: String(properties["evidence:sourceDigest"] || ""),
-    premiseEdgeIds: properties["evidence:premiseEdgeIds"] || [],
-    candidateCount: properties["evidence:candidateCount"] ?? 1,
-    candidateIds: properties["evidence:candidateIds"] || [],
-  };
 }
 
 function retainBest(entries, entry, limit, compare) {
@@ -547,6 +509,13 @@ export async function queryAgentGraphSnapshot(snapshot, args = {}, options = {})
   }
   if (mode === "search") {
     return withCorpusCompleteness(snapshot, await searchSnapshot(snapshot, args, { checkpoint }));
+  }
+  if (mode === "impact_closure" || mode === "reverse_importers") {
+    return withCorpusCompleteness(snapshot, await queryAgentGraphImpactClosure(
+      snapshot,
+      args,
+      { ...options, checkpoint },
+    ));
   }
   if (!["path", "neighbors", "impact"].includes(mode)) {
     throw new AgentGraphError("query_mode_invalid", `Unsupported knowledge graph query mode: ${mode}`);

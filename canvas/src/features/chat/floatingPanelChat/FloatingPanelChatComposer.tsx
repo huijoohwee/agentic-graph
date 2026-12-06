@@ -118,10 +118,7 @@ export function FloatingPanelChatComposer(props: FloatingPanelChatComposerProps)
     return () => { current = false }
   }, [isSlashOpen, canvasPresets])
   const draftRef = React.useRef({ input: props.input, trigger })
-  React.useLayoutEffect(() => {
-    draftRef.current = { input: props.input, trigger }
-    return () => { draftRef.current = { input: '', trigger: null } }
-  }, [props.input, trigger])
+  draftRef.current = { input: props.input, trigger }
   const grammarCatalog = useAgenticOsRemoteGrammarCatalog({
     sigils: trigger ? [REMOTE_GRAMMAR_SIGIL_BY_TRIGGER_KIND[trigger.kind]] : [],
   })
@@ -130,6 +127,7 @@ export function FloatingPanelChatComposer(props: FloatingPanelChatComposerProps)
     const selection = { start: cursor, end: cursor }
     pendingSelectionRef.current = selection
     inputRef.current?.setSelectionRange(cursor, cursor)
+    editorRef.current?.focus({ preventScroll: true })
     focusMarkdownInlineTextSelectionSoon(editorRef, cursor)
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (pendingSelectionRef.current === selection) pendingSelectionRef.current = null
@@ -141,9 +139,20 @@ export function FloatingPanelChatComposer(props: FloatingPanelChatComposerProps)
     setTrigger(null)
     setQuery('')
   }, [])
-  const applyReplacement = React.useCallback((replacement: string) => {
-    if (!trigger) return
-    const next = replaceChatComposerTrigger({ text: props.input, trigger, replacement })
+  const cancelMenu = React.useCallback(() => {
+    const cursor = inputRef.current?.selectionEnd ?? draftRef.current.input.length
+    pendingSelectionRef.current = { start: cursor, end: cursor }
+    closeMenu()
+    requestAnimationFrame(() => {
+      focusComposerSelection(cursor)
+    })
+  }, [closeMenu, focusComposerSelection])
+  const applyReplacement = React.useCallback((replacement: string, activeTrigger?: ChatComposerTrigger | null) => {
+    const resolvedTrigger = activeTrigger ?? trigger
+    if (!resolvedTrigger) return
+    const currentInput = draftRef.current.input
+    const next = replaceChatComposerTrigger({ text: currentInput, trigger: resolvedTrigger, replacement })
+    pendingSelectionRef.current = { start: next.cursor, end: next.cursor }
     props.setInput(next.text)
     closeMenu()
     requestAnimationFrame(() => {
@@ -232,16 +241,27 @@ export function FloatingPanelChatComposer(props: FloatingPanelChatComposerProps)
     id: 'gateway-' + preset.id, label: preset.slashCommand, group: 'Prompt preset',
     description: preset.description, keywords: [preset.label, preset.runtimeCommand, 'sketch diagram freeform'],
     onSelect: async () => {
-      const draft = draftRef.current
+      const snapshotInput = draftRef.current.input
+      const snapshotTrigger = draftRef.current.trigger
       const documentName = useGraphStore.getState().markdownDocumentName
       try {
         const { selectGatewayPreset } = await import('../gatewayPresetCatalog')
         const result = await selectGatewayPreset(preset.id)
-        if (draftRef.current !== draft || useGraphStore.getState().markdownDocumentName !== documentName) return
+        const latest = draftRef.current
+        if (
+          !snapshotTrigger
+          || latest.input !== snapshotInput
+          || latest.trigger?.kind !== snapshotTrigger.kind
+          || latest.trigger?.rangeStart !== snapshotTrigger.rangeStart
+          || latest.trigger?.rangeEnd !== snapshotTrigger.rangeEnd
+          || useGraphStore.getState().markdownDocumentName !== documentName
+        ) return
         if (result.ok === false) { setPresetError(result.error); return }
         setPresetError('')
-        applyReplacement(result.prompt)
-      } catch (error) { if (draftRef.current === draft) setPresetError(String(error)) }
+        applyReplacement(result.prompt, snapshotTrigger)
+      } catch (error) {
+        if (draftRef.current.input === snapshotInput) setPresetError(String(error))
+      }
     },
   })), [applyReplacement, canvasPresets])
   const slashItems = React.useMemo(
@@ -362,13 +382,13 @@ export function FloatingPanelChatComposer(props: FloatingPanelChatComposerProps)
         }}
         onModEnter={() => { if (!props.isSubmitDisabled) editorRef.current?.closest('form')?.requestSubmit() }}
       />
-      <AnchorOverlay anchorRef={anchorRef} open={!!trigger} onClose={closeMenu} align="top-left" className={`w-[min(22rem,calc(100vw-1rem))] rounded border p-2 shadow-[var(--kg-shadow-overlay)] ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.panel.border}`}>
+      <AnchorOverlay anchorRef={anchorRef} open={!!trigger} onClose={cancelMenu} autoFocus={false} align="top-left" className={`w-[min(22rem,calc(100vw-1rem))] rounded border p-2 shadow-[var(--kg-shadow-overlay)] ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.panel.border}`}>
         <MarkdownBlockContainerCommandMenu
           ariaLabel={ariaLabel}
           items={items}
           query={query}
           onQueryChange={setQuery}
-          onCancel={closeMenu}
+          onCancel={cancelMenu}
           placeholder={trigger?.kind === 'slash' ? 'Find command' : trigger?.kind === 'keyword' ? 'Find runtime or keyword' : 'Find workspace variable'}
           inputClassName={FLOATING_POPOVER_INPUT_CLASSNAME}
           itemClassName={FLOATING_MENU_BUTTON_CLASSNAME}
