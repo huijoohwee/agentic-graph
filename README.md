@@ -407,13 +407,13 @@ Do not commit local screenshots, transient previews, duplicate root-level config
 
 ## Feature docs
 
-Feature contracts belong in canonical docs. Live task planning belongs only in the Agentic Canvas OS planning control surface, not in repository-local roadmap files:
+Feature contracts belong in canonical docs. Live task planning is centralized in private `huijoohwee/.workspace/.todo` (routed via `../agentic-os/DOCUMENTS.md`; `../agentic-canvas-os/docs/TODO.md` is a migration route, not a writable copy):
 
 | Feature | Docs |
 | --- | --- |
 | Agentic Canvas OS control surface | `../agentic-canvas-os/docs/` |
 | Product and architecture | `docs/documents/agentic-graph-prd-tad-adr-mvp-gtm-requirements.md`, `docs/documents/agentic-graph-prd-tad-adr-mvp-gtm-architecture.md`, `docs/documents/agentic-graph-prd-tad-adr-mvp-gtm-decisions.md` |
-| Live task planning | `../agentic-canvas-os/docs/TODO.md` and its active monthly shard |
+| Live task planning | `huijoohwee/.workspace/.todo` (`TODO.md` + `kanban.md`), routed via `../agentic-os/DOCUMENTS.md` (`../agentic-canvas-os/docs/TODO.md` migration route) |
 | 2D Renderer Storyboard template | `../huijoohwee.github.io/template/agentic-graph-2d-renderer-storyboard-template.md` |
 | Agentic Canvas OS PRD/TAD | `docs/documents/agentic-graph-agentic-os-prd-tad-adr-mvp-gtm.md` |
 | AI provider layer (MiroMindAI) | `docs/documents/agentic-graph-api-reference/agentic-graph-miromind-api-prd-tad-adr-mvp-gtm.md` |
@@ -432,6 +432,7 @@ Feature contracts belong in canonical docs. Live task planning belongs only in t
 - Preserve source provenance for generated artifacts (link them to the goal, brief, plan, tool calls, and verification checks).
 - Keep secrets out of source and use server-managed environment bindings for hosted provider keys.
 - Keep Dev as the implementation source; publish mirror and Cloudflare outputs are generated from Dev.
+- Follow the pinned `node_modules/agentic-os/guides/SYSTEM-PROMPT-RUNTIME.md`, `docs/adlc-runtime-rules.md`, `docs/START-WORKFLOW.md`, and `docs/RELEASE-WORKFLOW.md` (`USD 0` hard cap, `evaluator != implementer`, and `remove-clean` clean-worktree closeout preserving branch refs, reflogs, and Git objects).
 
 ## E2E Agentic Video Generation
 
