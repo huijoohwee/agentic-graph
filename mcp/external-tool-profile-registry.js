@@ -2,11 +2,20 @@ import { createHash } from "node:crypto";
 import net from "node:net";
 import path from "node:path";
 
-import { EXTERNAL_TOOL_ARTIFACT_KINDS } from "./external-tool-gateway-contract.js";
+import {
+  EXTERNAL_TOOL_ALL_ARTIFACT_KINDS,
+  EXTERNAL_TOOL_ARTIFACT_KINDS,
+  EXTERNAL_TOOL_PROFILE_KINDS,
+} from "./external-tool-gateway-contract.js";
 
 export const EXTERNAL_MCP_PROFILES_ENV = "AGENTIC_OS_EXTERNAL_MCP_PROFILES_JSON";
 export const EXTERNAL_MCP_MAX_PROFILES = 20;
 export const EXTERNAL_MCP_MAX_TOOLS_PER_PROFILE = 50;
+export const EXTERNAL_MCP_MAX_OFFICE_TIMEOUT_MS = 30_000;
+export const EXTERNAL_MCP_MAX_GENERIC_TIMEOUT_MS = 3_600_000;
+const BLENDER_PROVIDER_ID = "blender-mcp";
+const BLENDER_ROUTES = Object.freeze(["docs-offline", "stdio-cli", "live-addon"]);
+const BLENDER_FORBIDDEN_TRANSPORTS = new Set(["http", "https", "sse", "streamable-http"]);
 
 const CANONICAL_ARTIFACT_FIELDS = Object.freeze([
   "title",
@@ -32,8 +41,8 @@ export class ExternalToolProfileConfigError extends Error {
   }
 }
 
-const fail = (message) => {
-  throw new ExternalToolProfileConfigError(message);
+const fail = (message, code = "invalid_profile_config") => {
+  throw new ExternalToolProfileConfigError(message, code);
 };
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -113,12 +122,22 @@ const isLoopbackHostname = (hostname) => {
   return net.isIP(normalized) === 4 && normalized.startsWith("127.");
 };
 
-const normalizeTransport = (value, env) => {
+const normalizeTransport = (value, env, { profileKind = "office-artifact", provider = "" } = {}) => {
   if (!isRecord(value)) fail("profile.transport must be an object.");
   const type = String(value.type || "").trim();
+  const lowerType = type.toLowerCase();
+  if (provider === BLENDER_PROVIDER_ID) {
+    if (BLENDER_FORBIDDEN_TRANSPORTS.has(lowerType)) {
+      fail("Blender MCP profiles forbid HTTP/SSE transports; use stdio only.", "BLENDER_HTTP_TRANSPORT_FORBIDDEN");
+    }
+    if (type !== "stdio") {
+      fail("Blender MCP profiles require stdio transport.", "BLENDER_INVALID_INPUT");
+    }
+  }
+  const maxTimeoutMs = profileKind === "generic-mcp" ? EXTERNAL_MCP_MAX_GENERIC_TIMEOUT_MS : EXTERNAL_MCP_MAX_OFFICE_TIMEOUT_MS;
   const timeoutMs = Number(value.timeoutMs ?? 30_000);
-  if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 30_000) {
-    fail("profile.transport.timeoutMs must be an integer between 1000 and 30000.");
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > maxTimeoutMs) {
+    fail(`profile.transport.timeoutMs must be an integer between 1000 and ${maxTimeoutMs}.`);
   }
   if (type === "stdio") {
     assertOnlyKeys(value, ["type", "command", "args", "cwd", "envFrom", "timeoutMs"], "stdio transport");
@@ -129,6 +148,16 @@ const normalizeTransport = (value, env) => {
     const args = typeof value.args === "undefined" ? [] : value.args;
     if (!Array.isArray(args) || args.length > 64 || args.some((entry) => typeof entry !== "string" || entry.length > 2048 || entry.includes("\u0000"))) {
       fail("stdio transport.args must contain at most 64 bounded strings.");
+    }
+    if (provider === BLENDER_PROVIDER_ID) {
+      for (let i = 0; i < args.length; i += 1) {
+        const entry = args[i].trim().toLowerCase();
+        const next = String(args[i + 1] || "").trim().toLowerCase();
+        if (entry === "--transport=http" || entry === "--transport=sse" || entry === "--transport=streamable-http"
+          || (entry === "--transport" && BLENDER_FORBIDDEN_TRANSPORTS.has(next))) {
+          fail("Blender MCP stdio args forbid --transport http/sse.", "BLENDER_HTTP_TRANSPORT_FORBIDDEN");
+        }
+      }
     }
     return Object.freeze({ type, command, args: Object.freeze([...args]), ...(cwd ? { cwd } : {}), envFrom: normalizeEnvMapping(value.envFrom, "transport.envFrom"), timeoutMs });
   }
@@ -258,36 +287,140 @@ const normalizeTool = (value, profileId) => {
   });
 };
 
+const normalizeGenericTool = (value, profileId) => {
+  if (!isRecord(value)) fail(`Profile ${profileId} tools must be objects.`);
+  assertOnlyKeys(value, ["name", "label", "description", "artifactKind", "enabled", "upstreamInputSchemaDigest", "approvalRequired"], `Profile ${profileId} tool`);
+  const name = readBoundedString(value.name, `Profile ${profileId} tool.name`, { max: 128 });
+  if (!ARGUMENT_NAME_PATTERN.test(name)) fail(`Profile ${profileId} tool.name is invalid.`);
+  const label = readBoundedString(value.label ?? name, `Profile ${profileId} tool.label`, { max: 160 });
+  const description = typeof value.description === "undefined" ? "" : readBoundedString(value.description, `Profile ${profileId} tool.description`, { max: 500 });
+  const artifactKind = typeof value.artifactKind === "undefined" ? "blender-scene" : String(value.artifactKind || "").trim();
+  if (!EXTERNAL_TOOL_ALL_ARTIFACT_KINDS.includes(artifactKind)) fail(`Profile ${profileId} tool.artifactKind is unsupported.`);
+  const upstreamInputSchemaDigest = typeof value.upstreamInputSchemaDigest === "undefined"
+    ? undefined
+    : String(value.upstreamInputSchemaDigest || "").trim().toLowerCase();
+  if (upstreamInputSchemaDigest && !SCHEMA_DIGEST_PATTERN.test(upstreamInputSchemaDigest)) {
+    fail(`Profile ${profileId} tool.upstreamInputSchemaDigest must be a SHA-256 digest.`);
+  }
+  return Object.freeze({
+    name,
+    label,
+    description,
+    artifactKind,
+    enabled: value.enabled !== false,
+    approvalRequired: value.approvalRequired !== false,
+    ...(upstreamInputSchemaDigest ? { upstreamInputSchemaDigest } : {}),
+  });
+};
+
+const normalizeAllowedRoots = (value, label) => {
+  if (typeof value === "undefined") return Object.freeze([]);
+  if (!Array.isArray(value) || value.length > 32) fail(`${label} must be an array of at most 32 paths.`);
+  const out = value.map((entry) => {
+    const text = readBoundedString(entry, `${label} entry`, { max: 2048 });
+    if (text.includes("\u0000") || text.split(/[/\\]/).includes("..")) fail(`${label} contains an invalid path.`);
+    return text;
+  });
+  return Object.freeze([...new Set(out)]);
+};
+
 const normalizeProfile = (value, env) => {
   if (!isRecord(value)) fail("External MCP profiles must be objects.");
-  assertOnlyKeys(value, ["id", "label", "enabled", "transport", "tools"], "External MCP profile");
+  const profileKind = typeof value.profileKind === "undefined" ? "office-artifact" : String(value.profileKind || "").trim();
+  if (!EXTERNAL_TOOL_PROFILE_KINDS.includes(profileKind)) fail("profile.profileKind must be office-artifact or generic-mcp.");
+  if (profileKind === "office-artifact") {
+    assertOnlyKeys(value, ["id", "label", "enabled", "profileKind", "transport", "tools"], "External MCP profile");
+  } else {
+    assertOnlyKeys(value, [
+      "id", "label", "enabled", "profileKind", "provider", "route", "instanceId",
+      "allowedBlendRoots", "maxDeferredTimeoutMs", "transport", "tools",
+    ], "Generic external MCP profile");
+  }
   const id = readBoundedString(value.id, "profile.id", { min: 2, max: 64 }).toLowerCase();
   if (!ID_PATTERN.test(id)) fail("profile.id must use lowercase letters, digits, dot, underscore, or dash.");
   const label = readBoundedString(value.label, `Profile ${id} label`, { max: 160 });
-  if (!Array.isArray(value.tools) || value.tools.length < 1 || value.tools.length > EXTERNAL_MCP_MAX_TOOLS_PER_PROFILE) {
+  const provider = profileKind === "generic-mcp" && typeof value.provider !== "undefined"
+    ? readBoundedString(value.provider, `Profile ${id} provider`, { min: 2, max: 64 }).toLowerCase()
+    : "";
+  if (provider && !ID_PATTERN.test(provider)) fail(`Profile ${id} provider is invalid.`);
+  const route = profileKind === "generic-mcp" && typeof value.route !== "undefined"
+    ? readBoundedString(value.route, `Profile ${id} route`, { min: 2, max: 64 })
+    : undefined;
+  if (provider === BLENDER_PROVIDER_ID && route && !BLENDER_ROUTES.includes(route)) {
+    fail(`Profile ${id} route must be one of ${BLENDER_ROUTES.join(", ")}.`, "BLENDER_ROUTE_MISMATCH");
+  }
+  const instanceId = profileKind === "generic-mcp" && typeof value.instanceId !== "undefined"
+    ? readBoundedString(value.instanceId, `Profile ${id} instanceId`, { min: 1, max: 64 })
+    : undefined;
+  if (instanceId && !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(instanceId)) {
+    fail(`Profile ${id} instanceId is invalid.`, "BLENDER_INVALID_INPUT");
+  }
+  const maxDeferredTimeoutMs = profileKind === "generic-mcp" && typeof value.maxDeferredTimeoutMs !== "undefined"
+    ? Number(value.maxDeferredTimeoutMs)
+    : undefined;
+  if (typeof maxDeferredTimeoutMs !== "undefined"
+    && (!Number.isInteger(maxDeferredTimeoutMs) || maxDeferredTimeoutMs < 1_000 || maxDeferredTimeoutMs > EXTERNAL_MCP_MAX_GENERIC_TIMEOUT_MS)) {
+    fail(`Profile ${id} maxDeferredTimeoutMs must be between 1000 and ${EXTERNAL_MCP_MAX_GENERIC_TIMEOUT_MS}.`);
+  }
+  const transport = normalizeTransport(value.transport, env, { profileKind, provider });
+  if (profileKind === "office-artifact") {
+    if (!Array.isArray(value.tools) || value.tools.length < 1 || value.tools.length > EXTERNAL_MCP_MAX_TOOLS_PER_PROFILE) {
+      fail(`Profile ${id} must declare 1-${EXTERNAL_MCP_MAX_TOOLS_PER_PROFILE} tools.`);
+    }
+    const tools = value.tools.map((tool) => normalizeTool(tool, id));
+    if (new Set(tools.map((tool) => tool.name)).size !== tools.length) fail(`Profile ${id} contains duplicate tool names.`);
+    return Object.freeze({ id, label, profileKind, enabled: value.enabled !== false, transport, tools: Object.freeze(tools) });
+  }
+  const rawTools = typeof value.tools === "undefined" ? [] : value.tools;
+  if (!Array.isArray(rawTools) || rawTools.length > EXTERNAL_MCP_MAX_TOOLS_PER_PROFILE) {
+    fail(`Profile ${id} must declare at most ${EXTERNAL_MCP_MAX_TOOLS_PER_PROFILE} tools.`);
+  }
+  if (provider !== BLENDER_PROVIDER_ID && rawTools.length < 1) {
     fail(`Profile ${id} must declare 1-${EXTERNAL_MCP_MAX_TOOLS_PER_PROFILE} tools.`);
   }
-  const tools = value.tools.map((tool) => normalizeTool(tool, id));
+  const tools = rawTools.map((tool) => normalizeGenericTool(tool, id));
   if (new Set(tools.map((tool) => tool.name)).size !== tools.length) fail(`Profile ${id} contains duplicate tool names.`);
-  return Object.freeze({ id, label, enabled: value.enabled !== false, transport: normalizeTransport(value.transport, env), tools: Object.freeze(tools) });
+  return Object.freeze({
+    id,
+    label,
+    profileKind,
+    ...(provider ? { provider } : {}),
+    ...(route ? { route } : {}),
+    ...(instanceId ? { instanceId } : {}),
+    ...(typeof maxDeferredTimeoutMs === "number" ? { maxDeferredTimeoutMs } : {}),
+    allowedBlendRoots: normalizeAllowedRoots(value.allowedBlendRoots, `Profile ${id} allowedBlendRoots`),
+    enabled: value.enabled !== false,
+    transport,
+    tools: Object.freeze(tools),
+  });
 };
 
-const toPublicCapability = (profile, tool) => Object.freeze({
-  capabilityId: buildExternalToolCapabilityId(profile.id, tool.name),
-  capabilityRevision: buildExternalToolCapabilityRevision(profile, tool),
-  label: tool.label,
-  profileLabel: profile.label,
-  description: tool.description,
-  artifactKind: tool.artifactKind,
-  transportType: profile.transport.type,
-  approvalRequired: true,
-});
+const toPublicCapability = (profile, tool) => {
+  const base = {
+    capabilityId: buildExternalToolCapabilityId(profile.id, tool.name),
+    capabilityRevision: buildExternalToolCapabilityRevision(profile, tool),
+    label: tool.label,
+    profileLabel: profile.label,
+    description: tool.description,
+    artifactKind: tool.artifactKind,
+    transportType: profile.transport.type,
+    approvalRequired: profile.profileKind === "generic-mcp" ? tool.approvalRequired !== false : true,
+  };
+  if (profile.profileKind === "generic-mcp") {
+    return Object.freeze({
+      ...base,
+      profileKind: "generic-mcp",
+      ...(profile.provider ? { provider: profile.provider } : {}),
+    });
+  }
+  return Object.freeze(base);
+};
 
 export function loadExternalToolProfileRegistry(options = {}) {
   const env = options.env || process.env;
   const raw = options.rawProfilesJson ?? env[EXTERNAL_MCP_PROFILES_ENV];
   if (typeof raw !== "string" || !raw.trim()) {
-    return Object.freeze({ profiles: Object.freeze([]), capabilities: Object.freeze([]), getCapability: () => null });
+    return Object.freeze({ profiles: Object.freeze([]), capabilities: Object.freeze([]), getCapability: () => null, getProfile: () => null });
   }
   let parsed;
   try {
@@ -309,10 +442,12 @@ export function loadExternalToolProfileRegistry(options = {}) {
     }
   }
   const byId = new Map(capabilities.map((capability) => [capability.capabilityId, capability]));
+  const profileById = new Map(profiles.filter((entry) => entry.enabled).map((profile) => [profile.id, profile]));
   return Object.freeze({
     profiles: Object.freeze(profiles),
     capabilities: Object.freeze(capabilities),
     getCapability: (capabilityId) => byId.get(String(capabilityId || "").trim()) || null,
+    getProfile: (profileId) => profileById.get(String(profileId || "").trim().toLowerCase()) || null,
   });
 }
 
