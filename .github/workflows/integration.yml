@@ -221,13 +221,13 @@ jobs:
           path: huijoohwee.github.io
 
       - name: Enforce shared owner reuse
-        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@b1c7ec9f31d66d5fe0514c49bdc82a7b179b675e
+        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@6333d5145b5e57ddf1c76008baa471985fa7e494
         with:
           baseline: 48deb82e7c4680becacb928c2b3ce4ed0d8724e6
           checkout: agentic-graph
 
       - name: Qualify registered fleet reuse
-        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@b1c7ec9f31d66d5fe0514c49bdc82a7b179b675e
+        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@6333d5145b5e57ddf1c76008baa471985fa7e494
         with:
           checkout: agentic-graph
 
