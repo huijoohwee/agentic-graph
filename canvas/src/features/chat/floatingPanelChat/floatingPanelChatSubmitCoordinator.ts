@@ -16,6 +16,7 @@ import {
 import { bootstrapAgenticGraphSubmitDraft } from './floatingPanelChatSubmitPreflight'
 import { executeChatSubmitTransportAttempt } from './floatingPanelChatSubmitTransport'
 import { resolveChatSubmitTransportTimeoutMs } from './floatingPanelChatSubmitTransport'
+import { executeAssistantDiagramToolCalls } from './floatingPanelChatToolCalls'
 import {
   buildProviderStreamDraftText,
   buildTraceOnlyAssistantText,
@@ -190,6 +191,7 @@ export const executeFloatingPanelChatSubmitCoordinator = async (args: {
     let finalStatus: 'ok' | 'error' = 'ok'
     const finalOverride: string | null = null
     let finalAssistantStream: AssistantStreamState | null = null
+    let toolCallsAppliedDiagram = false
 
     publishLocalChatPipelineAgenticOsValidationSnapshot({
       stage: 'idle',
@@ -345,8 +347,15 @@ export const executeFloatingPanelChatSubmitCoordinator = async (args: {
           })
         },
       })
-      const assistantText = assistantStream.assistantText
+      let assistantText = assistantStream.assistantText
       finalAssistantStream = assistantStream
+      if (assistantStream.toolCalls?.length) {
+        const toolExecution = await executeAssistantDiagramToolCalls(assistantStream.toolCalls, controller)
+        if (toolExecution.executedCount > 0) {
+          toolCallsAppliedDiagram = toolCallsAppliedDiagram || toolExecution.appliedDiagram
+          if (!assistantText.trim()) assistantText = toolExecution.summaries.join('\n')
+        }
+      }
 
       if (!assistantText.trim()) {
         const traceOnlyAssistantText = buildTraceOnlyAssistantText(assistantStream)
@@ -391,7 +400,7 @@ export const executeFloatingPanelChatSubmitCoordinator = async (args: {
       }
 
       finalAssistantText = assistantText
-      if (args.submitArgs.chatStorageTarget !== 'chatAgenticGraph') break
+      if (args.submitArgs.chatStorageTarget !== 'chatAgenticGraph' || toolCallsAppliedDiagram) break
 
       const agenticGraphAttempt = resolveAgenticGraphAttempt({
         assistantText,
@@ -436,6 +445,7 @@ export const executeFloatingPanelChatSubmitCoordinator = async (args: {
       knownAgenticGraphPath: liveAgenticOsPath,
       status: finalStatus,
       finalAssistantOverride: finalOverride,
+      ...(toolCallsAppliedDiagram ? { applyWorkspaceDocumentToCanvas: false } : {}),
       streamUsageSummary: finalAssistantStream?.usageSummary || null,
       streamFinishReason: finalAssistantStream?.finishReason || null,
       streamReasoningSteps: finalAssistantStream?.reasoningSteps || [],

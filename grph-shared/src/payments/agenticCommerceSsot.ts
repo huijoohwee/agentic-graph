@@ -1,65 +1,39 @@
-import { STRIPE_PAYMENT_ROUTE_PATHS } from './stripePaymentSsot.js'
-import { buildAgenticCommerceSemanticKey } from './agenticCommerceSemanticKey.js'
 import {
   AGENTIC_COMMERCE_SOLANA_PAY_KEY,
   AGENTIC_COMMERCE_SOLANA_PAY_ENV_KEYS,
-  AGENTIC_COMMERCE_SOLANA_PAY_SETTLE_PATH,
 } from './agenticCommerceSolanaPaySsot.js'
+import {
+  AGENTIC_COMMERCE_API_VERSION,
+  AGENTIC_COMMERCE_MAIN_PANEL_READINESS,
+  AGENTIC_COMMERCE_ROUTE_PATHS,
+  buildAgenticCommerceMainPanelReadiness,
+  type AgenticCommerceMainPanelReadiness,
+  type AgenticCommerceMainPanelReadinessRow,
+  type AgenticCommerceMainPanelReadinessSection,
+} from './agenticCommerceReadinessRows.js'
 
 export { buildAgenticCommerceSemanticKey } from './agenticCommerceSemanticKey.js'
-
-export type AgenticCommerceMainPanelReadinessRow = {
-  id: string
-  label: string
-  value: string
-  path: string | null
-  semanticKey: string
+export {
+  AGENTIC_COMMERCE_API_VERSION,
+  AGENTIC_COMMERCE_MAIN_PANEL_READINESS,
+  AGENTIC_COMMERCE_ROUTE_PATHS,
+  buildAgenticCommerceMainPanelReadiness,
+  type AgenticCommerceMainPanelReadiness,
+  type AgenticCommerceMainPanelReadinessRow,
+  type AgenticCommerceMainPanelReadinessSection,
 }
 
-export type AgenticCommerceMainPanelReadinessSection = {
-  id: string
-  title: string
-  rows: AgenticCommerceMainPanelReadinessRow[]
-}
-
-export type AgenticCommerceMainPanelReadiness = {
-  surface: 'mainpanel-commerce'
-  semanticKey: string
-  sections: AgenticCommerceMainPanelReadinessSection[]
-  routePaths: string[]
-  routeCount: number
-  signals: string[]
-}
-
-export const AGENTIC_COMMERCE_API_VERSION = '2026-01-30'
-export const AGENTIC_COMMERCE_DEFAULT_X402_AMOUNT = '1000'
-export const AGENTIC_COMMERCE_DEFAULT_X402_ASSET = 'USDC'
-export const AGENTIC_COMMERCE_DEFAULT_X402_FACILITATOR_URL = 'https://x402.org/facilitator'
-export const AGENTIC_COMMERCE_DEFAULT_X402_NETWORK = 'eip155:84532'
-export const AGENTIC_COMMERCE_DEFAULT_X402_PRICE = '$0.001'
 export const AGENTIC_COMMERCE_X402_PLACEHOLDER_PAY_TO_ADDRESS = '0x0000000000000000000000000000000000000000'
+// Historical denylist value only; no runtime path derives or advertises this non-operator payee.
+export const AGENTIC_COMMERCE_X402_FALLBACK_PAY_TO_ADDRESS = '0xbb70b0dcbc70b26fbd70b402be70b595b770aa90'
+export const AGENTIC_COMMERCE_X402_NETWORK_PATTERN = /^[a-z0-9-]{2,32}:[a-zA-Z0-9._-]{1,64}$/
+export const AGENTIC_COMMERCE_X402_ASSET_PATTERN = /^[A-Za-z0-9._:-]{2,128}$/
+export const AGENTIC_COMMERCE_X402_CANONICAL_AMOUNT_PATTERN = /^[1-9][0-9]{0,77}$/
 export const AGENTIC_COMMERCE_UCP_VERSION = '2026-04-08'
 export const AGENTIC_COMMERCE_UCP_SPEC_URL = 'https://ucp.dev/2026-04-08/specification/overview/'
 export const AGENTIC_COMMERCE_ACP_DISCOVERY_SERVICES = ['checkout'] as const
 export const AGENTIC_COMMERCE_ACP_DISCOVERY_TRANSPORTS = ['rest'] as const
 export const AGENTIC_COMMERCE_STRIPE_CHECKOUT_KEY = 'stripe_checkout'
-
-export const AGENTIC_COMMERCE_ROUTE_PATHS = {
-  acpDiscovery: '/.well-known/acp.json',
-  acpConfig: '/.well-known/acp-config',
-  ucpProfile: '/.well-known/ucp',
-  mppOpenApi: '/openapi.json',
-  x402ApiRoot: '/api',
-  x402ApiV1: '/api/v1',
-  checkoutSessions: '/checkout/sessions',
-  x402PaymentRequired: '/api/payments/commerce/x402',
-  commerceWebhook: '/api/payments/commerce/webhook',
-  commerceProofArtifact: '/api/payments/commerce/harness-proof.json',
-  commerceTraceArtifact: '/api/payments/commerce/trace.jsonl',
-  openboxIngest: '/api/payments/commerce/openbox/ingest',
-  web3Settle: '/api/payments/commerce/web3/settle',
-  solanaPaySettle: AGENTIC_COMMERCE_SOLANA_PAY_SETTLE_PATH,
-} as const
 
 export const AGENTIC_COMMERCE_X402_ROUTE_PATHS = [
   AGENTIC_COMMERCE_ROUTE_PATHS.x402ApiRoot,
@@ -128,8 +102,30 @@ export const AGENTIC_COMMERCE_PAYMENT_READINESS_CHECK_SUMMARY = [
 
 export type AgenticCommerceEnvLike = Record<string, unknown>
 
+export type AgenticCommerceX402PaymentRequired = {
+  x402Version: 2
+  error: string
+  resource: {
+    url: string
+    description: string
+    mimeType: string
+  }
+  accepts: Array<{
+    scheme: 'exact'
+    network: string
+    amount: string
+    maxAmountRequired: string
+    asset: string
+    resource: string
+    mimeType: string
+    payTo: string
+    maxTimeoutSeconds: number
+    extra: Record<string, unknown>
+  }>
+}
+
 const readEnvString = (env: AgenticCommerceEnvLike, key: string): string => (
-  String(env[key] || '').trim()
+  String(env?.[key] ?? '').trim()
 )
 
 export const readAgenticCommerceSellerId = (
@@ -181,172 +177,72 @@ const normalizeAgenticCommerceBaseUrl = (value: string): string =>
 const buildAgenticCommerceUrl = (baseUrl: string, path: string): string =>
   `${normalizeAgenticCommerceBaseUrl(baseUrl)}${path}`
 
-const buildAgenticCommerceMainPanelReadinessRow = (
-  sectionId: string,
-  id: string,
-  label: string,
-  value: string,
-  path: string | null = value.startsWith('/') ? value : null,
-): AgenticCommerceMainPanelReadinessRow => ({
-  id,
-  label,
-  value,
-  path,
-  semanticKey: buildAgenticCommerceSemanticKey('mainpanel-commerce-readiness-row', [
-    sectionId,
-    id,
-    label,
-    value,
-    path || '',
-  ]),
-})
-
-const buildAgenticCommerceMainPanelReadinessSection = (
-  id: string,
-  title: string,
-  rows: AgenticCommerceMainPanelReadinessRow[],
-): AgenticCommerceMainPanelReadinessSection => ({
-  id,
-  title,
-  rows,
-})
-
-export const buildAgenticCommerceMainPanelReadiness = (): AgenticCommerceMainPanelReadiness => {
-  const sections = [
-    buildAgenticCommerceMainPanelReadinessSection('overview', 'Overview', [
-      buildAgenticCommerceMainPanelReadinessRow(
-        'overview',
-        'acp-discovery',
-        'ACP discovery',
-        `GET ${AGENTIC_COMMERCE_ROUTE_PATHS.acpDiscovery}`,
-        AGENTIC_COMMERCE_ROUTE_PATHS.acpDiscovery,
-      ),
-      buildAgenticCommerceMainPanelReadinessRow(
-        'overview',
-        'acp-config',
-        'ACP config',
-        `GET ${AGENTIC_COMMERCE_ROUTE_PATHS.acpConfig}`,
-        AGENTIC_COMMERCE_ROUTE_PATHS.acpConfig,
-      ),
-      buildAgenticCommerceMainPanelReadinessRow(
-        'overview',
-        'api-version',
-        'API version',
-        AGENTIC_COMMERCE_API_VERSION,
-        null,
-      ),
-    ]),
-    buildAgenticCommerceMainPanelReadinessSection('discovery', 'Discovery', [
-      buildAgenticCommerceMainPanelReadinessRow(
-        'discovery',
-        'ucp-profile',
-        'UCP profile',
-        AGENTIC_COMMERCE_ROUTE_PATHS.ucpProfile,
-      ),
-      buildAgenticCommerceMainPanelReadinessRow(
-        'discovery',
-        'mpp-openapi',
-        'MPP OpenAPI',
-        AGENTIC_COMMERCE_ROUTE_PATHS.mppOpenApi,
-      ),
-      buildAgenticCommerceMainPanelReadinessRow(
-        'discovery',
-        'x402-payment-required',
-        'x402 payment required',
-        AGENTIC_COMMERCE_ROUTE_PATHS.x402PaymentRequired,
-      ),
-      buildAgenticCommerceMainPanelReadinessRow(
-        'discovery',
-        'x402-api-root',
-        'x402 API root',
-        AGENTIC_COMMERCE_ROUTE_PATHS.x402ApiRoot,
-      ),
-    ]),
-    buildAgenticCommerceMainPanelReadinessSection('sessions', 'Sessions', [
-      buildAgenticCommerceMainPanelReadinessRow(
-        'sessions',
-        'checkout-sessions',
-        'Checkout sessions',
-        AGENTIC_COMMERCE_ROUTE_PATHS.checkoutSessions,
-      ),
-      buildAgenticCommerceMainPanelReadinessRow(
-        'sessions',
-        'stripe-webhook',
-        'Stripe webhook',
-        STRIPE_PAYMENT_ROUTE_PATHS.webhook,
-      ),
-    ]),
-    buildAgenticCommerceMainPanelReadinessSection('web3', 'Web3', [
-      buildAgenticCommerceMainPanelReadinessRow('web3', 'settle', 'Settle', AGENTIC_COMMERCE_ROUTE_PATHS.web3Settle),
-      buildAgenticCommerceMainPanelReadinessRow('web3', 'solana-pay-settle', 'Solana Pay settle', AGENTIC_COMMERCE_ROUTE_PATHS.solanaPaySettle),
-      buildAgenticCommerceMainPanelReadinessRow('web3', 'signals', 'Signals', 'Base RPC + Solana RPC confirmation', null),
-    ]),
-    buildAgenticCommerceMainPanelReadinessSection('governance', 'Governance', [
-      buildAgenticCommerceMainPanelReadinessRow(
-        'governance',
-        'openbox-ingest',
-        'OpenBOX ingest',
-        AGENTIC_COMMERCE_ROUTE_PATHS.openboxIngest,
-      ),
-      buildAgenticCommerceMainPanelReadinessRow(
-        'governance',
-        'risk-source',
-        'Risk source',
-        'OpenBOX risk signal',
-        null,
-      ),
-    ]),
-    buildAgenticCommerceMainPanelReadinessSection('proofs', 'Proofs', [
-      buildAgenticCommerceMainPanelReadinessRow(
-        'proofs',
-        'harness-proof',
-        'Harness proof',
-        AGENTIC_COMMERCE_ROUTE_PATHS.commerceProofArtifact,
-      ),
-      buildAgenticCommerceMainPanelReadinessRow(
-        'proofs',
-        'trace-artifact',
-        'Trace artifact',
-        AGENTIC_COMMERCE_ROUTE_PATHS.commerceTraceArtifact,
-      ),
-    ]),
-  ]
-  const rows = sections.flatMap(section => section.rows)
-  const routePaths = rows
-    .map(row => row.path || '')
-    .filter(path => path.length > 0)
-  const signals = rows
-    .filter(row => !row.path)
-    .map(row => `${row.label}: ${row.value}`)
-
-  return {
-    surface: 'mainpanel-commerce',
-    semanticKey: buildAgenticCommerceSemanticKey('mainpanel-commerce-readiness', [
-      AGENTIC_COMMERCE_API_VERSION,
-      ...rows.map(row => row.semanticKey),
-    ]),
-    sections,
-    routePaths,
-    routeCount: routePaths.length,
-    signals,
-  }
-}
-
-export const AGENTIC_COMMERCE_MAIN_PANEL_READINESS: AgenticCommerceMainPanelReadiness =
-  buildAgenticCommerceMainPanelReadiness()
-
 export const buildAgenticCommerceDepositAddress = (
   env: AgenticCommerceEnvLike,
-  sessionId: string,
-): string => {
+  _sessionId?: string,
+): string | null => {
   const configured = readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.web3DepositAddress)
-  if (/^0x[0-9a-fA-F]{40}$/.test(configured)) return configured
-  const first = buildAgenticCommerceSemanticKey('deposit-address', [sessionId, '0'])
-  const second = buildAgenticCommerceSemanticKey('deposit-address', [sessionId, '1'])
-  const third = buildAgenticCommerceSemanticKey('deposit-address', [sessionId, '2'])
-  const fourth = buildAgenticCommerceSemanticKey('deposit-address', [sessionId, '3'])
-  const fifth = buildAgenticCommerceSemanticKey('deposit-address', [sessionId, '4'])
-  return `0x${first}${second}${third}${fourth}${fifth}`.slice(0, 42)
+  const normalized = configured.toLowerCase()
+  if (
+    /^0x[0-9a-fA-F]{40}$/.test(configured)
+    && normalized !== AGENTIC_COMMERCE_X402_PLACEHOLDER_PAY_TO_ADDRESS
+    && normalized !== AGENTIC_COMMERCE_X402_FALLBACK_PAY_TO_ADDRESS.toLowerCase()
+  ) {
+    return configured
+  }
+  return null
+}
+
+export const isAgenticCommerceValidX402PayToAddress = (value: unknown): boolean => {
+  const configured = String(value ?? '').trim()
+  if (!/^[!-~]{2,128}$/.test(configured)) return false
+  if (configured.startsWith('0x') || configured.startsWith('0X')) {
+    if (!/^0x[0-9a-fA-F]{40}$/.test(configured)) return false
+    const normalized = configured.toLowerCase()
+    return (
+      normalized !== AGENTIC_COMMERCE_X402_PLACEHOLDER_PAY_TO_ADDRESS
+      && normalized !== AGENTIC_COMMERCE_X402_FALLBACK_PAY_TO_ADDRESS.toLowerCase()
+    )
+  }
+  return true
+}
+
+export const readAgenticCommerceX402PayToAddress = (env: AgenticCommerceEnvLike): string | null => {
+  const configured = readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402PayToAddress)
+  return isAgenticCommerceValidX402PayToAddress(configured) ? configured : null
+}
+
+export const readAgenticCommerceX402Network = (env: AgenticCommerceEnvLike): string | null => {
+  const configured = readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402Network)
+  return AGENTIC_COMMERCE_X402_NETWORK_PATTERN.test(configured) ? configured : null
+}
+
+export const readAgenticCommerceX402Asset = (env: AgenticCommerceEnvLike): string | null => {
+  const configured = readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402Asset)
+  return AGENTIC_COMMERCE_X402_ASSET_PATTERN.test(configured) ? configured : null
+}
+
+export const readAgenticCommerceX402Amount = (env: AgenticCommerceEnvLike): string | null => {
+  const configured = readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402Amount)
+  return AGENTIC_COMMERCE_X402_CANONICAL_AMOUNT_PATTERN.test(configured) ? configured : null
+}
+
+export const readAgenticCommerceX402Price = (env: AgenticCommerceEnvLike): string | null => {
+  const configured = readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402Price)
+  return configured ? configured : null
+}
+
+export const readAgenticCommerceX402FacilitatorUrl = (env: AgenticCommerceEnvLike): string | null => {
+  const configured = readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402FacilitatorUrl)
+  if (!configured) return null
+  try {
+    const url = new URL(configured)
+    return url.protocol === 'https:' || url.protocol === 'http:'
+      ? url.toString().replace(/\/+$/g, '')
+      : null
+  } catch {
+    return null
+  }
 }
 
 export const buildAgenticCommerceAcpConfig = (args: {
@@ -361,9 +257,7 @@ export const buildAgenticCommerceAcpConfig = (args: {
   return {
     protocol: 'acp',
     api_version: AGENTIC_COMMERCE_API_VERSION,
-    seller: {
-      id: args.sellerId,
-    },
+    seller: { id: args.sellerId },
     endpoints: {
       create_session: `${base}${AGENTIC_COMMERCE_ROUTE_PATHS.checkoutSessions}`,
       retrieve_session: `${base}${AGENTIC_COMMERCE_ROUTE_PATHS.checkoutSessions}/{id}`,
@@ -377,54 +271,6 @@ export const buildAgenticCommerceAcpConfig = (args: {
       web3: args.web3Enabled,
     },
     extensions: args.web3Enabled ? ['x-web3'] : [],
-  }
-}
-
-// Historical denylist value only; no runtime path derives or advertises this non-operator payee.
-export const AGENTIC_COMMERCE_X402_FALLBACK_PAY_TO_ADDRESS = '0xbb70b0dcbc70b26fbd70b402be70b595b770aa90'
-
-export const readAgenticCommerceX402PayToAddress = (env: AgenticCommerceEnvLike): string | null => {
-  const configured = readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402PayToAddress)
-  const normalized = configured.toLowerCase()
-  if (
-    /^0x[0-9a-fA-F]{40}$/.test(configured)
-    && normalized !== AGENTIC_COMMERCE_X402_PLACEHOLDER_PAY_TO_ADDRESS
-    && normalized !== AGENTIC_COMMERCE_X402_FALLBACK_PAY_TO_ADDRESS.toLowerCase()
-  ) return configured
-  return null
-}
-
-const AGENTIC_COMMERCE_X402_NETWORK_PATTERN = /^[a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,64}$/
-
-export const readAgenticCommerceX402Network = (env: AgenticCommerceEnvLike): string => {
-  const configured = readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402Network)
-  return AGENTIC_COMMERCE_X402_NETWORK_PATTERN.test(configured)
-    ? configured
-    : AGENTIC_COMMERCE_DEFAULT_X402_NETWORK
-}
-
-export const readAgenticCommerceX402Asset = (env: AgenticCommerceEnvLike): string => (
-  readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402Asset) || AGENTIC_COMMERCE_DEFAULT_X402_ASSET
-)
-
-export const readAgenticCommerceX402Amount = (env: AgenticCommerceEnvLike): string => {
-  const configured = readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402Amount)
-  return /^[1-9][0-9]*$/.test(configured) ? configured : AGENTIC_COMMERCE_DEFAULT_X402_AMOUNT
-}
-
-export const readAgenticCommerceX402Price = (env: AgenticCommerceEnvLike): string => (
-  readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402Price) || AGENTIC_COMMERCE_DEFAULT_X402_PRICE
-)
-
-export const readAgenticCommerceX402FacilitatorUrl = (env: AgenticCommerceEnvLike): string => {
-  const configured = readEnvString(env, AGENTIC_COMMERCE_ENV_KEYS.x402FacilitatorUrl)
-  try {
-    const url = new URL(configured || AGENTIC_COMMERCE_DEFAULT_X402_FACILITATOR_URL)
-    return url.protocol === 'https:' || url.protocol === 'http:'
-      ? url.toString().replace(/\/+$/g, '')
-      : AGENTIC_COMMERCE_DEFAULT_X402_FACILITATOR_URL
-  } catch {
-    return AGENTIC_COMMERCE_DEFAULT_X402_FACILITATOR_URL
   }
 }
 
@@ -496,13 +342,8 @@ export const buildAgenticCommerceUcpProfile = (args: {
       endpoints,
     },
     protocol_version: AGENTIC_COMMERCE_UCP_VERSION,
-    protocol: {
-      name: 'ucp',
-      version: AGENTIC_COMMERCE_UCP_VERSION,
-    },
-    seller: {
-      id: args.sellerId,
-    },
+    protocol: { name: 'ucp', version: AGENTIC_COMMERCE_UCP_VERSION },
+    seller: { id: args.sellerId },
     services: [
       {
         id: 'agentic-graph-content-payments',
@@ -528,8 +369,12 @@ export const buildAgenticCommerceUcpProfile = (args: {
 
 export const buildAgenticCommerceMppOpenApi = (args: {
   baseUrl: string
+  x402Price?: string | null
+  x402Asset?: string | null
 }) => {
   const base = normalizeAgenticCommerceBaseUrl(args.baseUrl)
+  const configuredPrice = String(args.x402Price ?? '').trim() || 'configured'
+  const configuredAsset = String(args.x402Asset ?? '').trim().toLowerCase() || 'configured'
   return {
     openapi: '3.1.0',
     info: {
@@ -546,11 +391,12 @@ export const buildAgenticCommerceMppOpenApi = (args: {
           'x-payment-info': {
             intent: 'charge',
             method: 'x402',
-            amount: AGENTIC_COMMERCE_DEFAULT_X402_PRICE,
-            currency: 'usdc',
+            amount: configuredPrice,
+            currency: configuredAsset,
           },
           responses: {
             402: { description: 'Payment Required' },
+            503: { description: 'x402 unconfigured' },
           },
         },
       },
@@ -564,9 +410,7 @@ export const buildAgenticCommerceMppOpenApi = (args: {
             amount: 'dynamic',
             currency: 'request.currency',
           },
-          responses: {
-            201: { description: 'Checkout session created' },
-          },
+          responses: { 201: { description: 'Checkout session created' } },
         },
       },
       [AGENTIC_COMMERCE_ROUTE_PATHS.solanaPaySettle]: {
@@ -592,15 +436,27 @@ export const buildAgenticCommerceMppOpenApi = (args: {
 
 export const buildAgenticCommerceX402PaymentRequired = (args: {
   baseUrl: string
-  payTo: string
-  network?: string
-  asset?: string
-  amount?: string | number
-  facilitatorUrl?: string
-}) => {
+  payTo?: string | null
+  network?: string | null
+  asset?: string | null
+  amount?: string | number | null
+  facilitatorUrl?: string | null
+}): AgenticCommerceX402PaymentRequired | null => {
+  const payTo = String(args.payTo ?? '').trim()
+  const network = String(args.network ?? '').trim()
+  const asset = String(args.asset ?? '').trim()
+  const amount = String(args.amount ?? '').trim()
+  if (
+    !isAgenticCommerceValidX402PayToAddress(payTo)
+    || !AGENTIC_COMMERCE_X402_NETWORK_PATTERN.test(network)
+    || !AGENTIC_COMMERCE_X402_ASSET_PATTERN.test(asset)
+    || !AGENTIC_COMMERCE_X402_CANONICAL_AMOUNT_PATTERN.test(amount)
+  ) {
+    return null
+  }
   const base = normalizeAgenticCommerceBaseUrl(args.baseUrl)
   const resourceUrl = buildAgenticCommerceUrl(base, AGENTIC_COMMERCE_ROUTE_PATHS.x402PaymentRequired)
-  const amount = String(args.amount || AGENTIC_COMMERCE_DEFAULT_X402_AMOUNT)
+  const facilitatorUrl = String(args.facilitatorUrl ?? '').trim()
   return {
     x402Version: 2,
     error: 'Payment required',
@@ -612,19 +468,18 @@ export const buildAgenticCommerceX402PaymentRequired = (args: {
     accepts: [
       {
         scheme: 'exact',
-        network: String(args.network || AGENTIC_COMMERCE_DEFAULT_X402_NETWORK),
+        network,
         amount,
         maxAmountRequired: amount,
-        asset: String(args.asset || AGENTIC_COMMERCE_DEFAULT_X402_ASSET),
+        asset,
         resource: resourceUrl,
         mimeType: 'application/json',
-        payTo: args.payTo,
+        payTo,
         maxTimeoutSeconds: 300,
         extra: {
-          name: 'USDC',
           version: '2',
           resourceUrl,
-          ...(args.facilitatorUrl ? { facilitatorUrl: args.facilitatorUrl } : {}),
+          ...(facilitatorUrl ? { facilitatorUrl } : {}),
         },
       },
     ],

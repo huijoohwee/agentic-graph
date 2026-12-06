@@ -9,9 +9,11 @@ import { writeAgenticOsCompanionOutputText } from '@/features/chat/chatHistoryWo
 export async function exportCanvasSvg(args: {
   exportBaseName: string
   activeDocumentPath?: string | null
+  activeRenderGraphData?: unknown
   pushUiToast: (toast: UiToastInput) => void
   getStore: () => {
     graphData: unknown
+    activeRenderGraphData?: unknown
     schema: unknown
     workspaceViewMode?: unknown
     canvasRenderMode?: unknown
@@ -67,18 +69,17 @@ export async function exportCanvasSvg(args: {
     }
     const fallbackSize = readCanvasViewportSizeFromDom()
     const store = args.getStore()
+    const effectiveGraph = (args.activeRenderGraphData ?? store.activeRenderGraphData ?? store.graphData) as any
+    const schema = store.schema as any
     const geospatialEnabled = readGeospatialOverlayEnabledPreference()
     const workspaceEditorEnabled = store.workspaceViewMode === 'editor'
     const wants3dExport =
       store.canvasRenderMode === '3d' || (store.canvasRenderModeIsAuto === true && store.canvasRenderModeLastFree === '3d')
-    const preferDomCapture = store.renderMediaAsNodes !== true && !wants3dExport
 
     if (wants3dExport) {
-      const graphData = store.graphData as any
-      const schema = store.schema as any
-      if (graphData && schema) {
+      if (effectiveGraph && schema) {
         const centered3d = exportGraphAsCentered3dSvgMarkup({
-          graphData,
+          graphData: effectiveGraph,
           schema,
           widthPx: fallbackSize.w,
           heightPx: fallbackSize.h,
@@ -99,27 +100,8 @@ export async function exportCanvasSvg(args: {
       }
     }
 
-    if (geospatialEnabled || workspaceEditorEnabled) {
-      const graphData = store.graphData as any
-      const schema = store.schema as any
-      if (graphData && schema) {
-        const centered = exportGraphAsCenteredSvgMarkup({
-          graphData,
-          schema,
-          widthPx: fallbackSize.w,
-          heightPx: fallbackSize.h,
-          paddingPx: 96,
-          includeXmlDeclaration: true,
-          animated: workspaceEditorEnabled,
-        })
-        if (centered && centered.trim()) {
-          await exportSvgAndCompanion(centered)
-          return
-        }
-      }
-    }
-
-    if (!geospatialEnabled && !preferDomCapture) {
+    // Prefer true vector SVG snapshot in 2D mode before any raster fallback.
+    if (!geospatialEnabled && !wants3dExport) {
       const svg = await store.captureCanvasSvgSnapshot()
       const trimmedSvg = normalizeSvgMarkup(svg || '', fallbackSize).trim()
       if (trimmedSvg) {
@@ -128,9 +110,24 @@ export async function exportCanvasSvg(args: {
       }
     }
 
+    if (effectiveGraph && schema) {
+      const centered = exportGraphAsCenteredSvgMarkup({
+        graphData: effectiveGraph,
+        schema,
+        widthPx: fallbackSize.w,
+        heightPx: fallbackSize.h,
+        paddingPx: 96,
+        includeXmlDeclaration: true,
+        animated: workspaceEditorEnabled,
+      })
+      if (centered && centered.trim()) {
+        await exportSvgAndCompanion(centered)
+        return
+      }
+    }
+
     const png =
-      (preferDomCapture ? await captureVisibleCanvasPngBlobFromDom() : null)
-      || (geospatialEnabled ? null : await store.captureCanvasPngSnapshot())
+      (geospatialEnabled ? null : await store.captureCanvasPngSnapshot())
       || (await captureVisibleCanvasPngBlobFromDom())
 
     if (png) {

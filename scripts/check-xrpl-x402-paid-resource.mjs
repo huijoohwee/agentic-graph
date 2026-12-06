@@ -13,7 +13,12 @@ import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { load } from 'js-yaml'
 
-import { hasFlag, readArgValue, readWranglerVarsFromToml } from './stripe-payment-script-runtime.mjs'
+import {
+  hasFlag,
+  readArgValue,
+  readWranglerVarsFromToml,
+  updateWranglerVarsInToml,
+} from './stripe-payment-script-runtime.mjs'
 import { XRPL_X402_CONFIG_KEYS, validateXrplX402Config } from './configure-xrpl-x402-paid-resource.mjs'
 
 const EXPECTED_BASE_SHA = 'c8ae522f37668ebb49b3a6c86e2d571c81729b6f'
@@ -28,6 +33,8 @@ const MIGRATION_PATH = 'cloudflare/d1/migrations/0018_agentic_commerce_paid_reso
 const SSOT_PATH = 'grph-shared/src/payments/agenticCommercePaidResourceSsot.ts'
 const XRPL_ADDRESS_PATH = 'grph-shared/src/payments/xrplClassicAddress.ts'
 const WORKER_PATHS = Object.freeze([
+  'cloudflare/workers/agentic-graph-payment/agenticCommerceX402Wire.ts',
+  'cloudflare/workers/agentic-graph-payment/agenticCommerceX402.ts',
   'cloudflare/workers/agentic-graph-payment/agenticCommerceX402Xrpl.ts',
   'cloudflare/workers/agentic-graph-payment/agenticCommercePaidResourceAdmission.ts',
   'cloudflare/workers/agentic-graph-payment/agenticCommercePaidResourcePersistence.ts',
@@ -128,7 +135,7 @@ const inspectPackagePins = (root) => {
 
 const workerImportFailures = (root) => {
   const failures = []
-  const importPattern = /(?:from\s*|import\s*\()\s*['"](x402-xrpl(?:\/[^'"]*)?|xrpl|jose)['"]/gu
+  const importPattern = /(?:from\s*|import\s*\()\s*['"](@x402\/[^'"]+|hono(?:\/[^'"]*)?|x402-xrpl(?:\/[^'"]*)?|xrpl|jose)['"]/gu
   for (const relativePath of [...WORKER_PATHS, SSOT_PATH]) {
     const source = read(root, relativePath)
     for (const match of source.matchAll(importPattern)) {
@@ -155,9 +162,29 @@ const visibleConfigFailures = (source) => {
 }
 
 const sourceCheckConfig = (source) => {
-  const marker = 'XRPL_X402_PAY_TO_ADDRESS = ""'
-  if (!source.includes(marker)) throw new Error('source template must keep the operator payee blank')
-  return source.replace(marker, `XRPL_X402_PAY_TO_ADDRESS = "${SOURCE_CHECK_PAYEE}"`)
+  const vars = readWranglerVarsFromToml(source)
+  const mustStayBlank = [
+    XRPL_X402_CONFIG_KEYS.network,
+    XRPL_X402_CONFIG_KEYS.payTo,
+    XRPL_X402_CONFIG_KEYS.amountDrops,
+    XRPL_X402_CONFIG_KEYS.sourceTag,
+    XRPL_X402_CONFIG_KEYS.facilitatorUrl,
+    XRPL_X402_CONFIG_KEYS.rpcUrl,
+    XRPL_X402_CONFIG_KEYS.maxTimeoutSeconds,
+  ]
+  const nonBlank = mustStayBlank.filter((key) => String(vars.get(key) || '').trim() !== '')
+  if (nonBlank.length > 0) {
+    throw new Error(`source template must keep XRPL x402 defaults blank (${nonBlank.join(', ')})`)
+  }
+  return updateWranglerVarsInToml(source, new Map([
+    [XRPL_X402_CONFIG_KEYS.network, 'xrpl:1'],
+    [XRPL_X402_CONFIG_KEYS.payTo, SOURCE_CHECK_PAYEE],
+    [XRPL_X402_CONFIG_KEYS.amountDrops, '1000'],
+    [XRPL_X402_CONFIG_KEYS.sourceTag, '804681468'],
+    [XRPL_X402_CONFIG_KEYS.facilitatorUrl, 'http://127.0.0.1:8787'],
+    [XRPL_X402_CONFIG_KEYS.rpcUrl, 'http://127.0.0.1:8787'],
+    [XRPL_X402_CONFIG_KEYS.maxTimeoutSeconds, '300'],
+  ]))
 }
 
 const runWorkerDryRun = (root, configPath, source) => {

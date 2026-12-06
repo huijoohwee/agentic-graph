@@ -7,6 +7,10 @@ import { withGraphDataRevision } from './graphDataSliceUtils'
 import { writeActiveMarkdownDocumentTextIfPresent } from './graph-data-slice/graphDataFrontmatterFlowSync'
 import { persistGraphDataToLocalStorage } from './graphDataPersistence'
 import { cancelScheduledHistoryCommit, readActiveSourceFileSnapshot, snapshotHistory } from './historySlice'
+import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
+
+export const UNTITLED_CANVAS_WORKSPACE_PATH = '/diagrams/untitled-canvas.md'
+const UNTITLED_CANVAS_LOCAL_STORAGE_KEY = 'agentic-os:canvas:untitled-diagram-markdown'
 
 export function commitCanvasAuthoring(
   turn: NonNullable<GraphState['canvasAuthoringTurn']>,
@@ -65,6 +69,19 @@ export function commitCanvasAuthoring(
         })
       }
     })
+  } else if (text.trim()) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(UNTITLED_CANVAS_LOCAL_STORAGE_KEY, text)
+      }
+    } catch {
+      void 0
+    }
+    void getWorkspaceFs()
+      .then(async fs => {
+        await fs.writeFileText(UNTITLED_CANVAS_WORKSPACE_PATH, text)
+      })
+      .catch(() => void 0)
   }
   return history[history.length - 1]!
 }

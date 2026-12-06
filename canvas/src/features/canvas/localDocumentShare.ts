@@ -1,7 +1,12 @@
+import { deflateSync, inflateSync } from 'fflate'
+
 const SHARE_FRAGMENT_PREFIX = '#kgShare='
+const COMPRESSED_TOKEN_PREFIX = 'z1.'
 const SHARE_PAYLOAD_VERSION = 1
-export const LOCAL_DOCUMENT_SHARE_MAX_MARKDOWN_BYTES = 4_096
-export const LOCAL_DOCUMENT_SHARE_MAX_URL_CHARS = 8_192
+const UNCOMPRESSED_MARKDOWN_THRESHOLD_BYTES = 4_096
+export const LOCAL_DOCUMENT_SHARE_MAX_MARKDOWN_BYTES = 32_768
+export const LOCAL_DOCUMENT_SHARE_MAX_URL_CHARS = 16_384
+const MAX_DECOMPRESSED_SHARE_BYTES = LOCAL_DOCUMENT_SHARE_MAX_MARKDOWN_BYTES + 4_096
 
 export type LocalDocumentShare = Readonly<{ title: string; markdown: string }>
 export type ParsedLocalDocumentShare =
@@ -9,15 +14,18 @@ export type ParsedLocalDocumentShare =
   | Readonly<{ status: 'invalid' }>
 
 const encodeBase64Url = (bytes: Uint8Array): string => {
+  const chunkSize = 0x8000
   let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize))
+  }
   return btoa(binary).replace(/\+/gu, '-').replace(/\//gu, '_').replace(/=+$/u, '')
 }
 
 const decodeBase64Url = (value: string): Uint8Array => {
   if (!value || !/^[A-Za-z0-9_-]+$/u.test(value)) throw new Error('Invalid share data')
   const base64 = value.replace(/-/gu, '+').replace(/_/gu, '/')
-  const binary = atob(base64 + '='.repeat((4 - base64.length % 4) % 4))
+  const binary = atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4))
   return Uint8Array.from(binary, character => character.charCodeAt(0))
 }
 
@@ -46,11 +54,15 @@ export function buildLocalDocumentShareUrl(args: {
   const document = validDocument({ version: SHARE_PAYLOAD_VERSION, title: args.title, markdown: args.markdown })
   if (!document) return null
   try {
-    const payload = encodeBase64Url(new TextEncoder().encode(JSON.stringify({
+    const rawJsonBytes = new TextEncoder().encode(JSON.stringify({
       version: SHARE_PAYLOAD_VERSION,
       title: document.title,
       markdown: document.markdown,
-    })))
+    }))
+    const markdownBytes = new TextEncoder().encode(document.markdown).byteLength
+    const payload = markdownBytes <= UNCOMPRESSED_MARKDOWN_THRESHOLD_BYTES
+      ? encodeBase64Url(rawJsonBytes)
+      : `${COMPRESSED_TOKEN_PREFIX}${encodeBase64Url(deflateSync(rawJsonBytes, { level: 6 }))}`
     const url = new URL(args.baseUrl)
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
     url.search = ''
@@ -65,9 +77,17 @@ export function parseLocalDocumentShareHash(hash: string): ParsedLocalDocumentSh
   const value = String(hash || '')
   if (!isLocalDocumentShareFragment(value)) return null
   const token = value.slice(SHARE_FRAGMENT_PREFIX.length)
-  if (token.length > LOCAL_DOCUMENT_SHARE_MAX_URL_CHARS) return { status: 'invalid' }
+  if (!token || token.length > LOCAL_DOCUMENT_SHARE_MAX_URL_CHARS) return { status: 'invalid' }
   try {
-    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(decodeBase64Url(token))
+    let payloadBytes: Uint8Array
+    if (token.startsWith(COMPRESSED_TOKEN_PREFIX)) {
+      const compressedBytes = decodeBase64Url(token.slice(COMPRESSED_TOKEN_PREFIX.length))
+      payloadBytes = inflateSync(compressedBytes, { out: new Uint8Array(MAX_DECOMPRESSED_SHARE_BYTES) })
+      if (payloadBytes.byteLength > MAX_DECOMPRESSED_SHARE_BYTES) return { status: 'invalid' }
+    } else {
+      payloadBytes = decodeBase64Url(token)
+    }
+    const decoded = new TextDecoder('utf-8', { fatal: true }).decode(payloadBytes)
     const document = validDocument(JSON.parse(decoded))
     return document ? { status: 'shared', document } : { status: 'invalid' }
   } catch {

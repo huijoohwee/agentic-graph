@@ -9,7 +9,7 @@ import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { GroupPanelPaletteAction } from '@/features/toolbar/GroupPanelPaletteAction'
 
 import { useAgentRunWorkspace } from '@/features/agent-ready/agentRunInspectionStore'
-const DashboardWidgetPalette = React.lazy(() => import('@/components/DashboardCanvas/DashboardWidgetPalette'))
+import DashboardWidgetPalette from '@/components/DashboardCanvas/DashboardWidgetPalette'
 
 const EMPTY_WIDGET_REGISTRY: WidgetRegistryEntry[] = []
 
@@ -43,7 +43,7 @@ export function FloatingPropsPanel() {
         <section aria-label="Props sections">
           <GroupPanelPaletteAction active={storyboardRendererActive} />
           <WidgetPalette entries={widgetPaletteEntries} dragEnabled={widgetDragEnabled} dashboardActive={dashboardActive}>
-            {dashboardActive && <React.Suspense fallback={<li>Loading widgets…</li>}><DashboardWidgetPalette /></React.Suspense>}
+            {dashboardActive && <DashboardWidgetPalette />}
           </WidgetPalette>
         </section>
       </div>

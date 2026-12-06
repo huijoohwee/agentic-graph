@@ -2,13 +2,10 @@ import { readAgenticGraphStorageCanvasRoomConfig } from '@/lib/storage/agentic-g
 import { useAgenticGraphStorageCollaborationRuntime } from '@/features/collaboration/use-agentic-graph-storage-collaboration-runtime'
 import { useP2PCollaborationRuntime } from '@/features/collaboration/useP2PCollaborationRuntime'
 
-const useConfiguredCollaborationRuntime = readAgenticGraphStorageCanvasRoomConfig()
-  ? useAgenticGraphStorageCollaborationRuntime
-  : useP2PCollaborationRuntime
-
 type SetActiveMarkdownDocument = (args: {
   name: string
   text: string
+  applyToGraph?: boolean
   autoEnableFrontmatter?: boolean
   applyViewPreset?: boolean
   normalizeMermaidMmd?: boolean
@@ -26,6 +23,7 @@ export async function applyRemoteDocumentToMarkdownWorkspace(args: {
   const applied = await args.setActiveMarkdownDocument({
     name: args.documentKey,
     text: args.text,
+    applyToGraph: true,
     normalizeMermaidMmd: false,
     autoEnableFrontmatter: false,
     applyViewPreset: false,
@@ -44,11 +42,11 @@ export const useMarkdownWorkspaceCollaborationRuntimeBridge = (args: {
   setActiveText: SetActiveText
   revealLineInEditor: (line: number) => void
 }) => {
-  const runtimeArgs = {
-    active: args.active,
+  const hasAuthenticatedStorageRoom = Boolean(readAgenticGraphStorageCanvasRoomConfig())
+  const sharedHandlers = {
     activeDocumentKey: args.activeDocumentKey,
     activeText: args.activeText,
-    applyRemoteDocument: async ({ documentKey, text }) => {
+    applyRemoteDocument: async ({ documentKey, text }: { documentKey: string; text: string }) => {
       await applyRemoteDocumentToMarkdownWorkspace({
         activeDocumentKey: args.activeDocumentKey,
         documentKey,
@@ -57,9 +55,17 @@ export const useMarkdownWorkspaceCollaborationRuntimeBridge = (args: {
         setActiveText: args.setActiveText,
       })
     },
-    revealRemoteLine: line => {
+    revealRemoteLine: (line: number) => {
       args.revealLineInEditor(line)
     },
   }
-  return useConfiguredCollaborationRuntime(runtimeArgs)
+  const storageRuntime = useAgenticGraphStorageCollaborationRuntime({
+    ...sharedHandlers,
+    active: args.active && hasAuthenticatedStorageRoom,
+  })
+  const p2pRuntime = useP2PCollaborationRuntime({
+    ...sharedHandlers,
+    active: args.active && !hasAuthenticatedStorageRoom,
+  })
+  return hasAuthenticatedStorageRoom ? storageRuntime : p2pRuntime
 }

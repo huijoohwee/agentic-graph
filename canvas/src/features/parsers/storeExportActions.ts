@@ -1,4 +1,3 @@
-
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { verifyWorkflowPresetStorage } from '@/features/parsers/workflowPresets'
 import {
@@ -24,6 +23,8 @@ import {
   writeExportPrefs,
 } from '@/lib/graph/save'
 import { serializeMarkdownPipeTable } from '@/features/markdown/ui/markdownDataViewSerialize'
+import { deriveFlowchartFrontmatterActiveViewGraph, deriveGraphDataForActiveView } from '@/hooks/active-graph-data/activeViewGraph'
+import { resolveMermaidExportText } from '@/features/markdown-workspace/main/exports/exportMermaid'
 
 const ensureExt = (name: string, allowed: string[], fallback: string): string => {
   const s = String(name || '').toLowerCase()
@@ -38,7 +39,28 @@ const readGraphDataForExport = () => {
   } catch {
     void 0
   }
-  return store.graphData
+  const baseGraph = store.graphData
+  if (!baseGraph) return baseGraph
+  try {
+    if (store.canvasRenderMode === '2d' && store.canvas2dRenderer === 'flowchart') {
+      return deriveFlowchartFrontmatterActiveViewGraph({
+        graphData: baseGraph,
+        markdownText: store.markdownDocumentText,
+      }) || baseGraph
+    }
+    return deriveGraphDataForActiveView({
+      graphData: baseGraph,
+      frontmatterModeEnabled: store.frontmatterModeEnabled === true,
+      multiDimTableModeEnabled: store.multiDimTableModeEnabled === true,
+      documentSemanticMode: String(store.documentSemanticMode || 'document'),
+      documentStructureBaselineLock: store.documentStructureBaselineLock === true,
+      collapsedGroupIds: Array.isArray(store.collapsedGroupIds) ? store.collapsedGroupIds : [],
+      markdownName: store.markdownDocumentName,
+      markdownText: store.markdownDocumentText,
+    })
+  } catch {
+    return baseGraph
+  }
 }
 
 export const exportGraphJsonLdFromStore = () => {
@@ -279,6 +301,50 @@ export const exportGraphMarkdownFromStore = () => {
       await writeBlobToFileHandle(handle, blob)
       const nextName = typeof handle.name === 'string' && handle.name.trim() ? handle.name.trim() : name
       writeExportPrefs({ format: 'markdown-graph', filename: nextName })
+    }
+
+    void run()
+  } catch {
+    void 0
+  }
+}
+
+export const exportGraphMermaidFromStore = () => {
+  try {
+    const store = useGraphStore.getState()
+    const current = readGraphDataForExport()
+    const mmdText = resolveMermaidExportText({
+      graphData: store.graphData,
+      activeRenderGraphData: current,
+      markdownText: store.markdownDocumentText,
+      documentName: store.markdownDocumentName,
+    })
+    if (!mmdText.trim()) return
+    const { lastApplied } = verifyWorkflowPresetStorage()
+    const suggested = lastApplied ? (lastApplied.datasetFileName as DatasetPath) : undefined
+    const prefs = readExportPrefsMeta()
+    const pref = prefs.format === 'mermaid' && prefs.filename ? prefs.filename : 'diagram.mmd'
+    const base = suggested ? String(suggested) : pref
+    const name = ensureExt(base, ['.mmd', '.mermaid'], 'diagram.mmd')
+
+    const run = async () => {
+      const handle = await openSaveFilePickerHandle(name, {
+        description: 'Mermaid Diagram Files',
+        accept: { 'text/plain': ['.mmd', '.mermaid'] },
+      })
+      if (handle === '') return
+      const blob = new Blob([mmdText], { type: 'text/vnd.mermaid;charset=utf-8' })
+      if (!handle) {
+        const saved = await saveBlobWithPicker(blob, name, {
+          description: 'Mermaid Diagram Files',
+          accept: { 'text/plain': ['.mmd', '.mermaid'] },
+        })
+        if (saved && saved !== '') writeExportPrefs({ format: 'mermaid', filename: saved })
+        return
+      }
+      await writeBlobToFileHandle(handle, blob)
+      const nextName = typeof handle.name === 'string' && handle.name.trim() ? handle.name.trim() : name
+      writeExportPrefs({ format: 'mermaid', filename: nextName })
     }
 
     void run()

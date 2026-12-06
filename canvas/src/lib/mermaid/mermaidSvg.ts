@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify'
 import { LRUCache } from '@/lib/cache/LRUCache'
 import { hashText } from '@/features/parsers/hash'
 import { renderMermaidWithRuntime } from '@/lib/mermaid/mermaidRuntime'
@@ -5,6 +6,7 @@ import { normalizeMermaidCodeForRuntime } from 'grph-shared/markdown/mermaidInpu
 
 type MermaidTheme = 'light' | 'dark'
 type MermaidSvgProfile = 'default' | 'plain'
+type PurifierInstance = { sanitize: (source: string, config?: Record<string, unknown>) => string; isSupported?: boolean }
 
 type MermaidRenderResult = {
   svg: string
@@ -16,6 +18,29 @@ export type MermaidSvgPostprocessResult = {
 }
 
 const cache = new LRUCache<string, Promise<MermaidRenderResult>>(64)
+const purifierByWindow = new WeakMap<object, PurifierInstance>()
+
+const FORBIDDEN_SVG_DESCENDANT_TAGS = [
+  'script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet',
+  'meta', 'link', 'base', 'form', 'input', 'button', 'select', 'textarea',
+  'video', 'audio', 'source', 'track', 'portal', 'template', 'math',
+  'set', 'animate', 'animateMotion', 'animateTransform',
+]
+const ALLOWED_FOREIGN_OBJECT_HTML_TAGS = [
+  'foreignObject', 'div', 'span', 'p', 'br', 'b', 'i', 'strong', 'em', 'code', 'ul', 'ol', 'li', 'style',
+]
+const SAFE_IMAGE_HREF_RE = /^(?:https?:\/\/|\/(?!\/)|\.{1,2}\/|blob:|data:image\/(?:png|jpe?g|webp|gif|avif);base64,[a-z0-9+/=\s]+$)/i
+
+const resolveWindowPurifier = (win: Window & typeof globalThis): PurifierInstance | null => {
+  const existing = purifierByWindow.get(win)
+  if (existing) return existing
+  const candidate = typeof DOMPurify === 'function'
+    ? (DOMPurify as unknown as (root: Window) => PurifierInstance)(win)
+    : (DOMPurify as unknown as PurifierInstance)
+  if (!candidate || typeof candidate.sanitize !== 'function' || candidate.isSupported === false) return null
+  purifierByWindow.set(win, candidate)
+  return candidate
+}
 
 const normalizeSvg = (raw: string): string => {
   const s = String(raw || '')
@@ -26,35 +51,105 @@ const normalizeSvg = (raw: string): string => {
     .trim()
 }
 
-export const sanitizeMermaidSvg = (raw: string): string => {
-  const input = normalizeSvg(raw)
-  if (!input || typeof window === 'undefined') return input
-  try {
-    const doc = new window.DOMParser().parseFromString(input, 'image/svg+xml')
-    const root = doc.documentElement
-    if (!root || root.nodeName.toLowerCase() !== 'svg') return input
-    const all = root.querySelectorAll('*')
-    for (const el of Array.from(all)) {
-      const tag = el.tagName.toLowerCase()
-      if (tag === 'script') {
-        el.remove()
+const hasXmlParserError = (doc: Document): boolean => {
+  if (doc.querySelector('parsererror')) return true
+  const rootTag = doc.documentElement?.nodeName?.toLowerCase() || ''
+  return rootTag !== 'svg'
+}
+
+const scrubSanitizedSvgDom = (root: Element): void => {
+  const forbiddenSet = new Set(FORBIDDEN_SVG_DESCENDANT_TAGS.map(t => t.toLowerCase()))
+  for (const el of [root, ...Array.from(root.querySelectorAll('*'))]) {
+    const tag = el.tagName.toLowerCase()
+    if (tag !== 'svg' && forbiddenSet.has(tag)) {
+      el.remove()
+      continue
+    }
+    if (tag === 'style') {
+      const css = String(el.textContent || '')
+        .replace(/@import\b[^;]*;?/gi, '')
+        .replace(/url\s*\(\s*['"]?\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^)]*\)/gi, 'none')
+        .replace(/expression\s*\([^)]*\)/gi, 'none')
+      el.textContent = css
+    }
+    for (const attrName of [...el.getAttributeNames()]) {
+      const lower = attrName.toLowerCase()
+      const val = String(el.getAttribute(attrName) || '').trim()
+      const compactVal = val.replace(/[\u0000-\u0020]+/g, '').toLowerCase()
+      if (lower.startsWith('on') || lower === 'srcdoc') {
+        el.removeAttribute(attrName)
         continue
       }
-      for (const name of el.getAttributeNames()) {
-        if (name.toLowerCase().startsWith('on')) el.removeAttribute(name)
+      if (
+        compactVal.startsWith('javascript:') ||
+        compactVal.startsWith('vbscript:') ||
+        compactVal.startsWith('data:text/html') ||
+        compactVal.startsWith('data:image/svg')
+      ) {
+        el.removeAttribute(attrName)
+        continue
       }
-      if (tag === 'a') {
-        const href = String(el.getAttribute('href') || el.getAttribute('xlink:href') || '').trim()
-        if (href && href.startsWith('#')) continue
+      if (lower === 'style' && /(?:javascript\s*:|vbscript\s*:|expression\s*\(|@import\b)/i.test(val)) {
+        el.removeAttribute(attrName)
+      }
+    }
+    if (tag === 'a') {
+      const href = String(el.getAttribute('href') || el.getAttribute('xlink:href') || '').trim()
+      if (!href.startsWith('#')) {
         el.removeAttribute('href')
         el.removeAttribute('xlink:href')
         el.removeAttribute('target')
         el.removeAttribute('rel')
       }
+    } else if (tag === 'use') {
+      const href = String(el.getAttribute('href') || el.getAttribute('xlink:href') || '').trim()
+      if (href && !href.startsWith('#')) {
+        el.removeAttribute('href')
+        el.removeAttribute('xlink:href')
+      }
+    } else if (tag === 'image' || tag === 'img' || tag === 'feimage') {
+      for (const attr of ['href', 'xlink:href', 'src']) {
+        const href = String(el.getAttribute(attr) || '').trim()
+        if (href && !href.startsWith('#') && !SAFE_IMAGE_HREF_RE.test(href)) {
+          el.removeAttribute(attr)
+        }
+      }
     }
-    return new window.XMLSerializer().serializeToString(root)
+  }
+}
+
+export const sanitizeMermaidSvg = (raw: string): string => {
+  const input = normalizeSvg(raw)
+  if (!input || typeof window === 'undefined' || typeof window.DOMParser !== 'function') return ''
+  try {
+    const preDoc = new window.DOMParser().parseFromString(input, 'image/svg+xml')
+    if (hasXmlParserError(preDoc)) return ''
+    const purifier = resolveWindowPurifier(window as Window & typeof globalThis)
+    if (!purifier) return ''
+    const domResult = purifier.sanitize(input, {
+      USE_PROFILES: { svg: true, svgFilters: true, html: true },
+      HTML_INTEGRATION_POINTS: { foreignobject: true },
+      ADD_TAGS: ALLOWED_FOREIGN_OBJECT_HTML_TAGS,
+      ADD_ATTR: [
+        'aria-roledescription', 'marker-start', 'marker-mid', 'marker-end',
+        'dominant-baseline', 'text-anchor', 'alignment-baseline', 'vector-effect',
+        'xmlns', 'xmlns:xlink', 'xlink:href', 'href', 'viewBox', 'preserveAspectRatio',
+      ],
+      FORBID_TAGS: FORBIDDEN_SVG_DESCENDANT_TAGS,
+      FORBID_ATTR: ['srcdoc', 'formaction'],
+      ALLOW_DATA_ATTR: true,
+      ALLOW_ARIA_ATTR: true,
+      RETURN_DOM: true,
+    }) as unknown as Element | null
+    const root =
+      domResult && typeof domResult.querySelector === 'function'
+        ? (domResult.nodeName.toLowerCase() === 'svg' ? domResult : domResult.querySelector('svg'))
+        : null
+    if (!root || root.nodeName.toLowerCase() !== 'svg') return ''
+    scrubSanitizedSvgDom(root)
+    return root.outerHTML || new window.XMLSerializer().serializeToString(root)
   } catch {
-    return input
+    return ''
   }
 }
 

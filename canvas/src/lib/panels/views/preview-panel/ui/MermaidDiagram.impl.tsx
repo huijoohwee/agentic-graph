@@ -28,10 +28,10 @@ const buildMermaidConfig = (opts: {
   const requestedTheme = typeof fm.theme === 'string' ? (fm.theme as string) : ''
   const theme = themeVariables ? 'base' : (requestedTheme || themeFromUi)
   return {
-    securityLevel: 'loose',
-    theme,
     ...(Object.keys(fm).length ? fm : {}),
     ...(themeVariables ? { themeVariables: { darkMode: opts.rootThemeMode === 'dark', ...themeVariables } } : {}),
+    securityLevel: 'strict',
+    theme,
   }
 }
 export function MermaidDiagram({

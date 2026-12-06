@@ -38,6 +38,25 @@ export async function runCanvasAuthoringTurn(
   initial: GraphState, controller: AbortController, label: string,
   stage: (initial: GraphState, signal: AbortSignal) => Promise<StagedCanvasEdit>,
 ) {
+  const remainingTransitionMs = Number(initial.workspaceGraphMutationBlockUntilMs || 0) - Date.now()
+  if (
+    remainingTransitionMs > 0 && remainingTransitionMs <= 450
+    && !initial.workspaceGraphMutationLayoutLockActive && !initial.markdownWorkspaceIndexingInFlight
+  ) {
+    await new Promise<void>((resolve, reject) => {
+      const onAbort = () => { clearTimeout(t); reject(controller.signal.reason ?? new Error('Canvas edit cancelled.')) }
+      const t = setTimeout(() => { controller.signal.removeEventListener('abort', onAbort); resolve() }, remainingTransitionMs + 5)
+      controller.signal.addEventListener('abort', onAbort, { once: true })
+    })
+    const refreshed = useGraphStore.getState()
+    if (
+      refreshed.markdownDocumentName === initial.markdownDocumentName
+      && refreshed.markdownDocumentText === initial.markdownDocumentText
+      && refreshed.graphDataRevision === initial.graphDataRevision
+    ) {
+      initial = refreshed
+    }
+  }
   const turn = { documentKey: initial.markdownDocumentName, sourceDigest: hashText(initial.markdownDocumentText ?? '') }
   const current = () => {
     const state = useGraphStore.getState()
