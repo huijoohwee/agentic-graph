@@ -237,7 +237,13 @@ const manifest = { schema: 'agentic-graph/data-view-artifact/v1', sourceRevision
   inputDigest: sha256(JSON.stringify(records)), inputs: records,
   outputs: Object.entries(files).map(([file, bytes]) => ({ path: file, bytes: bytes.length, sha256: sha256(bytes) })),
 }
-const manifestBytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n')
+const prettyManifest = JSON.stringify(manifest, null, 2)
+const nestedInputs = JSON.stringify(manifest.inputs, null, 2).split('\n').map((line, index) => index ? '  ' + line : line).join('\n')
+const compactInputs = '[\n' + manifest.inputs.map(record => '    ' + JSON.stringify(record)).join(',\n') + '\n  ]'
+assert(prettyManifest.includes(nestedInputs), 'Manifest input records could not be compacted')
+const manifestText = prettyManifest.replace(nestedInputs, compactInputs)
+assert(manifestText.split('\n').length <= 600, 'Manifest exceeds the 600-line source budget')
+const manifestBytes = Buffer.from(manifestText + '\n')
 assert(manifestBytes.length < MAX_BYTES, 'Manifest exceeds the <500 kB chunk bound')
 await fs.mkdir(output, { recursive: true })
 const realOutput = await fs.realpath(output), realRoot = await fs.realpath(root)
