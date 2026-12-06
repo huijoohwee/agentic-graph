@@ -21,6 +21,7 @@
     "agenticCommercePaidResourceRecord.ts",
     "agenticCommercePaidResourceResponse.ts",
     "agenticCommercePaidResourceSettlement.ts",
+    "agenticCommerceX402Wire.ts",
     "agenticCommerceX402Xrpl.ts",
     "__tests__/agentic-commerce-x402-xrpl-admission.test.ts",
     "__tests__/agentic-commerce-x402-xrpl-adversarial.test.ts",

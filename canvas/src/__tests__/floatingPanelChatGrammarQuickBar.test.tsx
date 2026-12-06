@@ -89,6 +89,48 @@ export async function testFloatingPanelChatComposerGrammarQuickBarSeedsSigilsAnd
     if (String(commandProxy.value) !== 'Use @') throw new Error('expected @ to preserve the preceding draft')
     const bindingMenu = dom.window.document.querySelector('section[aria-label="Chat variable commands"]')
     if (!bindingMenu) throw new Error('expected @ to open bindings and workspace variables')
+    const bindingSearch = bindingMenu.querySelector('input[role="combobox"]') as HTMLInputElement | null
+    if (!bindingSearch) throw new Error('expected binding command menu search input')
+    let editorFocusCount = 0
+    const origFocus = editor.focus.bind(editor)
+    editor.focus = ((options?: FocusOptions) => {
+      editorFocusCount += 1
+      return origFocus(options)
+    }) as typeof editor.focus
+    await act(async () => {
+      bindingSearch.focus()
+      Simulate.keyDown(bindingSearch, { key: 'Escape' })
+      await waitForFrames(dom.window as unknown as Window, 3)
+    })
+    if (dom.window.document.querySelector('section[aria-label="Chat variable commands"]')) {
+      throw new Error('expected Escape to close the binding command menu without re-opening trigger')
+    }
+    if (editorFocusCount < 1) {
+      throw new Error('expected cancelling the command menu to return focus to the chat composer')
+    }
+
+    await act(async () => {
+      editor.textContent = ''
+      Simulate.input(editor)
+      await waitForFrames(dom.window as unknown as Window, 2)
+    })
+    editorFocusCount = 0
+    await act(async () => {
+      slashButton.click()
+      await waitForFrames(dom.window as unknown as Window, 2)
+    })
+    const slashOption = dom.window.document.querySelector<HTMLButtonElement>('[data-kg-inline-command-item-id="canvas-drawing-slash"]')
+    if (!slashOption) throw new Error('expected /canvas.project command option in slash menu')
+    await act(async () => {
+      slashOption.click()
+      await waitForFrames(dom.window as unknown as Window, 3)
+    })
+    if (dom.window.document.querySelector('section[aria-label="Chat slash commands"]')) {
+      throw new Error('expected selecting /canvas.project to keep slash menu closed without focus-restore re-trigger')
+    }
+    if (editorFocusCount < 1 || String(commandProxy.value) !== '/canvas.project ') {
+      throw new Error(`expected /canvas.project replacement to focus composer with updated draft, got ${JSON.stringify(commandProxy.value)}`)
+    }
     if (submissions !== 0) throw new Error('invocation controls must edit the draft without submitting it')
   } finally {
     await unmountReactRoot(root, { window: dom.window as unknown as Window })

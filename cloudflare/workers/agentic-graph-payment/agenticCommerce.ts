@@ -21,15 +21,26 @@ import {
 } from '../../../grph-shared/src/payments/agenticCommerceSolanaPaySsot'
 import type { D1DatabaseLike } from '../shared/d1'
 import {
+  handleCommerceWebhook,
+  handleOpenboxIngest,
+  handleProofArtifact,
+  handleTraceArtifact,
+} from './agenticCommerceArtifacts'
+import { errorJson, json, readRequestJson, type HeadersRecord } from './agenticCommerceHttp'
+import { authorizeStripeDelegatePayment } from './agenticCommerceIntegrations'
+import {
+  handleAgenticCommerceSolanaPaySettle,
+  handleAgenticCommerceWeb3Settle,
+  settleAgenticCommerceSolanaPaySession,
+} from './agenticCommerceOnchainRoutes'
+import {
   asRecord,
   mapSessionRow,
   parseJson,
   readProofForSession,
-  readProofRows,
   readRecordString,
   readSession,
   readSessionByIdempotencyKey,
-  readTraceRows,
   stableJson,
   updateSessionState,
   writeSession,
@@ -39,22 +50,12 @@ import {
   type AgenticCommerceSessionStatus,
   type AgenticCommerceSessionWrite,
 } from './agenticCommercePersistence'
-import {
-  authorizeStripeDelegatePayment,
-  ingestOpenboxProof,
-} from './agenticCommerceIntegrations'
 import { settleAgenticCommerceSession } from './agenticCommerceSettlement'
-import { handleAgenticCommerceX402Route } from './agenticCommerceX402'
 import {
   buildAgenticCommerceSolanaPaySessionResponse,
   readAgenticCommerceSolanaPaySessionResponse,
 } from './agenticCommerceSolanaPay'
-import {
-  handleAgenticCommerceSolanaPaySettle,
-  handleAgenticCommerceWeb3Settle,
-  settleAgenticCommerceSolanaPaySession,
-} from './agenticCommerceOnchainRoutes'
-import { errorJson, json, readRequestJson, type HeadersRecord } from './agenticCommerceHttp'
+import { handleAgenticCommerceX402Route } from './agenticCommerceX402'
 import {
   createStripeHostedCheckoutSessionForWorker,
   expireStripeHostedCheckoutSessionForWorker,
@@ -73,6 +74,10 @@ type AgenticCommerceStripeCheckoutResponse = {
   status: string
   payment_status: string
 }
+
+type SessionCreateParseResult =
+  | { ok: true; session: AgenticCommerceSessionWrite }
+  | { ok: false; status: number; code?: string; error: string }
 
 const readCheckoutBaseUrl = (env: AgenticCommerceEnvLike, request: Request): string =>
   readAgenticCommerceCheckoutBaseUrl(env, request.url)
@@ -142,15 +147,11 @@ const handleAcpConfig = (
   request: Request,
   env: AgenticCommerceEnvLike,
   corsHeaders: HeadersRecord,
-): Response => {
-  const sellerId = readSellerId(env, request)
-  const checkoutBaseUrl = readCheckoutBaseUrl(env, request)
-  return json(200, buildAgenticCommerceAcpConfig({
-    sellerId,
-    checkoutBaseUrl,
-    web3Enabled: isAgenticCommerceWeb3Enabled(env),
-  }), corsHeaders)
-}
+): Response => json(200, buildAgenticCommerceAcpConfig({
+  sellerId: readSellerId(env, request),
+  checkoutBaseUrl: readCheckoutBaseUrl(env, request),
+  web3Enabled: isAgenticCommerceWeb3Enabled(env),
+}), corsHeaders)
 
 const readStoredStripeCheckoutResponse = (row: AgenticCommerceSessionRow): AgenticCommerceStripeCheckoutResponse | null => {
   const response = asRecord(parseJson(row.response_json || '{}', {}))
@@ -197,11 +198,11 @@ const buildSessionCreateWrite = (
   env: AgenticCommerceEnvLike,
   payload: Record<string, unknown>,
   nowIso: string,
-): { ok: true; session: AgenticCommerceSessionWrite } | { ok: false; error: string } => {
+): SessionCreateParseResult => {
   const amountTotal = readCheckoutAmount(payload)
   const currency = readCheckoutCurrency(payload)
-  if (amountTotal <= 0) return { ok: false, error: 'amount_total must be a positive integer minor-unit amount.' }
-  if (!currency) return { ok: false, error: 'currency must be a currency code or token symbol.' }
+  if (amountTotal <= 0) return { ok: false, status: 400, error: 'amount_total must be a positive integer minor-unit amount.' }
+  if (!currency) return { ok: false, status: 400, error: 'currency must be a currency code or token symbol.' }
 
   const sellerId = readSellerId(env, request)
   const paymentRail = readPaymentRail(payload)
@@ -215,10 +216,18 @@ const buildSessionCreateWrite = (
   const solanaPay = paymentRail === AGENTIC_COMMERCE_SOLANA_PAY_KEY
     ? buildAgenticCommerceSolanaPaySessionResponse(env, { id: sessionId, amountTotal, currency })
     : null
-  if (solanaPay && solanaPay.ok !== true) return { ok: false, error: solanaPay.error }
+  if (solanaPay && solanaPay.ok !== true) return { ok: false, status: 400, error: solanaPay.error }
   const depositAddress = paymentRail === 'erc20'
     ? buildAgenticCommerceDepositAddress(env, sessionId)
     : (solanaPay?.ok === true ? solanaPay.recipient : null)
+  if (paymentRail === 'erc20' && !depositAddress) {
+    return {
+      ok: false,
+      status: 503,
+      code: 'web3_deposit_address_unconfigured',
+      error: 'WEB3_DEPOSIT_ADDRESS is required for ERC-20 checkout sessions.',
+    }
+  }
   const status: AgenticCommerceSessionStatus = paymentRail === 'erc20' || paymentRail === AGENTIC_COMMERCE_SOLANA_PAY_KEY
     ? 'pending_onchain'
     : 'open'
@@ -273,7 +282,16 @@ const handleCreateSession = async (
   if (!payload) return errorJson(400, 'Checkout session body must be a JSON object.', corsHeaders)
   const nowIso = new Date().toISOString()
   const parsed = buildSessionCreateWrite(request, env, payload, nowIso)
-  if (parsed.ok !== true) return errorJson(400, parsed.error, corsHeaders)
+  if (parsed.ok !== true) {
+    return parsed.code
+      ? json(parsed.status, {
+          ok: false,
+          apiVersion: AGENTIC_COMMERCE_API_VERSION,
+          code: parsed.code,
+          error: parsed.error,
+        }, corsHeaders)
+      : errorJson(parsed.status, parsed.error, corsHeaders)
+  }
 
   const existing = await readSessionByIdempotencyKey(db, parsed.session.sellerId, parsed.session.idempotencyKey)
   if (existing) {
@@ -390,99 +408,6 @@ const handleGetSession = async (
   }, corsHeaders)
 }
 
-const readArtifactSessionId = (request: Request): string | null => {
-  const value = new URL(request.url).searchParams.get('session_id')
-  const sessionId = String(value || '').trim()
-  return sessionId || null
-}
-
-const handleProofArtifact = async (
-  request: Request,
-  db: D1DatabaseLike,
-  corsHeaders: HeadersRecord,
-): Promise<Response> => {
-  const rows = await readProofRows(db, readArtifactSessionId(request))
-  return json(200, {
-    schema: 'agentic-graph-commerce-proof/v1',
-    apiVersion: AGENTIC_COMMERCE_API_VERSION,
-    commerce: rows.map(row => parseJson(row.proof_json, {
-      proof_id: row.id,
-      session_id: row.session_id,
-    })),
-  }, corsHeaders)
-}
-
-const handleTraceArtifact = async (
-  request: Request,
-  db: D1DatabaseLike,
-  corsHeaders: HeadersRecord,
-): Promise<Response> => {
-  const rows = await readTraceRows(db, readArtifactSessionId(request))
-  const body = rows
-    .map(row => stableJson({
-      event: row.event_type,
-      session_id: row.session_id,
-      created_at: row.created_at,
-      payload: parseJson(row.payload_json, {}),
-    }))
-    .join('\n')
-  return new Response(body ? `${body}\n` : '', {
-    status: 200,
-    headers: {
-      'content-type': 'application/x-ndjson; charset=utf-8',
-      'cache-control': 'no-store',
-      ...corsHeaders,
-    },
-  })
-}
-
-const readProofSessionId = (value: unknown): string => {
-  const record = asRecord(value)
-  if (!record) return ''
-  const direct = readRecordString(record, 'session_id')
-  if (direct) return direct
-  const commerce = Array.isArray(record.commerce) ? record.commerce : []
-  for (const entry of commerce) {
-    const entryRecord = asRecord(entry)
-    const sessionId = entryRecord ? readRecordString(entryRecord, 'session_id') : ''
-    if (sessionId) return sessionId
-  }
-  return ''
-}
-
-const handleOpenboxIngest = async (
-  request: Request,
-  env: AgenticCommerceEnvLike,
-  db: D1DatabaseLike,
-  corsHeaders: HeadersRecord,
-): Promise<Response> => {
-  const payload = await readRequestJson(request)
-  if (!payload) return errorJson(400, 'OpenBOX ingest body must be JSON.', corsHeaders)
-  const result = await ingestOpenboxProof(env, payload)
-  if (!result) return errorJson(503, 'OPENBOX_INGEST_URL is required for OpenBOX ingest.', corsHeaders)
-  const sessionId = readProofSessionId(payload)
-  if (sessionId && await readSession(db, sessionId)) {
-    await writeTraceEvent(db, {
-      sessionId,
-      eventType: 'agentic-graph.commerce.openbox_ingest',
-      payload: {
-        tool: 'agentic-graph.commerce.openbox_ingest',
-        session_id: sessionId,
-        ok: result.ok,
-        status: result.status,
-        error: result.ok ? null : result.error,
-      },
-      createdAt: new Date().toISOString(),
-    })
-  }
-  if (!result.ok) return errorJson(result.status, result.error, corsHeaders)
-  return json(200, {
-    ok: true,
-    apiVersion: AGENTIC_COMMERCE_API_VERSION,
-    status: result.status,
-  }, corsHeaders)
-}
-
 const handleCompleteSession = async (
   request: Request,
   env: AgenticCommerceEnvLike,
@@ -583,34 +508,6 @@ const handleCancelSession = async (
     ok: true,
     apiVersion: AGENTIC_COMMERCE_API_VERSION,
     session: updated ? mapSessionRowForResponse(updated) : mapSessionRow(cancelledSession),
-  }, corsHeaders)
-}
-
-const handleCommerceWebhook = async (
-  request: Request,
-  env: AgenticCommerceEnvLike,
-  db: D1DatabaseLike,
-  corsHeaders: HeadersRecord,
-): Promise<Response> => {
-  const payload = asRecord(await readRequestJson(request))
-  const sessionId = payload ? readRecordString(payload, 'session_id') : ''
-  if (!sessionId) return errorJson(400, 'session_id is required.', corsHeaders)
-  const session = await readSession(db, sessionId)
-  if (!session) return errorJson(404, 'ACP checkout session not found.', corsHeaders)
-  if (session.payment_rail === AGENTIC_COMMERCE_SOLANA_PAY_KEY) {
-    return errorJson(409, 'Solana Pay sessions settle only through verified Solana Pay signature routes.', corsHeaders)
-  }
-  const settled = await settleAgenticCommerceSession(db, env, sessionId, {
-    txHash: payload ? readRecordString(payload, 'tx_hash') || null : null,
-    attestationUid: payload ? readRecordString(payload, 'attestation_uid') || null : null,
-  })
-  if (!settled) return errorJson(404, 'ACP checkout session not found.', corsHeaders)
-  return json(200, {
-    ok: true,
-    apiVersion: AGENTIC_COMMERCE_API_VERSION,
-    received: true,
-    session: settled.session,
-    proof: settled.proof,
   }, corsHeaders)
 }
 

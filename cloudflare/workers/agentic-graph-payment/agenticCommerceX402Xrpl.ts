@@ -2,15 +2,13 @@ import {
   decodePaymentSignatureHeader,
   encodePaymentRequiredHeader,
   encodePaymentResponseHeader,
-} from '@x402/core/http'
-import { parsePaymentPayload } from '@x402/core/schemas'
-import type {
-  PaymentPayload,
-  PaymentRequired,
-  PaymentRequirements,
-  SettleResponse,
-  VerifyResponse,
-} from '@x402/core/types'
+  parsePaymentPayload,
+  type PaymentPayload,
+  type PaymentRequired,
+  type PaymentRequirements,
+  type SettleResponse,
+  type VerifyResponse,
+} from './agenticCommerceX402Wire'
 
 import { readBoundedJson } from './travelAgency/boundedJson'
 

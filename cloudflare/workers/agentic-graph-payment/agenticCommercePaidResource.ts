@@ -1,8 +1,4 @@
-import type {
-  PaymentPayload,
-  PaymentRequired,
-  PaymentRequirements,
-} from '@x402/core/types'
+import type { PaymentPayload, PaymentRequired, PaymentRequirements } from './agenticCommerceX402Wire'
 import {
   AGENTIC_COMMERCE_PAID_RESOURCE_CONTRACT,
   AGENTIC_COMMERCE_PAID_RESOURCE_HEADER_NAMES,

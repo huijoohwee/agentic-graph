@@ -3,7 +3,7 @@ import type {
   PaymentRequired,
   PaymentRequirements,
   SettleResponse,
-} from '@x402/core/types'
+} from './agenticCommerceX402Wire'
 
 import {
   canonicalizeAgenticCommercePaidResourceJson,

@@ -11,6 +11,7 @@ import {
   readAgenticCommerceX402FacilitatorUrl,
   readAgenticCommerceX402Network,
   readAgenticCommerceX402PayToAddress,
+  readAgenticCommerceX402Price,
 } from "../../grph-shared/dist/payments/agenticCommerceSsot.js";
 import {
   buildAgenticCommercePaidResourceDiscoveryProjection,
@@ -19,12 +20,20 @@ import {
 
 const jsonBody = (body) => JSON.stringify(body, null, 2);
 const PAID_RESOURCES_EXTENSION = "x-agentic-commerce-paid-resources";
+const EXPOSED_COMMERCE_HEADERS = "payment-required, payment-response, x-payment-response, x-a2a-extensions";
 const trimOrigin = (value) => String(value || "").trim().replace(/\/+$/g, "");
-const encodeBase64 = (value) => {
-  if (typeof btoa === "function") return btoa(value);
-  if (typeof Buffer !== "undefined") return Buffer.from(value).toString("base64");
-  return "";
+
+export const encodeBase64Utf8 = (value) => {
+  const bytes = new TextEncoder().encode(String(value));
+  if (typeof Buffer !== "undefined") return Buffer.from(bytes).toString("base64");
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return typeof btoa === "function" ? btoa(binary) : "";
 };
+
 const rootOriginFromRequest = (requestUrl, fallbackOrigin) => {
   try {
     return new URL(requestUrl).origin;
@@ -39,14 +48,16 @@ export const buildAgenticGraphCommerceDiscovery = (args = {}) => {
   const sellerId = readAgenticCommerceSellerId(env, `${origin}/`);
   const web3Enabled = isAgenticCommerceWeb3Enabled(env);
   const payTo = readAgenticCommerceX402PayToAddress(env);
-  const x402 = payTo ? buildAgenticCommerceX402PaymentRequired({
+  const x402Asset = readAgenticCommerceX402Asset(env);
+  const x402Price = readAgenticCommerceX402Price(env);
+  const x402 = buildAgenticCommerceX402PaymentRequired({
     baseUrl: origin,
     payTo,
     network: readAgenticCommerceX402Network(env),
-    asset: readAgenticCommerceX402Asset(env),
+    asset: x402Asset,
     amount: readAgenticCommerceX402Amount(env),
     facilitatorUrl: readAgenticCommerceX402FacilitatorUrl(env),
-  }) : null;
+  });
   const paidResourceConfig = readAgenticCommercePaidResourceConfiguration(env);
   let xrplX402PaidResource = null;
   if (paidResourceConfig.ok && origin) {
@@ -71,7 +82,11 @@ export const buildAgenticGraphCommerceDiscovery = (args = {}) => {
     ...buildAgenticCommerceUcpProfile({ sellerId, baseUrl: origin, web3Enabled }),
     ...paidResourceExtension,
   };
-  const baseMppOpenApi = buildAgenticCommerceMppOpenApi({ baseUrl: origin });
+  const baseMppOpenApi = buildAgenticCommerceMppOpenApi({
+    baseUrl: origin,
+    x402Price,
+    x402Asset,
+  });
   const mppOpenApi = {
     ...baseMppOpenApi,
     ...paidResourceExtension,
@@ -130,27 +145,33 @@ export const buildAgenticGraphCommerceRouteResponse = (request, env = {}) => {
 };
 
 export const buildAgenticGraphX402PaymentRequiredResponse = (request, env = {}) => {
+  const payTo = readAgenticCommerceX402PayToAddress(env);
   const paymentRequired = buildAgenticGraphCommerceDiscovery({
     requestUrl: request?.url,
     env,
   }).x402PaymentRequired;
   if (!paymentRequired) {
-    return new Response(jsonBody({ ok: false, code: "x402_payee_unconfigured" }), {
+    return new Response(jsonBody({
+      ok: false,
+      code: payTo ? "x402_unconfigured" : "x402_payee_unconfigured",
+    }), {
       status: 503,
       headers: {
         "content-type": "application/json; charset=utf-8",
         "cache-control": "no-store",
         "access-control-allow-origin": "*",
+        "access-control-expose-headers": EXPOSED_COMMERCE_HEADERS,
       },
     });
   }
-  const headerValue = encodeBase64(JSON.stringify(paymentRequired));
+  const headerValue = encodeBase64Utf8(JSON.stringify(paymentRequired));
   return new Response(jsonBody(paymentRequired), {
     status: 402,
     headers: {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store",
       "access-control-allow-origin": "*",
+      "access-control-expose-headers": EXPOSED_COMMERCE_HEADERS,
       ...(headerValue ? { "payment-required": headerValue } : {}),
     },
   });
