@@ -93,6 +93,50 @@ jobs:
           path: agentic-graph
           fetch-depth: 0
 
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agentic-graph/package-lock.json
+
+      - name: Classify exact ledger-only change
+        id: change_scope
+        working-directory: agentic-graph
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before || '' }}
+          HEAD_SHA: ${{ github.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || github.ref_name }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs'
+          import { spawnSync } from 'node:child_process'
+
+          const validSha = value => /^[0-9a-f]{40}$/.test(value) && !/^0+$/.test(value)
+          const git = args => {
+            const result = spawnSync('git', args, { encoding: 'utf8' })
+            return result.status === 0 ? String(result.stdout || '').trim() : null
+          }
+          const event = process.env.GITHUB_EVENT_NAME
+          const base = process.env.BASE_SHA || ''
+          const head = process.env.HEAD_SHA || ''
+          let ledgerOnly = false
+          if (validSha(base) && validSha(head)
+            && ((event === 'pull_request' && process.env.BASE_REF === 'main')
+              || (event === 'push' && process.env.GITHUB_REF === 'refs/heads/main'))) {
+            const checkedOut = git(['rev-parse', 'HEAD'])
+            const protectedBase = event === 'pull_request' ? git(['rev-parse', 'origin/main']) : base
+            if (checkedOut === head && protectedBase === base) {
+              const diff = spawnSync('git', ['diff', '--no-renames', '--name-only', '-z', base, head], { encoding: 'utf8' })
+              if (diff.status === 0) {
+                const paths = String(diff.stdout || '').split('\0').filter(Boolean)
+                ledgerOnly = paths.length === 1 && paths[0] === '.agentic-os-delivery-dispositions.json'
+              }
+            }
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, `ledger_only=${ledgerOnly}\n`)
+          NODE
+
       - name: Authorize exact protected integration dispatch
         if: ${{ github.event_name == 'workflow_dispatch' }}
         working-directory: agentic-graph
@@ -176,22 +220,14 @@ jobs:
           ref: main
           path: huijoohwee.github.io
 
-      - name: Setup Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            agentic-graph/package-lock.json
-
       - name: Enforce shared owner reuse
-        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@b1c7ec9f31d66d5fe0514c49bdc82a7b179b675e
+        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@6333d5145b5e57ddf1c76008baa471985fa7e494
         with:
           baseline: 48deb82e7c4680becacb928c2b3ce4ed0d8724e6
           checkout: agentic-graph
 
       - name: Qualify registered fleet reuse
-        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@b1c7ec9f31d66d5fe0514c49bdc82a7b179b675e
+        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@6333d5145b5e57ddf1c76008baa471985fa7e494
         with:
           checkout: agentic-graph
 
@@ -214,6 +250,7 @@ jobs:
       - name: Install dependencies
         working-directory: agentic-graph
         env:
+          AGENTIC_OS_LEDGER_ONLY: ${{ steps.change_scope.outputs.ledger_only }}
           GIT_CONFIG_COUNT: '2'
           GIT_CONFIG_KEY_0: url.https://github.com/.insteadOf
           GIT_CONFIG_VALUE_0: ssh://git@github.com/
@@ -224,11 +261,16 @@ jobs:
         run: |
           set -euo pipefail
           trap 'rm -f "$RUNNER_TEMP/agentic-base-read-key" "$RUNNER_TEMP/agentic-base-known-hosts"' EXIT
-          GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/agentic-base-read-key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/agentic-base-known-hosts" npm ci --ignore-scripts
+          if [[ "${AGENTIC_OS_LEDGER_ONLY:-false}" == "true" ]]; then
+            GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/agentic-base-read-key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/agentic-base-known-hosts" npm ci --ignore-scripts --no-audit --no-fund
+          else
+            GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/agentic-base-read-key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/agentic-base-known-hosts" npm ci --ignore-scripts
+          fi
           rm -f "$RUNNER_TEMP/agentic-base-read-key" "$RUNNER_TEMP/agentic-base-known-hosts"
-          npm rebuild --no-audit --no-fund
+          if [[ "${AGENTIC_OS_LEDGER_ONLY:-false}" != "true" ]]; then npm rebuild --no-audit --no-fund; fi
 
       - name: Exercise the Gateway preset picker and chat handoff
+        if: steps.change_scope.outputs.ledger_only != 'true'
         working-directory: agentic-graph/canvas
         run: |
           npm run prepare:linked-packages
@@ -238,10 +280,12 @@ jobs:
           NODE
 
       - name: Install Playwright Chromium
+        if: steps.change_scope.outputs.ledger_only != 'true'
         working-directory: agentic-graph
         run: npx playwright install --with-deps chromium
 
       - name: Verify rendered annotation targets
+        if: steps.change_scope.outputs.ledger_only != 'true'
         working-directory: agentic-graph
         run: node canvas/scripts/check-annotation-targets.mjs
 
@@ -337,19 +381,21 @@ jobs:
         id: integration
         working-directory: agentic-graph
         env:
+          AGENTIC_OS_LEDGER_ONLY: ${{ steps.change_scope.outputs.ledger_only }}
           AGENTIC_OS_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AGENTIC_OS_CI_SOURCE_EVIDENCE_DIR: ${{ runner.temp }}
         run: npm run ci:integration
 
       - name: Exercise the gateway fixture in the offline video renderer
+        if: steps.change_scope.outputs.ledger_only != 'true'
         working-directory: agentic-graph
         timeout-minutes: 3
         run: npm -C canvas run test:html-video:browser-native-video
 
       - name: Export failed-stage diagnostics
         id: failure_diagnostics
-        if: ${{ always() && steps.integration.outcome == 'failure' }}
+        if: ${{ always() && steps.change_scope.outputs.ledger_only != 'true' && steps.integration.outcome == 'failure' }}
         continue-on-error: true
         working-directory: agentic-graph
         run: >-
@@ -379,7 +425,7 @@ jobs:
 
       - name: Export native validation observation
         id: validation_observation
-        if: ${{ always() && steps.integration.outcome != '' }}
+        if: ${{ always() && steps.change_scope.outputs.ledger_only != 'true' && steps.integration.outcome != '' }}
         continue-on-error: true
         working-directory: agentic-graph
         run: node node_modules/agentic-os/bin/agentic-os-validation.mjs observe --root=. --input="$(git rev-parse --git-path agentic-os-tests/validation-last.json)" > "$RUNNER_TEMP/validation-observation.json"
@@ -452,7 +498,7 @@ jobs:
 
       - name: Compare Base's pinned Graph adapter inputs
         id: base_adapter
-        if: github.repository == 'huijoohwee/agentic-graph' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.operation == 'protected-main-recheck')
+        if: steps.change_scope.outputs.ledger_only != 'true' && github.repository == 'huijoohwee/agentic-graph' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.operation == 'protected-main-recheck')
         working-directory: agentic-graph
         env:
           GH_TOKEN: ${{ github.token }}
