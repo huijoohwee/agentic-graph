@@ -230,9 +230,10 @@ export const EMBEDDED_BLENDER_MCP_CONTRACT = deepFreeze({
 });
 
 let cachedGatewayContractPromise = null;
+const GATEWAY_CONTRACT_SPECIFIER = "agentic-gateway/connectors/blender-mcp";
 export async function resolveBlenderMcpContract(contractAdapter = null) {
   if (contractAdapter) return contractAdapter;
-  cachedGatewayContractPromise ||= import("agentic-gateway/connectors/blender-mcp")
+  cachedGatewayContractPromise ||= import(/* @vite-ignore */ GATEWAY_CONTRACT_SPECIFIER)
     .then((mod) => ({ ...mod, source: "agentic-gateway/connectors/blender-mcp" }))
     .catch(() => EMBEDDED_BLENDER_MCP_CONTRACT);
   return cachedGatewayContractPromise;
