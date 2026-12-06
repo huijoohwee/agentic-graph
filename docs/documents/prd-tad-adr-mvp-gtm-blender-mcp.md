@@ -20,7 +20,7 @@ universal_scope: false
 worktree_id: "canonical-read-only-planning"
 agent_id: "swarm-verifier"
 guideline_revision: "3.5.1"
-guideline_source: "huijoohwee.github.io/guidelines/prd-tad-adr-mvp-gtm-guidelines.md"
+guideline_source: "agentic-gateway@a29ea2a74db47f6581f45dc06b299f8eade27f83:guideline/prd-tad-adr-mvp-gtm"
 ---
 
 # Local 3D Authoring MCP Integration — Refined Option B
