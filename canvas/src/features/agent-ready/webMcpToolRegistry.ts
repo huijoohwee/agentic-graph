@@ -74,7 +74,7 @@ type AjvRuntime = Readonly<{
 }>
 let ajvRuntimePromise: Promise<AjvRuntime> | null = null
 const getAjvRuntime = (): Promise<AjvRuntime> => {
-  ajvRuntimePromise ||= import('ajv/dist/2020.js').then(({ default: Ajv2020 }) => (
+  ajvRuntimePromise ||= import('ajv/dist/2020.js').then(({ Ajv2020 }) => (
     new Ajv2020({ allErrors: true, strict: false }) as AjvRuntime
   ))
   return ajvRuntimePromise

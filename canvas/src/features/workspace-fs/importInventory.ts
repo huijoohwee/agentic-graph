@@ -2,6 +2,7 @@ import type { WorkspaceImportState } from './sourceIndex'
 import { normalizeWorkspacePath } from './path'
 import { safeWebsitePathSegment } from '@/lib/websites/websitePathUtils'
 import { hashStringToHex } from '@/lib/hash/stringHash'
+import { serializeMarkdownPipeTable } from '@/features/markdown/ui/markdownDataViewSerialize'
 
 export const IMPORT_INDEX_NAME = '_import-index.md'
 export const IMPORT_INDEX_MAX_BYTES = 480 * 1024
@@ -70,7 +71,8 @@ function renderLegacyInventory(items: ImportInventoryItem[], encodedTargets = fa
   const imported = ordered.filter(item => item.status === 'imported').length
   const lines = [legacyStart, '# Import index', '', `${ordered.length} known sources · ${imported} imported · ${ordered.length - imported} not fully imported`, '',
     'All known discoveries and selected inputs are retained here. This is not a claim that every source has been discovered. Opening this index does not crawl or import anything.', '',
-    '| Source | Status | Saved documents | Detail |', '| --- | --- | --- | --- |']
+    ...serializeMarkdownPipeTable({ columns: columns.slice(0, 4), rows: [] })]
+  // Persisted row bytes must remain exact for managed-content verification.
   for (const item of ordered) {
     const label = item.source.startsWith('local:') ? cell(item.source.slice(6)) : link(new URL(item.source).pathname + new URL(item.source).search || '/', item.source)
     lines.push(`| ${label} | ${item.status} | ${(item.outputs || []).map(output => link(output.path.split('/').pop()!, output.path)).join(', ')} | ${cell(item.detail || '')} |`)
