@@ -12,9 +12,14 @@ import { createAgentSwarmSqliteStore } from 'agentic-os/agents/sqlite-store'
 import { startLocalAgentHost } from 'agentic-os/agents/local-host'
 import { runLocalViteBrowserSmoke } from './lib/run-local-vite-browser-smoke.mjs'
 import { hasMissionWorkspaceSelection } from './lib/verify-workspace-observation.mjs'
+import { captureBrowserWorktreeCandidate, assertBrowserWorktreeCandidateUnchanged, assertMissionBrowserVerifierBaseline } from './lib/exact-browser-smoke-source.mjs'
 
-const canvasRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const repositoryRoot = resolve(canvasRoot, '..')
+const toolingRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const args = process.argv.slice(2)
+assert.ok(args.length === 0 || (args.length === 2 && args[0] === '--worktree-candidate' && args[1]), 'Expected no arguments or --worktree-candidate <repository-root>')
+const localCandidate = args.length === 2
+const repositoryRoot = localCandidate ? resolve(args[1]) : toolingRoot
+const canvasRoot = resolve(repositoryRoot, 'canvas')
 const git = (...args) => execFileSync('git', ['-C', repositoryRoot, ...args], { encoding: 'utf8' }).trim()
 const digest = value => createHash('sha256').update(value).digest('hex')
 const ref = id => ({ id, revision: 'fixture-v1', digest: digest(id) })
@@ -23,14 +28,26 @@ const token = principal => 'Bearer ' + digest('private-browser-fixture-' + princ
 const requireStatus = (value, status) => assert.equal(value.status, status, JSON.stringify(value))
 
 async function run() {
-  assert.equal(git('status', '--porcelain', '--untracked-files=all'), '', 'Browser proof requires a clean exact candidate')
-  const head = git('rev-parse', 'HEAD'), root = await mkdtemp(join(tmpdir(), 'agent-mission-smoke-'))
-  const isolateWorkspace = hasMissionWorkspaceSelection(repositoryRoot)
+  if (!localCandidate) assert.equal(git('status', '--porcelain', '--untracked-files=all'), '', 'Browser proof requires a clean exact candidate')
+  if (localCandidate) {
+    const inCI = ['CI', 'GITHUB_ACTIONS'].some(key => !['', '0', 'false'].includes(String(process.env[key] || '').trim().toLowerCase()))
+    assert.ok(!inCI, 'Local worktree proof cannot replace CI commit proof')
+    assert.equal(digest(await readFile(join(repositoryRoot, 'package-lock.json'))), digest(await readFile(join(toolingRoot, 'package-lock.json'))), 'Candidate and proof tooling must share the exact dependency lock')
+  }
+  const sourceBefore = localCandidate ? captureBrowserWorktreeCandidate(repositoryRoot) : null
+  const toolingBefore = localCandidate ? captureBrowserWorktreeCandidate(toolingRoot) : null
+  if (localCandidate) for (const source of [sourceBefore, toolingBefore]) assert.match(source.branch, /^agent\/[^/]+\/[^/]+$/, 'Local proof requires an isolated task branch')
+  const verifierBaseline = localCandidate ? assertMissionBrowserVerifierBaseline(repositoryRoot, toolingRoot, toolingBefore.head) : null
+  const artifactRoot = localCandidate ? await mkdtemp(join(tmpdir(), 'agent-mission-worktree-proof-')) : null
+  if (artifactRoot) process.env.AG_MISSION_ARTIFACT_DIR = join(artifactRoot, 'browser-observation')
+  const head = git('rev-parse', 'HEAD'), isolateWorkspace = hasMissionWorkspaceSelection(repositoryRoot)
   process.env.AG_MISSION_NATIVE_EMPTY_WORKSPACE = isolateWorkspace ? '0' : '1'
   console.log('Mission workspace source:', isolateWorkspace ? 'isolated selected archive' : 'native unselected; asset cache enabled')
+  const root = await mkdtemp(join(tmpdir(), 'agent-mission-smoke-'))
   let host, stateStore
   try {
     const planPath = 'docs/documents/agentic-graph-agentic-os-prd-tad-adr-mvp-gtm.md'
+    if (localCandidate) assert.equal(digest(await readFile(join(repositoryRoot, planPath))), digest(execFileSync('git', ['-C', repositoryRoot, 'show', `${head}:${planPath}`])), 'Fixture source links require the unchanged base plan')
     const plan = { repository: 'github.com/huijoohwee/agentic-graph', path: planPath, revision: head,
       digest: digest(await readFile(join(repositoryRoot, planPath))), continuityId: 'PLAN-AGENTIC-GRAPH-AGENTIC-OS-PRD-TAD-ADR-MVP-GTM',
       revisions: Object.fromEntries(['prd', 'tad', 'adr', 'mvp', 'gtm'].map(role => [role, '1.1.1'])) }
@@ -103,7 +120,26 @@ async function run() {
       prepareBeforeStart: false, devServerStartMode: 'vite-runner', existingServerPolicy: 'forbid' })
     assert.equal(git('rev-parse', 'HEAD'), head)
     if (!isolateWorkspace) assert.equal(hasMissionWorkspaceSelection(repositoryRoot), false, 'Workspace selection changed during native browser proof')
-    assert.equal(git('status', '--porcelain', '--untracked-files=all'), '', 'Proof must preserve the source candidate')
-  } finally { await host?.close(); stateStore?.close(); await rm(root, { recursive: true, force: true }) }
+    if (!localCandidate) assert.equal(git('status', '--porcelain', '--untracked-files=all'), '', 'Proof must preserve the source candidate')
+  } finally {
+    try { await host?.close() }
+    finally {
+      try { stateStore?.close() }
+      finally { await rm(root, { recursive: true, force: true }) }
+    }
+  }
+  if (localCandidate) {
+    assertBrowserWorktreeCandidateUnchanged(sourceBefore)
+    assertBrowserWorktreeCandidateUnchanged(toolingBefore)
+    const observation = await readFile(join(process.env.AG_MISSION_ARTIFACT_DIR, 'evidence.json'))
+    const evidence = JSON.parse(observation)
+    assert.equal(evidence.status, 'passed')
+    assert.equal(evidence.sourceRevision, sourceBefore.head)
+    const receipt = { ...evidence, schema: 'agentic-graph/mission-worktree-proof/v1', mode: 'local-worktree-content',
+      cleanCommitProof: false, releaseProof: false, sourceCandidate: sourceBefore, proofTooling: toolingBefore,
+      verifierBaseline, dependencyContentProof: false, browserObservationDigest: digest(observation) }
+    await writeFile(join(artifactRoot, 'evidence.json'), JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' })
+    console.log('Local content-bound mission proof:', join(artifactRoot, 'evidence.json'))
+  }
 }
 run().catch(error => { console.error(error); process.exitCode = 1 })
