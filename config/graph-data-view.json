@@ -1,6 +1,6 @@
 {
   "schema": "agentic-graph/data-view-artifact/v1",
-  "sourceRevision": "9d77185e36cb20004ca189a121eaa2968cc0d17a",
+  "sourceRevision": "54bc0f3ef2811f228080ab2c269305458d1f2f54",
   "sourceDirty": false,
   "entry": "canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx",
   "browserExport": "mountDataView",
