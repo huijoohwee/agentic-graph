@@ -1,5 +1,6 @@
 import { load as parseYaml } from 'js-yaml'
 import { parseAsciiBoxTable } from '../features/markdown/ui/codeblock/asciiBoxTable'
+import { markdownPipeRowCells } from '../features/markdown/ui/markdownDataViewSerialize'
 import { repairFrontmatterYamlSyntax } from './markdown/frontmatterYamlRepair'
 
 export type MarkdownFrontmatter = Record<string, unknown>
@@ -169,15 +170,9 @@ export const parseMarkdownBlocks = (lines: string[], startIndex: number): Markdo
   let i = startIndex
   const lineCount = lines.length
 
-  const splitMarkdownTableRow = (raw: string): string[] => {
-    const s = String(raw || '').trim()
-    if (!s) return []
-    const withoutEnds = s.replace(/^\|/, '').replace(/\|$/, '')
-    return withoutEnds
-      .split('|')
-      .map(c => String(c || '').trim())
-      .map(c => c.replace(/\s+/g, ' ').trim())
-  }
+  const splitMarkdownTableRow = (raw: string): string[] =>
+    (raw.trim() === '|' ? [''] : markdownPipeRowCells(raw))
+      .map(cell => cell.replace(/\\([\\|])/g, '$1').replace(/\s+/g, ' ').trim())
 
   const parseMarkdownPipeTable = (tableText: string): { header: string[] | null; rows: string[][] } | null => {
     const rawLines = String(tableText || '').split(/\r?\n/)
