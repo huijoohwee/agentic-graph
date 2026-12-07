@@ -2,6 +2,8 @@
   "schema": "agentic-os/delivery-disposition-set/v1",
   "repository": "github.com/huijoohwee/agentic-graph",
   "dispositions": [
+        {"schema":"agentic-os/delivery-disposition/v1","ref":"agent/device-0232231d4a19/blender-mcp-delivery-evidence","laneHead":"0daa8fd2d2a39899626fddc533f400d1d23f77b7","paths":["docs/reports/blender-mcp-p0-no-deploy.md"],"disposition":"no-deploy","candidateRevision":"a397372168688cee00660d8af127c03fc7aa6437","candidateDigest":"019ea4a5001e46129e7969df1ec1442e97aebab8369280b6319506094341c558","sourceReleaseReceiptDigest":null,"deploymentReceiptDigest":null,"runtimeVerificationReceiptDigest":null,"evidencePath":"docs/reports/blender-mcp-p0-no-deploy.md","evidenceDigest":"979b9aa34401f835649f0c2abd31a0b2a3c6d92e0b081883bc4ac74492e72d69","decisionRef":"https://github.com/huijoohwee/agentic-graph/pull/2251","reason":"The only changed path docs/reports/blender-mcp-p0-no-deploy.md is excluded from the product artifact; this lane carries only the no-deploy evidence report."},
+        {"schema":"agentic-os/delivery-disposition/v1","ref":"agent/device-0232231d4a19/blender-mcp-p0","laneHead":"af70fc5c39cbd6ba73b8a14c69121a073e4e35f1","paths":["docs/documents/prd-tad-adr-mvp-gtm-blender-mcp.md","mcp/__tests__/external-tool-blender-runtime.test.mjs","mcp/external-tool-approval.js","mcp/external-tool-blender-runtime.js","mcp/external-tool-gateway-contract.js","mcp/external-tool-gateway-runtime.js","mcp/external-tool-profile-registry.js","mcp/external-tool-session.js"],"disposition":"no-deploy","candidateRevision":"a397372168688cee00660d8af127c03fc7aa6437","candidateDigest":"019ea4a5001e46129e7969df1ec1442e97aebab8369280b6319506094341c558","sourceReleaseReceiptDigest":null,"deploymentReceiptDigest":null,"runtimeVerificationReceiptDigest":null,"evidencePath":"docs/reports/blender-mcp-p0-no-deploy.md","evidenceDigest":"979b9aa34401f835649f0c2abd31a0b2a3c6d92e0b081883bc4ac74492e72d69","decisionRef":"https://github.com/huijoohwee/agentic-graph/pull/2245","reason":"The exact changed paths docs/documents/prd-tad-adr-mvp-gtm-blender-mcp.md, mcp/__tests__/external-tool-blender-runtime.test.mjs, mcp/external-tool-approval.js, mcp/external-tool-blender-runtime.js, mcp/external-tool-gateway-contract.js, mcp/external-tool-gateway-runtime.js, mcp/external-tool-profile-registry.js, mcp/external-tool-session.js are each excluded from the product artifact. See docs/reports/blender-mcp-p0-no-deploy.md for the path-by-path product-owner disposition."},
         {
       "schema": "agentic-os/delivery-disposition/v1",
       "ref": "agent/device-0232231d4a19/browser-gate-software-forensics",
@@ -594,5 +596,5 @@
       "reason": "This lane contains only delivery metadata and its report; the delivery disposition ledger and docs/reports evidence are excluded from the product artifact. The separately released candidate remains documented with its own source, deployment, runtime, and publication receipts."
     }
   ],
-  "receiptDigest": "0c77d2f9282197073928fb4ba38535867376cb1ca3fe3004779d506388ffed23"
+  "receiptDigest": "a308eeb1a9c46f775ccf874a470c5f059ad1b3e86165e6902cc84f8bfdfe428f"
 }
