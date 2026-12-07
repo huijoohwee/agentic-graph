@@ -171,12 +171,12 @@ test('one table carries complete receipts across URL and local sources, multiple
 test('legacy duplicated metadata migrates into the table once with receipts, notes and edit guards intact', async () => {
   const fs = createMemoryWorkspaceFs()
   const path = await document(fs, 'saved.md', `---\nkgWebpageUrl: "${source}"\n---\nOriginal page`)
-  const rows: ImportInventoryItem[] = [{ source, status: 'imported', outputs: [{ path, receipt: {
+  const rows: ImportInventoryItem[] = [{ source, status: 'imported', detail: String.raw`keep  \literal`, outputs: [{ path, receipt: {
     identity: `url:${source}`, outputDigest: 'd'.repeat(64), checkedAt: 42, status: 'imported', etag: '"saved"',
   } }] }]
   const legacy = ['<!-- workspace-import-index:v1 -->', '# Import index', '', '1 known sources · 1 imported · 0 not fully imported', '',
     'All known discoveries and selected inputs are retained here. This is not a claim that every source has been discovered. Opening this index does not crawl or import anything.', '',
-    '| Source | Status | Saved documents | Detail |', '| --- | --- | --- | --- |', `| [/reference](<${source}>) | imported | [saved.md](</saved.md>) |  |`, '',
+    '| Source | Status | Saved documents | Detail |', '| --- | --- | --- | --- |', `| [/reference](<${source}>) | imported | [saved.md](</saved.md>) | ${rows[0].detail} |`, '',
     '<details><summary>Import metadata</summary>', '', '```json', JSON.stringify({ version: 1, items: rows }), '```', '', '</details>', '<!-- /workspace-import-index -->', ''].join('\n')
   assert.deepEqual(readImportInventory(legacy), rows)
   const prefix = 'Personal notes\n', suffix = '\nRetained footer'
@@ -192,7 +192,8 @@ test('legacy duplicated metadata migrates into the table once with receipts, not
   await fs.createFolder({ parentPath: '/websites', name: 'catalog.example.invalid' })
   await fs.createFile({ parentPath: '/websites/catalog.example.invalid', name: '_import-index.md', text: prefix + legacy + suffix })
   assert.equal(await persistImportInventory(fs), true)
-  assert.deepEqual(readImportInventory((await fs.readFileText(indexPath))!), rows)
+  assert.deepEqual(readImportInventory((await fs.readFileText(indexPath))!), [{ source, status: 'imported', outputs: rows[0].outputs }],
+    'Rediscovery clears stale detail while retaining the migrated receipt')
   assert.equal(await persistImportInventory(fs), false)
   assert.ok((await fs.readFileText(path))!.endsWith('Original page'))
 })
