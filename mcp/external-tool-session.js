@@ -169,15 +169,21 @@ export function createExternalToolSessionPool(options = {}) {
   const readNow = typeof options.now === "function" ? options.now : () => Date.now();
   const entries = new Map();
 
-  const closeEntry = async (key, entry) => {
-    entries.delete(key);
-    if (!entry) return;
-    try {
-      const session = await entry.sessionPromise;
-      await session?.close?.();
-    } catch {
-      // Closing a failed or expired pooled session must never mask caller errors.
-    }
+  const closeEntry = (key, entry) => {
+    if (!entry) return Promise.resolve();
+    if (entry.closePromise) return entry.closePromise;
+    entry.closed = true;
+    entry.closePromise = (async () => {
+      try {
+        const session = await entry.sessionPromise;
+        await session?.close?.();
+      } catch {
+        // Closing a failed or expired pooled session must never mask caller errors.
+      } finally {
+        if (entries.get(key) === entry) entries.delete(key);
+      }
+    })();
+    return entry.closePromise;
   };
 
   const pruneIdle = () => {
@@ -196,7 +202,7 @@ export function createExternalToolSessionPool(options = {}) {
     if (existing && !existing.closed) {
       try {
         const session = await existing.sessionPromise;
-        if (typeof session?.isClosed !== "function" || !session.isClosed()) {
+        if (entries.get(key) === existing && !existing.closed && (typeof session?.isClosed !== "function" || !session.isClosed())) {
           existing.lastUsedAt = readNow();
           existing.inUse += 1;
           return {
@@ -214,10 +220,14 @@ export function createExternalToolSessionPool(options = {}) {
         // Fall through and recreate broken session.
       }
       await closeEntry(key, existing);
+      if (entries.has(key)) return acquire(profile, instanceKey, sessionOptions);
+    } else if (existing) {
+      await closeEntry(key, existing);
+      if (entries.has(key)) return acquire(profile, instanceKey, sessionOptions);
     }
     while (entries.size >= maxSessions) {
       const oldest = [...entries.entries()].find(([, entry]) => entry.inUse === 0);
-      if (!oldest) break;
+      if (!oldest) throw Object.assign(new Error("External MCP session pool is at capacity."), { code: "BLENDER_INSTANCE_BUSY" });
       await closeEntry(oldest[0], oldest[1]);
     }
     const entry = {
@@ -243,7 +253,7 @@ export function createExternalToolSessionPool(options = {}) {
       };
     } catch (error) {
       entry.closed = true;
-      entries.delete(key);
+      if (entries.get(key) === entry) entries.delete(key);
       throw error;
     }
   };

@@ -21,3 +21,28 @@ export {
   type MarkdownPresentationArtifact,
   type MarkdownPresentationArtifactInput,
 } from './markdownPresentationArtifact.js'
+
+export {
+  buildDocumentArtifactFromMarkdown,
+  extractDocumentPreviewFromDocxBytes,
+  MARKDOWN_DOCUMENT_MIME_TYPE,
+  type ExtractedDocumentPreview,
+  type MarkdownDocumentArtifact,
+  type MarkdownDocumentArtifactInput,
+  type MarkdownDocumentComment,
+} from './markdownDocumentArtifact.js'
+
+export {
+  buildSlideDeckSpec,
+  lintSlideDeck,
+  renderSlideDeckSvg,
+  type BuildSlideDeckSpecOptions,
+  type SlideDeckSpec,
+  type SlideElementKind,
+  type SlideElementSpec,
+  type SlideLayoutFinding,
+  type SlideLayoutKind,
+  type SlideLayoutLintCode,
+  type SlideLayoutLintResult,
+  type SlideSpec,
+} from './presentationLayoutLint.js'
