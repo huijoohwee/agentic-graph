@@ -343,6 +343,7 @@
     "status": "agentic-os status",
     "reap": "agentic-os reap",
     "finish": "agentic-os finish",
+    "end": "agentic-os release-common complete-adlc --apply",
     "release:common": "agentic-os release-common",
     "sync:canonical": "agentic-os canonical-sync",
     "test:travel-mesh-release": "node --test scripts/__tests__/travel-mesh-release-provider-proof.test.mjs scripts/__tests__/travel-mesh-release.test.mjs",
