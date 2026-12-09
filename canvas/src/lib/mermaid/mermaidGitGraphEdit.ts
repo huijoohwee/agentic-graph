@@ -265,6 +265,36 @@ const findTopLevelYamlSectionRange = (yamlLines: ReadonlyArray<string>, key: str
   return { start, end }
 }
 
+const tryReplaceFlowDiagramsGitGraphValue = (yamlLines: ReadonlyArray<string>, code: string): string[] | null => {
+  const fdRange = findTopLevelYamlSectionRange(yamlLines, 'flow_diagrams')
+  if (!fdRange) return null
+  for (let i = fdRange.start + 1; i < fdRange.end; i += 1) {
+    const line = String(yamlLines[i] || '')
+    const match = /^(\s+)value\s*:\s*(\|-?|\+?|>-?)\s*$/.exec(line)
+    if (!match) continue
+    const valIndent = (match[1] || '').length
+    let bodyEnd = i + 1
+    const bodyLines: string[] = []
+    while (bodyEnd < fdRange.end) {
+      const nextRaw = String(yamlLines[bodyEnd] || '')
+      if (!nextRaw.trim()) {
+        bodyLines.push('')
+        bodyEnd += 1
+        continue
+      }
+      const indent = (nextRaw.match(/^\s*/) || [''])[0]!.length
+      if (indent <= valIndent) break
+      bodyLines.push(nextRaw.trim())
+      bodyEnd += 1
+    }
+    if (!bodyLines.some(l => /^gitgraph\b/i.test(l))) continue
+    const blockIndent = ' '.repeat(valIndent + 2)
+    const replacement = code.split('\n').map(l => (l.trim() ? `${blockIndent}${l}` : ''))
+    return [...yamlLines.slice(0, i + 1), ...replacement, ...yamlLines.slice(bodyEnd)]
+  }
+  return null
+}
+
 export const replaceMermaidGitGraphCodeInMarkdown = (markdownText: string, nextCode: string): string => {
   const text = String(markdownText || '').replace(/\r/g, '')
   const code = String(nextCode || '').replace(/\r/g, '').trim()
@@ -275,9 +305,12 @@ export const replaceMermaidGitGraphCodeInMarkdown = (markdownText: string, nextC
   }
   const yamlLines = String(block.yamlText || '').replace(/\r/g, '').split('\n')
   const range = findTopLevelYamlSectionRange(yamlLines, 'mermaid')
+  const flowDiagramsUpdated = !range ? tryReplaceFlowDiagramsGitGraphValue(yamlLines, code) : null
   const nextYamlLines = range
     ? [...yamlLines.slice(0, range.start), ...mermaidLines, ...yamlLines.slice(range.end)]
-    : [...yamlLines.filter((line, index, arr) => !(arr.length === 1 && line.trim() === '')), ...mermaidLines]
+    : flowDiagramsUpdated
+      ? flowDiagramsUpdated
+      : [...yamlLines.filter((line, index, arr) => !(arr.length === 1 && line.trim() === '')), ...mermaidLines]
   const nextYaml = nextYamlLines.filter((line, index, arr) => !(arr.length > 1 && index === 0 && line === '')).join('\n')
   const suffix = text.slice(block.rawBlock.length)
   return `---\n${nextYaml}\n---${suffix}`

@@ -1,4 +1,5 @@
 import React from 'react'
+import { serializeMarkdownPipeTable } from '@/features/markdown/ui/markdownDataViewSerialize'
 import DashboardWidgetDisclosure from './DashboardWidgetDisclosure'
 import DashboardWidgetFlip, { type DashboardTemplate } from './DashboardWidgetFlip'
 import DashboardWidgetBoard from './DashboardWidgetBoard'
@@ -14,7 +15,7 @@ export default function DashboardDocumentWidgets({ sourceIds }: { sourceIds: str
   const contained = new Set(containers.flatMap(([, config]) => config.children ?? []))
   const items = entries.filter(([, config]) => config.template !== 'container').map(([id, config]) => {
     const title = config.title ?? config.template!, cardId = id.slice(6)
-    const markdown = config.markdown ?? (config.template === 'heading' ? '## Heading' : config.template === 'divider' ? '---' : config.template === 'table' ? '| Label | Value |\n| --- | --- |\n| A | — |' : 'Add Markdown text in Props.')
+    const markdown = config.markdown ?? (config.template === 'heading' ? '## Heading' : config.template === 'divider' ? '---' : config.template === 'table' ? serializeMarkdownPipeTable({ columns: ['Label', 'Value'], rows: [['A', '—']] }).join('\n') : 'Add Markdown text in Props.')
     const body = <DashboardMarkdown text={markdown} onChange={next => { void updateDashboardWidget(id, { markdown: next }).catch(() => undefined) }} />
     return { id, cardId, content: <DashboardWidgetFlip widgetId={id} template={config.template as DashboardTemplate} title={title} defaults={config}>
       <DashboardCardView card={{ id: cardId, title, subtitle: config.subtitle ?? '', kind: 'table', tone: config.tone ?? 'slate', rows: [], series: [] }}>

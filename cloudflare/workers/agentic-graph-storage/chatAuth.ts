@@ -54,19 +54,20 @@ const jsonHeaders = {
   ...CORS_HEADERS,
 }
 
-const json = (status: number, body: unknown): Response =>
-  new Response(JSON.stringify(body), { status, headers: jsonHeaders })
+const json = (status: number, body: unknown, extraHeaders?: Record<string, string>): Response =>
+  new Response(JSON.stringify(body), { status, headers: extraHeaders ? { ...jsonHeaders, ...extraHeaders } : jsonHeaders })
 
 const errorResponse = (
   status: number,
   code: AgenticGraphStorageErrorResponse['code'],
   error: string,
+  extraHeaders?: Record<string, string>,
 ): Response => json(status, {
   ok: false,
   apiVersion: AGENTIC_OS_STORAGE_API_VERSION,
   error,
   code,
-} satisfies AgenticGraphStorageErrorResponse)
+} satisfies AgenticGraphStorageErrorResponse, extraHeaders)
 
 const normalizeIsoToMs = (value: string | null | undefined): number | null => {
   const raw = String(value || '').trim()
@@ -196,16 +197,11 @@ const mapPolicyRow = (row: Awaited<ReturnType<typeof readWorkspaceProviderPolicy
 })
 
 const mapAuditRow = (row: ChatProxyAuditRow): AgenticGraphStorageChatAuditEntry => ({
-  id: row.id,
-  workspaceId: row.workspace_id,
-  userId: row.user_id,
-  membershipId: row.membership_id,
-  providerId: row.provider_id,
-  authMode: row.auth_mode as AgenticGraphStorageChatAuditEntry['authMode'],
+  id: row.id, workspaceId: row.workspace_id, userId: row.user_id, membershipId: row.membership_id,
+  providerId: row.provider_id, authMode: row.auth_mode as AgenticGraphStorageChatAuditEntry['authMode'],
   requestId: normalizeNullableString(row.request_id),
   upstreamStatus: row.upstream_status == null ? null : Number(row.upstream_status),
-  relayStatus: row.relay_status,
-  modelId: normalizeNullableString(row.model_id),
+  relayStatus: row.relay_status, modelId: normalizeNullableString(row.model_id),
   requestBytes: row.request_bytes == null ? null : Number(row.request_bytes),
   responseBytes: row.response_bytes == null ? null : Number(row.response_bytes),
   latencyMs: row.latency_ms == null ? null : Number(row.latency_ms),
@@ -216,17 +212,8 @@ const mapAuditRow = (row: ChatProxyAuditRow): AgenticGraphStorageChatAuditEntry 
 
 export type AuthenticatedChatContext = {
   credentialSource: 'bearer' | 'cookie'
-  session: {
-    id: string
-    userId: string
-    expiresAt: string
-  }
-  user: {
-    id: string
-    email: string
-    displayName: string
-    status: string
-  }
+  session: { id: string; userId: string; expiresAt: string }
+  user: { id: string; email: string; displayName: string; status: string }
 }
 
 export type AuthenticatedChatContextResult =
@@ -241,31 +228,17 @@ const readAuthenticatedContextForToken = async (
   credential: AuthenticatedSessionCredential | null,
   db: D1DatabaseLike,
 ): Promise<AuthenticatedChatContextResult> => {
-  if (!credential?.token) {
-    return { ok: false, response: errorResponse(401, 'forbidden', 'missing authenticated storage session token') }
-  }
+  if (!credential?.token) return { ok: false, response: errorResponse(401, 'forbidden', 'missing authenticated storage session token') }
   const tokenHash = await hashAgenticGraphStorageAuthSessionToken(credential.token)
-  const nowIso = new Date().toISOString()
-  const session = await readActiveAuthSessionByHash(db, tokenHash, nowIso)
+  const session = await readActiveAuthSessionByHash(db, tokenHash, new Date().toISOString())
   if (!session) return { ok: false, response: errorResponse(401, 'forbidden', 'invalid or expired session') }
-  if (normalizeString(session.user_status) !== 'active') {
-    return { ok: false, response: errorResponse(403, 'forbidden', 'active user status is required') }
-  }
+  if (normalizeString(session.user_status) !== 'active') return { ok: false, response: errorResponse(403, 'forbidden', 'active user status is required') }
   return {
     ok: true,
     value: {
       credentialSource: credential.source,
-      session: {
-        id: session.id,
-        userId: session.user_id,
-        expiresAt: session.expires_at,
-      },
-      user: {
-        id: session.user_id,
-        email: session.user_email,
-        displayName: session.user_display_name,
-        status: session.user_status,
-      },
+      session: { id: session.id, userId: session.user_id, expiresAt: session.expires_at },
+      user: { id: session.user_id, email: session.user_email, displayName: session.user_display_name, status: session.user_status },
     },
   }
 }
@@ -419,6 +392,52 @@ const isChatRelayRequest = (value: unknown): value is AgenticGraphStorageChatRel
   )
 }
 
+const resolveChatRelayProxyUrl = (proxyBaseUrl: string): URL | null => {
+  try {
+    const base = new URL(proxyBaseUrl)
+    const trimmedPath = base.pathname === '/' ? '' : base.pathname.replace(/\/+$/g, '')
+    if (/\/__chat_proxy\/.+/i.test(trimmedPath)) return base
+    if (/\/__chat_proxy$/i.test(trimmedPath)) {
+      return new URL(`${trimmedPath}/v1/chat/completions`, `${base.protocol}//${base.host}`)
+    }
+    return new URL(`${trimmedPath}/__chat_proxy/v1/chat/completions`, `${base.protocol}//${base.host}`)
+  } catch {
+    return null
+  }
+}
+
+const checkMonthlyProviderQuota = async (args: {
+  db: D1DatabaseLike
+  workspaceId: string
+  providerId: string
+  policy: AgenticGraphStorageChatPolicyRecord
+  incomingBytes: number
+}): Promise<string | null> => {
+  const { policy } = args
+  if (policy.monthlyRequestLimit == null && policy.monthlyTokenLimit == null && policy.monthlySpendLimitCents == null) {
+    return null
+  }
+  const monthPrefix = new Date().toISOString().slice(0, 7)
+  const rows = await readChatProxyAuditRows(args.db, args.workspaceId, 5_000)
+  const monthlyAllowed = rows.filter(row =>
+    row.provider_id === args.providerId
+    && row.relay_status === 'allowed'
+    && String(row.created_at || '').startsWith(monthPrefix),
+  )
+  if (policy.monthlyRequestLimit != null && monthlyAllowed.length >= policy.monthlyRequestLimit) {
+    return `workspace monthly request limit (${policy.monthlyRequestLimit}) exceeded for ${args.providerId}`
+  }
+  const usedBytes = monthlyAllowed.reduce((sum, row) => sum + Number(row.request_bytes || 0) + Number(row.response_bytes || 0), 0)
+  const projectedTokens = Math.ceil((usedBytes + args.incomingBytes) / 4)
+  if (policy.monthlyTokenLimit != null && projectedTokens > policy.monthlyTokenLimit) {
+    return `workspace monthly token limit (${policy.monthlyTokenLimit}) exceeded for ${args.providerId}`
+  }
+  const projectedSpendCents = Math.ceil(projectedTokens / 1_000)
+  if (policy.monthlySpendLimitCents != null && projectedSpendCents > policy.monthlySpendLimitCents) {
+    return `workspace monthly spend limit (${policy.monthlySpendLimitCents} cents) exceeded for ${args.providerId}`
+  }
+  return null
+}
 const readDefaultPolicy = (args: {
   workspaceId: string
   providerId: string
@@ -454,10 +473,7 @@ export const handleChatRelay = async (
     return errorResponse(403, 'forbidden', 'editor, owner, or provider-admin role is required')
   }
   const policyRow = await readWorkspaceProviderPolicyRow(db, payload.workspaceId, payload.providerId)
-  const policy = policyRow ? mapPolicyRow(policyRow) : readDefaultPolicy({
-    workspaceId: payload.workspaceId,
-    providerId: payload.providerId,
-  })
+  const policy = policyRow ? mapPolicyRow(policyRow) : readDefaultPolicy({ workspaceId: payload.workspaceId, providerId: payload.providerId })
   if (payload.authMode === 'serverManaged' && !policy.allowServerManaged) {
     return errorResponse(403, 'forbidden', 'server-managed relay mode is not enabled for this workspace provider')
   }
@@ -467,21 +483,15 @@ export const handleChatRelay = async (
   if (payload.authMode === 'byok' && !normalizeString(payload.byokApiKey)) {
     return errorResponse(400, 'bad_request', 'byokApiKey is required when authMode=byok')
   }
-  if (payload.stream === true) {
-    return errorResponse(400, 'bad_request', 'stream relay is not supported by the storage chat relay yet')
-  }
   const proxyBaseUrl = normalizeString(env.AGENTIC_OS_STORAGE_CHAT_PROXY_BASE_URL)
   if (!proxyBaseUrl) return errorResponse(500, 'server_error', 'missing AGENTIC_OS_STORAGE_CHAT_PROXY_BASE_URL')
-  let proxyUrl: URL
-  try {
-    proxyUrl = new URL('/__chat_proxy/v1/chat/completions', proxyBaseUrl.endsWith('/') ? proxyBaseUrl : `${proxyBaseUrl}/`)
-  } catch {
-    return errorResponse(500, 'server_error', 'invalid AGENTIC_OS_STORAGE_CHAT_PROXY_BASE_URL')
-  }
+  const proxyUrl = resolveChatRelayProxyUrl(proxyBaseUrl)
+  if (!proxyUrl) return errorResponse(500, 'server_error', 'invalid AGENTIC_OS_STORAGE_CHAT_PROXY_BASE_URL')
   const requestId = normalizeString(request.headers.get('x-client-request-id')) || buildAuditId()
+  const isStreaming = payload.stream === true
   const proxyHeaders = new Headers({
     'content-type': 'application/json',
-    accept: 'application/json',
+    accept: isStreaming ? 'text/event-stream, application/json' : 'application/json',
     'x-kg-chat-provider': payload.providerId,
     'x-client-request-id': requestId,
   })
@@ -492,37 +502,51 @@ export const handleChatRelay = async (
   if (payload.aiGatewayMetadata && typeof payload.aiGatewayMetadata === 'object') {
     proxyHeaders.set('x-kg-ai-gateway-metadata', JSON.stringify(payload.aiGatewayMetadata))
   }
-  const aiGatewayCacheTtlSeconds = clampAiGatewayCacheTtlSeconds(payload.aiGatewayCacheTtlSeconds)
-    || deriveStorageRelayAiGatewayCacheTtlSeconds(payload)
-  if (aiGatewayCacheTtlSeconds) {
-    proxyHeaders.set('x-kg-ai-gateway-cache-ttl', aiGatewayCacheTtlSeconds)
-  }
+  const aiGatewayCacheTtlSeconds = clampAiGatewayCacheTtlSeconds(payload.aiGatewayCacheTtlSeconds) || deriveStorageRelayAiGatewayCacheTtlSeconds(payload)
+  if (aiGatewayCacheTtlSeconds) proxyHeaders.set('x-kg-ai-gateway-cache-ttl', aiGatewayCacheTtlSeconds)
   const useResponsesInput = payload.requestSurface === 'responses' && Array.isArray(payload.input)
-  const providerOptions = payload.providerOptions && typeof payload.providerOptions === 'object'
-    ? payload.providerOptions
-    : {}
+  const providerOptions = payload.providerOptions && typeof payload.providerOptions === 'object' ? payload.providerOptions : {}
   const requestBody = JSON.stringify({
     model: payload.model,
     ...providerOptions,
-    ...(useResponsesInput
-      ? { input: payload.input }
-      : { messages: payload.messages }),
-    stream: false,
+    ...(useResponsesInput ? { input: payload.input } : { messages: payload.messages }),
+    stream: isStreaming,
   })
   const requestBytes = new TextEncoder().encode(requestBody).byteLength
   const startedAtMs = Date.now()
+  const quotaViolation = await checkMonthlyProviderQuota({
+    db, workspaceId: payload.workspaceId, providerId: payload.providerId, policy, incomingBytes: requestBytes,
+  })
+  if (quotaViolation) {
+    await writeChatProxyAuditRow(db, {
+      id: buildAuditId(), workspaceId: payload.workspaceId, userId: auth.value.user.id, membershipId: membership.membership.id,
+      providerId: payload.providerId, authMode: payload.authMode, requestId, upstreamStatus: 429, relayStatus: 'quota_exceeded',
+      modelId: payload.model, requestBytes, responseBytes: 0, latencyMs: Date.now() - startedAtMs,
+      errorCode: 'quota_exceeded', errorMessage: quotaViolation, createdAt: new Date().toISOString(),
+    })
+    return errorResponse(429, 'forbidden', quotaViolation, { 'retry-after': '60' })
+  }
   let upstreamStatus: number | null = null
   let responseBytes: number | null = null
   let errorMessage: string | null = null
   let relayStatus = 'allowed'
   let responseBody: unknown = null
   try {
-    const proxyResponse = await fetch(proxyUrl.toString(), {
-      method: 'POST',
-      headers: proxyHeaders,
-      body: requestBody,
-    })
+    const proxyResponse = await fetch(proxyUrl.toString(), { method: 'POST', headers: proxyHeaders, body: requestBody })
     upstreamStatus = proxyResponse.status
+    const upstreamContentType = String(proxyResponse.headers.get('content-type') || '').toLowerCase()
+    if (isStreaming && proxyResponse.ok && upstreamContentType.includes('text/event-stream') && proxyResponse.body) {
+      await writeChatProxyAuditRow(db, {
+        id: buildAuditId(), workspaceId: payload.workspaceId, userId: auth.value.user.id, membershipId: membership.membership.id,
+        providerId: payload.providerId, authMode: payload.authMode, requestId, upstreamStatus, relayStatus: 'allowed',
+        modelId: payload.model, requestBytes, responseBytes: null, latencyMs: Date.now() - startedAtMs,
+        errorCode: null, errorMessage: null, createdAt: new Date().toISOString(),
+      })
+      return new Response(proxyResponse.body, {
+        status: proxyResponse.status,
+        headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', ...CORS_HEADERS },
+      })
+    }
     const boundedResponse = await readBoundedChatRelayResponseJson(proxyResponse)
     responseBytes = boundedResponse.bytes
     if (boundedResponse.ok === false) {
@@ -533,45 +557,24 @@ export const handleChatRelay = async (
     }
     if (boundedResponse.ok && !proxyResponse.ok) {
       relayStatus = 'upstream_error'
-      errorMessage = normalizeNullableString((responseBody as { error?: unknown } | null)?.error)
-        || proxyResponse.statusText
-        || 'chat relay upstream failed'
+      errorMessage = normalizeNullableString((responseBody as { error?: unknown } | null)?.error) || proxyResponse.statusText || 'chat relay upstream failed'
     }
   } catch {
     relayStatus = 'network_error'
     errorMessage = 'chat relay proxy request failed'
   }
-  const createdAtIso = new Date().toISOString()
   await writeChatProxyAuditRow(db, {
-    id: buildAuditId(),
-    workspaceId: payload.workspaceId,
-    userId: auth.value.user.id,
-    membershipId: membership.membership.id,
-    providerId: payload.providerId,
-    authMode: payload.authMode,
-    requestId,
-    upstreamStatus,
-    relayStatus,
-    modelId: payload.model,
-    requestBytes,
-    responseBytes,
-    latencyMs: Date.now() - startedAtMs,
-    errorCode: relayStatus === 'allowed' ? null : relayStatus,
-    errorMessage,
-    createdAt: createdAtIso,
+    id: buildAuditId(), workspaceId: payload.workspaceId, userId: auth.value.user.id, membershipId: membership.membership.id,
+    providerId: payload.providerId, authMode: payload.authMode, requestId, upstreamStatus, relayStatus, modelId: payload.model,
+    requestBytes, responseBytes, latencyMs: Date.now() - startedAtMs, errorCode: relayStatus === 'allowed' ? null : relayStatus,
+    errorMessage, createdAt: new Date().toISOString(),
   })
   if (relayStatus !== 'allowed') {
     return errorResponse(upstreamStatus && upstreamStatus >= 400 ? upstreamStatus : 502, 'server_error', errorMessage || 'chat relay request failed')
   }
   const response: AgenticGraphStorageChatRelayResponse = {
-    ok: true,
-    apiVersion: AGENTIC_OS_STORAGE_API_VERSION,
-    workspaceId: payload.workspaceId,
-    providerId: payload.providerId,
-    authMode: payload.authMode,
-    upstreamStatus: upstreamStatus || 200,
-    relayStatus: 'allowed',
-    body: responseBody,
+    ok: true, apiVersion: AGENTIC_OS_STORAGE_API_VERSION, workspaceId: payload.workspaceId, providerId: payload.providerId,
+    authMode: payload.authMode, upstreamStatus: upstreamStatus || 200, relayStatus: 'allowed', body: responseBody,
   }
   return json(200, response)
 }

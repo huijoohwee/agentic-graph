@@ -8,6 +8,7 @@ import type { WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/type
 import { normalizeWorkspacePath } from '@/features/workspace-fs/path'
 import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
 import { useSavedFrameEntries } from '@/features/source-files/useSavedFrameEntries'
+import { useWebsiteAssetEntries } from '@/features/source-files/useWebsiteAssetEntries'
 import { resolveWorkspaceSourceIndexSnapshot } from '@/features/workspace-fs/sourceIndex'
 import type { WorkspaceSourceIndex } from '@/features/workspace-fs/sourceIndex'
 import { subscribeWorkspaceFsChanged } from '@/features/workspace-fs/workspaceFsEvents'
@@ -65,8 +66,7 @@ import { readWorkspaceExplorerReadOnlySnapshot } from './workspaceExplorerReadOn
 type ExplorerRefreshOptions = { silent?: boolean; reconcileSeed?: boolean }
 
 const hasNonWorkspaceSourceFile = (sourceFiles: ReturnType<typeof useGraphStore.getState>['sourceFiles']): boolean => {
-  const list = Array.isArray(sourceFiles) ? sourceFiles : []
-  return list.some(file => {
+  return (Array.isArray(sourceFiles) ? sourceFiles : []).some(file => {
     if (!file) return false
     const sourcePath = String(file.source?.path || '')
     return !sourcePath.startsWith('workspace:')
@@ -117,8 +117,7 @@ export function useMarkdownWorkspaceExplorerState(args: MarkdownWorkspaceRuntime
     setWorkspaceSeedSyncIdleMaxMs(readWorkspaceSeedSyncIdleMaxMsSetting())
   }, [workspaceSyncSettingsRev])
   const getFs = React.useCallback(async () => {
-    const existing = workspaceFsRef.current
-    if (existing) return existing
+    if (workspaceFsRef.current) return workspaceFsRef.current
     const fs = await getWorkspaceFs()
     workspaceFsRef.current = fs
     return fs
@@ -542,7 +541,9 @@ export function useMarkdownWorkspaceExplorerState(args: MarkdownWorkspaceRuntime
 
   const documentEntries = React.useMemo(() => projectWorkspaceEntriesToSourceFilesExplorer(args.entries,
     resolveWorkspaceSourceRootPaths({ chatLocalStorageRootPath })), [args.entries, chatLocalStorageRootPath, workspaceSyncSettingsRev])
-  const sourceFilesExplorerEntries = useSavedFrameEntries(documentEntries, args.expandedPaths,
+  const websiteAssetEntries = useWebsiteAssetEntries(documentEntries, args.expandedPaths,
+    args.active && args.explorerOpen && !args.sourceFilesCollapsed, args.search)
+  const sourceFilesExplorerEntries = useSavedFrameEntries(websiteAssetEntries, args.expandedPaths,
     args.active && args.explorerOpen && !args.sourceFilesCollapsed, args.search)
 
   const filteredEntries = React.useMemo(() => {

@@ -91,7 +91,7 @@ export function assertPhase2(fixture: SourceFixture) {
     responsiveToolbarCssText.includes('.kg-main-panel-card') ||
     responsiveToolbarCssText.includes('.kg-main-panel-card--open') ||
     responsiveToolbarCssText.includes('.kg-main-panel-card--collapsed') ||
-    !readUtf8(path.resolve(root, 'src/features/panels/ui/MainPanelContainer.tsx')).includes('agentic-panel-main') ||
+    !readUtf8(path.resolve(root, 'src/features/panels/ui/MainPanelContainer.tsx')).includes('panelKind="main"') ||
     !responsiveToolbarCssText.includes('.kg-responsive-floating-notice-card') ||
     !responsiveToolbarCssText.includes('--kg-floating-notice-card-width') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-editor') ||
@@ -200,8 +200,7 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-inline-status-chip') ||
     !responsiveToolbarCssText.includes('--kg-inline-status-chip-padding-inline') ||
     !responsiveToolbarCssText.includes('--kg-inline-status-chip-padding-block') ||
-    !responsiveToolbarCssText.includes('.kg-panel-sticky-overlap') ||
-    !responsiveToolbarCssText.includes('--kg-panel-sticky-overlap-top') ||
+    responsiveToolbarCssText.includes('kg-panel-sticky-overlap') ||
     !responsiveToolbarCssText.includes('.kg-responsive-tooltip-expanded-body') ||
     !responsiveToolbarCssText.includes('.kg-responsive-tooltip-key-label') ||
     !responsiveToolbarCssText.includes('.kg-responsive-status-badge') ||

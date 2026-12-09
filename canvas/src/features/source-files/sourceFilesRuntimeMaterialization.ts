@@ -41,17 +41,6 @@ const readActiveWorkspaceEntryInlineText = (args: {
   const activeEntry = entries.find(entry => entry?.kind === 'file' && normalizeWorkspacePath(entry.path) === activePath) || null
   return typeof activeEntry?.text === 'string' ? activeEntry.text : ''
 }
-export function shouldCommitResolvedActiveMarkdownText(args: {
-  activePath: WorkspacePath | null
-  resolvedText: string
-  activeWorkspaceEntriesSnapshot?: WorkspaceEntry[]
-}): boolean {
-  if (String(args.resolvedText || '').trim()) return true
-  const activePath = normalizeWorkspacePath(args.activePath)
-  if (!activePath) return false
-  const entries = Array.isArray(args.activeWorkspaceEntriesSnapshot) ? args.activeWorkspaceEntriesSnapshot : []
-  return entries.some(entry => entry?.kind === 'file' && normalizeWorkspacePath(entry.path) === activePath)
-}
 export async function reapplyActiveWorkspaceMarkdownDocument(args?: {
   activePathOverride?: WorkspacePath | null
   fs?: Awaited<ReturnType<typeof getWorkspaceFs>>
@@ -76,18 +65,13 @@ export async function reapplyActiveWorkspaceMarkdownDocument(args?: {
   if (!activeDocumentKey) return false
   const currentText = readActiveWorkspaceEntryInlineText({ activePath,
     activeWorkspaceEntriesSnapshot: args?.activeWorkspaceEntriesSnapshot })
-  const nextText = await readWorkspaceActiveDocumentResolvedText({ activePath, currentText, fs: args?.fs })
+  // New files can be readable before the Explorer's cached listing includes them.
+  const nextText = await readWorkspaceActiveDocumentResolvedText({ activePath, currentText, fs: args?.fs, preserveMissing: true })
   if (args?.expectedSourceText !== undefined && nextText !== args.expectedSourceText) throw staleMaterialization()
+  if (nextText === null) return false
   const latestStore = useGraphStore.getState()
   if (latestStore.sourceFiles !== store.sourceFiles
     || hasMaterializationDocumentDrifted(activePath, store, latestStore, nextText)) return false
-  if (!shouldCommitResolvedActiveMarkdownText({
-    activePath,
-    resolvedText: nextText,
-    activeWorkspaceEntriesSnapshot: args?.activeWorkspaceEntriesSnapshot,
-  })) {
-    return false
-  }
   if (hasMaterializedActivePathDrifted(activePath, explorerActivePathAtStart)) return false
   if (
     args?.applyToGraph !== true &&
@@ -325,11 +309,21 @@ async function settleMaterializedDocument(args: NonNullable<Parameters<typeof re
   const documentRemainsCurrent = !isMarkdownLikeFileName(activePath) || (matchesMarkdownDocumentPath(activePath, current.markdownDocumentName)
     && (current.markdownDocumentApplyViewPreset !== false || isWorkspaceDocumentCanvasGraphApplyDisabled(current.markdownDocumentText || ''))
     && (args.expectedSourceText === undefined || current.markdownDocumentText === args.expectedSourceText))
+  // A passive open can settle alongside discovery of a distinct file when the active bytes and existing records match.
+  if (args.applyToGraph === false && documentRemainsCurrent && args.expectedSourceText !== undefined
+    && !hasMaterializedActivePathDrifted(activePath, explorerAtStart) && current.sourceFiles.length > before.sourceFiles.length
+    && before.sourceFiles.some(file => file.source?.path === resolveWorkspaceSourcePathKey(activePath) && file.text === args.expectedSourceText)
+    && hasOnlySafeSourceFileAdditions({ before: before.sourceFiles, current: current.sourceFiles, allowUnrelatedAdditions: true })) {
+    return captureMaterializedWorkspaceSourceProof(activePath)
+  }
   if (hasMaterializedActivePathDrifted(activePath, explorerAtStart)
     || before.sourceFiles.length !== current.sourceFiles.length
     || before.sourceFiles.some((file, index) => !areSourceFileRecordsEqual(file, current.sourceFiles[index])
       && !areSourceFileRecordsEqual(documentOwnedRecord(file), current.sourceFiles[index]))) {
-    throw staleMaterialization(retryableLifecyclePublication && documentRemainsCurrent, 'active source lifecycle')
+    const loading = current.sourceFiles.find(file => file.source?.path === resolveWorkspaceSourcePathKey(activePath) && file.status === 'loading')
+    const activeParseStarted = !!loading && args.applyToGraph === true && sameMaterializationSourceIdentities(before.sourceFiles, current.sourceFiles)
+      && retainEquivalentMaterializationPeers(before.sourceFiles, current.sourceFiles, loading.id)
+    throw staleMaterialization((retryableLifecyclePublication || activeParseStarted) && documentRemainsCurrent, 'active source lifecycle')
   }
   if (!documentRemainsCurrent) throw staleMaterialization()
   return captureMaterializedWorkspaceSourceProof(activePath)
@@ -394,20 +388,21 @@ async function materializeGraphOwningActiveWorkspaceSourceFiles(args: GraphOwnin
   await settleMaterializedDocument({ applyToGraph: true, activePathOverride: args.activePath,
     fs: args.fs, activeWorkspaceEntriesSnapshot: args.workspaceEntries, expectedSourceText }, explorerActivePathAtStart)
   if (hasMaterializedActivePathDrifted(args.activePath, explorerActivePathAtStart)) throw staleMaterialization()
-  const mergedSourceFiles = useGraphStore.getState().sourceFiles, document = useGraphStore.getState()
+  const document = useGraphStore.getState(), mergedSourceFiles = document.sourceFiles
+  const editorSources = /\.py$/i.test(args.activePath)
+    ? mergedSourceFiles.filter(file => file.source?.path === resolveWorkspaceSourcePathKey(args.activePath)) : []
+  const persistedEditorText = editorSources.length === 1 ? editorSources[0]!.text : undefined
   await applyWorkspaceImportToCanvas({ fs: args.fs, createdPaths: [args.activePath], opts: {
     workspaceEntries: args.workspaceEntries, sourcesByPath: resolveWorkspaceSourceIndexSnapshot(args.sourcesByPath || undefined),
     premergedSourceFiles: mergedSourceFiles, applyToGraph: true, skipComposedGraphApply: isInitializationWorkspacePath(args.activePath),
     retryOnInventoryDrift: true,
     assertCurrent: () => {
       if (hasMaterializedActivePathDrifted(args.activePath, explorerActivePathAtStart)
-        || useGraphStore.getState().markdownDocumentName !== document.markdownDocumentName
-        || useGraphStore.getState().markdownDocumentText !== document.markdownDocumentText) throw staleMaterialization(false, 'graph import authority')
+        || hasMaterializationDocumentDrifted(args.activePath, document, useGraphStore.getState(), persistedEditorText)) throw staleMaterialization(false, 'graph import authority')
     },
   } })
   if (hasMaterializedActivePathDrifted(args.activePath, explorerActivePathAtStart)
-    || useGraphStore.getState().markdownDocumentName !== document.markdownDocumentName
-    || useGraphStore.getState().markdownDocumentText !== document.markdownDocumentText
+    || hasMaterializationDocumentDrifted(args.activePath, document, useGraphStore.getState(), persistedEditorText)
     || !sameMaterializationSourceIdentities(mergedSourceFiles, useGraphStore.getState().sourceFiles)) {
     throw staleMaterialization(true, 'graph import publication')
   }

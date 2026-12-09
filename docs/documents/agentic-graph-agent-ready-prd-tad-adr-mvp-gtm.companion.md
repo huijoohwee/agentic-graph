@@ -23,14 +23,16 @@ guideline_revision: "2.7.0"
 guideline_source: "https://github.com/huijoohwee/huijoohwee.github.io/blob/e8d2a10a8d3e5735c43edf350a22523df05fdf91/guidelines/prd-tad-adr-mvp-gtm-guidelines.md"
 reviewed_source_revision: "7fb85741121d8c2886027e4a630d013ba91c1027"
 previous_document_version: "1.28.0"
-prd_revision: "1.28.2"
-tad_revision: "1.28.2"
-adr_revision: "1.28.2"
-mvp_revision: "1.28.2"
-gtm_revision: "1.28.2"
+prd_revision: "1.29.6"
+tad_revision: "1.29.6"
+adr_revision: "1.29.6"
+mvp_revision: "1.29.6"
+gtm_revision: "1.29.6"
 ---
 
 # Agent-Ready Source Contract Companion
+
+The current five-role join is [`PLAN-AGENTIC-GRAPH-AGENT-READY-PRD-TAD-ADR-MVP-GTM@1.29.6`](agentic-graph-agent-ready-prd-tad-adr-mvp-gtm.md). The dated observations below retain their recorded revisions.
 
 ## Reference implementation: source owners and non-projection rules
 

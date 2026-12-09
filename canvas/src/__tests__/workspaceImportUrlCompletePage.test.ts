@@ -71,8 +71,9 @@ export async function testWorkspaceImportUrlHonorsExactDestinationAndRejectsFore
   if (imported.createdPaths.length !== 1 || imported.createdPaths[0] !== destinationPath) {
     throw new Error(`Expected the selected page destination to be honored, got ${JSON.stringify(imported.createdPaths)}`)
   }
-  if (await fs.readFileText(destinationPath) !== pageText) {
-    throw new Error('Expected complete authenticated page content at the exact selected destination')
+  const savedPageText = await fs.readFileText(destinationPath)
+  if (!savedPageText?.includes('Complete authenticated page content.') || !/kgWebpagePageSha256: [a-f0-9]{64}/.test(savedPageText)) {
+    throw new Error('Expected complete authenticated page content and recomputed identity at the exact selected destination')
   }
 
   const foreignPath = '/websites/example.test/guide/foreign.md'
@@ -149,6 +150,58 @@ export async function testWorkspaceImportUrlNormalizedPageBudgetRejectsInsteadOf
   }
   if ((failure as { code?: unknown })?.code === 'HTML_INPUT_LIMIT_EXCEEDED') return
   throw new Error('Expected an over-budget Import URL to fail without returning a partial page or fallback stub')
+}
+
+export async function testWorkspaceImportUrlPreservesRedirectedCanonicalWebpageUrl(): Promise<void> {
+  const shareUrl = 'https://example.test/share/p/abc123'
+  const canonicalUrl = 'https://example.test/posts/canonical-post'
+  const html = [
+    '<!doctype html>',
+    '<html><head><title>Canonical post</title></head><body><main><h1>Canonical post</h1>',
+    ...Array.from({ length: 30 }, (_, index) => `<p>Canonical body paragraph ${index + 1} keeps enough readable content to avoid low-fidelity fallback during redirect import validation.</p>`),
+    '</main></body></html>',
+  ].join('')
+  const g = globalThis as GlobalWithFetch
+  const previousFetch = g.fetch
+  const calls: string[] = []
+  g.fetch = (async (input: unknown) => {
+    const requestUrl = input instanceof URL ? input.toString() : String(input || '')
+    calls.push(requestUrl)
+    if (!requestUrl.startsWith('/__webpage_proxy?')) {
+      return new Response('not found', { status: 404, headers: { 'Content-Type': 'text/plain' } })
+    }
+    const params = new URLSearchParams(requestUrl.slice(requestUrl.indexOf('?') + 1))
+    if (params.get('url') !== shareUrl) throw new Error(`Expected proxy import to request the original share URL, got ${requestUrl}`)
+    return new Response(html, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'X-Agentic-Os-Final-Url': canonicalUrl,
+      },
+    })
+  }) as unknown as typeof fetch
+  resetWorkspaceUrlContentCacheForTests()
+  try {
+    const imported = await fetchWorkspaceUrlContent(shareUrl, { mode: 'import', viewHint: 'markdown' })
+    if (imported.normalizedUrl !== canonicalUrl) {
+      throw new Error(`Expected redirected share import to preserve the final canonical URL, got ${imported.normalizedUrl}`)
+    }
+    if (imported.name !== 'canonical-post.md') {
+      throw new Error(`Expected redirected share import to rename from the canonical URL, got ${imported.name}`)
+    }
+    if (!imported.text.includes(`kgWebpageUrl: "${canonicalUrl}"`)) {
+      throw new Error('Expected the saved webpage frontmatter to persist the canonical URL')
+    }
+    if (imported.text.includes(`kgWebpageUrl: "${shareUrl}"`)) {
+      throw new Error('Expected the original redirect-style share URL to stay out of the saved webpage frontmatter')
+    }
+    if (!calls.some(call => call.startsWith('/__webpage_proxy?'))) {
+      throw new Error('Expected redirected share imports to continue using the shared webpage proxy')
+    }
+  } finally {
+    g.fetch = previousFetch
+    resetWorkspaceUrlContentCacheForTests()
+  }
 }
 
 export async function testWorkspaceImportUrlRecoversSparseShellFromRenderedDom(): Promise<void> {
@@ -375,6 +428,39 @@ export async function testWorkspaceImportUrlExplainsRenderedPageRecoveryForAuthe
     )
     if (!error || !error.includes('Use copied page')) {
       throw new Error('Expected a generic authentication shell to explain the rendered-page import fallback')
+    }
+  } finally {
+    setWorkspaceWebpageDomExportForTests(null)
+    g.fetch = previousFetch
+    resetWorkspaceUrlContentCacheForTests()
+  }
+}
+
+export async function testWorkspaceImportUrlExplainsRenderedPageRecoveryForRenderedErrorShell(): Promise<void> {
+  const url = 'https://example.test/share/error-shell'
+  const errorShellHtml = '<!doctype html><html><head><title>Error</title></head><body><main><h1>Sorry, something went wrong.</h1><p>We&apos;re working on getting this fixed as soon as we can.</p><a href=\"/back\">Go back</a><a href=\"/help\">Help</a></main></body></html>'
+  const g = globalThis as GlobalWithFetch
+  const previousFetch = g.fetch
+  g.fetch = (async (input: unknown) => {
+    const requestUrl = input instanceof URL ? input.toString() : String(input || '')
+    if (requestUrl.startsWith('/__webpage_proxy?')) {
+      return new Response(errorShellHtml, { status: 400, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+    }
+    return new Response('not found', { status: 404, headers: { 'Content-Type': 'text/plain' } })
+  }) as unknown as typeof fetch
+  setWorkspaceWebpageDomExportForTests(async args => ({
+    text: args.mode === 'html' ? errorShellHtml : "Sorry, something went wrong.\n\nWe're working on getting this fixed as soon as we can.\n\nGo back\nHelp",
+    title: 'Error',
+    clipped: false,
+  }))
+  resetWorkspaceUrlContentCacheForTests()
+  try {
+    const error = await fetchWorkspaceUrlContent(url, { mode: 'import', viewHint: 'markdown' }).then(
+      () => null,
+      value => String((value as { message?: unknown })?.message || value),
+    )
+    if (!error || !error.includes('Use copied page')) {
+      throw new Error('Expected a rendered error shell to explain the rendered-page import fallback')
     }
   } finally {
     setWorkspaceWebpageDomExportForTests(null)

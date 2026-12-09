@@ -20,7 +20,9 @@ import { resolveMarkdownWorkspaceApplyText } from '@/lib/markdown-workspace-runt
 import { preferCanonicalYamlFrontmatterFencedText } from '@/lib/markdown/frontmatter'
 import { buildActiveMarkdownDocumentPayload } from '@/features/markdown/activeMarkdownDocument'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import { shouldCommitResolvedActiveMarkdownText } from '@/features/source-files/sourceFilesRuntimeMaterialization'
+import assert from 'node:assert/strict'
+import { useMarkdownExplorerStore } from '@/features/markdown-explorer/store'
+import { reapplyActiveWorkspaceMarkdownDocument } from '@/features/source-files/sourceFilesRuntimeMaterialization'
 import { upsertWorkspaceDocsMirrorText } from '@/features/workspace-fs/workspaceSeedProvider'
 import type { WorkspaceEntry, WorkspaceFs } from '@/features/workspace-fs/types'
 
@@ -82,21 +84,25 @@ export function testWorkspaceDocumentSelectionRejectsEmptyNonFileText() {
   }
 }
 
-export function testClosedPaneReapplyCommitsEmptyKnownWorkspaceFile() {
-  const accepted = shouldCommitResolvedActiveMarkdownText({
-    activePath: '/chat-log/agenticOs_20260527193000.md' as never,
-    resolvedText: '',
-    activeWorkspaceEntriesSnapshot: [{
-      path: '/chat-log/agenticOs_20260527193000.md' as never,
-      parentPath: '/chat-log' as never,
-      kind: 'file',
-      name: 'agenticOs_20260527193000.md',
-      text: '',
-      updatedAtMs: 1,
-    }],
-  })
-  if (accepted !== true) {
-    throw new Error(`expected closed-pane reapply to commit an empty known workspace file, got ${String(accepted)}`)
+export async function testClosedPaneReapplyCommitsEmptyKnownWorkspaceFile() {
+  const fs = createMemoryWorkspaceFs()
+  const activePath = await fs.createFile({ parentPath: '/', name: 'new-chat.md', text: '' })
+  const previous = useGraphStore.getState()
+  const explorer = useMarkdownExplorerStore.getState()
+  const applied: string[] = []
+  try {
+    useMarkdownExplorerStore.setState({ activePath })
+    useGraphStore.setState({ markdownDocumentName: 'previous.md', markdownDocumentText: '# Previous',
+      setActiveMarkdownDocument: async ({ text }) => { applied.push(text); return true } })
+    assert.equal(await reapplyActiveWorkspaceMarkdownDocument({ fs, activeWorkspaceEntriesSnapshot: [] }), true)
+    assert.deepEqual(applied, [''])
+    const staleEntries = await fs.listEntries()
+    await fs.deleteEntry(activePath)
+    assert.equal(await reapplyActiveWorkspaceMarkdownDocument({ fs, activeWorkspaceEntriesSnapshot: staleEntries }), false)
+    assert.deepEqual(applied, [''])
+  } finally {
+    useGraphStore.setState(previous, true)
+    useMarkdownExplorerStore.setState(explorer, true)
   }
 }
 

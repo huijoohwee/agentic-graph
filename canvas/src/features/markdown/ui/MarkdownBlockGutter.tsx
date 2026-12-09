@@ -5,7 +5,7 @@ import { UI_RESPONSIVE_CONTENT_START_PADDING_CLASSNAME } from '@/lib/ui/responsi
 
 export const MARKDOWN_BLOCK_GUTTER_PADDING_LEFT_CLASS = UI_RESPONSIVE_CONTENT_START_PADDING_CLASSNAME
 export const MARKDOWN_BLOCK_GUTTER_PADDING_RIGHT_CLASS = 'pr-2'
-export const MARKDOWN_BLOCK_GUTTER_CONTROLS_INLINE_START_CLASS = 'left-[calc(var(--kg-content-start-offset-left,44px)-36px)]'
+export const MARKDOWN_BLOCK_GUTTER_CONTROLS_INLINE_START_CLASS = 'end-[calc(100%_-_var(--kg-content-start-offset-left,44px))]'
 export const MARKDOWN_BLOCK_GUTTER_CONTROLS_LIST_ROW_ALIGNMENT_CLASS = ''
 
 export const LINE_BLOCK_TRANSFER_TYPE = 'application/x-kg-md-lineblock'
@@ -101,10 +101,13 @@ export function useMarkdownLineBlockDnD(args: {
   }
 }
 
+const activeReorderReveal = new WeakMap<Document, () => void>()
+
 export function MarkdownBlockGutterControls(props: {
   canInsertLine: boolean
   onInsertLine: () => void
   canReorder: boolean
+  retainReorderReveal?: boolean
   onDragStart: (e: React.DragEvent) => void
   onDragEnd: () => void
   iconSizeClass: string
@@ -128,15 +131,55 @@ export function MarkdownBlockGutterControls(props: {
     revealClassName,
   } = props
 
+  const targetId = React.useId().replace(/[^a-z0-9]/gi, '').toLowerCase()
+  const gutterRef = React.useRef<HTMLSpanElement>(null)
+  const [reorderRevealed, setReorderRevealed] = React.useState(false)
+  const retainReorderReveal = canReorder && props.retainReorderReveal
+  React.useEffect(() => {
+    const gutter = gutterRef.current
+    const host = gutter?.parentElement
+    if (!retainReorderReveal || !gutter || !host) return
+    const doc = gutter.ownerDocument
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') release()
+    }
+    const deactivate = () => {
+      if (activeReorderReveal.get(doc) !== release) return
+      activeReorderReveal.delete(doc)
+      doc.removeEventListener('keydown', dismiss)
+    }
+    const release = () => {
+      deactivate()
+      setReorderRevealed(false)
+    }
+    const reveal = () => {
+      const previous = activeReorderReveal.get(doc)
+      if (previous === release) return
+      previous?.()
+      activeReorderReveal.set(doc, release)
+      doc.addEventListener('keydown', dismiss)
+      setReorderRevealed(true)
+    }
+    host.addEventListener('pointerenter', reveal)
+    gutter.addEventListener('focusin', reveal)
+    return () => {
+      host.removeEventListener('pointerenter', reveal)
+      gutter.removeEventListener('focusin', reveal)
+      release()
+    }
+  }, [retainReorderReveal])
   if (!canInsertLine && !canReorder) return null
-  const revealCls = revealClassName || 'group-hover:opacity-100'
+  const revealCls = [
+    'opacity-0 transition-opacity group-hover/gutter:opacity-100 group-focus-within/gutter:opacity-100',
+    revealClassName || 'group-hover:opacity-100',
+  ].join(' ')
 
   return (
     <span
+      ref={gutterRef}
       className={[
-        'absolute inset-y-0 opacity-0 transition-opacity',
+        'group/gutter absolute inset-y-0 z-10',
         MARKDOWN_BLOCK_GUTTER_CONTROLS_INLINE_START_CLASS,
-        revealCls,
         UI_THEME_TOKENS.text.tertiary,
         'flex items-center gap-0.5',
         containerClassName || '',
@@ -145,7 +188,9 @@ export function MarkdownBlockGutterControls(props: {
       {canInsertLine && (
         <button
           type="button"
-          className={`w-4 h-4 flex items-center justify-center rounded cursor-pointer ${UI_THEME_TOKENS.button.hoverText}`}
+          className={`agentic-toolbar-item cursor-pointer ${revealCls}`}
+          data-icon-only="true"
+          data-selection-target={`viewer-add-line-${targetId}`}
           aria-label={labelInsert}
           title={labelInsert}
           onClick={(e: React.MouseEvent) => {
@@ -160,7 +205,9 @@ export function MarkdownBlockGutterControls(props: {
       {canReorder && (
         <button
           type="button"
-          className={`w-4 h-4 flex items-center justify-center cursor-grab active:cursor-grabbing ${UI_THEME_TOKENS.button.hoverText}`}
+          className={`agentic-toolbar-item cursor-grab active:cursor-grabbing ${retainReorderReveal && reorderRevealed ? '' : revealCls}`}
+          data-icon-only="true"
+          data-selection-target={`viewer-reorder-line-${targetId}`}
           draggable
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}

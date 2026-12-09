@@ -1,4 +1,8 @@
 import path from 'node:path'
+import assert from 'node:assert/strict'
+import { buildGraphFeatureSearchBounds } from '../../../gympgrph/src/features/geospatial/mapPoiHitTesting'
+import { pickNearestPointFeature } from '../../../gympgrph/src/features/geospatial/pickNearestPointFeature'
+import { buildGrabMapsPoiRichMediaPreviewPayload, readGraphNodePoiDetail } from '@/features/geospatial/grabMapsPoiRichMedia'
 
 import { readUtf8 } from './geospatialHostIntegrationTestUtils'
 
@@ -9,6 +13,7 @@ export const testGeospatialPoiClickWiresHostActionAndRichMediaPanel = () => {
   const hookText = readUtf8(hookPath)
   const viewportText = readUtf8(viewportPath)
   const hostText = readUtf8(hostPath)
+  const activationText = readUtf8(path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'features', 'geospatial', 'graphFeatureInteraction.ts'))
 
   if (!hookText.includes('onPoiClick?: (detail: BasemapPoiClickDetail) => void')) {
     throw new Error('Expected basemap hook contract to expose onPoiClick callback')
@@ -54,9 +59,9 @@ export const testGeospatialPoiClickWiresHostActionAndRichMediaPanel = () => {
   if (viewportText.includes('gympgrphBridge.addNode(') || viewportText.includes('gympgrphBridge.updateNode(')) {
     throw new Error('Expected the shared POI preview to reuse panel runtime state without adding or mutating graph nodes')
   }
-  if (!hostText.includes('const activateGraphMapFeature = React.useCallback((feature: unknown) => {')
-    || !hostText.includes('readGraphFeaturePoiDetail(feature as unknown as FeatureCollection[\'features\'][number])')
-    || !hostText.includes('if (detail) handlePoiClick(detail)')) {
+  if (!hostText.includes('useGraphFeatureActivation(props.snapshot, props.handlers, handlePoiClick)')
+    || !activationText.includes('const detail = readGraphFeaturePoiDetail(')
+    || !activationText.includes('if (detail) onPoiClick(detail)')) {
     throw new Error('Expected a graph feature click to populate the existing Rich Media Panel through the shared POI handler')
   }
 }
@@ -70,15 +75,16 @@ export const testGeoDirectoryAndCanvasSelectionShareSourceFeature = () => {
   const mapLayersText = readUtf8(path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'maplibreLayers.ts'))
   const selectedFeatureIdsText = readUtf8(path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'features', 'geospatial', 'selectedGraphFeatureIds.ts'))
   const nearestFeatureText = readUtf8(path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'features', 'geospatial', 'pickNearestPointFeature.ts'))
+  const activationText = readUtf8(path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'features', 'geospatial', 'graphFeatureInteraction.ts'))
   const toolbarContract = [
     'const selectedNodeId = String(gympgrphBridge.selectedNodeId || \'\').trim()',
-    'record.kgSourceFeatureId ?? richMediaRecord?.kgSourceFeatureId',
+    'properties.kgSourceFeatureId ?? properties.id',
     'selectedMapFeatureId={selectedMapFeatureId}',
     "gympgrphBridge.setSelectionSource('toolbar')",
     'gympgrphBridge.selectNode(String(targetNode.id))',
     'publishGrabMapsPoiRichMediaPreview(buildGrabMapsPoiRichMediaPreviewPayload({',
     'generation !== mapFeatureSelectionGenerationRef.current',
-    'requestGeospatialFitToSelection()',
+    'readGraphNodePoiDetail(targetNode, featureId)',
   ]
   const missingToolbarContracts = toolbarContract.filter(contract => !toolbarText.includes(contract))
   if (missingToolbarContracts.length) {
@@ -88,25 +94,25 @@ export const testGeoDirectoryAndCanvasSelectionShareSourceFeature = () => {
     || !directoryText.includes('setSelectedId(current => current === nextId ? current : nextId)')) {
     throw new Error('Expected Local POI Directory selection to follow the selected Canvas source feature')
   }
-  if (!hostText.includes("setSelectionSource?.('canvas')")
-    || !hostText.includes('selectNode(nodeId)')
+  if (!activationText.includes("('canvas')")
+    || !activationText.includes('selectGraphNode(nodeId)')
+    || !activationText.includes('emitGraphMapFeatureSelected({ sourceFeatureId, graphFeatureId })')
     || !hostText.includes('activateGraphMapFeature(first)')) {
     throw new Error('Expected map marker selection to activate the source feature and keep the Geo directory on shared selection')
   }
-  if (!hostText.includes('pickNearestPointFeature(')
+  if (!activationText.includes('pickNearestPointFeature(')
     || !nearestFeatureText.includes('GRAPH_POINT_PICK_RADIUS_PX = 24')
     || !hostText.includes('map.on(\'click\', onClick)')) {
     throw new Error('Expected point clicks missed by layer hit-testing to resolve against the nearest active graph feature')
   }
-  if (!basemapText.includes('const isCoarseRegionFeature = (feature: unknown): boolean =>')
-    || !basemapText.includes('!isCoarseRegionFeature(f)')) {
+  if (!basemapText.includes('!isCoarseRegionFeature(f)')) {
     throw new Error('Expected coarse regions to remain map context rather than intercept point selection')
   }
   if (!selectedFeatureIdsText.includes('richMediaPoiProperties')
     || !hostText.includes('resolveSelectedGeoGraphNodeIds(snapshotGraphData, getSnapshotSelectedNodeIds(props.snapshot))')) {
     throw new Error('Expected selected Rich Media source IDs to resolve to their graph-backed map features')
   }
-  if (!hostText.includes('kgSelected: selectedNodeIds.has(featureId)')
+  if (!hostText.includes('markSelectedGeoGraphFeatures(')
     || !mapLayersText.includes("['==', ['get', 'kgSelected'], true]")) {
     throw new Error('Expected the selected source feature to be visibly highlighted on the shared MapLibre map')
   }
@@ -118,7 +124,8 @@ export const testGeoDirectoryAndCanvasSelectionShareSourceFeature = () => {
     || !affordanceText.includes('button.dataset.kgSourceFeature = id')) {
     throw new Error('Expected map points to expose keyboard-operable semantic controls for accessibility and selection tooling')
   }
-  if (affordanceText.includes("createElement('div')") || affordanceText.includes('aria-hidden')) {
+  if (!affordanceText.includes('surface.dataset.kgGraphFeatureControls')
+    || affordanceText.includes("button.setAttribute('aria-hidden'")) {
     throw new Error('Expected map feature controls to avoid generic or aria-hidden wrappers')
   }
 }
@@ -234,7 +241,11 @@ export const testGeospatialHostGraphNodeClickCyclesOverlappingFeaturesWithoutHov
   if (!text.includes('let first = Array.isArray(features) ? pickFeatureForClick(features, point) : null')) {
     throw new Error('Expected GeospatialHost click picking to use click-cycle feature resolution instead of first-hit only')
   }
-  if (!text.includes('activateGraphMapFeature(first)') || !text.includes('selectGraphNodeFromMapFeature(feature)')) {
+  const activation = readUtf8(path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'features', 'geospatial', 'graphFeatureInteraction.ts'))
+  if (!text.includes('activateGraphMapFeature(first)')
+    || !activation.includes('selectGraphNode(nodeId)')
+    || !activation.includes('emitGraphMapFeatureSelected({ sourceFeatureId, graphFeatureId })')
+    || !activation.includes('if (detail) onPoiClick(detail)')) {
     throw new Error('Expected GeospatialHost map clicks to select the source feature and populate the existing Rich Media Panel')
   }
   if (text.includes("map.on('mousemove', onMove)")) {
@@ -246,11 +257,9 @@ export const testGeospatialHostPreservesFeaturePropertiesForRichPoiRendering = (
   const hostPath = path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'GeospatialHost.tsx')
   const basemapPath = path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'features', 'geospatial', 'useMapLibreBasemap.ts')
   const richMediaPath = path.resolve(process.cwd(), 'src', 'features', 'geospatial', 'grabMapsPoiRichMedia.ts')
-  const viewportPath = path.resolve(process.cwd(), 'src', 'components', 'CanvasViewportGeospatialOverlay.tsx')
   const hostText = readUtf8(hostPath)
   const basemapText = readUtf8(basemapPath)
   const richMediaText = readUtf8(richMediaPath)
-  const viewportText = readUtf8(viewportPath)
 
   if (!hostText.includes("from 'grph-shared/geospatial/poiRichMedia'")) {
     throw new Error('Expected GeospatialHost to reuse the shared POI rich-media normalization helper')
@@ -271,15 +280,33 @@ export const testGeospatialHostPreservesFeaturePropertiesForRichPoiRendering = (
     throw new Error('Expected basemap-native POI picking to avoid duplicate graph-overlay Rich Media writes')
   }
   if (!basemapText.includes('nearbyFeatures.some(isGraphOverlayFeature)')
-    || !basemapText.includes('GRAPH_POINT_PICK_RADIUS_PX')) {
+    || !basemapText.includes('buildGraphFeatureSearchBounds(clickPoint)')) {
     throw new Error('Expected basemap POI picking to yield within the shared graph-point hit radius')
   }
   if (!richMediaText.includes('buildGeoPoiRichMediaRows') || !richMediaText.includes('buildGeoPoiRichMediaSemanticKey')) {
     throw new Error('Expected GrabMaps POI srcdoc rendering to reuse shared metadata rows and semantic keys')
   }
-  if (!viewportText.includes('normalizeGeoPoiRichMediaProperties(detail.properties)')) {
-    throw new Error('Expected CanvasViewport POI handoff to normalize source properties once before Rich Media writeback')
-  }
+  const point = { x: 100, y: 100 }
+  const bounds = buildGraphFeatureSearchBounds(point)
+  assert.deepEqual(bounds, [[76, 76], [124, 124]])
+  const feature = { geometry: { type: 'Point', coordinates: [103.8, 1.3] } }
+  assert.equal(pickNearestPointFeature([feature], point, () => ({ x: 124, y: 100 })), feature)
+  assert.equal(pickNearestPointFeature([feature], point, () => ({ x: 125, y: 100 })), null)
+
+  const node = { id: 'graph-poi', type: 'GeoFeature', label: 'Example <Market>', properties: {
+    geo: { lng: 103.8, lat: 1.3 }, category: 'Retail', address: '100 Sample Road',
+  } }
+  const detail = readGraphNodePoiDetail(node, 'source-poi')
+  assert.ok(detail)
+  assert.equal(detail.properties?.kgSourceFeatureId, 'source-poi')
+  const preview = buildGrabMapsPoiRichMediaPreviewPayload({ detail, graphData: null })
+  assert.equal(preview.label, node.label)
+  assert.match(preview.srcDoc, /Example &lt;Market&gt;/)
+  assert.match(preview.srcDoc, /100 Sample Road/)
+  assert.match(preview.srcDoc, /Retail/)
+  assert.equal(readGraphNodePoiDetail({
+    ...node, properties: { ...node.properties, localPoiRole: 'region' },
+  }, 'source-region'), null)
 }
 
 export const testLaunchDropdownFallbackActivatesFirstImportedWorkspaceFile = () => {

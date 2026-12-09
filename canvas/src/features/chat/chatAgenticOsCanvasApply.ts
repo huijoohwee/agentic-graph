@@ -1,3 +1,4 @@
+import { runCanvasAuthoringTurn } from '@/features/graph-editor/canvasAuthoringTurn'
 import { shouldApplyImportedCanvasDocumentToGraph } from '@/features/markdown-workspace/workspaceImport'
 import { applyWorkspaceImportToCanvas } from '@/features/workspace-fs/applyWorkspaceImportToCanvas'
 import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
@@ -93,6 +94,15 @@ export async function applyChatAgenticOsDocumentTextToCanvas({
   })
 }
 
+export async function canApplyChatAgenticOsWorkspaceDocumentToCanvas(path: string): Promise<boolean> {
+  const workspacePath = normalizeWorkspacePath(path)
+  if (!workspacePath) return false
+  const fs = await getWorkspaceFs()
+  await fs.ensureSeed()
+  const text = String((await fs.readFileText(workspacePath)) || '')
+  return shouldApplyImportedCanvasDocumentToGraph({ path: workspacePath, text })
+}
+
 export async function applyChatAgenticOsWorkspaceDocumentToCanvas(path: string): Promise<boolean> {
   const workspacePath = normalizeWorkspacePath(path)
   if (!workspacePath) return false
@@ -111,4 +121,34 @@ export async function applyChatAgenticOsWorkspaceDocumentToCanvas(path: string):
   if (!await activateChatAgenticOsWorkspacePath(workspacePath)) return false
   const name = workspaceDocumentKey(workspacePath) || workspaceBasename(workspacePath) || workspacePath
   return await applyChatAgenticOsDocumentTextToCanvas({ name, text })
+}
+
+export async function applyCanvasAuthoringReply(
+  initial: ReturnType<typeof useGraphStore.getState>, controller: AbortController, reply: string, drawing = false,
+  generatePaths?: (prompt: string) => Promise<string[][]>,
+  generateSpec?: (prompt: string, state: ReturnType<typeof useGraphStore.getState>) => Promise<import('@/features/graph-editor/canvasDiagramPatch').CanvasDiagramAuthoringSpec>,
+) {
+  return runCanvasAuthoringTurn(initial, controller, 'Apply canvas diagram', async state => {
+    if (drawing) {
+      const { isStructuredDiagramAuthoringPrompt } = await import('./promptPresetInvocation')
+      if (generateSpec && isStructuredDiagramAuthoringPrompt(reply)) {
+        const { stageDiagramAuthoringSpec } = await import('@/features/graph-editor/canvasDiagramPatch')
+        const spec = await generateSpec(reply, state)
+        controller.signal.throwIfAborted()
+        return stageDiagramAuthoringSpec(state, spec)
+      }
+      const { stageSketchPrompt, CanvasDescriptionNeedsModel } = await import('@/features/graph-editor/canvasSketchPrompt')
+      controller.signal.throwIfAborted()
+      try {
+        return stageSketchPrompt(state, reply, undefined, !!generatePaths)
+      } catch (error) {
+        if (!(error instanceof CanvasDescriptionNeedsModel) || !generatePaths) throw error
+        const paths = await generatePaths(reply)
+        controller.signal.throwIfAborted()
+        return stageSketchPrompt(state, reply, paths)
+      }
+    }
+    const { stageCanvasReply } = await import('@/features/graph-editor/canvasAuthoringFlow')
+    return stageCanvasReply(state, reply)
+  })
 }

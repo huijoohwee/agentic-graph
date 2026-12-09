@@ -1,3 +1,4 @@
+import { DashboardPrimitive } from 'agentic-design-system/react/dashboard'
 import { PanelSelect, PanelTextInput } from '@/lib/ui/panelFormControls'
 import React from 'react'
 import { DASHBOARD_TEMPLATE_PATH, readDashboardTemplate } from '@/components/DashboardCanvas/dashboardTemplateSource'
@@ -95,9 +96,8 @@ export default function AgentMissionDashboardExport() {
     finally { if (!active.signal.aborted) setBusy(false) }
   }
   const inputPath = files?.input ?? (source === 'file' ? '' : nativePath)
-  return <details className={`min-w-0 rounded p-3 ${UI_THEME_TOKENS.border.outline}`} aria-label="Create Markdown dashboard">
-    <summary className="cursor-pointer text-sm font-semibold">Markdown dashboard</summary>
-    <section className="mt-3 grid gap-3 text-xs">
+  return <DashboardPrimitive kind="disclosure" title="Markdown dashboard" ariaLabel="Create Markdown dashboard">
+    <section className="grid gap-3">
       <p>Apply a Markdown template to a complete observation. Saved reports retain the Mission content and layout and reopen offline.</p>
       <label className="flex min-w-0 items-center gap-2"><span className={`${UI_THEME_TOKENS.control.height} min-w-0 content-center truncate`}>Observation</span><PanelSelect aria-label="Dashboard input source" className={`${UI_THEME_TOKENS.control.singleLine} rounded border bg-transparent`} value={source} disabled={busy} onValueChange={selectedValueInput => { setSource(selectedValueInput as typeof source); setStatus(''); setSavedFiles(null) }}>
         <option value="workspace">Workspace · .workspace</option><option value="mission">Current Mission</option><option value="file">Imported snapshot</option>
@@ -117,5 +117,5 @@ export default function AgentMissionDashboardExport() {
       <section className="min-w-0"><button type="button" title="Save dashboard Markdown" className={button} disabled={busy || (source === 'mission' ? !inspection : source === 'file' && !input)} onClick={() => void save()}>Save dashboard Markdown</button></section>
       <p role="status">{status}</p>
     </section>
-  </details>
+  </DashboardPrimitive>
 }

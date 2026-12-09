@@ -1,3 +1,4 @@
+import { readAssistantTextIncrement } from './assistantContentText'
 import {
   extractAssistantStreamDelta,
   parseSseEvents,
@@ -6,13 +7,6 @@ import {
   readRunTextProviderIncompleteReason,
   RunTextProviderIncompleteError,
 } from './runTextProviderResponse'
-
-const TERMINAL_AGGREGATE_EVENT_TYPES = new Set([
-  'response.output_text.done',
-  'response.content_part.done',
-  'response.output_item.done',
-  'response.completed',
-])
 
 type RunTextReasoningSignal = {
   textDelta: string
@@ -131,16 +125,9 @@ export async function readRunTextEventStream(args: {
     const eventType = payload && typeof payload === 'object'
       ? String((payload as { type?: unknown }).type || '').trim().toLowerCase()
       : ''
-    const isTerminalAggregate = TERMINAL_AGGREGATE_EVENT_TYPES.has(eventType)
-    if (isTerminalAggregate && fullText) {
-      if (next === fullText || fullText.endsWith(next)) return
-      if (next.startsWith(fullText)) {
-        fullText = next
-        args.onText?.(fullText)
-        return
-      }
-    }
-    fullText += next
+    const increment = readAssistantTextIncrement(eventType, fullText, next)
+    if (!increment) return
+    fullText += increment
     args.onText?.(fullText)
   }
   const consumeEvents = (events: readonly string[]) => {

@@ -3,7 +3,7 @@ import {
   GEOSPATIAL_MODE_CHANGED_EVENT,
 } from './constants.js'
 
-export type GeospatialViewMode = '2d-svg' | '2d' | '2d-modern' | '3d' | '3d-modern'
+export type GeospatialViewMode = import('agentic-geo/views').GeoViewMode
 
 export type GeospatialModeChangedDetail = {
   enabled?: boolean

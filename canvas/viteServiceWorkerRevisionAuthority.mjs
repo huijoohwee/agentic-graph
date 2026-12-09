@@ -91,7 +91,14 @@ export const buildServiceWorkerRevisionAuthoritySource = sourceRevision => {
 
 export const createServiceWorkerRevisionAuthorityPlugin = sourceRevision => ({
   name: 'agentic-graph-service-worker-revision-authority',
-  apply: 'build',
+  configureServer(server) {
+    const reviewInstance = process.env.AGENTIC_OS_REVIEW_INSTANCE
+    server.middlewares.use((_request, response, next) => {
+      if (SOURCE_REVISION_PATTERN.test(sourceRevision)) response.setHeader('X-Agentic-Dev-Revision', sourceRevision)
+      if (reviewInstance) response.setHeader('X-Agentic-Review-Instance', reviewInstance)
+      next()
+    })
+  },
   generateBundle() {
     this.emitFile({
       type: 'asset',

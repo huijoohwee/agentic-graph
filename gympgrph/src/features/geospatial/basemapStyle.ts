@@ -1,12 +1,14 @@
+import { LS_KEYS } from '../../lib/config.js'
+import { geoView, grabMapsHost } from 'agentic-geo/views'
 import type { GeospatialViewMode } from '../../hooks/store/types.js'
 
 import { GRABMAPS_DEFAULT_STYLE_URL } from 'grph-shared/geospatial/grabMapsSsot'
 import { readGrabMapsAuthModeFromBrowser, readGrabMapsByokApiKeyFromBrowser } from 'grph-shared/geospatial/grabMapsAuth'
 
 export const SAFE_SVG_FALLBACK_STYLE_SENTINEL = 'kg:style:svg-fallback'
-export const MAPLIBRE_CLASSIC_DEFAULT_STYLE_URL = 'https://demotiles.maplibre.org/style.json'
-export const MAPLIBRE_MODERN_DEFAULT_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'
-export const MAPLIBRE_GLOBE_DEFAULT_STYLE_URL = 'https://demotiles.maplibre.org/globe.json'
+export const MAPLIBRE_CLASSIC_DEFAULT_STYLE_URL = geoView('2d').styleUrl!
+export const MAPLIBRE_MODERN_DEFAULT_STYLE_URL = geoView('2d-modern').styleUrl!
+export const MAPLIBRE_GLOBE_DEFAULT_STYLE_URL = geoView('3d').styleUrl!
 export const MAPLIBRE_DEFAULT_STYLE_URL = MAPLIBRE_CLASSIC_DEFAULT_STYLE_URL
 export const DEFAULT_GEOSPATIAL_VIEW_MODE: GeospatialViewMode = '2d-modern'
 export const FLIGHT_GEO_BOOTSTRAP_STYLE = Object.freeze({
@@ -34,19 +36,13 @@ export const normalizeGeospatialViewMode = (mode: unknown): GeospatialViewMode =
         ? '2d-modern'
         : mode === '2d'
           ? '2d'
-          : mode === '2d-svg'
-            ? '2d-svg'
+          : mode === '2d-svg' || mode === 'offline-directory'
+            ? 'offline-directory'
             : DEFAULT_GEOSPATIAL_VIEW_MODE
 }
 
 export const getBuiltInDefaultStyleUrl = (mode: GeospatialViewMode): string => {
-  return mode === '3d'
-    ? MAPLIBRE_GLOBE_DEFAULT_STYLE_URL
-    : mode === '2d-modern'
-      ? MAPLIBRE_MODERN_DEFAULT_STYLE_URL
-      : mode === '3d-modern'
-        ? MAPLIBRE_MODERN_DEFAULT_STYLE_URL
-        : MAPLIBRE_CLASSIC_DEFAULT_STYLE_URL
+  return geoView(mode).styleUrl ?? MAPLIBRE_CLASSIC_DEFAULT_STYLE_URL
 }
 
 export const resolveCanonicalPersistedGeospatialStyleUrl = (
@@ -59,7 +55,7 @@ export const resolveCanonicalPersistedGeospatialStyleUrl = (
 
 export const isGrabMapsStyleUrl = (rawUrl: string): boolean => {
   try {
-    return new URL(String(rawUrl || '').trim()).hostname.toLowerCase() === 'maps.grab.com'
+    return new URL(String(rawUrl || '').trim()).hostname.toLowerCase() === grabMapsHost
   } catch {
     return false
   }
@@ -93,7 +89,7 @@ export const resolveEffectiveGeospatialStyleUrl = (
   rawStyleUrl: string | null | undefined,
 ): string => {
   const normalizedViewMode = normalizeGeospatialViewMode(viewMode)
-  if (normalizedViewMode === '2d-svg') return SAFE_SVG_FALLBACK_STYLE_SENTINEL
+  if (normalizedViewMode === 'offline-directory') return SAFE_SVG_FALLBACK_STYLE_SENTINEL
   const normalizedStyleUrl = normalizePersistedGeospatialStyleUrl(rawStyleUrl)
   if (!normalizedStyleUrl || normalizedStyleUrl === SAFE_SVG_FALLBACK_STYLE_SENTINEL) {
     return getBuiltInDefaultStyleUrl(normalizedViewMode)
@@ -134,4 +130,11 @@ export const canAttemptGrabMapsStyle = (): boolean => {
   const mode = readGrabMapsAuthModeFromBrowser()
   if (mode === 'serverManaged') return true
   return !!readGrabMapsByokApiKeyFromBrowser()
+}
+
+export function sceneViewMode(saved: GeospatialViewMode, city: boolean): GeospatialViewMode {
+  try {
+    if (city && !window.localStorage.getItem(LS_KEYS.geospatialViewMode)) return 'offline-directory'
+  } catch { /* Storage may be unavailable. */ }
+  return normalizeGeospatialViewMode(saved)
 }

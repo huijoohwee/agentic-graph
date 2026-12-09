@@ -2,6 +2,7 @@ import { readWorkspaceObservation } from '@/features/agent-ready/workspaceObserv
 import assert from 'node:assert/strict'
 import { readWorkflowImport } from '@/features/agent-ready/agentWorkflowImport'
 import { readAgentRunImport, agentRunInspectionJson } from '@/features/agent-ready/agentRunImport'
+import { testAdkEventTraceImport } from './adkEventTraceImport.test'
 
 export async function testWorkflowImport(): Promise<void> {
   const manifestText = JSON.stringify({ schema: 'agentic-os/workflow-group/v1', id: 'all-worktrees' })
@@ -36,5 +37,5 @@ export async function testWorkflowImport(): Promise<void> {
   assert.equal(await readWorkspaceObservation(new AbortController().signal, (async () => new Response('{}', { status: 404 })) as typeof fetch), null)
   workspaceSource.manifestDigest = 'b'.repeat(64)
   await assert.rejects(readWorkspaceObservation(new AbortController().signal, workspaceRequest), /digest/)
-
+  await testAdkEventTraceImport()
 }

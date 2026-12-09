@@ -2,6 +2,7 @@ import { hashStringToHex } from '@/lib/hash/stringHash'
 import { projectSequenceGraph } from '@/features/sequence/sequenceGraphProjection'
 import { slugify } from './markdownJsonLdUtils'
 import { readMermaidDiagramKind } from 'grph-shared/markdown/mermaidInput'
+import { parseExtendedMermaidFamily } from './markdownJsonLdMermaidExtendedFamilies'
 import {
   mapMermaidShapeToPrimitive,
   mergeMermaidNamedStyles,
@@ -22,29 +23,54 @@ export interface MermaidParserContext {
   mkMeta: (startLine: number, endLine: number) => Record<string, unknown>
 }
 
-/**
- * Parses Mermaid frontmatter code.
- * Supports:
- * - Flowchart (graph TD, LR, etc.)
- * - Subgraphs (nested, labeled)
- * - Nodes with labels (including Markdown strings in quotes)
- * - Edges (--> , ---, -.->, ==>) with labels
- * - Click events
- */
-export const parseMermaidFrontmatter = (code: string, ctx: MermaidParserContext): void => {
-  if (/^\s*sequenceDiagram\b/.test(code)) { projectSequenceGraph(code, ctx); return }
-  if (readMermaidDiagramKind(code) !== 'flowchart') return
+const splitTopLevelByChar = (input: string, delimiter: ';' | '&'): string[] => {
+  const out: string[] = []
+  let cur = ''
+  let quote: '"' | "'" | '`' | null = null
+  let bracketDepth = 0
+  let parenDepth = 0
+  let braceDepth = 0
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i]!
+    const prev = i > 0 ? input[i - 1] : ''
+    if (quote) {
+      cur += ch
+      if (ch === quote && prev !== '\\') quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch
+      cur += ch
+      continue
+    }
+    if (ch === '[') bracketDepth += 1
+    else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1)
+    else if (ch === '(') parenDepth += 1
+    else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1)
+    else if (ch === '{') braceDepth += 1
+    else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1)
 
-  const {
-    gid,
-    docId,
-    diagramId,
-    diagramScope,
-    startIndex,
-    ensureNode,
-    addRel,
-    mkMeta,
-  } = ctx
+    if (ch === delimiter && bracketDepth === 0 && parenDepth === 0 && braceDepth === 0) {
+      if (cur.trim()) out.push(cur.trim())
+      cur = ''
+      continue
+    }
+    cur += ch
+  }
+  if (cur.trim()) out.push(cur.trim())
+  return out
+}
+
+export const parseMermaidFrontmatter = (code: string, ctx: MermaidParserContext): void => {
+  const diagramKind = readMermaidDiagramKind(code)
+  if (diagramKind === 'sequence') {
+    projectSequenceGraph(code, ctx)
+    return
+  }
+  if (parseExtendedMermaidFamily(diagramKind, code, ctx)) return
+  if (diagramKind !== 'flowchart') return
+
+  const { gid, docId, diagramId, diagramScope, startIndex, ensureNode, addRel, mkMeta } = ctx
   const scope: 'frontmatter' | 'block' = diagramScope === 'frontmatter' ? 'frontmatter' : 'block'
   const isFrontmatter = scope === 'frontmatter'
 
@@ -52,7 +78,6 @@ export const parseMermaidFrontmatter = (code: string, ctx: MermaidParserContext)
   if (lines.length === 0) return
 
   const diagramKey = diagramId ? hashStringToHex(diagramId) : 'd'
-
   const mermaidNodeIdsByName = new Map<string, string>()
   const mermaidSubgraphIdsByName = new Map<string, string>()
   const docSubgraphIds = new Set<string>()
@@ -61,74 +86,72 @@ export const parseMermaidFrontmatter = (code: string, ctx: MermaidParserContext)
   const directStylesByName = new Map<string, Record<string, unknown>>()
   const linkStylesByIndex = new Map<number, Record<string, unknown>>()
   let defaultLinkStyle: Record<string, unknown> | null = null
-
-  // Track active subgraphs stack
   const subgraphStack: Array<{ name: string; id: string }> = []
+
+  // Expand lines into statements (skipping optional leading `--- ... ---` frontmatter).
+  const statements: Array<{ text: string; lineIndex: number }> = []
+  for (let i = 0; i < lines.length; i += 1) {
+    const rawTrimmed = String(lines[i] || '').trim()
+    if (!rawTrimmed || rawTrimmed.startsWith('%%')) continue
+    if (i === 0 && rawTrimmed === '---') {
+      let close = -1
+      for (let j = 1; j < lines.length; j += 1) {
+        if (String(lines[j] || '').trim() === '---') {
+          close = j
+          break
+        }
+      }
+      if (close >= 0) {
+        i = close
+        continue
+      }
+    }
+    for (const stmt of splitTopLevelByChar(rawTrimmed, ';')) {
+      if (stmt && !stmt.startsWith('%%')) statements.push({ text: stmt, lineIndex: i })
+    }
+  }
 
   const getMergedClassStyles = (nodeName: string): Record<string, unknown> => {
     const classes = nodeClasses.get(nodeName)
     if (!classes) return {}
     let mergedStyles: Record<string, unknown> = {}
-    classes.forEach((cls) => {
+    classes.forEach(cls => {
       const def = classDefs.get(cls)
       if (def) mergedStyles = { ...mergedStyles, ...def }
     })
     return mergedStyles
   }
 
-  for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i]?.trim() ?? ''
-    if (!trimmed) continue
-    if (trimmed.startsWith('%%')) continue
-
+  for (const { text: trimmed } of statements) {
     if (trimmed.startsWith('classDef ')) {
       const parts = trimmed.substring(9).trim().split(/\s+/)
       const className = parts[0]
       const styleStr = parts.slice(1).join(' ')
-      if (className && styleStr) {
-        classDefs.set(className, parseMermaidStyleString(styleStr))
-      }
+      if (className && styleStr) classDefs.set(className, parseMermaidStyleString(styleStr))
       continue
     }
-
     if (trimmed.startsWith('class ')) {
       const parts = trimmed.substring(6).trim().replace(/;$/, '').split(/\s+/)
       if (parts.length < 2) continue
       const classNamesStr = parts[parts.length - 1]
       const nodesStr = parts.slice(0, parts.length - 1).join(' ')
-
-      const nodeNames = nodesStr
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean)
-
-      const classNames = String(classNamesStr || '')
-        .split(',')
-        .map(s => s.trim())
-        .filter(Boolean)
-
+      const nodeNames = nodesStr.split(',').map(s => s.trim()).filter(Boolean)
+      const classNames = String(classNamesStr || '').split(',').map(s => s.trim()).filter(Boolean)
       if (!nodeNames.length || !classNames.length) continue
-      for (let j = 0; j < nodeNames.length; j += 1) {
-        const nodeName = nodeNames[j]!
+      for (const nodeName of nodeNames) {
         if (!nodeClasses.has(nodeName)) nodeClasses.set(nodeName, new Set())
         const set = nodeClasses.get(nodeName)!
-        for (let k = 0; k < classNames.length; k += 1) {
-          set.add(classNames[k]!)
-        }
-      }
-    }
-
-    if (trimmed.startsWith('style ')) {
-      const match = /^style\s+([A-Za-z0-9_.-]+)\s+(.+)$/.exec(trimmed)
-      if (match) {
-        const targetName = String(match[1] || '').trim()
-        const styleStr = String(match[2] || '').trim()
-        const style = parseMermaidStyleString(styleStr)
-        mergeMermaidNamedStyles(directStylesByName, targetName, style)
+        for (const cn of classNames) set.add(cn)
       }
       continue
     }
-
+    if (trimmed.startsWith('style ')) {
+      const match = /^style\s+([A-Za-z0-9_.-]+)\s+(.+)$/.exec(trimmed)
+      if (match) {
+        mergeMermaidNamedStyles(directStylesByName, String(match[1] || '').trim(), parseMermaidStyleString(String(match[2] || '').trim()))
+      }
+      continue
+    }
     if (trimmed.startsWith('linkStyle ')) {
       const match = /^linkStyle\s+([^\s]+)\s+(.+)$/.exec(trimmed)
       if (match) {
@@ -137,21 +160,17 @@ export const parseMermaidFrontmatter = (code: string, ctx: MermaidParserContext)
         if (indexesToken.toLowerCase() === 'default') {
           defaultLinkStyle = { ...(defaultLinkStyle || {}), ...style }
         } else {
-          const parts = indexesToken.split(',').map(s => s.trim()).filter(Boolean)
-          for (let i = 0; i < parts.length; i += 1) {
-            const n = Number(parts[i])
+          for (const part of indexesToken.split(',').map(s => s.trim()).filter(Boolean)) {
+            const n = Number(part)
             if (!Number.isFinite(n) || n < 0) continue
             const index = Math.floor(n)
-            const prev = linkStylesByIndex.get(index) || {}
-            linkStylesByIndex.set(index, { ...prev, ...style })
+            linkStylesByIndex.set(index, { ...(linkStylesByIndex.get(index) || {}), ...style })
           }
         }
       }
-      continue
     }
   }
 
-  // Helper to get or create a node
   const getOrCreateNode = (
     name: string,
     label: string | null,
@@ -161,21 +180,18 @@ export const parseMermaidFrontmatter = (code: string, ctx: MermaidParserContext)
   ): string => {
     const safeName = name.trim()
     if (!safeName) return ''
-
     const existing = mermaidNodeIdsByName.get(safeName)
     if (existing) return existing
 
     const nodeId = `mermaid:${gid}:${diagramKey}:${slugify(safeName)}`
     mermaidNodeIdsByName.set(safeName, nodeId)
-
-    // Determine parent subgraph
     const currentSubgraph = subgraphStack.length > 0 ? subgraphStack[subgraphStack.length - 1] : null
-    
     const primitive = mapMermaidShapeToPrimitive(shape)
     const canonicalShape = typeof shape === 'string' ? shape.trim().toLowerCase() : ''
-    const visualShape = canonicalShape === 'circle' || canonicalShape === 'rect' || canonicalShape === 'diamond' || canonicalShape === 'hex'
-      ? canonicalShape
-      : 'rect'
+    const visualShape =
+      canonicalShape === 'circle' || canonicalShape === 'rect' || canonicalShape === 'diamond' || canonicalShape === 'hex'
+        ? canonicalShape
+        : 'rect'
     const nodeProps: Record<string, unknown> = {
       nodeName: safeName,
       label: label ?? safeName,
@@ -192,16 +208,14 @@ export const parseMermaidFrontmatter = (code: string, ctx: MermaidParserContext)
     if (currentSubgraph) {
       nodeProps.mermaidSubgraphName = currentSubgraph.name
       nodeProps['visual:parentId'] = currentSubgraph.id
-      nodeProps['visual:topParentId'] = subgraphStack.length > 0 ? subgraphStack[0]!.id : currentSubgraph.id
+      nodeProps['visual:topParentId'] = subgraphStack[0]!.id
       addRel(currentSubgraph.id, 'hasMermaidNode', nodeId)
     }
 
     let classStyles = getMergedClassStyles(safeName)
     if (className) {
-        const extra = classDefs.get(className)
-        if (extra) {
-            classStyles = { ...classStyles, ...extra }
-        }
+      const extra = classDefs.get(className)
+      if (extra) classStyles = { ...classStyles, ...extra }
     }
     const directStyles = directStylesByName.get(safeName) || {}
 
@@ -214,27 +228,20 @@ export const parseMermaidFrontmatter = (code: string, ctx: MermaidParserContext)
       properties: { ...nodeProps, ...classStyles, ...directStyles },
       metadata: mkMeta(startIndex + lineIndex, startIndex + lineIndex),
     })
-    
-    // Link to document
     addRel(docId, 'hasMermaidNode', nodeId)
-
     return nodeId
   }
 
-  // Helper to ensure subgraph exists
   const ensureSubgraph = (name: string, label: string | null, lineIndex: number): string => {
     const safeName = name.trim()
     if (!safeName) return ''
-    
     const existing = mermaidSubgraphIdsByName.get(safeName)
     if (existing) return existing
 
     const subgraphId = `mermaid:${gid}:${diagramKey}:subgraph:${slugify(safeName)}`
     mermaidSubgraphIdsByName.set(safeName, subgraphId)
-
     const display = label || safeName
     const parent = subgraphStack.length > 0 ? subgraphStack[subgraphStack.length - 1] : null
-    
     const classStyles = getMergedClassStyles(safeName)
     const directStyles = directStylesByName.get(safeName) || {}
     ensureNode({
@@ -257,52 +264,41 @@ export const parseMermaidFrontmatter = (code: string, ctx: MermaidParserContext)
         ...(isFrontmatter ? { isMermaidFrontmatter: true } : {}),
         ...(diagramId ? { mermaidDiagramId: diagramId } : {}),
         'visual:topParentId': subgraphStack.length > 0 ? subgraphStack[0]!.id : subgraphId,
-        ...(parent ? { mermaidSubgraphName: parent.name } : {}),
-        ...(parent ? { 'visual:parentId': parent.id } : {}),
+        ...(parent ? { mermaidSubgraphName: parent.name, 'visual:parentId': parent.id } : {}),
         ...classStyles,
         ...directStyles,
       },
       metadata: mkMeta(startIndex + lineIndex, startIndex + lineIndex),
     })
-
-    // If there is a parent subgraph, link it
     if (parent) {
       addRel(parent.id, 'hasMermaidSubgraph', subgraphId)
-    } else {
-      // Top level subgraph attached to document
-       if (!docSubgraphIds.has(subgraphId)) {
-        docSubgraphIds.add(subgraphId)
-        addRel(docId, 'hasMermaidSubgraph', subgraphId)
-      }
+    } else if (!docSubgraphIds.has(subgraphId)) {
+      docSubgraphIds.add(subgraphId)
+      addRel(docId, 'hasMermaidSubgraph', subgraphId)
     }
-    
     return subgraphId
   }
 
-  // 2. Second pass: Parse nodes, edges, subgraphs
-  let mermaidEdgeIndex = 0
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
-    const trimmed = line.trim()
-    if (!trimmed) continue
-    if (/^(?:graph|flowchart)\b/i.test(trimmed)) continue
-    if (trimmed.startsWith('%%')) continue
+  const arrowRegex =
+    /\s*((?:--+|-\.-+|==+)(?:\s+[^|]+\s+)(?:--+|-\.-+|==+)>?|(?:--+|-\.-+|==+|o--+o|x--+x|<--+>)(?:>)?(?:\s*\|[^|]+\|\s*)?)\s*/
 
-    // --- Subgraph Start ---
+  let mermaidEdgeIndex = 0
+  for (const { text: trimmed, lineIndex: i } of statements) {
+    if (/^(?:graph|flowchart)\b/i.test(trimmed)) continue
+    if (/^direction\s+(?:TB|TD|BT|RL|LR)\b/i.test(trimmed)) continue
+    if (/^(?:classDef|class|style|linkStyle)\s+/.test(trimmed)) continue
+
     if (trimmed.toLowerCase().startsWith('subgraph ')) {
       const unquote = (raw: string): string => {
         const v = String(raw || '').trim()
-        if (v.length >= 2 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))) {
-          return v.slice(1, -1)
-        }
-        return v
+        return v.length >= 2 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))
+          ? v.slice(1, -1)
+          : v
       }
-
       const m =
         /^subgraph\s+([A-Za-z0-9_.-]+)(?:\s*\[([^\]]+)\]|\s+"([^"]+)")?/.exec(trimmed) ||
         /^subgraph\s+"([^"]+)"$/.exec(trimmed) ||
         /^subgraph\s+(.+)$/.exec(trimmed)
-
       if (m) {
         const hasExplicitId = m.length > 1 && /^[A-Za-z0-9_.-]+$/.test(String(m[1] || '').trim())
         const id = hasExplicitId ? String(m[1] || '').trim() : slugify(String(m[1] || '').trim() || `subgraph-${i + 1}`)
@@ -314,97 +310,67 @@ export const parseMermaidFrontmatter = (code: string, ctx: MermaidParserContext)
       continue
     }
 
-    // --- Subgraph End ---
     if (trimmed.toLowerCase() === 'end') {
       subgraphStack.pop()
       continue
     }
 
-
-
-    // --- Click Event ---
     const clickMatch =
-      /^click\s+([A-Za-z0-9_.-]+)\s+(?:"(#[^"]+)"|'(#[^']+)')(?:\s+(?:"[^"]*"|'[^']*'))?\s*$/.exec(trimmed)
+      /^click\s+([A-Za-z0-9_.-]+)\s+(?:href\s+)?(?:"(#[^"]+)"|'(#[^']+)')(?:\s+(?:"[^"]*"|'[^']*'))?\s*$/i.exec(trimmed)
     if (clickMatch) {
       const nodeName = String(clickMatch[1] || '').trim()
       const href = String(clickMatch[2] || clickMatch[3] || '').trim()
       const anchor = href.startsWith('#') ? href.slice(1).trim() : ''
       const nodeId = nodeName ? mermaidNodeIdsByName.get(nodeName) : undefined
-      if (nodeId && anchor) {
-        addRel(nodeId, 'pointsTo', `anchor:${gid}:${anchor}`)
-      }
+      if (nodeId && anchor) addRel(nodeId, 'pointsTo', `anchor:${gid}:${anchor}`)
       continue
     }
 
-    // --- Nodes & Edges ---
-    // Improved Arrow Regex: Allow spaces or no spaces
-    // Use capture group to keep the delimiter
-    // Regex matches: --text-->, -->, -.->, ==>
-    // And optionally labeled like `|label|`
-    // We split by: ( (arrow_part) (optional_label) )
-    // BUT split regex in JS is tricky.
-    
-    // Let's use a simpler approach: Match (Node) (Link) (Node) (Link) ...
-    // But nodes can contain special chars in labels.
-    
-    // We try to split by the link operators, keeping them.
-    // Link operators:
-    // \s*--+>\s*
-    // \s*-\.->\s*
-    // \s*==+>\s*
-    // \s*---\s*
-    // And labeled: \s*--\s*text\s*--\s* or \s*--\s*text\s*-->\s* (complex)
-    
-    // We stick to the basic arrows for now but make spaces optional.
-    // The previous regex was `/\s+((?:--+|-\.-+|==+)(?:>)?(?:\|[^|]+\|)?)\s+/`
-    // New regex: allow 0 spaces around arrow.
-    // `/\s*((?:--+|-\.-+|==+)(?:>)?(?:\|[^|]+\|)?)\s*/`
-    // Note: This might match `A-->B` as `A`, `-->`, `B`.
-    
-    // Updated to support multi-directional and circle/cross edges:
-    // o--o, x--x, <-->
-    const arrowRegex = /\s*((?:--+|-\.-+|==+)(?:\s+[^|]+\s+)(?:--+|-\.-+|==+)>?|(?:--+|-\.-+|==+|o--+o|x--+x|<--+>)(?:>)?(?:\s*\|[^|]+\|\s*)?)\s*/
     const parts = trimmed.split(arrowRegex)
-    
     if (parts.length === 1) {
-      const nodeDef = parseMermaidNodeString(parts[0])
-      if (nodeDef) {
-        getOrCreateNode(nodeDef.name, nodeDef.label, i, nodeDef.className, nodeDef.shape)
+      for (const token of splitTopLevelByChar(parts[0] || '', '&')) {
+        const nodeDef = parseMermaidNodeString(token)
+        if (nodeDef) getOrCreateNode(nodeDef.name, nodeDef.label, i, nodeDef.className, nodeDef.shape)
       }
     } else {
-      let currentSrcName: string | null = null
-      
-      const n0 = parseMermaidNodeString(parts[0])
-      if (n0) {
-        getOrCreateNode(n0.name, n0.label, i, n0.className, n0.shape)
-        currentSrcName = n0.name
+      let currentSrcNames: string[] = []
+      for (const token of splitTopLevelByChar(parts[0] || '', '&')) {
+        const n0 = parseMermaidNodeString(token)
+        if (n0) {
+          getOrCreateNode(n0.name, n0.label, i, n0.className, n0.shape)
+          currentSrcNames.push(n0.name)
+        }
       }
-      
-      for (let k = 1; k < parts.length; k += 2) {
-        const nextNodeStr = parts[k+1] // This is the node
-        
-        // Check if nextNodeStr is empty (e.g. trailing arrow?)
-        if (!nextNodeStr) continue;
 
-        const nNext = parseMermaidNodeString(nextNodeStr)
-        if (nNext && currentSrcName) {
-           getOrCreateNode(nNext.name, nNext.label, i, nNext.className, nNext.shape)
-           
-           const srcId = mermaidNodeIdsByName.get(currentSrcName)
-           const tgtId = mermaidNodeIdsByName.get(nNext.name)
-           
-           if (srcId && tgtId) {
-             const edgeToken = String(parts[k] || '')
-             const relationProps = {
-               ...(defaultLinkStyle || {}),
-               ...(linkStylesByIndex.get(mermaidEdgeIndex) || {}),
-               ...(readMermaidEdgeRelationProps(edgeToken) || {}),
-             }
-             addRel(srcId, 'pointsTo', tgtId, Object.keys(relationProps).length > 0 ? relationProps : undefined)
-             mermaidEdgeIndex += 1
-           }
-           
-           currentSrcName = nNext.name
+      for (let k = 1; k < parts.length; k += 2) {
+        const nextGroupStr = parts[k + 1]
+        if (!nextGroupStr) continue
+        const nextTargetNames: string[] = []
+        for (const token of splitTopLevelByChar(nextGroupStr, '&')) {
+          const nNext = parseMermaidNodeString(token)
+          if (nNext) {
+            getOrCreateNode(nNext.name, nNext.label, i, nNext.className, nNext.shape)
+            nextTargetNames.push(nNext.name)
+          }
+        }
+        if (currentSrcNames.length > 0 && nextTargetNames.length > 0) {
+          const edgeToken = String(parts[k] || '')
+          for (const srcName of currentSrcNames) {
+            for (const tgtName of nextTargetNames) {
+              const srcId = mermaidNodeIdsByName.get(srcName)
+              const tgtId = mermaidNodeIdsByName.get(tgtName)
+              if (srcId && tgtId) {
+                const relationProps = {
+                  ...(defaultLinkStyle || {}),
+                  ...(linkStylesByIndex.get(mermaidEdgeIndex) || {}),
+                  ...(readMermaidEdgeRelationProps(edgeToken) || {}),
+                }
+                addRel(srcId, 'pointsTo', tgtId, Object.keys(relationProps).length > 0 ? relationProps : undefined)
+                mermaidEdgeIndex += 1
+              }
+            }
+          }
+          currentSrcNames = nextTargetNames
         }
       }
     }

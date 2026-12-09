@@ -13,6 +13,8 @@ const CACHE_TTL_MS_REPO = 10 * 60_000
 const CACHE_TTL_MS_CONVERT = 8 * 60_000
 const CACHE_TTL_MS_ARTIFACT = 60 * 60_000
 const CACHE_TTL_MS_DEFAULT = 4 * 60_000
+const FINAL_URL_CACHE_TTL_MS = 15 * 60_000
+const FINAL_URL_CACHE_MAX_ENTRIES = 64
 const sourceLimit = (requested: number | undefined, fallback: number): number => {
   if (!Number.isFinite(requested) || Number(requested) <= 0) return fallback
   return Math.min(WEBPAGE_HTML_SOURCE_MAX_BYTES, Math.floor(Number(requested)))
@@ -28,13 +30,57 @@ const cacheTtlMsForKey = (key: string): number => {
 
 const textRequests = createWebpageTextRequestCache(cacheTtlMsForKey)
 const fetchCached = textRequests.fetch
+const fetchedFinalUrls = new Map<string, { finalUrl: string; at: number }>()
+
+const normalizeTrackedFinalUrl = (value: unknown): string => {
+  const raw = String(value || '').trim()
+  if (!raw) return ''
+  try {
+    const parsed = new URL(raw)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : ''
+  } catch {
+    return ''
+  }
+}
+
+const pruneFetchedFinalUrls = (): void => {
+  const now = Date.now()
+  for (const [key, value] of fetchedFinalUrls) {
+    if (!value.finalUrl || now - value.at > FINAL_URL_CACHE_TTL_MS) fetchedFinalUrls.delete(key)
+  }
+  while (fetchedFinalUrls.size > FINAL_URL_CACHE_MAX_ENTRIES) {
+    const oldestKey = fetchedFinalUrls.keys().next().value
+    if (oldestKey === undefined) break
+    fetchedFinalUrls.delete(oldestKey)
+  }
+}
+
+const rememberFetchedFinalUrl = (requestedUrl: string, finalUrl: string): void => {
+  const requestKey = String(requestedUrl || '').trim()
+  const normalizedFinalUrl = normalizeTrackedFinalUrl(finalUrl)
+  if (!requestKey || !normalizedFinalUrl) return
+  pruneFetchedFinalUrls()
+  fetchedFinalUrls.set(requestKey, { finalUrl: normalizedFinalUrl, at: Date.now() })
+}
+
+const readResponseFinalUrl = (res: Response): string => {
+  const headerUrl = normalizeTrackedFinalUrl(res.headers.get('x-agentic-os-final-url'))
+  if (headerUrl) return headerUrl
+  return ''
+}
 
 export function clearWebpageIframeSrcdocCaches(): void {
   textRequests.clear()
+  fetchedFinalUrls.clear()
   clearWebpageSandboxDocCaches()
   clearWebpageSandboxBlobUrlCache()
 }
 export { buildCodeViewerSrcdoc, buildWebpageHtmlSrcdoc, buildWebpageSandboxHtmlAsync as buildWebpageHtmlSrcdocAsync } from './webpageSandboxDoc'
+
+export function readFetchedWebpageFinalUrl(requestedUrl: string): string {
+  pruneFetchedFinalUrls()
+  return fetchedFinalUrls.get(String(requestedUrl || '').trim())?.finalUrl || ''
+}
 
 const yieldToMain = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -134,6 +180,7 @@ export async function fetchWebpageHtmlViaProxy(args: {
       const fetchHtmlText = async (requestUrl: string): Promise<string> => {
         const res = await fetchFn(requestUrl, { signal, headers: { Accept: 'text/html,*/*;q=0.9' } })
         if (!res.ok) throw createHttpStatusError(res.status)
+        rememberFetchedFinalUrl(u, readResponseFinalUrl(res))
         return await fetchBoundedText(res, limit, args.onProgress, args.htmlPreview)
       }
       try {

@@ -10,7 +10,7 @@ import { readGeoMapViewportPadding } from 'gympgrph/testkit/geoMapViewport'
 import { flightOverlay } from './helpers/flightSimMapLibreFixtures'
 
 test('Flight camera uses actual viewport padding independently of HUD and panels in all four views', t => {
-  const dom = new JSDOM('<main id="map"></main><aside aria-label="Markdown Workspace"></aside><aside aria-label="Floating panel"></aside><aside data-kg-workspace-visible-viewport-occluder="vertical"></aside><aside class="kg-canvas-bottom-panel"></aside>')
+  const dom = new JSDOM('<main id="map"></main><aside aria-label="Markdown Workspace"></aside><aside aria-label="Floating panel"></aside><aside data-kg-workspace-visible-viewport-occluder="vertical"></aside><aside data-kg-canvas-bottom-panel="1"></aside>')
   t.after(() => dom.window.close())
   const rects = [[0, 0, 1100, 962], [0, 0, 550, 962], [747.40625, 8, 344.59375, 946],
     [574.40625, 144, 160, 382], [562, 617.3047, 526, 336.6953]]

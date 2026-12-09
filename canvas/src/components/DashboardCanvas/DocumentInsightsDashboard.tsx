@@ -1,3 +1,4 @@
+import { DashboardPrimitive } from 'agentic-design-system/react/dashboard'
 import React from 'react'
 import { useDocumentInsights, jumpToDocumentInsight, documentInsightsJumpFailureMessage } from '@/features/markdown-workspace/documentInsightsRuntime'
 import type { DocumentSignalKind } from '@/lib/websites/signalTokens'
@@ -14,7 +15,7 @@ export default function DashboardDocumentInsights() {
   const [kind, setKind] = React.useState<DocumentSignalKind>(requestedKind || 'price')
   const [open, setOpen] = React.useState(true)
   const [status, setStatus] = React.useState('')
-  const detailsRef = React.useRef<HTMLDetailsElement>(null)
+  const detailsRef = React.useRef<HTMLElement>(null)
   React.useEffect(() => {
     if (!request || !requestedKind) return
     setKind(requestedKind)
@@ -26,9 +27,8 @@ export default function DashboardDocumentInsights() {
   const matches = signals?.[kind] || []
   const contexts = React.useMemo(() => open && source ? sourceLineContexts(source.text) : [], [open, source])
   return (
-    <details ref={detailsRef} open={open} onToggle={event => setOpen(event.currentTarget.open)} className={`shrink-0 rounded border p-3 ${UI_THEME_TOKENS.panel.border}`} data-kg-dashboard-document-insights="1">
-      <summary className="cursor-pointer font-medium">Document insights</summary>
-      <section aria-label="Document insights" className="grid min-w-0 gap-2 pt-2 text-xs">
+    <DashboardPrimitive ref={detailsRef} kind="disclosure" title="Document insights" open={open} onToggle={setOpen} data-kg-dashboard-document-insights="1">
+      <section aria-label="Document insights" className="grid min-w-0 gap-2 text-xs">
         <p className="break-all">{source?.key || 'Open a text document to inspect its source.'}</p>
         <p>Heuristic matches: NAV and CTA classify link labels; PRICE finds currency mentions; TIME finds clock or duration text.</p>
         <nav className="flex flex-wrap gap-1" aria-label="Document insight categories">
@@ -54,6 +54,6 @@ export default function DashboardDocumentInsights() {
         {open && source ? <React.Suspense fallback={<p role="status">Loading keyword context…</p>}><DocumentKeywordInsights source={source} /></React.Suspense> : null}
         {open && source ? <React.Suspense fallback={<p role="status">Loading passage insights…</p>}><DocumentPassageInsights source={source} /></React.Suspense> : null}
       </section>
-    </details>
+    </DashboardPrimitive>
   )
 }

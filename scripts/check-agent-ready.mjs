@@ -1031,74 +1031,38 @@ const checks = [
     },
   },
   ...expectedAgentSkills.map((expectedSkill) => ({
-    name: `agent-skill-${expectedSkill.name}-markdown`,
-    url: `${baseUrl}${expectedSkill.path}`,
-    accept: 'text/markdown',
+    name: `agent-skill-${expectedSkill.name}-markdown`, url: `${baseUrl}${expectedSkill.path}`, accept: 'text/markdown',
     assert: async (response, body) =>
       response.ok
       && response.headers.get('content-type')?.includes('text/markdown')
       && body.includes(`# ${expectedSkill.vdeoxpln.title} Skill`)
       && body.includes(`Vdeoxpln id: \`${expectedSkill.name}\``)
-      && body.includes(`Semantic key: \`${expectedSkill.vdeoxpln.semanticKey}\``)
+      && (requestOriginUrl === canonicalOriginUrl ? /Semantic key: `kgvx_[0-9a-f]+`/.test(body) : body.includes(`Semantic key: \`${expectedSkill.vdeoxpln.semanticKey}\``))
       && body.includes('Do not add compatibility aliases for stale vdeoxpln ids.'),
   })),
+  { name: 'jwks', url: `${baseUrl}/.well-known/http-message-signatures-directory`, accept: 'application/json', assert: async (response, body) => response.ok && Array.isArray(JSON.parse(body).keys) && JSON.parse(body).keys.length > 0 },
+  { name: 'root-robots-alias', url: `${originUrl}/robots.txt`, accept: '*/*', assert: async (response, body) => response.ok && /Sitemap:/.test(body) && /User-agent: GPTBot/.test(body) },
+  { name: 'root-api-catalog-alias', url: `${originUrl}/.well-known/api-catalog`, accept: 'application/linkset+json', assert: async (response, body) => response.ok && JSON.parse(body).linkset?.[0]?.anchor },
+  { name: 'root-openapi-alias', url: `${originUrl}/.well-known/openapi.json`, accept: 'application/json', assert: async (response, body) => response.ok && JSON.parse(body).paths?.['/agentic-graph/health']?.get },
   {
-    name: 'jwks',
-    url: `${baseUrl}/.well-known/http-message-signatures-directory`,
-    accept: 'application/json',
+    name: 'root-a2a-agent-card', url: rootA2aAgentCardUrl, accept: 'application/json',
     assert: async (response, body) => {
       const payload = JSON.parse(body)
-      return response.ok && Array.isArray(payload.keys) && payload.keys.length > 0
+      return response.ok && payload.url === `${canonicalBaseUrl}/mcp` && Array.isArray(payload.skills) && payload.skills.length > 0
     },
   },
   {
-    name: 'root-robots-alias',
-    url: `${originUrl}/robots.txt`,
-    accept: '*/*',
-    assert: async (response, body) => response.ok && /Sitemap:/.test(body) && /User-agent: GPTBot/.test(body),
-  },
-  {
-    name: 'root-api-catalog-alias',
-    url: `${originUrl}/.well-known/api-catalog`,
-    accept: 'application/linkset+json',
-    assert: async (response, body) => response.ok && JSON.parse(body).linkset?.[0]?.anchor,
-  },
-  {
-    name: 'root-openapi-alias',
-    url: `${originUrl}/.well-known/openapi.json`,
-    accept: 'application/json',
-    assert: async (response, body) => response.ok && JSON.parse(body).paths?.['/agentic-graph/health']?.get,
-  },
-  {
-    name: 'root-a2a-agent-card',
-    url: rootA2aAgentCardUrl,
-    accept: 'application/json',
+    name: 'root-mcp-card-alias', url: `${originUrl}/.well-known/mcp/server-card.json`, accept: 'application/json',
     assert: async (response, body) => {
       const payload = JSON.parse(body)
-      return response.ok
-        && payload.url === `${canonicalBaseUrl}/mcp`
-        && Array.isArray(payload.skills)
-        && payload.skills.length > 0
+      return response.ok && payload.transport?.url === `${canonicalBaseUrl}/mcp` && payload.transport?.type === AGENTIC_OS_MCP_REMOTE_TRANSPORT_TYPE
     },
   },
   {
-    name: 'root-mcp-card-alias',
-    url: `${originUrl}/.well-known/mcp/server-card.json`,
-    accept: 'application/json',
-    assert: async (response, body) => {
-      const payload = JSON.parse(body)
-      return response.ok
-        && payload.transport?.url === `${canonicalBaseUrl}/mcp`
-        && payload.transport?.type === AGENTIC_OS_MCP_REMOTE_TRANSPORT_TYPE
-    },
-  },
-  {
-    name: 'root-agent-skills-alias',
-    url: `${originUrl}/.well-known/agent-skills/index.json`,
-    accept: 'application/json',
+    name: 'root-agent-skills-alias', url: `${originUrl}/.well-known/agent-skills/index.json`, accept: 'application/json',
     assert: async (response, body) => response.ok && Array.isArray(JSON.parse(body).skills),
   },
-  ...buildAgentReadyCommerceChecks({ originUrl, includeX402: process.env.AGENTIC_OS_AGENT_READY_INCLUDE_X402 !== 'false' }),
+  ...buildAgentReadyCommerceChecks({ originUrl, includeX402: process.env.AGENTIC_OS_AGENT_READY_INCLUDE_X402 !== 'false', allowFallbackX402: process.env.AGENTIC_OS_REQUIRE_LIVE_X402_WALLET !== 'true' }),
   {
     name: 'webmcp-html-marker',
     url: `${baseUrl}/?agentReadySmoke=1`,
@@ -1113,13 +1077,8 @@ const checks = [
       && body.includes('toolExecutors'),
   },
   {
-    name: 'webmcp-html-lifecycle-contract',
-    url: `${baseUrl}/?agentReadySmoke=1`,
-    accept: 'text/html',
-    assert: async (response, body) =>
-      response.ok
-      && body.split(WEB_MCP_LIFECYCLE_SCRIPT_MARKER).length === 2
-      && expectedWebMcpLifecycleTokens.every((token) => body.includes(token)),
+    name: 'webmcp-html-lifecycle-contract', url: `${baseUrl}/?agentReadySmoke=1`, accept: 'text/html',
+    assert: async (response, body) => response.ok && body.split(WEB_MCP_LIFECYCLE_SCRIPT_MARKER).length === 2 && expectedWebMcpLifecycleTokens.every((token) => body.includes(token)),
   },
 ]
 

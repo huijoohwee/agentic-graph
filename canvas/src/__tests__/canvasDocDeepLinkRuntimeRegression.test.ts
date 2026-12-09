@@ -102,6 +102,9 @@ export const testCanvasDocDeepLinkSelectsDocumentBeforePassiveGraphApply = async
     text.indexOf('async function handleLocalDeepLink('),
     text.indexOf('type PreparedRemoteDeepLink'),
   )
+  if (localHandlerText.includes('setWorkspaceViewState(')) {
+    throw new Error('A local source load must preserve a user closing the editor while restoration is pending')
+  }
   const localMaterializationIndex = localHandlerText.indexOf('const sourceFilesProof = await materializeActiveWorkspaceEntryIntoSourceFiles({')
   const localProofIndex = localHandlerText.indexOf('isMaterializedWorkspaceSourceProofCurrent(sourceFilesProof)')
   const localSourceIndex = localHandlerText.indexOf('findComposedSourceFileByPath({')
@@ -115,6 +118,8 @@ export const testCanvasDocDeepLinkSelectsDocumentBeforePassiveGraphApply = async
     || !localHandlerText.includes("import('@/features/source-files/sourceFilesRuntimeMaterialization')")
     || !localHandlerText.includes('activePathOverride: targetPath')
     || !localHandlerText.includes('workspaceEntries: entries')
+    || !localHandlerText.includes('activeWorkspaceEntriesSnapshot: [{ ...entry, text: entryText }]')
+    || !localHandlerText.includes('targetPath: resolveWorkspaceSourcePathKey(targetPath)')
     || !localHandlerText.includes('sourceFilesSnapshot: useGraphStore.getState().sourceFiles')
     || !localHandlerText.includes('applyToGraph: options.applyToGraph')
     || !localHandlerText.includes('enabledOnly: true')

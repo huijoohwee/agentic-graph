@@ -13,6 +13,11 @@ continuity_id: "PLAN-AGENTIC-GRAPH-IMPORT-URL-COMPLETE-PAGE"
 parent_plan: "docs/documents/agentic-graph-native-web-import-crawler-prd-tad-adr-mvp-gtm.md@0.2.57"
 scope: "Complete, bounded single-page HTML capture and parsing through the existing Launch Import URL action, including an explicit local clipboard handoff for rendered pages and account-isolated cloud transfer preferences"
 deploy_boundary: "Authoring-only; no publication, deployment, promotion, or production effect"
+prd_revision: "1.0.0"
+tad_revision: "1.0.0"
+adr_revision: "1.0.0"
+mvp_revision: "1.0.0"
+gtm_revision: "1.0.0"
 ---
 # Import URL Complete Page
 

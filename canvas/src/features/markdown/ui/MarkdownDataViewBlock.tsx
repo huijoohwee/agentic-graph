@@ -344,11 +344,13 @@ export const MarkdownDataViewBlock = React.memo(function MarkdownDataViewBlock(p
   if (!viewConfig) return null
   if (!displayedView) return null
 
-  const wrapperClass = ['rounded-lg border overflow-hidden', UI_THEME_TOKENS.panel.border, highlightClass].filter(Boolean).join(' ')
+  const wrapperClass = ['rounded-lg border isolate overflow-clip', UI_THEME_TOKENS.panel.border, highlightClass]
+    .filter(Boolean).join(' ')
 
   return (
     <article className={wrapperClass} style={highlightStyle} aria-label="Markdown data view">
       <WorkspaceDataViewHeader
+        sticky
         title={UI_COPY.markdownDataViewTitleDefault}
         viewerMode={viewerMode}
         canMutate={canMutate}

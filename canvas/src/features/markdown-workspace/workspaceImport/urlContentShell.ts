@@ -1,3 +1,5 @@
+import { decodeWebpageHtmlEntities } from '@/lib/websites/webpageInlineSlideDeck'
+
 const HYDRATION_SHELL_ROOT_HTML_REGEX =
   /<body\b[^>]*>\s*<(?:div|main|section)\b[^>]*\bid\s*=\s*("|')(?:root|__next|app|mount|__nuxt)\1[^>]*>\s*<\/(?:div|main|section)>\s*<\/body>/i
 const HYDRATION_SHELL_ROOT_ELEMENT_REGEX =
@@ -5,7 +7,7 @@ const HYDRATION_SHELL_ROOT_ELEMENT_REGEX =
 
 export const extractWorkspaceWebpageHtmlTitle = (html: string): string => {
   const match = String(html || '').match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i)
-  return match?.[1] ? String(match[1]).replace(/\s+/g, ' ').trim() : ''
+  return decodeWebpageHtmlEntities(String(match?.[1] || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '))
 }
 
 export const extractHtmlTextForShellProbe = (html: string): string => {

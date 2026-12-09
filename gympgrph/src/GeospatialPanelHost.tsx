@@ -1,3 +1,4 @@
+import { readCityGeoOverlay, subscribeCityGeoOverlay } from './cityGeoOverlay.js'
 import React from 'react'
 import type { GeospatialViewMode } from 'grph-shared/geospatial/events'
 import { GEOSPATIAL_STYLE_URL_CHANGED_EVENT } from 'grph-shared/geospatial/constants'
@@ -15,6 +16,7 @@ import {
   isGrabMapsStyleUrl,
   normalizePersistedGeospatialStyleUrl,
   normalizeGeospatialViewMode,
+  sceneViewMode,
   resolveStandardViewModeStyleUrl,
 } from './features/geospatial/basemapStyle.js'
 import {
@@ -84,7 +86,8 @@ export function GeospatialPanelHost(props: GeospatialPanelHostProps): React.Reac
     () => coercePanelTypography(props.panelTypography as Partial<PanelTypography> | null | undefined),
     [props.panelTypography],
   )
-  const geospatialViewMode = useGympgrphStore(s => s.geospatialViewMode)
+  const city = React.useSyncExternalStore(subscribeCityGeoOverlay, readCityGeoOverlay, readCityGeoOverlay)
+  const geospatialViewMode = sceneViewMode(useGympgrphStore(s => s.geospatialViewMode), city.active)
   const geospatialAutoFitEnabled = useGympgrphStore(s => s.geospatialAutoFitEnabled)
   const geospatialDatasetTimeoutMs = useGympgrphStore(s => s.geospatialDatasetTimeoutMs)
   const geospatialDatasetMaxBytes = useGympgrphStore(s => s.geospatialDatasetMaxBytes)
@@ -143,7 +146,7 @@ export function GeospatialPanelHost(props: GeospatialPanelHostProps): React.Reac
       const next = normalizeGeospatialViewMode(nextMode)
       if (modeCommitTimerRef.current) clearTimeout(modeCommitTimerRef.current)
       modeCommitTimerRef.current = setTimeout(() => {
-        if (typeof window !== 'undefined' && next !== '2d-svg') {
+        if (typeof window !== 'undefined' && next !== 'offline-directory') {
           const nextBuiltInStyle = resolveStandardViewModeStyleUrl(
             next,
             readLsString(LS_KEYS.geospatialStyleUrl, builtInStyleUrl),

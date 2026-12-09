@@ -3,14 +3,22 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
-import { readExpectedPromptPresets, verifyHomePromptCatalog } from '../production-prompt-catalog.mjs'
+import { readExpectedPromptPresets, readReviewedGatewayPromptPresets, verifyHomePromptCatalog } from '../production-prompt-catalog.mjs'
+
+const fixturePresets = length => Array.from({ length }, (_, index) => ({
+  id: `fixture-${index}`, label: `Fixture preset ${index}`,
+}))
+
+test('the production proof uses the Canvas Gateway pin with its authoring starters', async () => {
+  const gatewayPresets = await readReviewedGatewayPromptPresets()
+  const authoringPresets = gatewayPresets.filter(preset => preset.authoring_starter === true)
+  assert.ok(authoringPresets.length > 0, 'the Canvas pin must supply the authoring starters')
+  const expected = readExpectedPromptPresets(gatewayPresets)
+  for (const { id, label } of authoringPresets) assert.deepEqual(expected.find(preset => preset.id === id), { id, label })
+})
 
 test('production catalog proof exercises the shared semantic menu and rejects incomplete or corrupted choices', async t => {
-  // Disposable catalog fixture: this regression runs before the release docs checkout.
-  // The production caller supplies the independently byte-verified pinned catalog.
-  const source = `---\nschema: agentic-os-prompt-preset-catalog/v1\nprompt_presets:\n${
-    Array.from({ length: 12 }, (_, index) => `  - {id: fixture-${index}, label: Fixture preset ${index}}`).join('\n')
-  }\n---\n`
+  const source = fixturePresets(12)
   const demoSource = `---\nschema: agentic-graph-prompt-preset-demos/v1\ndemo_only: true\ndemos:\n  - id: fixture-demo\n    title: Fixture demo\n    demo_only_prompt: Example only\n---\n`
   const expected = readExpectedPromptPresets(source, demoSource)
   const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -79,15 +87,12 @@ test('production catalog proof exercises the shared semantic menu and rejects in
 })
 
 test('expected catalog rejects absent and undersized shared identities while keeping shared ownership', () => {
-  assert.throws(() => readExpectedPromptPresets('missing'), /frontmatter/)
-  assert.throws(() => readExpectedPromptPresets('---\nschema: agentic-os-prompt-preset-catalog/v1\nprompt_presets: []\n---\n'), /complete preset inventory/)
-  const duplicate = Array.from({ length: 11 }, () => '  - {id: duplicate, label: Duplicate}').join('\n')
-  assert.throws(() => readExpectedPromptPresets(`---\nschema: agentic-os-prompt-preset-catalog/v1\nprompt_presets:\n${duplicate}\n---\n`), /unique/)
-  const catalog = `---\nschema: agentic-os-prompt-preset-catalog/v1\nprompt_presets:\n${
-    Array.from({ length: 11 }, (_, index) => `  - {id: fixture-${index}, label: Fixture preset ${index}}`).join('\n')
-  }\n---\n`
+  assert.throws(() => readExpectedPromptPresets(null), /complete preset inventory/)
+  assert.throws(() => readExpectedPromptPresets(fixturePresets(10)), /complete preset inventory/)
+  const duplicates = Array.from({ length: 11 }, () => ({ id: 'duplicate', label: 'Duplicate' }))
+  assert.throws(() => readExpectedPromptPresets(duplicates), /unique/)
+  const catalog = fixturePresets(11)
   const duplicateDemo = `---\nschema: agentic-graph-prompt-preset-demos/v1\ndemo_only: true\ndemos:\n  - id: fixture-0\n    title: Conflicting demo\n    demo_only_prompt: Example only\n---\n`
-  assert.deepEqual(readExpectedPromptPresets(catalog, duplicateDemo), Array.from({ length: 11 }, (_, index) => ({
-    id: `fixture-${index}`, label: `Fixture preset ${index}`,
-  })), 'a Graph-local preview must not create a second shared preset choice')
+  assert.deepEqual(readExpectedPromptPresets(catalog, duplicateDemo), catalog,
+    'a Graph-local preview must not create a second shared preset choice')
 })

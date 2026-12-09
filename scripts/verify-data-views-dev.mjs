@@ -72,7 +72,12 @@ export async function verifyDataViewsDev({ origin, releaseSha, manifestDigest, r
     await ensureTwoDimensionalSurface(page)
     await selectRenderer(page, 'Multi-dimensional Table')
     await importViewFixture(page, fixturePath)
-    await selectRenderer(page, 'Multi-dimensional Table')
+    const fixtureName = path.basename(fixturePath)
+    await page.waitForFunction(
+      expectedName => new URL(window.location.href).searchParams.get('kgDoc')?.endsWith(expectedName),
+      fixtureName,
+      { timeout: 20_000 },
+    )
     const workspace = page.locator('section[aria-label="Workspace data view"]')
     await workspace.waitFor({ state: 'visible', timeout: 20_000 })
     await selectMarkdownBodyTable(workspace)
@@ -173,9 +178,9 @@ export async function ensureTwoDimensionalSurface(page) {
   for (let attempt = 0; attempt < RENDERER_SELECTION_ATTEMPTS; attempt += 1) {
     await mode.waitFor({ state: 'visible', timeout: RENDERER_SELECTION_TIMEOUT_MS })
     if ((await settledCanvasModeLabel(page, mode)).includes('2D Renderer:')) return
-    await mode.click()
-    await page.getByRole('button', { name: 'Surface Mode', exact: true }).click()
-    await page.getByRole('button', { name: '2D Mode', exact: true }).click()
+    await mode.press('Enter')
+    await page.getByRole('button', { name: 'Surface Mode', exact: true }).press('Enter')
+    await page.getByRole('button', { name: '2D Mode', exact: true }).press('Enter')
     await page.locator('button[aria-label^="Canvas View Mode: 2D Renderer:"]').waitFor({ state: 'visible', timeout: RENDERER_SELECTION_TIMEOUT_MS })
     if ((await settledCanvasModeLabel(page, mode)).includes('2D Renderer:')) return
   }
@@ -190,6 +195,10 @@ async function importViewFixture(page, fixturePath) {
 
 export async function selectMarkdownBodyTable(workspace) {
   const selector = workspace.locator('section[aria-label="Table selector"]')
+  if (await selector.count() === 0) {
+    await workspace.locator('table[aria-label="Table view"]').waitFor({ state: 'visible', timeout: 20_000 })
+    return
+  }
   const body = selector.getByRole('tab', { name: 'Markdown Body', exact: true })
   await body.waitFor({ state: 'visible', timeout: 20_000 })
   if (await body.getAttribute('aria-selected') !== 'true') {
@@ -206,8 +215,8 @@ export async function selectRenderer(page, view) {
   for (let attempt = 0; attempt < RENDERER_SELECTION_ATTEMPTS; attempt += 1) {
     await mode.waitFor({ state: 'visible', timeout: RENDERER_SELECTION_TIMEOUT_MS })
     if (await settledCanvasModeLabel(page, mode) === expectedLabel) return
-    await mode.click()
-    await page.getByRole('button', { name: '2D Renderer: ' + view, exact: true }).click()
+    await mode.press('Enter')
+    await page.getByRole('button', { name: '2D Renderer: ' + view, exact: true }).press('Enter')
     await page.locator('button[aria-label="' + expectedLabel + '"]').waitFor({ state: 'visible', timeout: RENDERER_SELECTION_TIMEOUT_MS })
     if (await settledCanvasModeLabel(page, mode) === expectedLabel) return
   }

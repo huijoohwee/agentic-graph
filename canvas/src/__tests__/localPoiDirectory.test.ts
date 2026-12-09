@@ -86,6 +86,12 @@ export async function testLocalPoiGeoJsonApprovalAllowlistAndPrecisionContracts(
     const accepted = await validateLocalPoiGeoJson(input.text, input.bytes, approval)
     if ('error' in accepted) throw new Error(`Expected accepted local data, got ${accepted.error}`)
     const manifest = accepted.manifest
+    // Graph's v1 download contract includes field order, whitespace and the final manifest newline.
+    const manifestBytes = JSON.stringify(manifest, null, 2) + '\n'
+    if (createHash('sha256').update(JSON.stringify(accepted.featureCollection)).digest('hex') !== '5ef6a464cfba6aeb2aa62845651ff86030618bc396ca390d7c506ccba51197a6'
+      || createHash('sha256').update(manifestBytes).digest('hex') !== '1bce8de27e8378bd97a2d43b3793c5e419dda9016e723439ebf3d601e1fba314') {
+      throw new Error('Expected the reviewed v1 GeoJSON and provenance download bytes')
+    }
     if (manifest.pointCount !== 1 || manifest.regionCount !== 1 || manifest.withheldCount !== 0
       || manifest.inputBytes !== input.bytes.byteLength || manifest.outputBytes > 500_000
       || !/^[a-f0-9]{64}$/u.test(manifest.inputSha256) || !/^[a-f0-9]{64}$/u.test(manifest.outputSha256)) {
@@ -253,8 +259,13 @@ export async function testLocalPoiGeoJsonBuilderIsLocalBoundedAndNoOverwrite() {
         approveExactPoints: true,
       })
       const geoJsonBytes = await readFile(join(outputPath, 'geostack-allowlisted.geojson'))
-      const manifest = JSON.parse(await readFile(join(outputPath, 'manifest.json'), 'utf8')) as { outputSha256: string; outputBytes: number }
+      const manifestBytes = await readFile(join(outputPath, 'manifest.json'))
+      const manifest = JSON.parse(manifestBytes.toString('utf8')) as { outputSha256: string; outputBytes: number }
       const expectedHash = createHash('sha256').update(geoJsonBytes).digest('hex')
+      if (expectedHash !== '953d61e7493e480f37117bf21fd5a537c2bbc5471b72baf154b8be1fc25e2627'
+        || createHash('sha256').update(manifestBytes).digest('hex') !== '0fdb438a9b76d36f3348821317d866d3fe2c651a572553244f6158258a798042') {
+        throw new Error('Expected unchanged v1 export files from the CLI')
+      }
       if (built.manifest.outputSha256 !== expectedHash || manifest.outputSha256 !== expectedHash
         || manifest.outputBytes !== geoJsonBytes.byteLength || geoJsonBytes.byteLength > 500_000) {
         throw new Error('Expected builder outputs to bind exact normalized bytes, size, and digest')

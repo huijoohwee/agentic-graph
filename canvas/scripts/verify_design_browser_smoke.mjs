@@ -59,7 +59,7 @@ async function verify() {
     await floatingPanel.waitFor({ state: 'visible' })
     assert.equal(await dismissVisibleFloatingPanel(page, floatingPanel), true, 'Expected seed floating panel must close through its rendered control')
     const timeline = page.getByRole('complementary', { name: 'Strybldr Timeline', exact: true })
-    assert.equal(await timeline.locator(':scope > header.agentic-panel-header').count(), 1, 'BottomPanel must reuse the Design System panel header')
+    assert.equal(await timeline.locator(':scope > .agentic-base-floating-panel-inner > header.agentic-panel-header').count(), 1, 'BottomPanel must reuse the Design System panel header')
     assert.equal(await timeline.getByRole('tablist', { name: 'Bottom panel views', exact: true }).count(), 1)
     await timeline.getByRole('button', { name: 'Close', exact: true }).click()
     await timeline.waitFor({ state: 'detached' })

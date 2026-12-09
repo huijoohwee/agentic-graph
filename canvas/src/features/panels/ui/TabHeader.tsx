@@ -1,10 +1,5 @@
 import React from 'react'
 import { PanelViewTabs, PanelViewTab } from './PanelViewTabs'
-import { UI_SELECTORS } from '@/lib/config'
-import {
-  uiToolbarRowScrollClassName,
-  uiToolbarRowScrollJustifyEndClassName,
-} from '@/features/toolbar/ui/toolbarStyles'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 
 type Tab = { key: string; label: string }
@@ -16,10 +11,6 @@ export type TabIconComponent = React.ComponentType<{
 }>
 
 interface TabHeaderProps {
-  collapsed?: boolean
-  onToggle?: () => void
-  onHeaderDoubleClick?: () => void
-  onDragStart?: (ev: React.PointerEvent<HTMLElement>) => void
   tabs?: Tab[]
   activeTab?: string
   onTabChange?: (key: string) => void
@@ -33,10 +24,6 @@ interface TabHeaderProps {
 }
 
 function TabHeaderImpl({
-  collapsed,
-  onToggle,
-  onHeaderDoubleClick,
-  onDragStart,
   tabs = [],
   activeTab,
   onTabChange,
@@ -48,75 +35,10 @@ function TabHeaderImpl({
   rightSlot,
   tabIconByKey,
 }: TabHeaderProps) {
-  const clickTimeoutRef = React.useRef<number | null>(null)
-
-  React.useEffect(() => {
-    return () => {
-      if (clickTimeoutRef.current !== null) {
-        window.clearTimeout(clickTimeoutRef.current)
-        clickTimeoutRef.current = null
-      }
-    }
-  }, [])
-
-  const onHeaderClick = React.useCallback((e: React.MouseEvent<HTMLElement>) => {
-    if (!onToggle) return
-    const el = e.target as Element
-    if (el.closest(UI_SELECTORS.draggablePanelIgnorePointerDown)) return
-    if (clickTimeoutRef.current !== null) {
-      window.clearTimeout(clickTimeoutRef.current)
-      clickTimeoutRef.current = null
-    }
-    clickTimeoutRef.current = window.setTimeout(() => {
-      clickTimeoutRef.current = null
-      onToggle()
-    }, 200)
-  }, [onToggle])
-
-  const handleDoubleClick = React.useCallback((e: React.MouseEvent<HTMLElement>) => {
-    if (!onHeaderDoubleClick) return
-    const el = e.target as Element
-    if (el.closest(UI_SELECTORS.draggablePanelIgnorePointerDown)) return
-    if (clickTimeoutRef.current !== null) {
-      window.clearTimeout(clickTimeoutRef.current)
-      clickTimeoutRef.current = null
-    }
-    try {
-      const sel = window.getSelection?.()
-      if (sel && sel.type === 'Range') sel.removeAllRanges()
-    } catch {
-      void 0
-    }
-    e.preventDefault()
-    onHeaderDoubleClick()
-  }, [onHeaderDoubleClick])
-
-  const handlePointerDown = React.useCallback((e: React.PointerEvent<HTMLElement>) => {
-    if (!onDragStart) return
-    const el = e.target as Element
-    if (el.closest(UI_SELECTORS.draggablePanelIgnorePointerDown)) return
-    onDragStart(e)
-  }, [onDragStart])
-
   const base = String(tabIdBase || 'panel').trim() || 'panel'
   const inputId = `${base}-search`
   return (
-    <header
-      className={
-        [
-          'kg-main-panel-header agentic-panel-header agentic-base-floating-panel-header',
-          uiToolbarRowScrollClassName,
-          'select-none',
-          onDragStart ? 'cursor-move' : '',
-          onToggle ? 'cursor-pointer' : '',
-        ].join(' ')
-      }
-      onClick={onHeaderClick}
-      onDoubleClick={handleDoubleClick}
-      onPointerDown={handlePointerDown}
-      aria-expanded={typeof collapsed === 'boolean' ? !collapsed : undefined}
-      data-kg-panel-header-minimized={collapsed ? 'true' : undefined}
-    >
+    <>
       {tabs.length > 0 && (
         <PanelViewTabs activeKey={activeTab || ''} label="Main panel tabs">
           {tabs.map(t => {
@@ -139,30 +61,28 @@ function TabHeaderImpl({
           })}
         </PanelViewTabs>
       )}
-      <section className={`${uiToolbarRowScrollJustifyEndClassName} shrink-0`} aria-label="Panel tools">
-        {onSearchChange && (
-          <section
-            className={`overflow-hidden transition-[width,flex-basis,opacity] duration-200 ease-out ${
-              searchVisible ? 'w-[min(24vw,18rem)]' : 'basis-0 w-0'
+      {onSearchChange && (
+        <section
+          className={`overflow-hidden transition-[width,flex-basis,opacity] duration-200 ease-out ${
+            searchVisible ? 'w-[min(24vw,18rem)]' : 'basis-0 w-0'
+          }`}
+        >
+          <label htmlFor={inputId} className="sr-only">
+            {searchPlaceholder || 'Search'}
+          </label>
+          <input
+            id={inputId}
+            value={searchQuery || ''}
+            onChange={e => onSearchChange(e.target.value)}
+            placeholder={searchPlaceholder || 'Search'}
+            className={`h-[var(--kg-control-height)] w-full min-w-0 px-2 text-xs border ${UI_THEME_TOKENS.input.border} rounded-lg ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} ${UI_THEME_TOKENS.focus.primaryBorderRing} transition-opacity duration-150 select-text ${
+              searchVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
-          >
-            <label htmlFor={inputId} className="sr-only">
-              {searchPlaceholder || 'Search'}
-            </label>
-            <input
-              id={inputId}
-              value={searchQuery || ''}
-              onChange={e => onSearchChange(e.target.value)}
-              placeholder={searchPlaceholder || 'Search'}
-              className={`h-[var(--kg-control-height)] w-full min-w-0 px-2 text-xs border ${UI_THEME_TOKENS.input.border} rounded-lg ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} ${UI_THEME_TOKENS.focus.primaryBorderRing} transition-opacity duration-150 select-text ${
-                searchVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
-              }`}
-            />
-          </section>
-        )}
-        {rightSlot}
-      </section>
-    </header>
+          />
+        </section>
+      )}
+      {rightSlot}
+    </>
   )
 }
 

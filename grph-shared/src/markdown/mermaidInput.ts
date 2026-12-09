@@ -3,7 +3,29 @@ export const isMermaidCodeFenceLang = (lang: string): boolean => {
   return v === 'mermaid' || v === 'mmd'
 }
 
-export type MermaidDiagramKind = 'flowchart' | 'sequence' | 'gitgraph' | 'gantt' | 'timeline' | 'architecture' | 'eventmodeling' | 'unknown'
+export type MermaidDiagramKind =
+  | 'flowchart'
+  | 'sequence'
+  | 'gitgraph'
+  | 'gantt'
+  | 'timeline'
+  | 'architecture'
+  | 'eventmodeling'
+  | 'er'
+  | 'class'
+  | 'state'
+  | 'mindmap'
+  | 'pie'
+  | 'journey'
+  | 'quadrant'
+  | 'xychart'
+  | 'c4'
+  | 'requirement'
+  | 'sankey'
+  | 'kanban'
+  | 'packet'
+  | 'block'
+  | 'unknown'
 
 export type MermaidDiagramSlice = {
   code: string
@@ -25,8 +47,22 @@ export const readMermaidDiagramKindFromLine = (line: string): MermaidDiagramKind
   if (/^gitgraph\b:?\s*/i.test(meaningful)) return 'gitgraph'
   if (/^gantt\b:?\s*/i.test(meaningful)) return 'gantt'
   if (/^timeline\b:?\s*/i.test(meaningful)) return 'timeline'
-  if (/^architecture-beta\b:?\s*/i.test(meaningful)) return 'architecture'
+  if (/^architecture(?:-beta)?\b:?\s*/i.test(meaningful)) return 'architecture'
   if (/^eventmodeling\b:?\s*/i.test(meaningful)) return 'eventmodeling'
+  if (/^erDiagram\b/i.test(meaningful)) return 'er'
+  if (/^classDiagram(?:-v2)?\b/i.test(meaningful)) return 'class'
+  if (/^stateDiagram(?:-v2)?\b/i.test(meaningful)) return 'state'
+  if (/^mindmap\b/i.test(meaningful)) return 'mindmap'
+  if (/^pie\b/i.test(meaningful)) return 'pie'
+  if (/^journey\b/i.test(meaningful)) return 'journey'
+  if (/^quadrantChart\b/i.test(meaningful)) return 'quadrant'
+  if (/^xychart(?:-beta)?\b/i.test(meaningful)) return 'xychart'
+  if (/^C4(?:Context|Container|Component|Dynamic|Deployment)\b/i.test(meaningful)) return 'c4'
+  if (/^requirementDiagram\b/i.test(meaningful)) return 'requirement'
+  if (/^sankey(?:-beta)?\b/i.test(meaningful)) return 'sankey'
+  if (/^kanban\b/i.test(meaningful)) return 'kanban'
+  if (/^packet(?:-beta)?\b/i.test(meaningful)) return 'packet'
+  if (/^block-beta\b/i.test(meaningful)) return 'block'
   return 'unknown'
 }
 
@@ -122,7 +158,8 @@ export const splitMermaidDiagrams = (code: string): MermaidDiagramSlice[] => {
 }
 
 export const normalizeMermaidCodeForRuntime = (code: string): string => {
-  if (readMermaidDiagramKind(code) === 'sequence') return String(code || '')
+  const kind = readMermaidDiagramKind(code)
+  if (kind !== 'flowchart') return String(code || '')
   const lines = String(code || '').split('\n')
   for (let i = 0; i < lines.length; i += 1) {
     const line = String(lines[i] || '')
@@ -166,8 +203,6 @@ export const normalizeMermaidCodeForRuntime = (code: string): string => {
     if (/^\s*%%/.test(line)) continue
 
     let next = line
-    // Preserve Mermaid textual edge labels by canonicalizing them to piped labels
-    // before generic spacing compaction mutates token boundaries.
     next = next.replace(/--\s+([^|<>\n]+?)\s+-->/g, (_full, label: string) => {
       const text = String(label || '').trim()
       if (!text) return _full

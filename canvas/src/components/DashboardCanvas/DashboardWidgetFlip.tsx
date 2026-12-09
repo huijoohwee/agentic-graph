@@ -1,3 +1,4 @@
+import 'agentic-design-system/panels.css'
 import React from 'react'
 import { WidgetEditorActionsToolbar } from '@/components/StoryboardWidget/WidgetEditorActionsToolbar'
 import { buildWidgetBubbleToolbarPresentation } from '@/components/StoryboardWidget/widgetBubbleToolbarPresentation'
@@ -6,7 +7,7 @@ import DashboardWidgetConfiguration from './DashboardWidgetBack'
 import { useDashboardWidgetToolbarDock } from './useDashboardWidgetToolbarDock'
 import type { DashboardWidgetSettings } from './dashboardWidgetConfiguration'
 import type { DashboardCardKind } from './dashboardModel'
-import { getStoryboardWidgetPanelSelectionChromeClassName, WIDGET_SELECTION_SURFACE_CLASS_NAME } from '@/components/StoryboardWidget/storyboardWidgetPanelChromeClassName'
+import { getStoryboardWidgetPanelSelectionChromeClassName } from '@/components/StoryboardWidget/storyboardWidgetPanelChromeClassName'
 import { useDashboardWidgetExpansion } from './DashboardWidgetDisclosure'
 import { useDashboardWidgetSize } from './useDashboardWidgetSize'
 import './dashboardWidgetFlip.css'
@@ -55,7 +56,7 @@ export default function DashboardWidgetFlip(props: DashboardWidgetEditorProps & 
     setToolbarVisible(false); setTurned(true); setFlipped(true)
   }
   const select = () => setToolbarVisible(true)
-  return <article ref={frame} className={`kg-dashboard-widget relative min-w-0 ${props.widgetId ? 'kg-dashboard-widget-sized' : 'h-full'} ${WIDGET_SELECTION_SURFACE_CLASS_NAME} ${getStoryboardWidgetPanelSelectionChromeClassName(toolbarVisible)}`} tabIndex={flipped ? -1 : 0} role="group"
+  return <article ref={frame} className={`kg-dashboard-widget relative min-w-0 ${props.widgetId ? 'kg-dashboard-widget-sized' : 'h-full'} ${getStoryboardWidgetPanelSelectionChromeClassName(toolbarVisible)}`} data-agentic-selected={toolbarVisible ? 'true' : undefined} tabIndex={flipped ? -1 : 0} role="group"
     style={flipped && frontSize ? { width: frontSize.width, height: frontSize.height, maxWidth: '100%' } : expansion.expanded ? sizing.style : { width: sizing.style?.width, maxWidth: '100%' }}
     data-widget-aspect={props.widgetId ? sizing.aspect : undefined}
     aria-label={`Configure ${props.title}`} aria-expanded={flipped}
@@ -80,7 +81,7 @@ export default function DashboardWidgetFlip(props: DashboardWidgetEditorProps & 
       }
     }}>
     <WidgetEditorActionsToolbar {...toolbarPresentation} visible={toolbarVisible} ariaLabel={`${props.title} widget actions`}
-      navClassName={`kg-dashboard-widget-toolbar ${toolbarPresentation.navClassName}`}
+      navClassName={`kg-dashboard-widget-toolbar agentic-selection-toolbar ${toolbarPresentation.navClassName}`}
       navStyle={{ ...toolbarPresentation.navStyle, top: toolbarTop }}
       flipAction={{ flipped, onFlip: flip }} onRun={noop} onDuplicate={noop} onClearOutput={noop}
       onHelp={noop} onRemove={noop} onConvertToLoopNode={noop} />

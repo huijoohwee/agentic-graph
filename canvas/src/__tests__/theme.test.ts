@@ -116,8 +116,8 @@ export function testThemeSystemModeApplyAndSubscribe() {
   if (root.classList.contains('dark')) {
     throw new Error('expected no dark class when resolved theme is light')
   }
-  if (root.getAttribute('data-dark-variant') !== 'black') {
-    throw new Error('fresh system mode must carry the black preference')
+  if (root.hasAttribute('data-dark-variant')) {
+    throw new Error('system light must not activate a dark variant')
   }
 
   mq.matches = true
@@ -132,11 +132,22 @@ export function testThemeSystemModeApplyAndSubscribe() {
   if (!root.classList.contains('dark')) {
     throw new Error('expected dark class when resolved theme is dark')
   }
+  if (root.getAttribute('data-dark-variant') !== 'black') {
+    throw new Error('system dark must apply the default black variant')
+  }
+  mq.matches = false
+  if (mqListener) mqListener(new dom.window.Event('change'))
+  if (root.getAttribute('data-theme') !== 'light' || root.hasAttribute('data-dark-variant')) {
+    throw new Error('system light must clear the active dark variant')
+  }
   applyThemeMode('dark', 'dark-blue')
   if (root.getAttribute('data-dark-variant') !== 'dark-blue') {
     throw new Error('dark blue must be applied without changing the mode')
   }
   applyThemeMode('light', 'dark-blue')
+  if (root.hasAttribute('data-dark-variant')) {
+    throw new Error('explicit light must not activate the saved dark variant')
+  }
   applyThemeMode('dark', 'dark-blue')
   if (root.getAttribute('data-dark-variant') !== 'dark-blue') {
     throw new Error('light mode must retain the dark preference')

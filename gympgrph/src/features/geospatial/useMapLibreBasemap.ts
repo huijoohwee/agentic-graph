@@ -266,6 +266,7 @@ export function useMapLibreBasemap(args: {
   rootRef: React.RefObject<HTMLElement | null>
   containerRef: React.RefObject<HTMLElement | null>
   semanticMediaOwner?: MapLibreCanvasSemanticOwner | null
+  localDirectoryStyle?: Readonly<Record<string, unknown>> | null
   targetStyleUrl?: string | null
   initialStyleOverride?: Readonly<Record<string, unknown>> | null
   gameplayPresentationOwner?: GeospatialPresentationCameraOwner
@@ -283,6 +284,7 @@ export function useMapLibreBasemap(args: {
     containerRef,
     semanticMediaOwner,
     targetStyleUrl,
+    localDirectoryStyle,
     initialStyleOverride,
     gameplayPresentationOwner,
     ownerScope = 'embedded-preview',
@@ -545,8 +547,8 @@ export function useMapLibreBasemap(args: {
       style,
       { key: requestKey, onApplied, onRejected },
     )
-    const selectedStyle = resolveBasemapStyle(targetStyleUrl)
-    const requestedGrabMapsStyle = isGrabMapsUrl(selectedStyle || '')
+    const selectedStyle = localDirectoryStyle ?? resolveBasemapStyle(targetStyleUrl)
+    const requestedGrabMapsStyle = typeof selectedStyle === 'string' && isGrabMapsUrl(selectedStyle)
     const notifyGrabMapsFallback = () => {
       if (grabMapsFallbackApplied) return
       grabMapsFallbackApplied = true
@@ -1216,7 +1218,7 @@ export function useMapLibreBasemap(args: {
     // The override is an activation bootstrap, not live map state. Flight may
     // clear it while handing the same Geo surface back; remounting here would
     // destroy the provider map instead of retaining its owner and camera.
-  }, [enabled, rootRef, containerRef, targetStyleUrl, ownerScope, canvasRenderMode, runtimeProjectionMode, viewportSizingMode, vectorFallbackMs, computeProbe, debug, setProbe])
+  }, [enabled, rootRef, containerRef, targetStyleUrl, localDirectoryStyle, ownerScope, canvasRenderMode, runtimeProjectionMode, viewportSizingMode, vectorFallbackMs, computeProbe, debug, setProbe])
 
   React.useEffect(
     () => bindMapLibreCanvasSemanticOwner(state.map, semanticMediaOwner),
@@ -1226,15 +1228,11 @@ export function useMapLibreBasemap(args: {
   React.useEffect(() => {
     const map = state.map
     if (!enabled || !map || mountedMapRef.current !== map) return
-    const selectedStyle = resolveBasemapStyle(targetStyleUrl)
+    const selectedStyle = localDirectoryStyle ?? resolveBasemapStyle(targetStyleUrl)
     if (selectedStyle == null) return
-    const requestedGrabMapsStyle = isGrabMapsUrl(
-      typeof selectedStyle === 'string' ? selectedStyle : '',
-    )
-    requestedOpenFreeMapLibertyRef.current = (
-      typeof selectedStyle === 'string'
-      && isOpenFreeMapLibertyUrl(selectedStyle)
-    )
+    const styleUrl = typeof selectedStyle === 'string' ? selectedStyle : ''
+    const requestedGrabMapsStyle = isGrabMapsUrl(styleUrl)
+    requestedOpenFreeMapLibertyRef.current = isOpenFreeMapLibertyUrl(styleUrl)
     const liveFlightBootstrapStyle = readLiveFlightBootstrapStyle()
     reconcileMapLibreFlightBootstrap({
       bootstrapStyle: liveFlightBootstrapStyle,
@@ -1306,6 +1304,7 @@ export function useMapLibreBasemap(args: {
     initialStyleOverride,
     readLiveFlightBootstrapStyle,
     state.map,
+    localDirectoryStyle,
     targetStyleUrl,
   ])
 

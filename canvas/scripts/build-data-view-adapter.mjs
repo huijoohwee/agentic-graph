@@ -120,8 +120,21 @@ const consumerPackage = JSON.parse(await read('canvas/package.json'))
 const lockfile = JSON.parse(await read('package-lock.json'))
 const designSystemDependency = consumerPackage.dependencies?.['agentic-design-system']
 const lockedDesignSystem = lockfile.packages?.[installedDesignSystem]?.resolved
-assert.match(designSystemDependency ?? '', /^github:huijoohwee\/agentic-design-system#[a-f0-9]{40}$/)
-assert(lockedDesignSystem?.endsWith(designSystemDependency.slice(-40)), 'Artifact must consume the exact locked Design System source')
+const designSystemOwner = 'huijoohwee/agentic-design-system'
+const archivePrefix = `https://codeload.github.com/${designSystemOwner}/tar.gz/`
+const gitPrefix = `github:${designSystemOwner}#`
+const revision = designSystemDependency?.slice(-40)
+assert.match(revision ?? '', /^[a-f0-9]{40}$/)
+const ownerArchive = archivePrefix + revision
+const ownerGit = gitPrefix + revision
+const lockedPackage = lockfile.packages?.[installedDesignSystem]
+assert(designSystemDependency === ownerArchive || designSystemDependency === ownerGit, 'Design System must name the exact owner and revision')
+assert.equal(lockfile.packages?.canvas?.dependencies?.['agentic-design-system'], designSystemDependency)
+const acceptableResolution = designSystemDependency === ownerArchive
+  ? lockedDesignSystem === ownerArchive && /^sha512-[A-Za-z0-9+/]{86}==$/.test(lockedPackage?.integrity ?? '')
+  : ['git+ssh://git@github.com/', 'git+https://github.com/'].some(prefix =>
+    lockedDesignSystem === `${prefix}${designSystemOwner}.git#${revision}`)
+assert(acceptableResolution, 'Artifact must consume the exact locked Design System source')
 const designSystemProfile = await read(`${designSystemPrefix}/site/vendor/shared-ui-profile.css`)
 const baseProfile = await read('node_modules/@agentic-base/views-react/packages/views-react/src/browser/shared-ui-profile.css')
 assert.equal(designSystemProfile, baseProfile, 'Base data-view projection must match its pinned Design System source')
@@ -137,7 +150,13 @@ for (const node of panelIndex.nodes.filter(node => node.type !== 'comment')) {
   assert(file && !panelSheets.has(file), 'Expected unique local stylesheets in the native panel entry')
   panelSheets.add(file)
   if (file !== 'vendor/shared-ui-profile.css' && file !== 'collection-layout.css') {
-    nativeStyles.push(shadowScope(await read(`${designSystemPrefix}/site/${file}`)))
+    const stylesheet = postcss.parse(await read(`${designSystemPrefix}/site/${file}`))
+    for (const rule of stylesheet.nodes.filter(rule => rule.type === 'atrule' && rule.name === 'import')) {
+      assert(rule.params === '"./toolbar.css"' && file !== 'toolbar.css' && panelSheets.has('toolbar.css'),
+        'Panel stylesheet imports must refer to the previously included owner toolbar')
+      rule.remove()
+    }
+    nativeStyles.push(shadowScope(stylesheet.toString()))
   }
 }
 assert.equal([...panelSheets][0], 'vendor/shared-ui-profile.css', 'Base must provide the first sheet in the native panel cascade')
@@ -218,7 +237,13 @@ const manifest = { schema: 'agentic-graph/data-view-artifact/v1', sourceRevision
   inputDigest: sha256(JSON.stringify(records)), inputs: records,
   outputs: Object.entries(files).map(([file, bytes]) => ({ path: file, bytes: bytes.length, sha256: sha256(bytes) })),
 }
-const manifestBytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n')
+const prettyManifest = JSON.stringify(manifest, null, 2)
+const nestedInputs = JSON.stringify(manifest.inputs, null, 2).split('\n').map((line, index) => index ? '  ' + line : line).join('\n')
+const compactInputs = '[\n' + manifest.inputs.map(record => '    ' + JSON.stringify(record)).join(',\n') + '\n  ]'
+assert(prettyManifest.includes(nestedInputs), 'Manifest input records could not be compacted')
+const manifestText = prettyManifest.replace(nestedInputs, compactInputs)
+assert(manifestText.split('\n').length <= 600, 'Manifest exceeds the 600-line source budget')
+const manifestBytes = Buffer.from(manifestText + '\n')
 assert(manifestBytes.length < MAX_BYTES, 'Manifest exceeds the <500 kB chunk bound')
 await fs.mkdir(output, { recursive: true })
 const realOutput = await fs.realpath(output), realRoot = await fs.realpath(root)

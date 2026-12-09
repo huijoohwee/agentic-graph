@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { JSDOM } from 'jsdom'
 import Tooltip from 'agentic-design-system/react/hover'
 import { SemanticSelect } from '@/lib/ui/SemanticSelect'
-import { bindOutsideDismiss, enhanceSelects } from '@agentic-base/views-react/controls'
+import { bindOutsideDismiss } from 'agentic-design-system/dropdown'
+import { enhanceSelects } from 'agentic-design-system/dropdown/native'
 import { readSemanticSelectOptions } from '@/lib/ui/semanticSelectOptions'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -141,6 +142,11 @@ export function testSemanticSelectOptionData() {
 
 export function testSemanticSelectForbidsNativeVariants() {
   const root = new URL('..', import.meta.url).pathname
+  for (const file of ['SemanticSelect.tsx', 'semanticSelectOptions.ts', 'dropdownMenu.tsx', 'menuClasses.ts']) {
+    const source = readFileSync(join(root, 'lib/ui', file), 'utf8')
+    assert.match(source, /from 'agentic-design-system\/(?:react\/)?dropdown'/, file)
+    assert.doesNotMatch(source, /@agentic-base\/views-react\/controls/, file)
+  }
   function visit(path: string) {
     for (const item of readdirSync(path, { withFileTypes: true })) {
       if (item.name === '__tests__') continue

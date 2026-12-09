@@ -18,15 +18,7 @@ import { createAgenticOsGrammarDevPlugin } from './agenticOsGrammarDevServer.mjs
 import { unwrapUserProvidedText } from 'grph-shared/url'
 import { getYouTubeId } from 'grph-shared/rich-media/providers'
 import { GRABMAPS_PROXY_PATH } from 'grph-shared/geospatial/grabMapsSsot'
-import {
-  STRIPE_PAYMENT_ROUTE_PATHS,
-  buildStripeCheckoutSessionCreateForm,
-  isStripeCheckoutReturnUrlAllowed,
-  readStripeCheckoutRequestUrlOrigin,
-  readStripeCheckoutReturnOrigin,
-  readStripePaymentServerKey,
-  resolveStripeCheckoutServerConfig,
-} from 'grph-shared/payments/stripePaymentSsot'
+import { STRIPE_PAYMENT_ROUTE_PATHS, buildStripeCheckoutSessionCreateForm, isStripeCheckoutReturnUrlAllowed, readStripeCheckoutRequestUrlOrigin, readStripeCheckoutReturnOrigin, readStripePaymentServerKey, resolveStripeCheckoutServerConfig } from 'grph-shared/payments/stripePaymentSsot'
 import { createPdfAssetsHandler, createPdfConvertHandler } from './src/lib/pdf/server/pdfConvertServer'
 import { createPdfWorkspaceHandler } from './src/lib/pdf/server/pdfWorkspaceServer'
 import { createWebsiteImportHandler } from './src/lib/websites/server/websiteImportServer'
@@ -34,15 +26,10 @@ import { serializeMarkdownPipeTable } from './src/features/markdown/ui/markdownD
 import { createWebpageMetaHandler } from './src/lib/websites/webpageMetaServer'
 import { createLocalFileRangeHandler } from './src/lib/assets/server/localFileRangeServer'
 import { createRemoteVideoFrameHandler, createRemoteVideoFramePublicAssetHandler, REMOTE_VIDEO_FRAME_PUBLIC_PREFIX } from './src/lib/rich-media/server/videoFrameServer'
-import { createKgFsPathPolicy, createWorkspaceArtifactBridgePlugin, decodeStrictBase64, decodeXlsxArtifactBase64, enforceCanonicalWorkspaceMutation, parseKgFsMutationRequest, resolveKgFsMutationTarget } from './viteWorkspaceArtifactBridge'; import { buildVersionedAssetFileNames } from './viteBuildAssetNamespace.mjs'
-import { isWorkspaceMirrorReadPathAllowed, resolveWorkspaceMirrorReadRoots, readNativeWorkspaceDocs } from './viteWorkspaceMirrorReadRoots'
+import { assertSafeWebsiteWorkspaceTarget, createKgFsPathPolicy, createWorkspaceArtifactBridgePlugin, decodeStrictBase64, decodeXlsxArtifactBase64, enforceCanonicalWorkspaceMutation, parseKgFsMutationRequest, resolveKgFsMutationTarget } from './viteWorkspaceArtifactBridge'; import { buildVersionedAssetFileNames } from './viteBuildAssetNamespace.mjs'
+import { isWorkspaceMirrorReadPathAllowed, resolveWorkspaceMirrorReadRoots, readNativeWorkspaceDocs, readWorkspaceWebsiteAssetInventory, resolveWorkspaceWebsiteOutputRoot, WORKSPACE_WEBSITE_ASSET_MAX_ENTRIES } from './viteWorkspaceMirrorReadRoots'
 import { buildWebpageProxyRuntimePlan } from './src/lib/websites/webpageProxyRuntimePolicy'; import { createServiceWorkerRevisionAuthorityPlugin } from './viteServiceWorkerRevisionAuthority.mjs'
-import {
-  buildWebpageSandboxCsp,
-  stripWebpageInlineEventHandlers,
-  stripWebpageRefreshMeta,
-  stripWebpageScriptTags,
-} from './src/lib/websites/webpageSandboxDoc'
+import { buildWebpageSandboxCsp, stripWebpageInlineEventHandlers, stripWebpageRefreshMeta, stripWebpageScriptTags } from './src/lib/websites/webpageSandboxDoc'
 import { WEBPAGE_SHELL_PATTERN_REGEX_SOURCES } from './src/lib/websites/webpageShellHeuristics'
 import { expandWebpageDisclosures } from './src/lib/websites/webpageDisclosureExpansion'
 import { isWorkspaceSourceMirrorFileName, shouldEncodeWorkspaceSourceMirrorAsBase64 } from './src/features/workspace-fs/workspaceSourceMirrorFormats'
@@ -100,18 +87,8 @@ const CHAT_PROXY_GEMINI_HOST = 'generativelanguage.googleapis.com'
 const CHAT_PROXY_BYTEPLUS_AP_SOUTHEAST_HOST = 'ark.ap-southeast.bytepluses.com'
 const CHAT_PROXY_BYTEPLUS_EU_WEST_HOST = 'ark.eu-west.bytepluses.com'
 const CHAT_PROXY_LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0'])
-const CHAT_PROXY_QWEN_HOSTS = new Set([
-  CHAT_PROXY_QWEN_SINGAPORE_HOST,
-  CHAT_PROXY_QWEN_US_VIRGINIA_HOST,
-  CHAT_PROXY_QWEN_CHINA_BEIJING_HOST,
-  CHAT_PROXY_QWEN_HONG_KONG_HOST,
-])
-const CHAT_PROXY_GOOGLE_CLOUD_HOSTS = new Set([
-  CHAT_PROXY_GOOGLE_CLOUD_GLOBAL_HOST,
-  CHAT_PROXY_GOOGLE_CLOUD_US_CENTRAL1_HOST,
-  CHAT_PROXY_GOOGLE_CLOUD_EUROPE_WEST4_HOST,
-  CHAT_PROXY_GOOGLE_CLOUD_ASIA_SOUTHEAST1_HOST,
-])
+const CHAT_PROXY_QWEN_HOSTS = new Set([CHAT_PROXY_QWEN_SINGAPORE_HOST, CHAT_PROXY_QWEN_US_VIRGINIA_HOST, CHAT_PROXY_QWEN_CHINA_BEIJING_HOST, CHAT_PROXY_QWEN_HONG_KONG_HOST])
+const CHAT_PROXY_GOOGLE_CLOUD_HOSTS = new Set([CHAT_PROXY_GOOGLE_CLOUD_GLOBAL_HOST, CHAT_PROXY_GOOGLE_CLOUD_US_CENTRAL1_HOST, CHAT_PROXY_GOOGLE_CLOUD_EUROPE_WEST4_HOST, CHAT_PROXY_GOOGLE_CLOUD_ASIA_SOUTHEAST1_HOST])
 const CHAT_PROXY_GEMINI_HOSTS = new Set([CHAT_PROXY_GEMINI_HOST])
 const CHAT_PROXY_BYTEPLUS_HOSTS = new Set([CHAT_PROXY_BYTEPLUS_AP_SOUTHEAST_HOST, CHAT_PROXY_BYTEPLUS_EU_WEST_HOST])
 const CHAT_PROXY_AI_GATEWAY_HOSTS = new Set([CHAT_PROXY_AI_GATEWAY_HOST, CHAT_PROXY_CLOUDFLARE_API_HOST])
@@ -200,16 +177,8 @@ const toChatLogFileName = (timestampMs: number): string => {
 
 const getGrabMapsBearerToken = (kind: 'api' | 'mcp'): string => {
   const candidates = kind === 'mcp'
-    ? [
-      process.env.AGENTIC_OS_GRABMAPS_MCP_TOKEN,
-      process.env.GRABMAPS_MCP_TOKEN,
-      process.env.GRABMAPS_TOKEN,
-    ]
-    : [
-      process.env.AGENTIC_OS_GRABMAPS_API_TOKEN,
-      process.env.GRABMAPS_API_TOKEN,
-      process.env.GRABMAPS_TOKEN,
-    ]
+    ? [process.env.AGENTIC_OS_GRABMAPS_MCP_TOKEN, process.env.GRABMAPS_MCP_TOKEN, process.env.GRABMAPS_TOKEN]
+    : [process.env.AGENTIC_OS_GRABMAPS_API_TOKEN, process.env.GRABMAPS_API_TOKEN, process.env.GRABMAPS_TOKEN]
   for (const raw of candidates) {
     const key = String(raw || '').trim()
     if (key) return key
@@ -489,16 +458,7 @@ async function getPythonBin(): Promise<string> {
   pythonBinPromise = (async () => {
     const fromEnv = String(process.env.AGENTIC_OS_PYTHON_BIN || '').trim()
     if (fromEnv) return fromEnv
-    const candidates = [
-      'python3',
-      'python',
-      path.join(repoRoot, '.venv', 'bin', 'python3'),
-      path.join(repoRoot, '.venv', 'bin', 'python'),
-      path.join(repoRoot, 'venv', 'bin', 'python3'),
-      path.join(repoRoot, 'venv', 'bin', 'python'),
-      '/opt/homebrew/bin/python3',
-      '/usr/local/bin/python3',
-    ]
+    const candidates = ['python3', 'python', path.join(repoRoot, '.venv', 'bin', 'python3'), path.join(repoRoot, '.venv', 'bin', 'python'), path.join(repoRoot, 'venv', 'bin', 'python3'), path.join(repoRoot, 'venv', 'bin', 'python'), '/opt/homebrew/bin/python3', '/usr/local/bin/python3']
     for (const candidate of candidates) {
       if (await probePythonCandidate(candidate)) return candidate
     }
@@ -1318,6 +1278,8 @@ function guessContentType(filePath: string): string {
   if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg'
   if (ext === '.gif') return 'image/gif'
   if (ext === '.webp') return 'image/webp'
+  if (ext === '.avif') return 'image/avif'
+  if (ext === '.bmp') return 'image/bmp'
   if (ext === '.svg') return 'image/svg+xml'
   if (ext === '.mp4') return 'video/mp4'
   if (ext === '.webm') return 'video/webm'
@@ -1333,6 +1295,7 @@ function guessContentType(filePath: string): string {
 }
 
 function createCodebaseAssetHandler(): import('vite').Connect.NextHandleFunction {
+  const pathPolicy = createKgFsPathPolicy(repoRoot)
   return async (req, res, next) => {
     if (!req.url?.startsWith('/__codebase_asset')) {
       next()
@@ -1351,20 +1314,36 @@ function createCodebaseAssetHandler(): import('vite').Connect.NextHandleFunction
         res.end(JSON.stringify({ ok: false, error: 'Invalid path' }))
         return
       }
-      const abs = path.resolve(codebaseRootForDevServer, rel)
-      const rootPrefix = codebaseRootForDevServer.endsWith(path.sep)
-        ? codebaseRootForDevServer
-        : codebaseRootForDevServer + path.sep
-      if (!abs.startsWith(rootPrefix)) {
-        res.statusCode = 403
-        res.setHeader('Content-Type', 'application/json')
-        res.end(JSON.stringify({ ok: false, error: 'Forbidden path' }))
-        return
+      const websiteOutputRoot = workspaceInitializationDocsAbsRootForDev
+        ? path.resolve(path.dirname(workspaceInitializationDocsAbsRootForDev), 'docs_')
+        : ''
+      let abs = ''
+      if (rel.startsWith('websites/') && websiteOutputRoot) {
+        const safeTarget = await assertSafeWebsiteWorkspaceTarget(pathPolicy, `/${rel}`)
+        if (!safeTarget) {
+          res.statusCode = 403
+          res.setHeader('Content-Type', 'application/json')
+          res.end(JSON.stringify({ ok: false, error: 'Forbidden path' }))
+          return
+        }
+        abs = safeTarget
+      } else {
+        const assetRoot = codebaseRootForDevServer
+        abs = path.resolve(assetRoot, rel)
+        const rootPrefix = assetRoot.endsWith(path.sep) ? assetRoot : assetRoot + path.sep
+        if (!abs.startsWith(rootPrefix)) {
+          res.statusCode = 403
+          res.setHeader('Content-Type', 'application/json')
+          res.end(JSON.stringify({ ok: false, error: 'Forbidden path' }))
+          return
+        }
       }
-
+      const stat = await fs.stat(abs)
+      if (!stat.isFile()) throw new Error('Asset is not a file')
       const contentType = guessContentType(abs)
       res.statusCode = 200
       res.setHeader('Content-Type', contentType)
+      res.setHeader('Content-Length', String(stat.size))
 
       const stream = createReadStream(abs)
       stream.on('error', () => {
@@ -4307,10 +4286,10 @@ function createWebpageProxyHandler(): import('vite').Connect.NextHandleFunction 
         return
       }
 
-      res.statusCode = upstream.status
-      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      const finalUpstreamUrl = /^https?:\/\//i.test(String(upstream.url || '').trim()) ? String(upstream.url || '').trim() : ''
+      res.statusCode = upstream.status; res.setHeader('Content-Type', 'text/html; charset=utf-8')
       res.setHeader('Cache-Control', 'no-store')
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); if (finalUpstreamUrl) res.setHeader('X-Agentic-Os-Final-Url', finalUpstreamUrl)
       if (req.method === 'HEAD') {
         res.end()
         finished = true
@@ -4489,6 +4468,8 @@ function createKgFsWriteHandler(): import('vite').Connect.NextHandleFunction {
     const workspacePath = typeof parsed?.workspacePath === 'string' ? parsed.workspacePath.trim() : ''
     const text = typeof parsed?.text === 'string' ? parsed.text : ''
     const base64 = typeof parsed?.base64 === 'string' ? parsed.base64 : '', encoding = typeof parsed?.encoding === 'string' ? parsed.encoding.trim().toLowerCase() : '', mkdirOnly = parsed?.mkdirOnly === true, deleteOnly = parsed?.deleteOnly === true, allowBlankText = parsed?.allowBlankText === true
+    const expectedSha256 = typeof parsed?.expectedSha256 === 'string' ? parsed.expectedSha256.trim().toLowerCase() : ''
+    const expectedAbsent = parsed?.expectedAbsent === true
     const target = resolveKgFsMutationTarget({
       policy: pathPolicy,
       incomingPath,
@@ -4501,7 +4482,7 @@ function createKgFsWriteHandler(): import('vite').Connect.NextHandleFunction {
       return
     }
     const requestedAbsPath = target.requestedAbsPath
-    const workspaceMutation = await enforceCanonicalWorkspaceMutation({ policy: pathPolicy, requestedAbsPath, workspacePath, deleteOnly })
+    const workspaceMutation = await enforceCanonicalWorkspaceMutation({ policy: pathPolicy, requestedAbsPath, workspacePath, deleteOnly, expectedSha256 })
     if (workspaceMutation) { res.statusCode = workspaceMutation.status; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify({ ok: workspaceMutation.status === 200, ...(workspaceMutation.error ? { error: workspaceMutation.error } : {}) })); return }
     const canonicalWorkspaceTarget = pathPolicy.resolveCanonicalWorkspacePath(workspacePath)
     if (canonicalWorkspaceTarget && !mkdirOnly && !deleteOnly) {
@@ -4535,14 +4516,29 @@ function createKgFsWriteHandler(): import('vite').Connect.NextHandleFunction {
     const base = path.basename(absPath)
     const isAgenticOsOutputCompanion = /^agentic-os-output_\d{14}(?:-[a-z0-9-]+)?\.(md|html|svg|png|pdf|jpg|jpeg|webp|gif|mp4|webm|mov|glb)$/i.test(base)
     const isImageModelArtifact = /(?:^|[\\/])image(?:[\\/]|$)/i.test(absPath) && (ext === '.glb' || ext === '.gltf')
+    const websiteWorkspaceTarget = pathPolicy.resolveWebsiteWorkspacePath(workspacePath)
+    const isWebsiteRasterAsset = !!websiteWorkspaceTarget && path.resolve(requestedAbsPath) === websiteWorkspaceTarget
+      && /^\.(?:avif|bmp|gif|jpe?g|png|webp)$/.test(ext)
+    if (expectedAbsent && !isWebsiteRasterAsset) {
+      res.statusCode = 400
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.end(JSON.stringify({ ok: false, error: 'Create-only writes are limited to exact website raster assets' }))
+      return
+    }
+    if (isWebsiteRasterAsset && !(base64 && encoding === 'base64')) {
+      res.statusCode = 400
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.end(JSON.stringify({ ok: false, error: 'Website raster assets require base64 bytes' }))
+      return
+    }
     const mimeType = typeof parsed?.mimeType === 'string' ? parsed.mimeType.trim().toLowerCase() : ''
     const decodedBase64 = base64 && encoding === 'base64' ? decodeStrictBase64(base64) : null
     const decodedXlsx = ext === '.xlsx' ? decodeXlsxArtifactBase64({ base64, encoding, mimeType }) : null
     const isXlsxArtifact = Boolean(decodedXlsx)
-    if (!(ext === '.md' || isAgenticOsOutputCompanion || isImageModelArtifact || isXlsxArtifact)) {
+    if (!(ext === '.md' || isAgenticOsOutputCompanion || isImageModelArtifact || isXlsxArtifact || isWebsiteRasterAsset)) {
       res.statusCode = 400
       res.setHeader('Content-Type', 'application/json; charset=utf-8')
-      res.end(JSON.stringify({ ok: false, error: 'Only .md, exact-MIME base64 .xlsx, image .glb/.gltf, and supported agentic-os-output companion files are allowed' }))
+      res.end(JSON.stringify({ ok: false, error: 'Only .md, exact-MIME base64 .xlsx, image .glb/.gltf, website raster assets, and supported agentic-os-output companion files are allowed' }))
       return
     }
     if (!pathPolicy.isAllowed(absPath)) {
@@ -4552,10 +4548,18 @@ function createKgFsWriteHandler(): import('vite').Connect.NextHandleFunction {
       return
     }
     try {
+      if (isWebsiteRasterAsset) {
+        const safeTarget = await assertSafeWebsiteWorkspaceTarget(pathPolicy, workspacePath)
+        if (!safeTarget || path.resolve(absPath) !== safeTarget) throw new Error('Website raster target is not safe')
+      }
       await fs.mkdir(path.dirname(absPath), { recursive: true })
+      if (isWebsiteRasterAsset) {
+        const safeTarget = await assertSafeWebsiteWorkspaceTarget(pathPolicy, workspacePath)
+        if (!safeTarget || path.resolve(absPath) !== safeTarget) throw new Error('Website raster target is not safe')
+      }
       if (base64 && encoding === 'base64') {
         if (!decodedBase64) throw new Error('Invalid base64 content')
-        await fs.writeFile(absPath, decodedBase64)
+        await fs.writeFile(absPath, decodedBase64, expectedAbsent ? { flag: 'wx' } : undefined)
       } else if (typeof text === 'string') {
         await fs.writeFile(absPath, text, 'utf8')
       } else {
@@ -4587,7 +4591,7 @@ function createKgFsWriteHandler(): import('vite').Connect.NextHandleFunction {
       res.end(JSON.stringify({ ok: true }))
     } catch (e: unknown) {
       const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message?: unknown }).message || '') : ''
-      res.statusCode = 500
+      res.statusCode = expectedAbsent && (e as NodeJS.ErrnoException)?.code === 'EEXIST' ? 409 : 500
       res.setHeader('Content-Type', 'application/json; charset=utf-8')
       res.end(JSON.stringify({ ok: false, error: msg || 'Write failed' }))
     }
@@ -4599,15 +4603,21 @@ function createKgFsListHandler(): import('vite').Connect.NextHandleFunction {
   const MAX_FILE_COUNT_DEFAULT = 500
   const MAX_FILE_BYTES = 500 * 1024
   const workspaceMirrorRoot = path.resolve(repoRoot, '..')
+  const docsAbsRoot = workspaceInitializationDocsAbsRootForDev || process.env.VITE_WORKSPACE_INITIALIZATION_DOCS_ABS_ROOT || ''
+  const websiteOutputRoot = resolveWorkspaceWebsiteOutputRoot(docsAbsRoot)
   const allowedRoots = resolveWorkspaceMirrorReadRoots({
     repoRoot,
     configuredRoots: [
-      workspaceInitializationDocsAbsRootForDev || process.env.VITE_WORKSPACE_INITIALIZATION_DOCS_ABS_ROOT,
+      docsAbsRoot,
+      websiteOutputRoot,
       workspaceInitializationWorkspaceSeedsReadAbsRootForDev,
       process.env.VITE_WORKSPACE_INITIALIZATION_AGENTIC_CANVAS_OS_DOCS_ABS_ROOT,
     ],
   })
   const isAllowed = (candidate: string): boolean => isWorkspaceMirrorReadPathAllowed(candidate, allowedRoots)
+  const isWebsiteOutputPath = (candidate: string): boolean => !!websiteOutputRoot && (
+    candidate === websiteOutputRoot || candidate.startsWith(`${websiteOutputRoot}${path.sep}`)
+  )
   const toHostPath = (candidate: string): string => {
     const raw = String(candidate || '').trim()
     if (!raw) return ''
@@ -4698,9 +4708,9 @@ function createKgFsListHandler(): import('vite').Connect.NextHandleFunction {
       res.end(JSON.stringify({ ok: false, error: 'Body too large' }))
       return
     }
-    let parsed: { path?: unknown; maxFiles?: unknown } | null = null
+    let parsed: { path?: unknown; maxFiles?: unknown; includeWebsiteAssets?: unknown; maxEntries?: unknown } | null = null
     try {
-      parsed = JSON.parse(body) as { path?: unknown; maxFiles?: unknown }
+      parsed = JSON.parse(body) as { path?: unknown; maxFiles?: unknown; includeWebsiteAssets?: unknown; maxEntries?: unknown }
     } catch {
       parsed = null
     }
@@ -4712,7 +4722,9 @@ function createKgFsListHandler(): import('vite').Connect.NextHandleFunction {
       return
     }
     const rootAbsPath = toHostPath(incomingPath)
-    if (!isAllowed(rootAbsPath)) {
+    const websiteAssetsRequested = parsed?.includeWebsiteAssets === true
+    const underWebsiteOutput = isWebsiteOutputPath(rootAbsPath)
+    if (!isAllowed(rootAbsPath) || (underWebsiteOutput && !websiteAssetsRequested) || (websiteAssetsRequested && !underWebsiteOutput)) {
       res.statusCode = 403
       res.setHeader('Content-Type', 'application/json; charset=utf-8')
       res.end(JSON.stringify({ ok: false, error: 'Forbidden' }))
@@ -4728,6 +4740,21 @@ function createKgFsListHandler(): import('vite').Connect.NextHandleFunction {
         res.statusCode = 400
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         res.end(JSON.stringify({ ok: false, error: 'Path is not a directory' }))
+        return
+      }
+      if (websiteAssetsRequested) {
+        const maxEntriesRaw = Number(parsed?.maxEntries)
+        const maxEntries = Number.isFinite(maxEntriesRaw)
+          ? Math.max(1, Math.min(WORKSPACE_WEBSITE_ASSET_MAX_ENTRIES, Math.floor(maxEntriesRaw)))
+          : WORKSPACE_WEBSITE_ASSET_MAX_ENTRIES
+        const inventory = await readWorkspaceWebsiteAssetInventory({
+          rootAbsPath,
+          websiteRootAbsPath: websiteOutputRoot,
+          maxEntries,
+        })
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.end(JSON.stringify({ ok: true, rootPath: rootAbsPath, files: [], websiteAssets: inventory }))
         return
       }
       const nativeDocs = await readNativeWorkspaceDocs(rootAbsPath, repoRoot, maxFiles), files = nativeDocs ? [] : await walkSourceMirrorFiles(rootAbsPath, maxFiles)
@@ -6265,9 +6292,7 @@ export default defineConfig(({ command, mode }) => {
     __AGENTIC_OS_LIVE_CANVAS_HERO_MARKDOWN__: JSON.stringify(readLiveCanvasHeroMarkdownSource()),
     __AGENTIC_OS_MAIN_PANEL_SECTION_DESCRIPTIONS_MARKDOWN__: JSON.stringify(readMainPanelSectionDescriptionsMarkdownSource()),
   },
-  esbuild: {
-    sourcemap: false,
-  },
+  esbuild: { sourcemap: false },
   optimizeDeps: { extensions: ['.tsx'],
     include: [
       'highlight.js',
@@ -6287,7 +6312,7 @@ export default defineConfig(({ command, mode }) => {
       'maplibre-gl', 'maplibre-gl/dist/maplibre-gl.js',
       'dagre',
       '@react-three/fiber', 'fflate', 'three/examples/jsm/loaders/GLTFLoader.js', 'three/src/renderers/webgpu/WebGPURenderer.js',
-      'yjs', 'agentic-design-system/ktv', 'agentic-design-system/react/hover', 'agentic-design-system/hover', 'agentic-design-system/hover/text',
+      'yjs', 'agentic-design-system/ktv', 'agentic-design-system/react/hover', 'agentic-design-system/hover', 'agentic-design-system/hover/text', 'agentic-design-system/dropdown', 'agentic-design-system/react/dropdown',
     ],
     exclude: ['gympgrph', 'grph-shared', 'entities'],
     esbuildOptions: {
@@ -6412,9 +6437,7 @@ export default defineConfig(({ command, mode }) => {
     port: 5173,
     strictPort: true,
     watch: { ignored: [...DEFAULT_VITE_WATCH_IGNORED, createWorkspaceMirrorWatchPathIgnore(buildWorkspaceMirrorWatchIgnoredRoots({ repoRoot, canvasRoot: __dirname, workspaceRoot, docsRoot: process.env.VITE_WORKSPACE_INITIALIZATION_DOCS_ABS_ROOT, chatLogRoot: process.env.VITE_WORKSPACE_INITIALIZATION_CHAT_LOG_ABS_ROOT, mutableSourcePath: process.env.VITE_WORKSPACE_MUTABLE_SOURCE_ABS_PATH }))] },
-    headers: {
-      'Cache-Control': 'no-store',
-    },
+    headers: { 'Cache-Control': 'no-store' },
     proxy: {
       '/api/storage': {
         target: agenticGraphStorageDevProxyTarget,
@@ -6423,11 +6446,7 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     fs: {
-      allow: [
-        path.resolve(__dirname, '..'),
-        path.resolve(__dirname, '../..'),
-        path.resolve(__dirname, '../../grph'),
-      ]
+      allow: [path.resolve(__dirname, '..'), path.resolve(__dirname, '../..'), path.resolve(__dirname, '../../grph')]
     }
   },
   plugins: [...(isPwaFinalizer ? [{ name: 'agentic-graph-pwa-finalizer-entry', enforce: 'pre' as const, resolveId: (id: string) => id === 'virtual:agentic-graph-pwa-finalizer' ? '\0virtual:agentic-graph-pwa-finalizer' : null, load: (id: string) => id === '\0virtual:agentic-graph-pwa-finalizer' ? 'export {}' : null }] : []),
@@ -6464,41 +6483,17 @@ export default defineConfig(({ command, mode }) => {
         categories: ['productivity', 'utilities', 'developer'],
         prefer_related_applications: false,
         shortcuts: [
-          {
-            name: 'Open Canvas',
-            short_name: 'Canvas',
-            description: 'Open the knowledge graph canvas.',
-            url: '.',
-          },
-          {
-            name: 'Open Editor',
-            short_name: 'Editor',
-            description: 'Open the editor workspace directly.',
-            url: './?openEditorWorkspace=1',
-          },
+          { name: 'Open Canvas', short_name: 'Canvas', description: 'Open the knowledge graph canvas.', url: '.' },
+          { name: 'Open Editor', short_name: 'Editor', description: 'Open the editor workspace directly.', url: './?openEditorWorkspace=1' },
         ],
         icons: [
-          {
-            src: 'favicon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
-            purpose: 'any maskable',
-          },
-          {
-            src: 'apple-touch-icon.png',
-            sizes: '180x180',
-            type: 'image/png',
-            purpose: 'any',
-          },
+          { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: 'apple-touch-icon.png', sizes: '180x180', type: 'image/png', purpose: 'any' },
         ],
         share_target: {
           action: './?share=1',
           method: 'GET',
-          params: {
-            title: 'title',
-            text: 'text',
-            url: 'url',
-          },
+          params: { title: 'title', text: 'text', url: 'url' },
         },
       },
       injectManifest: {

@@ -9,5 +9,5 @@
 }
 :where(dt), .agentic-fact-label, .agentic-text-detail, .agentic-mono-detail, [data-agentic-typography] :where(dd, code, pre, samp, kbd, time),
 .agentic-dashboard-eyebrow, .agentic-dashboard-description, .agentic-dashboard-detail {
-  font-size: var(--kg-text-xs, 0.75rem); line-height: var(--kg-text-xs-line, 1rem);
+  font-size: var(--agentic-theme-text-xs, 0.75rem); line-height: var(--agentic-theme-text-xs-line, 1rem);
 }

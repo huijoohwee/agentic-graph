@@ -1,4 +1,5 @@
 import React from 'react'
+import { geoViews } from 'agentic-geo/views'
 import type { GeospatialViewMode } from 'grph-shared/geospatial/events'
 import type { PanelTypography } from 'grph-shared/ui/panelTypography'
 import { UI_THEME_TOKENS } from 'grph-shared/ui/themeTokens'
@@ -71,129 +72,25 @@ export function GeospatialPanelDisplayControls(
   return (
     <>
       <GeoPanelSection title="View" panelTypography={panelTypography}>
-        <GeoPanelKtvRow
-          keyNode="SVG fallback"
-          typeNode="Static"
-          panelTypography={panelTypography}
-          isActive={geospatialViewMode === '2d-svg'}
-          valueNode={(
-            <GeoPanelValueCell>
-              <button
-                type="button"
-                className={buildGeoPanelButtonClassName(geospatialViewMode === '2d-svg', disabled)}
-                disabled={disabled}
-                aria-pressed={geospatialViewMode === '2d-svg'}
-                aria-label="2D (SVG, fallback) No runtime"
-                onClick={() => props.onSelectViewMode('2d-svg')}
-              >
-                {geospatialViewMode === '2d-svg' ? 'Active' : 'Select'}
-              </button>
-            </GeoPanelValueCell>
-          )}
-        />
-        <GeoPanelKtvRow
-          keyNode="GrabMaps"
-          typeNode="Preset"
-          panelTypography={panelTypography}
-          isActive={grabMapsActive}
-          valueNode={(
-            <GeoPanelValueCell>
-              <button
-                type="button"
-                className={buildGeoPanelButtonClassName(grabMapsActive, disabled)}
-                disabled={disabled}
-                aria-pressed={grabMapsActive}
-                aria-label="GrabMaps 2D modern preset"
-                onClick={props.onApplyGrabMapsPreset}
-              >
-                {grabMapsActive ? 'Active' : 'Select'}
-              </button>
-            </GeoPanelValueCell>
-          )}
-        />
-        <GeoPanelKtvRow
-          keyNode="2D Classic"
-          typeNode="Tiles"
-          panelTypography={panelTypography}
-          isActive={geospatialViewMode === '2d'}
-          valueNode={(
-            <GeoPanelValueCell>
-              <button
-                type="button"
-                className={buildGeoPanelButtonClassName(geospatialViewMode === '2d', disabled)}
-                disabled={disabled}
-                aria-pressed={geospatialViewMode === '2d'}
-                aria-label="2D (MapLibre, Classic) Demo tiles"
-                onClick={() => props.onSelectViewMode('2d')}
-              >
-                {geospatialViewMode === '2d' ? 'Active' : 'Select'}
-              </button>
-            </GeoPanelValueCell>
-          )}
-        />
-        <GeoPanelKtvRow
-          keyNode="2D Modern"
-          typeNode="Style"
-          panelTypography={panelTypography}
-          isActive={geospatialViewMode === '2d-modern' && !grabMapsActive}
-          valueNode={(
-            <GeoPanelValueCell>
-              <button
-                type="button"
-                className={buildGeoPanelButtonClassName(
-                  geospatialViewMode === '2d-modern' && !grabMapsActive,
-                  disabled,
-                )}
-                disabled={disabled}
-                aria-pressed={geospatialViewMode === '2d-modern' && !grabMapsActive}
-                aria-label="2D (MapLibre, Modern) Liberty style"
-                onClick={() => props.onSelectViewMode('2d-modern')}
-              >
-                {geospatialViewMode === '2d-modern' && !grabMapsActive ? 'Active' : 'Select'}
-              </button>
-            </GeoPanelValueCell>
-          )}
-        />
-        <GeoPanelKtvRow
-          keyNode="3D Classic"
-          typeNode="Globe"
-          panelTypography={panelTypography}
-          isActive={geospatialViewMode === '3d'}
-          valueNode={(
-            <GeoPanelValueCell>
-              <button
-                type="button"
-                className={buildGeoPanelButtonClassName(geospatialViewMode === '3d', disabled)}
-                disabled={disabled}
-                aria-pressed={geospatialViewMode === '3d'}
-                aria-label="3D (MapLibre, Classic) Globe style"
-                onClick={() => props.onSelectViewMode('3d')}
-              >
-                {geospatialViewMode === '3d' ? 'Active' : 'Select'}
-              </button>
-            </GeoPanelValueCell>
-          )}
-        />
-        <GeoPanelKtvRow
-          keyNode="3D Modern"
-          typeNode="Style"
-          panelTypography={panelTypography}
-          isActive={geospatialViewMode === '3d-modern'}
-          valueNode={(
-            <GeoPanelValueCell>
-              <button
-                type="button"
-                className={buildGeoPanelButtonClassName(geospatialViewMode === '3d-modern', disabled)}
-                disabled={disabled}
-                aria-pressed={geospatialViewMode === '3d-modern'}
-                aria-label="3D (MapLibre, Modern) Liberty style"
-                onClick={() => props.onSelectViewMode('3d-modern')}
-              >
-                {geospatialViewMode === '3d-modern' ? 'Active' : 'Select'}
-              </button>
-            </GeoPanelValueCell>
-          )}
-        />
+        {geoViews.map(view => {
+          if (view.id === '2d-svg') return null
+          const id = view.id
+          const active = id === (grabMapsActive ? 'grabmaps' : geospatialViewMode)
+          return (
+            <GeoPanelKtvRow key={id} keyNode={view.label} typeNode={view.kind}
+              panelTypography={panelTypography} isActive={active}
+              valueNode={(
+                <GeoPanelValueCell>
+                  <button type="button" disabled={disabled} aria-pressed={active}
+                    aria-label={view.accessibleLabel} className={buildGeoPanelButtonClassName(active, disabled)}
+                    onClick={() => id === 'grabmaps' ? props.onApplyGrabMapsPreset() : props.onSelectViewMode(id)}>
+                    {active ? 'Active' : 'Select'}
+                  </button>
+                </GeoPanelValueCell>
+              )}
+            />
+          )
+        })}
       </GeoPanelSection>
 
       <GeoPanelSection title="Point Style" panelTypography={panelTypography}>

@@ -1,6 +1,6 @@
 import { applySavedUrlVideoRenderer, isSavedUrlVideoDocument } from './savedUrlImportRenderer'
 import { findSavedUrlImport, recordUrlImport, type SavedUrlImport } from './incrementalImport'
-import { extractYamlFrontmatterHeaderBlock, readYamlFrontmatterValue } from '@/lib/markdown/frontmatter'
+import { extractYamlFrontmatterBlock, extractYamlFrontmatterHeaderBlock, parseWebpageFrontmatterMeta, readYamlFrontmatterValue } from '@/lib/markdown/frontmatter'
 import { readWorkspaceImportMarkdownSourceUrl, workspaceImportSourceUrlsMatch } from './sourceUrlIdentity'
 import type { WorkspaceFs, WorkspacePath } from '@/features/workspace-fs/types'
 import { WORKSPACE_ROOT_PATH, normalizeWorkspacePath } from '@/features/workspace-fs/path'
@@ -8,6 +8,7 @@ import { parseGitHubRepoUrl } from '../githubRepoApi'
 import { importGitHubFolder } from '../githubRepoImport'
 import type { WorkspaceImportProgress, WorkspaceImportResult, WorkspaceUrlContent } from './types'
 import { fetchWorkspaceUrlContent } from './urlContent'
+import { looksLikeUnavailableErrorPageText } from './webpageMarkdownFidelity'
 import type { Canvas2dRendererId } from '@/lib/config.render'
 import { normalizeWorkspaceUrlImportCanvas2dRenderer, videoUrlImportCanvasLines, type WorkspaceUrlImportDocumentModeId } from './canvasPresets'
 import { shouldApplyImportedCanvasDocumentToGraph } from './applyPolicy'
@@ -33,6 +34,7 @@ import { fitsVideoImportFile, VIDEO_IMPORT_SAMPLE_LIMIT } from './videoAgentImpo
 import { isLegacyVideoImportFolder } from '@/features/workspace-fs/videoImportDuplicates'
 import { websiteSourceBundlePath } from '@/lib/websites/websitePathUtils'
 import { getYouTubeId } from 'grph-shared/rich-media/providers'
+import { looksLowFidelityWebpageMarkdown } from '@/lib/websites/webpageClientConvert'
 
 /**
  * This describes the existing repository-aware workspace import route without
@@ -43,13 +45,22 @@ export function isWorkspaceRepositoryImportUrl(rawUrl: string): boolean {
   return parseGitHubRepoUrl(String(rawUrl || '').trim()) !== null
 }
 
+function rejectReusableSavedLowFidelityWebpageImport(saved: SavedUrlImport): boolean {
+  const webpage = parseWebpageFrontmatterMeta(saved.text)
+  if (!webpage || webpage.view !== 'markdown') return false
+  const bodyText = extractYamlFrontmatterBlock(saved.text)?.bodyText || saved.text
+  const normalizedBody = String(bodyText || '').trim()
+  if (!normalizedBody) return true
+  return looksLowFidelityWebpageMarkdown(normalizedBody) || looksLikeUnavailableErrorPageText('', normalizedBody)
+}
+
 async function writeImportedPageToExactDestination(args: {
   fs: WorkspaceFs
   path: WorkspacePath
   sourceUrl: string
   text: string
   mirrorToHost?: boolean
-}): Promise<WorkspacePath> {
+}): Promise<{ path: WorkspacePath; text: string; removedPaths: string[] }> {
   const path = normalizeWorkspacePath(args.path)
   if (!String(args.path).startsWith('/') || path === '/' || path !== args.path
     || path.split('/').some(part => part === '.' || part === '..')) {
@@ -62,25 +73,42 @@ async function writeImportedPageToExactDestination(args: {
   const pathParts = path.split('/').filter(Boolean)
   const name = pathParts[pathParts.length - 1]
   if (!name) throw new Error('An in-place import requires a file name.')
+  let text = args.text
+  if (path.startsWith('/websites/')) {
+    const { materializeWebsiteDocumentAssets } = await import('./websiteAssetBundle')
+    text = (await materializeWebsiteDocumentAssets({
+      fs: args.fs,
+      documentPath: path,
+      text,
+      mirrorToHost: args.mirrorToHost,
+    })).text
+  }
   await ensureWorkspaceFolderTreeIfMissing({ fs: args.fs, folderPath: parentPath })
   const existing = await args.fs.readFileText(path)
   if (existing === null) {
-    await args.fs.createFile({ parentPath, name, text: args.text, requireExactPath: true })
+    await args.fs.createFile({ parentPath, name, text, requireExactPath: true })
   } else {
     const existingUrl = readWorkspaceImportMarkdownSourceUrl(existing)
     if (!workspaceImportSourceUrlsMatch(existingUrl, args.sourceUrl)) {
       throw new Error(`Website destination belongs to another document: ${path}`)
     }
-    await args.fs.writeFileText(path, args.text, { expectedText: existing })
+    await args.fs.writeFileText(path, text, { expectedText: existing })
   }
   if (args.mirrorToHost !== false) {
-    if (path.startsWith('/websites/')) await saveWorkspaceWebsiteLocalCopy(path, args.text)
+    if (path.startsWith('/websites/')) await saveWorkspaceWebsiteLocalCopy(path, text)
     else {
       await ensureWorkspaceDocsMirrorFolder({ workspacePath: parentPath })
-      await upsertWorkspaceDocsMirrorText({ workspacePath: path, text: args.text })
+      await upsertWorkspaceDocsMirrorText({ workspacePath: path, text })
     }
   }
-  return path
+  const removedPaths = path.startsWith('/websites/')
+    ? await (await import('./webpageVariantReconciliation')).reconcileEquivalentWebpageArtifacts({
+        fs: args.fs,
+        keepPath: path,
+        mirrorToHost: args.mirrorToHost !== false,
+      })
+    : []
+  return { path, text, removedPaths }
 }
 
 async function acceptsSavedVideoAgentImport(fs: WorkspaceFs, saved: SavedUrlImport, requestedUrl: string, requireOwned: boolean): Promise<boolean> {
@@ -194,6 +222,7 @@ export async function importWorkspaceUrl(args: {
       async candidate => {
         if (!workspaceImportSourceUrlsMatch(candidate.source.url, rawUrl)) return false
         if ((args.canvas2dRenderer || args.documentSemanticMode) && !isSavedUrlVideoDocument(candidate.path, expectedFolder)) return false
+        if (rejectReusableSavedLowFidelityWebpageImport(candidate)) return false
         const folder = candidate.path.slice(0, candidate.path.lastIndexOf('/'))
         const header = folder === expectedFolder ? null : extractYamlFrontmatterHeaderBlock(candidate.text)
         if (header && readYamlFrontmatterValue(header.rawBlock, 'kgVideoAgentImport') === 'true') {
@@ -211,9 +240,22 @@ export async function importWorkspaceUrl(args: {
     }
     if (saved) {
       const savedVideo = isSavedUrlVideoDocument(saved.path, expectedFolder)
-      const text = savedVideo
+      let text = savedVideo
         ? await applySavedUrlVideoRenderer(args.fs, saved, normalizeWorkspaceUrlImportCanvas2dRenderer(args.canvas2dRenderer), args.documentSemanticMode, args.mirrorToHost)
         : saved.text
+      let removedPaths: string[] = []
+      if (!savedVideo && saved.path.startsWith('/websites/')) {
+        const { materializeWebsiteDocumentAssets } = await import('./websiteAssetBundle')
+        const prepared = await materializeWebsiteDocumentAssets({ fs: args.fs, documentPath: saved.path, text, mirrorToHost: args.mirrorToHost, includeIdentity: false })
+        if (prepared.text !== saved.text) {
+          await args.fs.writeFileText(saved.path, prepared.text, { expectedText: saved.text })
+          if (args.mirrorToHost !== false) await saveWorkspaceWebsiteLocalCopy(saved.path, prepared.text)
+          await recordUrlImport(args.fs, saved.path, readWorkspaceImportMarkdownSourceUrl(prepared.text) || saved.source.url)
+        }
+        text = prepared.text
+        const { reconcileEquivalentWebpageArtifacts } = await import('./webpageVariantReconciliation')
+        removedPaths = await reconcileEquivalentWebpageArtifacts({ fs: args.fs, keepPath: saved.path, mirrorToHost: args.mirrorToHost !== false })
+      }
       if (writesFrames && /^kgVideoAgentImport:\s*true\s*$/m.test(saved.text)) {
         const { readLegacyVideoSource } = await import('./videoSourceBundle')
         const source = await readLegacyVideoSource(args.fs, saved.path.slice(0, saved.path.lastIndexOf('/')), saved.source.url)
@@ -221,7 +263,7 @@ export async function importWorkspaceUrl(args: {
         await persistFrames(saved.source.url, source)
       }
       args.onProgress?.({ phase: 'writing', current: 1, total: 1, label: 'Reused saved source; Refresh from source checks for updates' })
-      return { createdPaths: [saved.path], ...(savedVideo ? { applyToGraph: !saved.path.endsWith('.video-agent.source.md') } : {}), sources: [{ path: saved.path, source: saved.source }], skipped: [], failed: [],
+      return { createdPaths: [saved.path], ...(savedVideo ? { applyToGraph: !saved.path.endsWith('.video-agent.source.md') } : {}), ...(removedPaths.length ? { removedPaths } : {}), sources: [{ path: saved.path, source: saved.source }], skipped: [], failed: [],
         corpusManifest: buildCorpusImportManifest({ sourceUnits: [buildCorpusSourceUnit({ workspacePath: saved.path,
           relativePath: saved.path, originalName: saved.path, text, status: 'cached', importMode: 'url' })], skipped: [], failed: [] }) }
     }
@@ -331,7 +373,7 @@ export async function importWorkspaceUrl(args: {
     const { persistVideoSourceBundle } = await import('./videoSourceBundle')
     const folder = websiteSourceBundlePath(sourceUrl, normalizeWorkspacePath(parentPath))
     const path = folder + '/' + buildVideoSequenceWorkspaceDocumentName([asset])
-    await persistVideoSourceBundle(args.fs, folder, [{ path, text: buildVideoSequenceTimelineImportMarkdown([asset], videoCanvasLines) }], args.mirrorToHost)
+    await persistVideoSourceBundle(args.fs, folder, [{ path, text: buildVideoSequenceTimelineImportMarkdown([asset], args.canvas2dRenderer ? videoCanvasLines : undefined) }], args.mirrorToHost)
     return path
   }
   const exactDestinationPath = args.destinationPath ? normalizeWorkspacePath(args.destinationPath) : ''
@@ -366,7 +408,7 @@ export async function importWorkspaceUrl(args: {
         text: fetched.text,
       }), sharePrimaryPath)
     : exactDestination
-      ? exactDestination
+      ? exactDestination.path
       : webpageUrlArtifactPath
         ? webpageUrlArtifactPath
         : importedWorkspacePath
@@ -382,6 +424,7 @@ export async function importWorkspaceUrl(args: {
     void 0
   }
   const normalized = normalizeWorkspacePath(createdPath)
+  const persistedPrimaryText = exactDestination?.text || webpageUrlArtifact?.text || fetched.text
   const persistedShareArtifacts = await persistImportedShareUrlArtifacts({
     fs: args.fs,
     url: sourceUrl,
@@ -393,11 +436,12 @@ export async function importWorkspaceUrl(args: {
     importedWorkspacePath: normalized,
     mirrorToHost: args.mirrorToHost,
   })
-  const sources: WorkspaceImportResult['sources'] = [{ path: normalized, source: { kind: 'url', url: sourceUrl } }]
+  const sources: WorkspaceImportResult['sources'] = [{ path: normalized, source: { kind: 'url', url: webpageUrlArtifact?.sourceUrl || sourceUrl } }]
   const jsonSourceDocuments: NonNullable<WorkspaceImportResult['jsonSourceDocuments']> = []
   const removedPaths = [
     ...(webpageUrlArtifact?.removedPaths || []),
     ...(persistedShareArtifacts?.removedPaths || []),
+    ...(exactDestination?.removedPaths || []),
   ]
   if (persistedShareArtifacts) {
     const knownSourcePaths = new Set(sources.map(item => normalizeWorkspacePath(item.path)))
@@ -414,23 +458,23 @@ export async function importWorkspaceUrl(args: {
     workspacePath: normalized,
     relativePath: fetched.name,
     originalName: fetched.name,
-    text: fetched.text,
+    text: persistedPrimaryText,
     mimeHint: fetched.sourceMimeHint || 'text/markdown',
-    byteSize: fetched.text.length,
+    byteSize: persistedPrimaryText.length,
     mediaKind: fetched.sourceMediaKind,
     status: 'parsed',
     importMode: 'url',
   })
   const applyToGraph = shouldApplyImportedCanvasDocumentToGraph({
     path: normalized || fetched.name,
-    text: fetched.text,
+    text: persistedPrimaryText,
   })
   const createdPaths: WorkspacePath[] = [normalized]
   const csvJsonDerived = await materializeCsvJsonImportArtifacts({
     fs: args.fs,
     sourcePath: normalized,
     sourceName: fetched.name,
-    sourceText: fetched.text,
+    sourceText: persistedPrimaryText,
     source: { kind: 'url', url: sourceUrl },
     options: { sourceKind: 'url', sourceUrl },
   })
@@ -480,7 +524,7 @@ export async function importWorkspaceUrl(args: {
     }
   }
   // Multi-output format owners retain their own replay semantics; a single row cannot represent that set.
-  if (/^https?:\/\//i.test(sourceUrl) && createdPaths.length === 1) await recordUrlImport(args.fs, createdPaths[0], sourceUrl)
+  if (/^https?:\/\//i.test(sourceUrl) && createdPaths.length === 1) await recordUrlImport(args.fs, createdPaths[0], webpageUrlArtifact?.sourceUrl || sourceUrl)
   if (writesFrames && fetched.sourceMediaKind === 'video') await persistFrames(sourceUrl, fetched)
   return {
     createdPaths,

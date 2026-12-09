@@ -3,10 +3,11 @@ import type { UiToastInput } from '@/hooks/store/types'
 
 export async function exportGraphJson(args: {
   graphData: unknown
+  activeRenderGraphData?: unknown
   exportBaseName: string
   pushUiToast: (toast: UiToastInput) => void
 }): Promise<void> {
-  const data = args.graphData as unknown
+  const data = (args.activeRenderGraphData ?? args.graphData) as unknown
   if (!data) {
     args.pushUiToast({ id: 'export-json-missing-graph', kind: 'warning', message: 'No graph to export.' })
     return

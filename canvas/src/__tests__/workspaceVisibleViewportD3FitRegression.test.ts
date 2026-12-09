@@ -1,7 +1,10 @@
+import { strict as assert } from 'node:assert'
+import { JSDOM } from 'jsdom'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { filterGraphCanvasViewportFitNodes } from '@/components/GraphCanvas/viewportFitNodes'
 import {
+  resolveWorkspaceVisibleViewport,
   resolveWorkspaceVisibleViewportFromOccluders,
   WORKSPACE_VISIBLE_VIEWPORT_OCCLUDER_ATTR,
 } from '@/lib/zoom/workspaceVisibleViewport'
@@ -32,6 +35,26 @@ export function testWorkspaceVisibleViewportSubtractsLeftOccluderForD3Fit() {
   }
   if (viewport.centerX !== 752.5 || viewport.centerY !== 481) {
     throw new Error(`expected D3 fit target to use unobscured canvas centroid, got ${viewport.centerX},${viewport.centerY}`)
+  }
+  const dom = new JSDOM('<main></main><aside></aside><section data-agentic-base-floating-panel="true"></section>')
+  try {
+    const { document, DOMRect } = dom.window
+    const surface = document.querySelector('main')!
+    const pane = document.querySelector('aside')!
+    const chat = document.querySelector('section')!
+    pane.setAttribute(WORKSPACE_VISIBLE_VIEWPORT_OCCLUDER_ATTR, 'left')
+    surface.getBoundingClientRect = () => new DOMRect(24, 40, 1200, 960)
+    pane.getBoundingClientRect = () => new DOMRect(24, 40, 600, 960)
+    chat.getBoundingClientRect = () => new DOMRect(796, 95, 420, 840)
+    const args = { viewportW: 1200, viewportH: 960, surfaceElement: surface, avoidFloatingPanels: true }
+    const split = resolveWorkspaceVisibleViewport({ ...args, workspaceEditorOverlayOpen: true })
+    assert.deepEqual([split.left, split.right, split.centerX], [600, 772, 686])
+    const canvas = resolveWorkspaceVisibleViewport(args)
+    assert.deepEqual([canvas.left, canvas.right], [0, 772])
+    chat.remove()
+    assert.equal(resolveWorkspaceVisibleViewport({ ...args, workspaceEditorOverlayOpen: true }).right, 1200)
+  } finally {
+    dom.window.close()
   }
 }
 
@@ -126,12 +149,12 @@ export function testD3WorkspaceVisibleViewportFitUsesSharedOccluderContract() {
   if (!markdownDesignOverlayText.includes("import { resolveWorkspaceVisibleViewport } from '@/lib/zoom/workspaceVisibleViewport'")
     || !markdownDesignOverlayText.includes('const readVisibleOverlayViewport = React.useCallback(() => {')
     || !markdownDesignOverlayText.includes('getViewport: readVisibleOverlayViewport,')
-    || !markdownDesignOverlayText.includes('collectiveFitToViewport: false,')
+    || markdownDesignOverlayText.includes('collectiveFitToViewport: true,')
     || !markdownDesignOverlayText.includes('clampToViewport: null,')) {
     throw new Error('expected D3 markdown design panels to use the visible viewport for sizing while staying node-aligned and unclamped')
   }
   if (!markdownPanelOverlayLoopText.includes('getViewport: () => { left?: number; top?: number; w: number; h: number }')
-    || !markdownPanelOverlayLoopText.includes('collectiveFitToViewport?: boolean')
+    || !markdownPanelOverlayLoopText.includes('const clamp = args.clampToViewport')
     || !markdownPanelOverlayLoopText.includes('left: viewportLeft,')
     || !markdownPanelOverlayLoopText.includes('top: viewportTop,')) {
     throw new Error('expected markdown panel overlay loop to keep explicit origin-aware viewport support for callers that opt into clamping')

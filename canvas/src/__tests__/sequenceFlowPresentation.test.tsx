@@ -221,7 +221,7 @@ for (const { name, width, height, left, right, top, bottom } of [
     }
     if (left) panel({ 'data-kg-workspace-left-pane': '1' }, rect(0, top, left, height - top - bottom))
     const inspector = panel({ 'data-kg-floating-panel-root': 'true' }, rect(width - right, top, right, height - top - bottom))
-    const timeline = panel({ class: 'kg-canvas-bottom-panel' }, rect(0, height - bottom, width, bottom))
+    const timeline = panel({ 'data-kg-canvas-bottom-panel': '1' }, rect(0, height - bottom, width, bottom))
     panel({ 'aria-label': 'Canvas Toolbar' }, rect(0, 0, width, top))
     const host = document.createElement('div'); document.body.append(host)
     const root = createRoot(host)

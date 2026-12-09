@@ -30,7 +30,7 @@ import {
   looksLikeIncompleteWebpageHtml, looksLikeMostlyTitleOnlyMarkdown, shouldAcceptConvertedDomRecoveredMarkdown,
   exportDomPreferringScriptDisabled, readWorkspaceWebpageDomExport, SHARE_THINKING_CLICK_TEXT_HINTS,
   WORKSPACE_IMPORT_DOM_EXPORT_TIMEOUT_MS, AUTHENTICATED_WEBPAGE_IMPORT_MESSAGE, looksLikeAuthenticationPageShell,
-  looksLikeAuthenticationPageText, type WorkspaceWebpageDomExportFn,
+  looksLikeAuthenticationPageText, looksLikeUnavailableErrorPageShell, looksLikeUnavailableErrorPageText, type WorkspaceWebpageDomExportFn,
 } from './webpageMarkdownFidelity'
 import { shouldSkipUnifiedMarkdownConversion } from '@/lib/websites/webpageMarkdownConversionBudget'
 import { isShareUrlArtifactEligible } from '@/features/chat/shareUrlArtifacts'
@@ -139,7 +139,7 @@ export async function fetchWorkspaceWebpageUrlContent(args: {
         let convertedDomMarkdown = ''
 
         const htmlText = String(htmlDom?.text || '')
-        if (htmlText.trim() && !looksLikeAuthenticationPageShell(htmlText)) {
+        if (htmlText.trim() && !looksLikeAuthenticationPageShell(htmlText) && !looksLikeUnavailableErrorPageShell(htmlText)) {
           lastFetchedHtml = htmlText
           const tuned = autoTuneFromHtml({
             html: lastFetchedHtml,
@@ -193,7 +193,10 @@ export async function fetchWorkspaceWebpageUrlContent(args: {
         if (!lastDomTitle && textTitle) lastDomTitle = textTitle
         const title = String(htmlDom?.title || textDom?.title || '').trim() || undefined
         const rawTextOnly = String(textDom?.text || '').trim()
-        const textOnly = looksLikeAuthenticationPageText(String(title || ''), rawTextOnly) ? '' : rawTextOnly
+        const textOnly = looksLikeAuthenticationPageText(String(title || ''), rawTextOnly)
+          || looksLikeUnavailableErrorPageText(String(title || ''), rawTextOnly)
+          ? ''
+          : rawTextOnly
         const renderedTextMarkdown = textOnly.length >= 120 && !looksLikeJsShellText(textOnly) ? textOnly : ''
         if (convertedDomMarkdown || renderedTextMarkdown) {
           const domSelection = chooseDomRecoveredMarkdown({
@@ -374,8 +377,9 @@ export async function fetchWorkspaceWebpageUrlContent(args: {
       const fetchedHtmlShellProbeText = extractHtmlTextForShellProbe(fetchedHtml)
       const shouldSkipDomRecoveryForConnectionShell = mode === 'import' && looksLikeConnectionFailureWebpageShellText(fetchedHtmlShellProbeText)
       const fetchedHtmlLooksLikeAuthenticationShell = mode === 'import' && looksLikeAuthenticationPageShell(boundedHtml)
+      const fetchedHtmlLooksLikeUnavailableErrorShell = mode === 'import' && looksLikeUnavailableErrorPageShell(boundedHtml)
       const fetchedHtmlLooksLikeLowFidelityShell = mode === 'import' && (
-        shouldSkipDomRecoveryForConnectionShell || fetchedHtmlLooksLikeAuthenticationShell
+        shouldSkipDomRecoveryForConnectionShell || fetchedHtmlLooksLikeAuthenticationShell || fetchedHtmlLooksLikeUnavailableErrorShell
         || looksLikeHydrationShellHtml(boundedHtml) || looksLikeJsShellText(fetchedHtmlShellProbeText)
         || looksLikeIncompleteWebpageHtml(boundedHtml)
       )
@@ -457,7 +461,9 @@ export async function fetchWorkspaceWebpageUrlContent(args: {
       })()
       const markdownSelectionText = markdownSelection.markdown.trim()
       const markdownSelectionLowFidelity = mode === 'import' && !!markdownSelectionText && (
-        fetchedHtmlLooksLikeAuthenticationShell || looksLowFidelityWebpageMarkdown(markdownSelectionText)
+        fetchedHtmlLooksLikeAuthenticationShell || fetchedHtmlLooksLikeUnavailableErrorShell
+        || looksLikeUnavailableErrorPageText(String(lastDomTitle || ''), markdownSelectionText)
+        || looksLowFidelityWebpageMarkdown(markdownSelectionText)
         || looksLikeIncompleteWebpageCapture(boundedHtml, markdownSelectionText)
       )
       const shouldRecoverImportFromDom = mode === 'import' && (

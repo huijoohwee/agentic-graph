@@ -45,7 +45,7 @@ test('production fidelity smokes both XR v2 config routes before browser launch'
 test('MiaoXYZ Pages output is generated from an exact, pinned source repository revision', () => {
   assert.deepEqual(MIAOXYZ_SOURCE_PIN, {
     repository: 'huijoohwee/MiaoXYZ',
-    revision: '7ddcb59f663296a2b946a3fdc80af1516cf56944',
+    revision: '24ad9989b79373d6f4bcd9d554bb697eaed8f82c',
   })
   assert.ok(productionMirrorArtifactEntries.includes('content/MiaoXYZ'))
   for (const pattern of [

@@ -1,4 +1,5 @@
 import { buildWidgetCommandToolDefinition } from "./widget-command-runtime.js";
+import { buildAuthorDiagramLocalToolDefinition } from "./author-diagram-runtime.js";
 import { buildEvidenceAnalysisAgentReadyToolContracts } from "../canvas/src/features/agent-ready/evidenceAnalysisAgentReadyContract.mjs";
 import { BROWSER_API_TOOL } from "./browser-api-runtime.js"; import { buildOsStatusToolDefinition } from "./os-status-contract.js";
 import { buildLocalAgentRuntimeToolDefinition } from "./local-agent-tool-contract.js";
@@ -553,5 +554,6 @@ export const buildAgenticGraphLocalMcpToolDefinitions = (args = {}) => {
     ),
     ...buildAgentApplicationToolDefinitions({ toolNames: AGENTIC_OS_LOCAL_MCP_TOOL_NAMES, withDefaults: withLocalMcpDescriptorDefaults }),
     buildVoiceStudioLocalToolDefinition({ withDefaults: withLocalMcpDescriptorDefaults }),
+    withLocalMcpDescriptorDefaults(buildAuthorDiagramLocalToolDefinition(), LOCAL_PROCESS_TOOL_ANNOTATIONS),
   ];
 };

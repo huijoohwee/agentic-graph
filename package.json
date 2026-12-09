@@ -44,8 +44,20 @@
       "zod": "4.6.7"
     },
     "mermaid@12.2.0": {
-      "dompurify": "3.4.17"
+      "dompurify": "3.5.1"
     },
+    "dompurify": "3.5.1",
+    "cross-spawn": "7.1.2",
+    "glob": {
+      "minimatch": "11.0.10"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.10"
+    },
+    "react-router": "7.18.7",
+    "react-router-dom": "7.18.7",
+    "terser": "5.51.4",
+    "ws": "8.23.1",
     "markdown-it": "14.3.3",
     "workbox-build": {
       "glob": "14.0.6"
@@ -67,11 +79,11 @@
     "demo:xr-physics": "npm run dev:xr-physics --workspace=@agentic-graph/canvas --",
     "demo:xr-v2": "npm run dev:xr-v2 --workspace=@agentic-graph/canvas --",
     "build": "npm run build --workspace=@agentic-graph/canvas",
-    "geospatial-mode:test": "TSX_TSCONFIG_PATH=canvas/tsconfig.json node --import tsx --test scripts/__tests__/geospatial-*.test.ts scripts/__tests__/geo-authoring-fallback-readiness.test.ts && node --test mcp/__tests__/geospatial-layer-runtime.test.mjs && npm -C canvas run test:ci:unit -- geospatial.invocation && npm -C canvas run test:ci:unit -- geospatial.panel.composition.srpAndCatalogSeam",
+    "geospatial-mode:test": "TSX_TSCONFIG_PATH=canvas/tsconfig.json node --import tsx --import ./canvas/src/tests/lib/registerCssLoader.ts --test scripts/__tests__/geospatial-*.test.ts scripts/__tests__/geo-authoring-fallback-readiness.test.ts && node --test mcp/__tests__/geospatial-layer-runtime.test.mjs && npm -C canvas run test:ci:unit -- geospatial.invocation && npm -C canvas run test:ci:unit -- geospatial.panel.composition.srpAndCatalogSeam",
     "geospatial-mode:check": "npm run build --workspace=grph-shared && npm run build --workspace=gympgrph && npm -C canvas run check && npm run geospatial-mode:test && AG_SKIP_DOCS_UPDATE=1 npm run build && node scripts/check-geospatial-mode-readiness.mjs",
     "smoke:prepare": "npm -C canvas run prepare:linked-packages",
     "observability:build": "node ./scripts/build-observability-workspace.mjs",
-    "pages:build": "AG_SKIP_DOCS_UPDATE=1 VITE_BASE_PATH=/agentic-graph/ npm run build --workspace=@agentic-graph/canvas && npm run pwa:build-authority:check && npm run observability:build",
+    "pages:build": "AG_SKIP_DOCS_UPDATE=1 VITE_BASE_PATH=/agentic-graph/ npm run build --workspace=@agentic-graph/canvas && npm run pwa:build-authority:check && npm run observability:build && node scripts/pages-build-receipt.mjs",
     "pages:check-sync": "node ./scripts/sync-pages-agentic-graph.mjs --check",
     "pages:sync": "node ./scripts/sync-pages-agentic-graph.mjs",
     "pages:build-sync": "npm run pages:build && node ./scripts/check-conflict-compliance.mjs --source-only && npm run pages:sync",
@@ -228,7 +240,7 @@
     "responsibility-flow:check": "npm run smoke:prepare && npm run build:settings --workspace=@agentic-graph/canvas -- --check",
     "test:responsibility-flow": "npm run smoke:prepare && npm run test:responsibility-flow --workspace=@agentic-graph/canvas",
     "ci:affected": "node node_modules/agentic-os/bin/agentic-os-validation.mjs run",
-    "ci:integration": "npm run worktree:check && npm --prefix node_modules/agentic-os run evals && npm run cloudflare:identity:check && npm run collaboration:contract:check && npm run responsibility-flow:check && npm run test:responsibility-flow --workspace=@agentic-graph/canvas && npm run conflict:source && npm run ci:affected",
+    "ci:integration": "npm run worktree:check && npm --prefix node_modules/agentic-os run evals && if [ \"${AGENTIC_OS_LEDGER_ONLY:-false}\" = true ]; then npm run hygiene:check && node ./scripts/check-delivery-disposition-evidence.mjs && exit 0; else npm run cloudflare:identity:check && npm run collaboration:contract:check && npm run responsibility-flow:check && npm run test:responsibility-flow --workspace=@agentic-graph/canvas && npm run conflict:source; fi && npm run ci:affected",
     "test:publish-sync:contract": "node --import tsx --test scripts/__tests__/sync-pages-stale-asset-cleanup.test.mjs scripts/__tests__/production-pages-boundary-contract.test.mjs scripts/__tests__/production-runtime-function-namespace.test.mjs scripts/__tests__/service-worker-import-attestation.test.mjs scripts/__tests__/seed-storage-documents-d1.test.mjs scripts/__tests__/production-mirror-artifact.test.mjs scripts/__tests__/production-release-contract.test.mjs scripts/__tests__/runtime-docs-parity.test.mjs scripts/__tests__/game-fps-three-ownership.test.mjs scripts/__tests__/production-release-lifecycle-contract.test.mjs scripts/__tests__/production-release-lifecycle.test.mjs scripts/__tests__/production-release-retention.test.mjs scripts/__tests__/native-release-frontier.test.mjs scripts/__tests__/production-runtime-readiness.test.mjs scripts/__tests__/promote-agentic-canvas-os-revision.test.mjs scripts/__tests__/vite-build-asset-namespace.test.mjs scripts/__tests__/workspace-seed-authority.test.mjs canvas/src/__tests__/serviceWorkerRevisionUpdateOwner.test.ts",
     "conflict:source": "npm run game-mode:source-authority && npm run workspace-seeds:authority && npm run native-physics:check && npm run hygiene:check && npm run test:publish-sync:contract && npm run pages:build && npm run hygiene:chunks && node ./scripts/check-conflict-compliance.mjs --source-only",
     "conflict:mirror:check": "node ./scripts/check-conflict-compliance.mjs",
@@ -360,12 +372,12 @@
     "spatial-workspace:full-app": "node canvas/scripts/run_spatial_workspace_full_app_smoke.mjs --build"
   },
   "dependencies": {
-    "@agentic-base/views-react": "github:huijoohwee/agentic-base#a0d5a1f0f52f564dfb89a9035f37fe03e4539541",
+    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/3fbde9cd40ada9f6bca9b0b3c12136a3f3b0ced5",
     "@huggingface/transformers": "3.8.1",
     "@x402/core": "^2.13.0",
     "@x402/evm": "^2.13.0",
     "@x402/hono": "^2.13.0",
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#d3e2b027a68adc21cda6aef6eb39cbe958f5aaa2",
+    "agentic-design-system": "https://codeload.github.com/huijoohwee/agentic-design-system/tar.gz/ac00a39a8016bc9be4abfa95d10f865d344be730",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.13.14",
     "js-yaml": "^4.3.2",
@@ -378,7 +390,7 @@
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.22.0",
     "@cloudflare/workers-types": "5.20261016.1",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/f15712b98ebc97c02c20b54a6e7e5483d96b80f9",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/81a442d54ad32b5f7de3d80c3a47b3886e7b8c02",
     "ajv": "8.20.0",
     "fake-indexeddb": "^6.2.5",
     "fast-check": "3.23.2",

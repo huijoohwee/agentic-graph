@@ -317,8 +317,10 @@ export const createChatSubmitRequestSender = (args: {
       ? args.submitArgs.storageChatRelayDecision.config
       : null
     const isOpenAiResponsesRequest = isOpenAiResponsesSubmit({ chatProvider: args.submitArgs.chatProvider, endpointUrl })
+    const streamEnabled = args.submitArgs.chatStream !== false
     const aiGatewayConfig = buildChatSubmitAiGatewayConfig({
       chatProvider: args.submitArgs.chatProvider,
+      chatAuthMode: args.submitArgs.chatAuthMode,
       chatStorageTarget: args.submitArgs.chatStorageTarget,
       chatContextScope: args.submitArgs.chatContextScope,
       workspaceContextCacheKey: args.submitArgs.workspaceContextCacheKey,
@@ -364,6 +366,9 @@ export const createChatSubmitRequestSender = (args: {
         signal: args.controller.signal,
       })
       if (!relayResponse.ok) return relayResponse
+      if (String(relayResponse.headers.get('content-type') || '').toLowerCase().includes('text/event-stream')) {
+        return relayResponse
+      }
       const relayBody = await relayResponse.json() as AgenticGraphStorageChatRelayResponse
       return new Response(JSON.stringify(relayBody.body ?? null), {
         status: relayBody.upstreamStatus || 200,
@@ -387,16 +392,16 @@ export const createChatSubmitRequestSender = (args: {
       ? {
           model,
           input: await buildOpenAiResponsesInput(messages),
-          stream: true,
           ...providerOptions,
           ...tokenLimitOptions,
+          stream: streamEnabled,
         }
       : {
           model,
           messages,
-          stream: true,
           ...providerOptions,
           ...tokenLimitOptions,
+          stream: streamEnabled,
         }
     const init: RequestInit = {
       method: 'POST',
@@ -404,7 +409,7 @@ export const createChatSubmitRequestSender = (args: {
       body: JSON.stringify(requestBody),
       signal: args.controller.signal,
     }
-    if (args.durableStream) {
+    if (args.durableStream && streamEnabled) {
       return await fetchWithDurableChatStream({
         runMetadata: {
           ...args.durableStream,

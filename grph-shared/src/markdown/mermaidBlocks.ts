@@ -3,7 +3,7 @@ export type MermaidSplitOptions = {
 }
 
 const DIAGRAM_START_RE =
-  /^\s*(graph|flowchart|sequenceDiagram|classDiagram|stateDiagram|stateDiagram-v2|erDiagram|journey|gantt|pie|mindmap|timeline|quadrantChart|xychart-beta|requirementDiagram|gitGraph)\b/
+  /^\s*(?:graph|flowchart|sequenceDiagram|classDiagram(?:-v2)?|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|mindmap|timeline|quadrantChart|xychart(?:-beta)?|requirementDiagram|gitGraph|gitgraph|architecture(?:-beta)?|eventmodeling|C4(?:Context|Container|Component|Dynamic|Deployment)|sankey(?:-beta)?|kanban|packet(?:-beta)?|block-beta)\b/
 
 const INIT_DIRECTIVE_RE = /^\s*%%\{[\s\S]*\}%%\s*$/
 

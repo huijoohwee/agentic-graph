@@ -181,12 +181,14 @@ async function handleLocalDeepLink(
       { applyActiveMarkdownDocumentPayload },
       { isMaterializedWorkspaceSourceProofCurrent, materializeActiveWorkspaceEntryIntoSourceFiles },
       { isFrontmatterOnlyDoc },
+      { resolveWorkspaceSourcePathKey },
     ] = await Promise.all([
       import('@/features/workspace-fs/workspaceFs') as Promise<typeof import('@/features/workspace-fs/workspaceFs')>,
       import('@/features/workspace-fs/path') as Promise<typeof import('@/features/workspace-fs/path')>,
       import('@/features/markdown/activeMarkdownDocument') as Promise<typeof import('@/features/markdown/activeMarkdownDocument')>,
       import('@/features/source-files/sourceFilesRuntimeMaterialization') as Promise<typeof import('@/features/source-files/sourceFilesRuntimeMaterialization')>,
       import('@/lib/markdown/frontmatter') as Promise<typeof import('@/lib/markdown/frontmatter')>,
+      import('@/features/workspace-fs/syncToSourceFiles'),
     ])
 
     const fs = await getWorkspaceFs()
@@ -201,10 +203,11 @@ async function handleLocalDeepLink(
     }
 
     const graphStore = useGraphStore.getState()
-    graphStore.setWorkspaceViewState({ mode: 'editor', paneOpen: true })
-    graphStore.setSelectionSource('editor')
-    graphStore.selectNode(null)
-    graphStore.selectEdge(null)
+    if (graphStore.workspaceViewMode === 'editor') {
+      graphStore.setSelectionSource('editor')
+      graphStore.selectNode(null)
+      graphStore.selectEdge(null)
+    }
     useMarkdownExplorerStore.getState().setActivePath(targetPath)
 
     const entryText = await fs.readFileText(targetPath)
@@ -234,11 +237,12 @@ async function handleLocalDeepLink(
       applyToGraph: options.applyToGraph,
       sourceFilesSnapshot: useGraphStore.getState().sourceFiles,
       workspaceEntries: entries,
+      activeWorkspaceEntriesSnapshot: [{ ...entry, text: entryText }],
     })
     const activeDocument = useGraphStore.getState()
     const activeSourceFile = findComposedSourceFileByPath({
       sourceFiles: activeDocument.sourceFiles,
-      targetPath,
+      targetPath: resolveWorkspaceSourcePathKey(targetPath),
       enabledOnly: true,
     })
     const documentOwned = activeDocument.markdownDocumentName === workspaceDocumentKey(targetPath)

@@ -14,6 +14,10 @@ export const WEBPAGE_SHELL_PATTERN_REGEX_SOURCES = [...WEBPAGE_SHELL_PATTERN_SOU
 
 const WEBPAGE_SHELL_PATTERNS = WEBPAGE_SHELL_PATTERN_SOURCES.map(source => new RegExp(source, 'i'))
 const WEBPAGE_CONNECTION_FAILURE_PATTERN = /failed\s+to\s+load\s+posts|enable[-\s]*javascript\.com|requires\s+java\s*script|can't\s+reach\s+[a-z0-9._-]+|check\s+your\s+connection/i
+const WEBPAGE_ERROR_SHELL_PATTERN =
+  /\b(?:sorry[,!\s]+something\s+went\s+wrong|something\s+went\s+wrong|an?\s+(?:unexpected|internal)\s+error\s+occurred|page\s+(?:isn't|is\s+not)\s+available(?:\s+right\s+now)?|content\s+(?:isn't|is\s+not)\s+available(?:\s+right\s+now)?|temporarily\s+unavailable)\b/i
+const WEBPAGE_ERROR_SHELL_RECOVERY_REGEX =
+  /\b(?:go\s+back|try\s+again(?:\s+later)?|return\s+home|back\s+to\s+home|back\s+to\s+safety|reload|refresh|help|support)\b/gi
 
 const WEBPAGE_SHELL_CHROME_CUE_REGEX =
   /\b(get|open|download|install|launch|continue)\s+app\b|\b(sign\s*in|sign\s*up|log\s*in|log\s*on|visit\s+website|visit\s+site|app\s+store|google\s+play)\b/gi
@@ -115,6 +119,25 @@ export function looksLikeWebpageShellText(text: string): boolean {
 
 export const looksLikeConnectionFailureWebpageShellText = (text: string): boolean =>
   WEBPAGE_CONNECTION_FAILURE_PATTERN.test(normalizeWebpageShellProbeText(text))
+
+export function looksLikeErrorWebpageShellText(text: string): boolean {
+  const raw = String(text || '')
+  const normalized = normalizeWebpageShellProbeText(raw)
+  if (!normalized || !WEBPAGE_ERROR_SHELL_PATTERN.test(normalized)) return false
+
+  const lines = raw
+    .split(/\n+/)
+    .map(line => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+  const substantiveLineCount = lines.filter(line => line.length >= 80 || line.split(/\s+/).length >= 12).length
+  const sentenceCount = (normalized.match(/[.!?](?:\s|$)/g) || []).length
+  const recoveryCueCount = (normalized.match(WEBPAGE_ERROR_SHELL_RECOVERY_REGEX) || []).length
+  const conciseErrorCopy = normalized.length <= 2_500 && sentenceCount <= 8 && substantiveLineCount <= 3
+
+  if (/sorry[,!\s]+something\s+went\s+wrong/i.test(normalized) && conciseErrorCopy) return true
+  if (recoveryCueCount >= 2 && conciseErrorCopy) return true
+  return recoveryCueCount >= 1 && normalized.length <= 1_200 && sentenceCount <= 6 && substantiveLineCount <= 2
+}
 
 const normalizeWebpageChromeTextLine = (value: string): string =>
   String(value || '')

@@ -5,7 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import YAML from 'yaml'
-import { admitGameXr, assertAnalyticsDisabled, fetchGameXrBytes, GAME_XR_INSTALL_STEPS,
+import { admitGameXr, assertAnalyticsDisabled, fetchGameXrBytes, GAME_XR_DIRECTORY_PATH,
+  GAME_XR_FLIGHT_RUNTIME_PATH, GAME_XR_INSTALL_STEPS, gameXrCacheBaseUrl, gameXrCacheEntryUrl, gameXrTransitionPaths,
   validateGameXrPin, verifyGameXrArtifact, verifyGameXrFragments } from '../production-gamexr.mjs'
 
 const hash = value => createHash('sha256').update(value).digest('hex')
@@ -114,6 +115,25 @@ test('protected release seals GameXR before authorization and verifies it before
   assert.ok(productionMirrorArtifactEntries.includes('content/gamexr'))
 })
 
+test('returning-browser verification follows the directory root before the flight runtime', () => {
+  assert.equal(GAME_XR_DIRECTORY_PATH, '/gamexr/')
+  assert.equal(GAME_XR_FLIGHT_RUNTIME_PATH, '/gamexr/games/spatial-flight-lab/')
+  assert.deepEqual(gameXrTransitionPaths('prewarm'), ['/gamexr/'])
+  assert.deepEqual(gameXrTransitionPaths('transition'), ['/gamexr/', '/gamexr/games/spatial-flight-lab/'])
+})
+
+test('returning-browser cache lookup stays rooted at the GameXR directory', () => {
+  const origin = 'https://airvio.co'
+  assert.equal(gameXrCacheBaseUrl(origin), 'https://airvio.co/gamexr/')
+  assert.equal(
+    gameXrCacheEntryUrl('assets/spatialFlightLab.js', origin),
+    'https://airvio.co/gamexr/assets/spatialFlightLab.js',
+  )
+  assert.equal(
+    new URL('assets/spatialFlightLab.js', 'https://airvio.co/gamexr/games/spatial-flight-lab/').href,
+    'https://airvio.co/gamexr/games/spatial-flight-lab/assets/spatialFlightLab.js',
+  )
+})
 
 test('canonical shell redirect preserves byte verification and refuses cross-origin or arbitrary redirects', async () => {
   const url = 'https://example.test/gamexr/index.html'

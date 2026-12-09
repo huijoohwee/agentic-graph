@@ -1,5 +1,6 @@
 import { load as parseYaml } from 'js-yaml'
 import { parseAsciiBoxTable } from '../features/markdown/ui/codeblock/asciiBoxTable'
+import { markdownPipeRowCells } from '../features/markdown/ui/markdownDataViewSerialize'
 import { repairFrontmatterYamlSyntax } from './markdown/frontmatterYamlRepair'
 
 export type MarkdownFrontmatter = Record<string, unknown>
@@ -52,10 +53,23 @@ export const parseMarkdownFrontmatter = (
       break
     }
   }
-  if (endIndex < 0) return { meta: {}, startIndex: 0, warnings: [] }
+  let streamingUnclosedFence = false
+  if (endIndex < 0) {
+    const inner = lines.slice(1)
+    const firstNonEmpty = inner.find(l => l.trim().length > 0 && !l.trim().startsWith('#'))
+    const hasMarkdownHeading = inner.some(l => /^#{1,6}\s+\S/.test(l))
+    const looksLikeStreamingYaml =
+      !hasMarkdownHeading &&
+      Boolean(firstNonEmpty && /^[A-Za-z_][A-Za-z0-9_.-]*\s*:/.test(firstNonEmpty.trim()))
+    if (!looksLikeStreamingYaml) return { meta: {}, startIndex: 0, warnings: [] }
+    endIndex = lines.length
+    streamingUnclosedFence = true
+  }
 
   const frontmatterText = lines.slice(1, endIndex).join('\n')
-  const warnings: string[] = []
+  const warnings: string[] = streamingUnclosedFence
+    ? ['Incomplete YAML frontmatter fence buffered during streaming']
+    : []
   const recoverFrontmatterMermaidLiteral = (raw: string): string => {
     const srcLines = String(raw || '').split('\n')
     for (let i = 0; i < srcLines.length; i += 1) {
@@ -148,7 +162,7 @@ export const parseMarkdownFrontmatter = (
     }
   }
 
-  return { meta, startIndex: endIndex + 1, warnings }
+  return { meta, startIndex: Math.min(lines.length, endIndex + 1), warnings }
 }
 
 export const parseMarkdownBlocks = (lines: string[], startIndex: number): MarkdownBlock[] => {
@@ -156,15 +170,9 @@ export const parseMarkdownBlocks = (lines: string[], startIndex: number): Markdo
   let i = startIndex
   const lineCount = lines.length
 
-  const splitMarkdownTableRow = (raw: string): string[] => {
-    const s = String(raw || '').trim()
-    if (!s) return []
-    const withoutEnds = s.replace(/^\|/, '').replace(/\|$/, '')
-    return withoutEnds
-      .split('|')
-      .map(c => String(c || '').trim())
-      .map(c => c.replace(/\s+/g, ' ').trim())
-  }
+  const splitMarkdownTableRow = (raw: string): string[] =>
+    (raw.trim() === '|' ? [''] : markdownPipeRowCells(raw))
+      .map(cell => cell.replace(/\\([\\|])/g, '$1').replace(/\s+/g, ' ').trim())
 
   const parseMarkdownPipeTable = (tableText: string): { header: string[] | null; rows: string[][] } | null => {
     const rawLines = String(tableText || '').split(/\r?\n/)

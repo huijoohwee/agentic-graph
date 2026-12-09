@@ -44,7 +44,7 @@ function waitForGeoMapLayout(): Promise<void> {
     '[aria-label="Floating panel"]',
     '[aria-label="Geospatial panel"]',
     '[data-kg-workspace-visible-viewport-occluder]',
-    '.kg-canvas-bottom-panel',
+    '[data-kg-canvas-bottom-panel="1"]',
   ].join(', ')
   const readLayout = () => Array.from(document.querySelectorAll(selectors)).map(element => {
     const rect = element.getBoundingClientRect()

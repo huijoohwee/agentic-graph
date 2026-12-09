@@ -27,6 +27,7 @@ import {
 } from './mapsApiDocs'
 import { MAPS_GRABMAPS_DIRECTIONS_REQUEST_DOC_AREA } from './grabmapsDirectionsApiDocs'
 import { MAPS_GRABMAPS_MCP_DOC_AREA } from './grabmapsMcpApiDocs'
+import { GOOGLE_MAPS_MCP_DOC_AREA } from './googleMapsMcpApiDocs'
 import { API_NATIVE_BROWSER_MCP_DOC_AREA } from './apiNativeBrowserMcpApiDocs'
 import { AGENTIC_OS_TOOL_SERVER_DOC_AREA } from './agentic-graph-tool-server-docs'
 import { TRADING_RUNTIME_GATEWAY_DOC_AREA } from './tradingRuntimeGatewayDocs'
@@ -105,6 +106,7 @@ const SETTINGS_AREA_ORDER: readonly string[] = [
   AGENTIC_OS_VDEOXPLN_DOC_AREA,
   OPERATOR_DEPLOY_MCP_DOC_AREA,
   VIDEODB_MCP_DOC_AREA,
+  GOOGLE_MAPS_MCP_DOC_AREA,
   MAPS_GRABMAPS_MCP_DOC_AREA,
   MAPS_GRABMAPS_DIRECTIONS_REQUEST_DOC_AREA,
   MAPS_GEO_DOC_AREA,

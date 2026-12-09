@@ -15,7 +15,6 @@ import {
   UI_RESPONSIVE_ELEMENT_ROW_CLASSNAME,
   UI_RESPONSIVE_KANBAN_DROP_INDICATOR_CLASSNAME,
   UI_RESPONSIVE_MENU_ROW_CLASSNAME,
-  UI_RESPONSIVE_SMALL_ICON_ACTION_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses'
 import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
 import { uiToolbarRowScrollClassName } from '@/features/toolbar/ui/toolbarStyles'
@@ -62,11 +61,11 @@ export const graphKanbanHost: KanbanHostAdapter = {
     kanbanGroup: UI_RESPONSIVE_DATA_VIEW_KANBAN_GROUP_CLASSNAME,
     kanbanStatusRow: UI_RESPONSIVE_DATA_VIEW_KANBAN_STATUS_ROW_CLASSNAME,
     menuRow: UI_RESPONSIVE_MENU_ROW_CLASSNAME,
-    panelActionButton: 'kg-panel-action-btn',
+    panelActionButton: 'agentic-toolbar-item',
     panelBackground: UI_THEME_TOKENS.panel.bg,
-    panelIconButton: 'kg-panel-icon-btn',
+    panelIconButton: '',
     responsiveRow: UI_RESPONSIVE_ELEMENT_ROW_CLASSNAME,
-    smallIconAction: UI_RESPONSIVE_SMALL_ICON_ACTION_CLASSNAME,
+    smallIconAction: 'aspect-square min-w-0',
     textTruncate: UI_TEXT_TRUNCATE,
     toolbarRowScroll: uiToolbarRowScrollClassName,
   },

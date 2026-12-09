@@ -103,7 +103,7 @@ export function HelpCloudflareMediaSection({ collapsed, onToggle }: HelpCloudfla
         </section>
       )}
       <section aria-label="Cloudflare media storage runtime" data-kg-main-panel-cloudflare-media-section="1">
-        <KeyTypeValueHeader keyLabel="Service" typeLabel="Owner" valueLabel="Runtime contract / docs" stickyOffsetClassName="top-0" />
+        <KeyTypeValueHeader keyLabel="Service" typeLabel="Owner" valueLabel="Runtime contract / docs" />
         <KeyTypeValueSectionStack>
           {CLOUDFLARE_MEDIA_ASSET_SYNC_SERVICES.map(service => (
             <CloudflareMediaAssetServiceRow

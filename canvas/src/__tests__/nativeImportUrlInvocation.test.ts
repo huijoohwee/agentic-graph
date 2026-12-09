@@ -9,6 +9,7 @@ import {
   tryActivateNativeImportUrlInvocation,
 } from '@/features/chat/nativeImportUrlInvocation'
 import { buildChatInvocationCatalog, resolveChatInvocationCatalogEntryInsertionText } from '@/features/chat/chatInvocationRegistry'
+import { canSubmitChatWithoutModel } from '@/features/chat/floatingPanelChat/useFloatingPanelChatSubmit'
 import type { ChatMessage } from '@/features/chat/FloatingPanelChatSections'
 import { registerMarkdownWorkspaceActionBridge } from '@/features/markdown-explorer/workspaceActionBridge'
 import { buildSubmitArgsFixture } from '@/__tests__/helpers/chatSubmitArgsFixture'
@@ -199,6 +200,14 @@ export const testNativeImportUrlCardAndChatDispatchBeforeProvider = () => {
   if (chatDispatchIndex < 0 || providerDispatchIndex < 0 || chatDispatchIndex >= providerDispatchIndex) {
     throw new Error('expected Chat Import URL invocation to dispatch before any provider or API-key path')
   }
+  for (const modelFreeInput of [NATIVE_IMPORT_URL_INVOCATION_TEMPLATE, '/ingest-url malformed']) {
+    if (!canSubmitChatWithoutModel(modelFreeInput)) {
+      throw new Error(`expected model-free Chat submission to remain enabled for ${modelFreeInput}`)
+    }
+  }
+  if (canSubmitChatWithoutModel('/ingest-urls https://example.invalid')) {
+    throw new Error('expected unrelated slash commands to retain the model requirement')
+  }
   const chatSurfaceSource = fs.readFileSync(
     path.resolve(process.cwd(), 'src/features/chat/FloatingPanelChat.tsx'),
     'utf8',
@@ -208,7 +217,7 @@ export const testNativeImportUrlCardAndChatDispatchBeforeProvider = () => {
       throw new Error(`expected Chat to have no legacy Import URL bypass through ${forbidden}`)
     }
   }
-  if (!chatSurfaceSource.includes('isNativeImportUrlInvocationAttempt(input)')) {
+  if (!chatSurfaceSource.includes('!canSubmitChatWithoutModel(input)')) {
     throw new Error('expected model-free Chat submission to remain enabled for typed Import URL errors')
   }
 

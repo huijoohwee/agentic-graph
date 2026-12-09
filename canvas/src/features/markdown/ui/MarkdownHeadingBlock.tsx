@@ -11,8 +11,6 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import { getIconSizeClass } from '@/lib/ui'
 import { UI_COPY } from '@/lib/config'
 import { getStickyHeadingCascadeOffsets } from './markdownSectionUtils'
-import { getMarkdownHeadingTextSizeClass } from '@/features/markdown/ui/markdownTypography'
-import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
 import {
   MARKDOWN_NORMAL_TEXT_EDIT_SURFACE_BASE_CLASS,
   MARKDOWN_NORMAL_TEXT_READ_SURFACE_BASE_CLASS,
@@ -54,20 +52,6 @@ export const MarkdownHeadingBlock = React.memo(function MarkdownHeadingBlock({
   const depth = Math.min(6, Math.max(1, h.depth || 1))
   const startLine = t.startLine
   const endLine = t.endLine || t.startLine
-  const baseSize = getMarkdownHeadingTextSizeClass({ depth, presentation: opts.markdownPresentationMode })
-  const size =
-    depth === 1 && !opts.markdownPresentationMode
-      ? `${baseSize} pb-1`
-      : depth === 2 && !opts.markdownPresentationMode
-      ? `${baseSize} pb-0.5`
-      : baseSize
-  
-  const color =
-    depth === 1
-      ? UI_THEME_TOKENS.text.primary
-      : depth === 2
-      ? UI_THEME_TOKENS.text.primary
-      : UI_THEME_TOKENS.text.secondary
   const stickyTopClass = opts.stickyHeadingTopClass || 'top-0'
   const baseTopPx =
     typeof opts.stickyHeadingTopPx === 'number' && Number.isFinite(opts.stickyHeadingTopPx)
@@ -94,12 +78,9 @@ export const MarkdownHeadingBlock = React.memo(function MarkdownHeadingBlock({
     ...(highlightStyle || {}),
     scrollMarginTop: stickyHeadingEnabled ? `${Math.max(0, topPx + heightPx + 8)}px` : '8px',
   } as React.CSSProperties
-  const headingTypographyClass = ['font-semibold', baseSize, color, opts.uiPanelTextFontClass].filter(Boolean).join(' ')
-  const cls = ['font-semibold', size, color, opts.uiPanelTextFontClass].filter(Boolean).join(' ')
   const headingEditorClassName = [
     MARKDOWN_NORMAL_TEXT_EDIT_SURFACE_BASE_CLASS,
     'block',
-    headingTypographyClass,
     'overflow-x-auto whitespace-nowrap',
   ].filter(Boolean).join(' ')
   const content = renderInlineTokens(h.tokens, {
@@ -243,7 +224,8 @@ export const MarkdownHeadingBlock = React.memo(function MarkdownHeadingBlock({
     >
       <MarkdownBlockContainer
         as={Tag}
-        className={`${stickyHeadingEnabled ? `${UI_THEME_TOKENS.panel.bg} backdrop-blur-md h-full py-0.5` : 'py-1'} ${cls} ${MARKDOWN_NORMAL_TEXT_READ_SURFACE_BASE_CLASS} agentic-action-heading group min-w-0 relative ${gutterReserved ? `${MARKDOWN_BLOCK_GUTTER_PADDING_LEFT_CLASS} ${MARKDOWN_BLOCK_GUTTER_PADDING_RIGHT_CLASS}` : ''} ${isDragging ? `${UI_THEME_TOKENS.button.activeBg} opacity-60` : ''}`}
+        className={`${stickyHeadingEnabled ? `${UI_THEME_TOKENS.panel.bg} backdrop-blur-md h-full py-0.5` : 'py-1'} ${MARKDOWN_NORMAL_TEXT_READ_SURFACE_BASE_CLASS} agentic-action-heading group min-w-0 relative ${gutterReserved ? `${MARKDOWN_BLOCK_GUTTER_PADDING_LEFT_CLASS} ${MARKDOWN_BLOCK_GUTTER_PADDING_RIGHT_CLASS}` : ''} ${isDragging ? `${UI_THEME_TOKENS.button.activeBg} opacity-60` : ''}`}
+        data-agentic-heading-scale={opts.markdownPresentationMode ? 'presentation' : undefined}
         highlightClass={highlightClass}
         highlightStyle={mergedStyle}
         startLine={startLine}
@@ -271,6 +253,7 @@ export const MarkdownHeadingBlock = React.memo(function MarkdownHeadingBlock({
               canInsertLine={canInsertLine}
               onInsertLine={() => opts.onInsertLineAfter?.(endLine)}
               canReorder={canReorder}
+              retainReorderReveal
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
               iconSizeClass={iconSizeClass}
@@ -280,7 +263,7 @@ export const MarkdownHeadingBlock = React.memo(function MarkdownHeadingBlock({
             />
           </>
         ) : null}
-        <bdi className={UI_TEXT_TRUNCATE}>{content}</bdi>
+        <bdi>{content}</bdi>
         {id && (
           <HeadingActions headingId={id} expanded={!isCollapsed}
             onToggle={canCollapse ? () => opts.onToggleCollapse?.(id) : undefined} />

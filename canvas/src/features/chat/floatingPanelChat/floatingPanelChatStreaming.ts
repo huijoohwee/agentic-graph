@@ -1,10 +1,13 @@
+import { readAssistantTextIncrement } from '../assistantContentText'
 import { toAgenticOsStreamingWorkspacePath, upsertChatHistoryWorkspaceDraft } from '../chatHistoryWorkspace'
 import { shouldRejectMarkdownDocumentPayload } from '@/lib/markdown/markdownDocumentPayloadGuards'
 import {
+  accumulateAssistantToolCalls,
   extractAssistantDelta,
   extractAssistantStreamDelta,
   formatChatStreamUsageSummary,
   parseSseEvents,
+  type ChatAssistantToolCall,
 } from './floatingPanelChatStreamParsing'
 import { assertAssistantResponseTerminalComplete } from './floatingPanelChatTerminal'
 const CHAT_STREAM_FIRST_CHUNK_TIMEOUT_MS = 12_000
@@ -22,6 +25,7 @@ export type AssistantResponseStreamState = {
   usageSummary: string | null
   finishReason: string | null
   modelId: string | null
+  toolCalls?: ChatAssistantToolCall[]
 }
 const TRACE_ONLY_SIGNAL_LIMIT = 12
 const LIVE_PROVIDER_TRACE_MAX_LINES = 560
@@ -184,21 +188,10 @@ export const buildLiveProviderStreamDraftText = (state: AssistantResponseStreamS
     : signals.length > 0
       ? `[signal]\n${signals.map(signal => `- ${signal}`).join('\n')}`
       : '[signal]\n- Stream events are arriving.'
-  return [
-    '## Provider Stream Trace',
-    '',
-    'The provider stream is active. Incoming reasoning, tool, and assistant deltas are appended below.',
-    '',
-    '### Stream Transcript',
-    '',
-    transcript,
-  ].join('\n').trimEnd()
+    return ['## Provider Stream Trace', '', 'The provider stream is active. Incoming reasoning, tool, and assistant deltas are appended below.', '', '### Stream Transcript', '', transcript].join('\n').trimEnd()
 }
 
-export const buildProviderStreamDraftText = (
-  state: AssistantResponseStreamState,
-  phase: 'live' | 'terminal',
-): string => {
+export const buildProviderStreamDraftText = (state: AssistantResponseStreamState, phase: 'live' | 'terminal'): string => {
   if (phase === 'live') return buildLiveProviderStreamDraftText(state)
   const liveText = buildLiveProviderStreamDraftText(state)
   const assistantText = String(state.assistantText || '').replace(/\r\n/g, '\n').trim()
@@ -212,18 +205,9 @@ export const buildProviderStreamDraftText = (
       `- SSE events: ${state.rawSseEvents.length}`,
       ...(hasAssistantText ? [`- Assistant characters: ${assistantText.length}`] : []),
     ]
-    return [
-      liveText,
-      '',
-      '### Terminal Metadata',
-      '',
-      ...metadata,
-    ].join('\n').trimEnd()
+    return [liveText, '', '### Terminal Metadata', '', ...metadata].join('\n').trimEnd()
   }
-  const signals = state.reasoningSteps
-    .map(step => clampTraceLine(step))
-    .filter(Boolean)
-    .slice(0, TRACE_ONLY_SIGNAL_LIMIT)
+  const signals = state.reasoningSteps.map(step => clampTraceLine(step)).filter(Boolean).slice(0, TRACE_ONLY_SIGNAL_LIMIT)
   const statusLine = hasAssistantText
     ? (phase === 'terminal'
         ? 'The provider returned assistant text with provider trace events.'
@@ -345,26 +329,22 @@ export const readAssistantResponseText = async (args: {
     usageSummary: string | null
     finishReason: string | null
     modelId: string | null
+    toolCalls?: ChatAssistantToolCall[]
   }): AssistantResponseStreamState => {
     const compactReasoningText = clampTraceLine(current.reasoningText, 1200)
-    const reasoningSteps = uniqueTraceSignals([
-      compactReasoningText,
-      ...current.reasoningSteps,
-    ])
+    const reasoningSteps = uniqueTraceSignals([compactReasoningText, ...current.reasoningSteps])
     return {
       assistantText: current.assistantText,
       rawSseEvents: [...current.rawSseEvents],
       reasoningText: current.reasoningText,
       reasoningSteps,
-      reasoningPreview:
-        reasoningSteps.length > 0
-          ? `Reasoning ${reasoningSteps.length}: ${reasoningSteps.slice(-2).join(' | ')}`
-          : null,
+      reasoningPreview: reasoningSteps.length > 0 ? `Reasoning ${reasoningSteps.length}: ${reasoningSteps.slice(-2).join(' | ')}` : null,
       reasoningStepCount: reasoningSteps.length,
       liveTranscriptText: current.liveTranscriptText,
       usageSummary: current.usageSummary,
       finishReason: current.finishReason,
       modelId: current.modelId,
+      ...(current.toolCalls?.length ? { toolCalls: [...current.toolCalls] } : {}),
     }
   }
   if (!args.isEventStream || !args.response.body) {
@@ -381,6 +361,7 @@ export const readAssistantResponseText = async (args: {
       usageSummary: formatChatStreamUsageSummary(streamDelta.usage),
       finishReason: streamDelta.finishReason,
       modelId: streamDelta.modelId,
+      toolCalls: accumulateAssistantToolCalls([], streamDelta.toolCallDeltas ?? []),
     })
     onProgress?.(state)
     assertAssistantResponseTerminalComplete(state)
@@ -401,6 +382,7 @@ export const readAssistantResponseText = async (args: {
     usageSummary: null as string | null,
     finishReason: null as string | null,
     modelId: null as string | null,
+    toolCalls: [] as ChatAssistantToolCall[],
   }
   let buffer = ''
   let done = false
@@ -481,10 +463,7 @@ export const readAssistantResponseText = async (args: {
             parsedPayload && typeof parsedPayload === 'object' && !Array.isArray(parsedPayload)
               ? String((parsedPayload as Record<string, unknown>).type || '').trim().toLowerCase()
               : ''
-          const contentDelta =
-            payloadType === 'response.output_text.done' && state.assistantText
-              ? ''
-              : next.contentDelta
+          const contentDelta = readAssistantTextIncrement(payloadType, state.assistantText, next.contentDelta)
           let changed = false
           if (next.modelId && next.modelId !== state.modelId) {
             state = { ...state, modelId: next.modelId }
@@ -550,6 +529,10 @@ export const readAssistantResponseText = async (args: {
             state = { ...state, usageSummary }
             changed = true
           }
+          if (next.toolCallDeltas?.length) {
+            state = { ...state, toolCalls: accumulateAssistantToolCalls(state.toolCalls, next.toolCallDeltas) }
+            changed = true
+          }
           if (next.finishReason && next.finishReason !== state.finishReason) {
             state = { ...state, finishReason: next.finishReason }
             changed = true
@@ -570,13 +553,9 @@ export const readAssistantResponseText = async (args: {
     if (!receivedAnyChunk || /abort/i.test(message)) throw error
     state = { ...state, finishReason: state.finishReason || 'error', reasoningSteps: [...state.reasoningSteps, `stream_error: ${clampTraceLine(message || 'provider stream failed')}`] }
   } finally {
-    try {
-      reader.releaseLock()
-    } catch {
-      void 0
-    }
+    try { reader.releaseLock() } catch { void 0 }
   }
-  if (!state.assistantText.trim() && state.rawSseEvents.length > 0 && state.reasoningSteps.length <= 0) state = { ...state, finishReason: state.finishReason || 'error', reasoningSteps: ['stream_empty: provider stream ended without assistant text'] }
+  if (!state.assistantText.trim() && state.rawSseEvents.length > 0 && state.reasoningSteps.length <= 0 && !state.toolCalls.length) state = { ...state, finishReason: state.finishReason || 'error', reasoningSteps: ['stream_empty: provider stream ended without assistant text'] }
   if (state.assistantText.trim()) {
     flushStateDraftThrottled(true, 'terminal')
   } else {

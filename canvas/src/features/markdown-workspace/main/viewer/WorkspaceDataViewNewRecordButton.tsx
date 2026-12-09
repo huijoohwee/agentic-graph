@@ -6,7 +6,6 @@ import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
 import {
   UI_RESPONSIVE_ACTION_ROW_CLASSNAME,
   UI_RESPONSIVE_DATA_VIEW_ACTION_DEFAULT_CLASSNAME,
-  UI_RESPONSIVE_DATA_VIEW_ICON_ACTION_DEFAULT_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses'
 
 export function WorkspaceDataViewNewRecordButton(props: {
@@ -38,19 +37,19 @@ export function WorkspaceDataViewNewRecordButton(props: {
         dividerPresentation
           ? 'w-full justify-center gap-2 rounded-none border-0 bg-transparent px-0 py-0'
           : iconOnly
-            ? UI_RESPONSIVE_DATA_VIEW_ICON_ACTION_DEFAULT_CLASSNAME
+            ? 'agentic-toolbar-item'
             : UI_RESPONSIVE_DATA_VIEW_ACTION_DEFAULT_CLASSNAME,
-        dividerPresentation ? 'kg-data-view-new-record-divider-action' : 'kg-data-view-new-record-action rounded border',
+        dividerPresentation ? 'kg-data-view-new-record-divider-action' : iconOnly ? '' : 'kg-data-view-new-record-action rounded border',
         iconOnly ? 'shrink-0' : '',
-        iconOnly && !dividerPresentation ? UI_THEME_TOKENS.button.square : '',
         iconOnly ? 'justify-center' : '',
         labelMode === 'hover' && !dividerPresentation ? 'kg-data-view-new-record-action--hover-label' : '',
         labelMode === 'hover' && hoverRevealScope === 'container' && !dividerPresentation ? 'kg-data-view-new-record-action--container-hover-label' : '',
-        dividerPresentation ? '' : UI_THEME_TOKENS.panel.border,
-        dividerPresentation ? '' : UI_THEME_TOKENS.button.hoverBg,
+        iconOnly ? '' : UI_THEME_TOKENS.panel.border,
+        iconOnly ? '' : UI_THEME_TOKENS.button.hoverBg,
         UI_THEME_TOKENS.focus.primarySoftRing,
         props.className || '',
       ].filter(Boolean).join(' ')}
+      data-icon-only={iconOnly && !dividerPresentation ? 'true' : undefined}
       title={MARKDOWN_DATA_VIEW_COPY.newRecordLabel}
       aria-label={MARKDOWN_DATA_VIEW_COPY.newRecordLabel}
       onClick={props.onClick}

@@ -1,4 +1,5 @@
 import { uiSelectedRowStateClassName } from 'grph-shared/ui/selectedRowClasses'
+import 'agentic-design-system/panels.css'
 import React from 'react'
 import { DashboardMarkdown } from './DashboardMarkdown'
 import { useDashboardCardDrag } from './DashboardWidgetBoard'
@@ -133,6 +134,7 @@ function DashboardTableRows(props: {
             'border-b border-[var(--kg-border)] px-2 py-2 last:border-b-0',
             rowMovable ? 'cursor-grab select-none active:cursor-grabbing' : '',
             uiSelectedRowStateClassName(selected),
+            selected ? 'agentic-selection-outline' : '',
             dragging ? 'opacity-45' : '',
           ].join(' ')}
           data-kg-dashboard-table-row={row.id}
@@ -280,8 +282,7 @@ export function DashboardCardView(input: {
       subtitle={subtitleEditor}
       footnote={footnoteEditor}
       canEditFootnote={props.canEditCardText}
-      className={`${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} p-4`}
-      selectionSurfaceClassName={WIDGET_SELECTION_SURFACE_CLASS_NAME}
+      className="agentic-panel-card"
       cardDragProps={cardDragProps}
       cardDropProps={cardDropProps}
       draggingId={draggingCardId}
