@@ -30,7 +30,7 @@ import {
   type FlightGeoOverlayPresentation,
 } from './flightGeoOverlay.js'
 import type { GeospatialPresentationCameraOwner } from './features/geospatial/geospatialPresentationCameraOwner.js'
-import { useGraphFeatureActivation, pickNearestGraphFeatureForClick, type RichMediaPoiDetail } from './features/geospatial/graphFeatureInteraction.js'
+import { useGraphFeatureActivation, pickNearestGraphFeatureForClick, readGraphFeatureEdgeDetail, type RichMediaPoiDetail } from './features/geospatial/graphFeatureInteraction.js'
 import { LS_KEYS } from './lib/config.js'
 import { onGeospatialModeChanged, type GeospatialViewMode } from 'grph-shared/geospatial/events'
 import { GEOSPATIAL_POINT_STYLE_CHANGED_EVENT, GEOSPATIAL_STYLE_URL_CHANGED_EVENT } from 'grph-shared/geospatial/constants'
@@ -149,6 +149,20 @@ function getSnapshotSelectedNodeIds(snapshot: unknown): Set<string> {
   return out
 }
 
+function getSnapshotSelectedEdgeIds(snapshot: unknown): Set<string> {
+  if (!isRecord(snapshot)) return new Set<string>()
+  const out = new Set<string>()
+  const selectedEdgeId = snapshot.selectedEdgeId
+  if (typeof selectedEdgeId === 'string' && selectedEdgeId.trim()) out.add(selectedEdgeId.trim())
+  const selectedEdgeIds = snapshot.selectedEdgeIds
+  if (Array.isArray(selectedEdgeIds)) {
+    for (const raw of selectedEdgeIds) {
+      if (typeof raw === 'string' && raw.trim()) out.add(raw.trim())
+    }
+  }
+  return out
+}
+
 function getSnapshotGeospatialPanelNodeIds(snapshot: unknown): Set<string> {
   if (!isRecord(snapshot)) return new Set<string>()
   const raw = snapshot.geospatialPanelNodeIds
@@ -193,8 +207,9 @@ function GeospatialPointLegend(props: {
   ]
   return (
     <aside
-      className={`absolute left-2 bottom-2 z-20 pointer-events-none rounded-md border px-2 py-1.5 text-xs shadow-sm ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.overlayBg} ${UI_THEME_TOKENS.text.secondary}`}
+      className={`absolute left-2 bottom-2 z-20 pointer-events-auto rounded-md border px-2 py-1.5 text-xs shadow-sm ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.overlayBg} ${UI_THEME_TOKENS.text.secondary}`}
       aria-label="Geospatial point legend"
+      data-selection-target="geospatial.legend"
     >
       <p className={`mb-1 text-xs font-medium uppercase tracking-normal ${UI_THEME_TOKENS.text.tertiary}`}>Legend</p>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
@@ -216,6 +231,7 @@ function buildFeatureCollectionFromGraphData(
   graphData: unknown,
   panelNodeIds: Set<string>,
   selectedNodeIds: Set<string>,
+  selectedEdgeIds: Set<string>,
   graphRevision: number,
 ): FeatureProjection {
   const features: FeatureCollection['features'] = []
@@ -223,11 +239,12 @@ function buildFeatureCollectionFromGraphData(
   const signatureParts: string[] = []
   const panelNodeIdsSignature = buildIdSetSignature('panel', panelNodeIds)
   const selectedNodeIdsSignature = buildIdSetSignature('selected', selectedNodeIds)
+  const selectedEdgeIdsSignature = buildIdSetSignature('selected-edges', selectedEdgeIds)
   if (!isRecord(graphData)) {
     return {
       featureCollection: { type: 'FeatureCollection', features },
       featureById,
-      signature: hashStringToHex(`n:0|${panelNodeIdsSignature}|${selectedNodeIdsSignature}|rev:${graphRevision}`),
+      signature: hashStringToHex(`n:0|${panelNodeIdsSignature}|${selectedNodeIdsSignature}|${selectedEdgeIdsSignature}|rev:${graphRevision}`),
     }
   }
   const meta = isRecord(graphData.metadata) ? graphData.metadata : null
@@ -258,6 +275,7 @@ function buildFeatureCollectionFromGraphData(
             ...props,
             label,
             kgCategory: typeof props.kgCategory === 'string' && props.kgCategory.trim() ? props.kgCategory : 'route',
+            kgSelected: selectedEdgeIds.has(String(id || `kg-line:${i + 1}`)),
           } as any,
         } satisfies FeatureCollection['features'][number]
         features.push(feature)
@@ -278,7 +296,7 @@ function buildFeatureCollectionFromGraphData(
     return {
       featureCollection: { type: 'FeatureCollection', features },
       featureById,
-      signature: hashStringToHex(`n:0|${panelNodeIdsSignature}|${selectedNodeIdsSignature}|rev:${graphRevision}`),
+      signature: hashStringToHex(`n:0|${panelNodeIdsSignature}|${selectedNodeIdsSignature}|${selectedEdgeIdsSignature}|rev:${graphRevision}`),
     }
   }
   for (let i = 0; i < nodesRaw.length; i += 1) {
@@ -336,13 +354,20 @@ function buildFeatureCollectionFromGraphData(
     featureById.set(nodeId, feature)
   }
   markSelectedGeoGraphFeatures(features, selectedNodeIds)
+  for (const feature of features) {
+    if (feature.geometry?.type !== 'LineString') continue
+    const properties = feature.properties && typeof feature.properties === 'object'
+      ? feature.properties as Record<string, unknown>
+      : {}
+    feature.properties = { ...properties, kgSelected: selectedEdgeIds.has(String(feature.id ?? '').trim()) }
+  }
   const structureSignature = graphRevision > 0
     ? `rev:${graphRevision}`
     : `sig:${hashStringToHex(`features:${features.length}|${signatureParts.join('|')}`)}`
   return {
     featureCollection: { type: 'FeatureCollection', features },
     featureById,
-    signature: `${structureSignature}|${panelNodeIdsSignature}|${selectedNodeIdsSignature}|count:${features.length}`,
+    signature: `${structureSignature}|${panelNodeIdsSignature}|${selectedNodeIdsSignature}|${selectedEdgeIdsSignature}|count:${features.length}`,
   }
 }
 
@@ -451,7 +476,11 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
   const snapshotGraphRevision = getSnapshotGraphRevision(props.snapshot)
   const selectedNodeIds = React.useMemo(() => resolveSelectedGeoGraphNodeIds(snapshotGraphData, getSnapshotSelectedNodeIds(props.snapshot)), [props.snapshot, snapshotGraphData])
   const selectedNodeIdsKey = React.useMemo(() => buildIdSetSignature('selected', selectedNodeIds), [selectedNodeIds])
-  const geospatialPanelNodeIds = React.useMemo(() => getSnapshotGeospatialPanelNodeIds(props.snapshot), [props.snapshot])
+  const selectedEdgeIds = React.useMemo(() => getSnapshotSelectedEdgeIds(props.snapshot), [props.snapshot])
+  const selectedEdgeIdsKey = React.useMemo(() => buildIdSetSignature('selected-edges', selectedEdgeIds), [selectedEdgeIds])
+  const geospatialPanelNodeIds = selectedEdgeIds.size > 0 && selectedNodeIds.size === 0
+    ? new Set<string>()
+    : getSnapshotGeospatialPanelNodeIds(props.snapshot)
   const geospatialPanelNodeIdsKey = React.useMemo(
     () => buildIdSetSignature('panel', geospatialPanelNodeIds),
     [geospatialPanelNodeIds],
@@ -461,11 +490,13 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
       snapshotGraphData,
       geospatialPanelNodeIds,
       selectedNodeIds,
+      selectedEdgeIds,
       snapshotGraphRevision,
     )
   }, [
     geospatialPanelNodeIdsKey,
     selectedNodeIdsKey,
+    selectedEdgeIdsKey,
     snapshotGraphData,
     snapshotGraphRevision,
   ])
@@ -484,8 +515,13 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
       if (!feature) continue
       selected.push(feature)
     }
+    for (const edgeId of selectedEdgeIds) {
+      const feature = graphProjection.featureById.get(edgeId)
+      if (feature?.geometry?.type !== 'LineString') continue
+      selected.push(feature)
+    }
     return { type: 'FeatureCollection', features: selected } as FeatureCollection
-  }, [graphProjection.featureById, selectedNodeIds, selectedNodeIdsKey])
+  }, [graphProjection.featureById, selectedNodeIds, selectedNodeIdsKey, selectedEdgeIds, selectedEdgeIdsKey])
   const selectedBounds = React.useMemo(() => computeBoundsFromCollections([selectedFeatureCollection]), [selectedFeatureCollection])
   const graphDataKey = React.useMemo(() => graphProjection.signature, [graphProjection.signature])
   const mapLibreRuntimeEnabled = show2dMapLibre || show3d
@@ -799,6 +835,7 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
     const cluster = !show3d && isPointOnlyFeatureCollection(graphFeatureCollection, 500) && featureCount >= 200
     const sourceId = cluster ? graphSourceIdClustered : graphSourceIdUnclustered
     const pointsLayerId = `${sourceId}:points`
+    const routesLayerId = `${sourceId}:routes`
     const hasLayer = (() => {
       try {
         return !!map.getLayer?.(pointsLayerId)
@@ -807,11 +844,6 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
       }
     })()
     if (!hasLayer) return
-    const disposeFeatureAffordances = bindGraphFeatureAffordances({
-      features: graphFeatureCollection.features,
-      map,
-      onActivate: activateGraphMapFeature,
-    })
     const readFeatureNodeId = (feature: unknown): string => {
       const record = isRecord(feature) ? (feature as Record<string, unknown>) : null
       if (!record) return ''
@@ -819,6 +851,29 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
       const idRaw = record.id ?? propsRaw.id
       return String(idRaw || '').trim()
     }
+    const activateMapFeature = (feature: FeatureCollection['features'][number]) => {
+      if (feature.geometry?.type === 'LineString') {
+        const edgeId = readFeatureNodeId(feature)
+        const selectEdge = overlayHandlers.selectEdge
+        if (edgeId && typeof selectEdge === 'function') {
+          const dismissPoiPanel = overlayHandlers.dismissGeospatialPoiPanel
+          if (typeof dismissPoiPanel === 'function') (dismissPoiPanel as () => boolean)()
+          const setSource = overlayHandlers.setSelectionSource
+          if (typeof setSource === 'function') (setSource as (source: 'canvas') => void)('canvas')
+          ;(selectEdge as (id: string) => void)(edgeId)
+          const detail = readGraphFeatureEdgeDetail(feature, snapshotGraphData)
+          if (detail) handlePoiClick(detail)
+          return
+        }
+      }
+      activateGraphMapFeature(feature)
+    }
+    const disposeFeatureAffordances = bindGraphFeatureAffordances({
+      features: graphFeatureCollection.features,
+      map,
+      sourceId,
+      onActivate: activateMapFeature,
+    })
     const getClickPointKey = (point: unknown): string => {
       const p = isRecord(point) ? (point as Record<string, unknown>) : null
       if (!p) return ''
@@ -853,11 +908,22 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
     const onClick = (ev: any) => {
       try {
         const point = ev && typeof ev === 'object' ? (ev as { point?: unknown }).point : null
+        const routeLayerExists = (() => {
+          try { return !!map.getLayer?.(routesLayerId) } catch { return false }
+        })()
+        const routeFeatures = point && routeLayerExists ? map.queryRenderedFeatures(point, { layers: [routesLayerId] }) : []
+        const edge = Array.isArray(routeFeatures)
+          ? routeFeatures.find(feature => isRecord(feature) && isRecord(feature.geometry) && feature.geometry.type === 'LineString')
+          : null
+        if (edge) {
+          activateMapFeature(edge as FeatureCollection['features'][number])
+          return
+        }
         const features = point ? map.queryRenderedFeatures(point, { layers: [pointsLayerId] }) : []
         let first = Array.isArray(features) ? pickFeatureForClick(features, point) : null
         if (!first) first = pickNearestGraphFeatureForClick(graphFeatureCollection.features, point, coordinate => map.project(coordinate), pickFeatureForClick)
         if (!first) return
-        activateGraphMapFeature(first)
+        activateMapFeature(first as FeatureCollection['features'][number])
       } catch {
         void 0
       }

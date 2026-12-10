@@ -30,6 +30,7 @@ import { useGeoXrOverlayPublisher } from '@/features/geospatial/useGeoXrOverlayP
 import {
   GEOSPATIAL_POI_PREVIEW_NODE_ID,
   buildGrabMapsPoiRichMediaPreviewPayload,
+  dismissGrabMapsPoiRichMediaPreview,
   publishGrabMapsPoiRichMediaPreview,
   type GrabMapsPoiRichMediaDetail,
 } from '@/features/geospatial/grabMapsPoiRichMedia'
@@ -357,6 +358,10 @@ export const CanvasViewportGeospatialOverlay = React.memo(function CanvasViewpor
     return true
   }, [graphData])
 
+  const dismissGeospatialPoiPanel = React.useCallback((): boolean => {
+    return dismissGrabMapsPoiRichMediaPreview()
+  }, [])
+
   const selectGameModeGeoActor = React.useCallback((targetId: string) => {
     const result = controlXrSharedAssetControls({ operation: 'select-target', targetId })
     gympgrphBridge.pushUiToast({
@@ -379,12 +384,14 @@ export const CanvasViewportGeospatialOverlay = React.memo(function CanvasViewpor
       setCityGameplayPlayerSelected: setCitySimPlayerSelected,
       moveCityGameplayPlayerToCoordinate: moveCitySimPlayerToCoordinate,
       renderPoiInRichMediaPanel,
+      dismissGeospatialPoiPanel,
       pushUiToast: gympgrphBridge.pushUiToast,
       upsertUiToast: gympgrphBridge.upsertUiToast,
       dismissUiToast: gympgrphBridge.dismissUiToast,
     }),
     [
       gympgrphBridge.dismissUiToast,
+      dismissGeospatialPoiPanel,
       moveCitySimPlayerToCoordinate,
       gympgrphBridge.pushUiToast,
       gympgrphBridge.requestThreeCamera,

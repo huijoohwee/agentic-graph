@@ -9,7 +9,9 @@ import { resolveGraphNodeByCanonicalId } from '@/lib/graph/canonicalNodeIds'
 
 export function useGeospatialPoiPreviewNode(documentKey: string, graphData: GraphData): GraphNode | null {
   const [preview, setPreview] = React.useState<GrabMapsPoiRichMediaPreviewPayload | null>(null)
-  React.useEffect(() => subscribeGrabMapsPoiRichMediaPreview(setPreview), [])
+  React.useEffect(() => subscribeGrabMapsPoiRichMediaPreview(payload => {
+    setPreview(payload.dismissed ? null : payload)
+  }), [])
   const previousDocumentKey = React.useRef(documentKey)
   React.useEffect(() => {
     if (previousDocumentKey.current === documentKey) return
@@ -29,6 +31,7 @@ export function useGeospatialPoiPreviewNode(documentKey: string, graphData: Grap
         ...(base.properties || {}),
         media_interactive: true,
         richMediaActiveTab: 'poi',
+        mapPreviewFeatureId: String(preview?.sourceFeatureId || '').trim(),
         output: '',
         outputSrcDoc: String(preview?.srcDoc || '').trim(),
       },

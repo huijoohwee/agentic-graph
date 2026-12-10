@@ -35,6 +35,7 @@ import { FLOW_RICH_MEDIA_PANEL_NODE_TYPE_ID } from '@/lib/storyboardWidget/richM
 import { emitStoryboardWidgetInteractionFrame } from '@/lib/canvas/storyboard-widget-overlay-proxy'
 import type { ApplyOverlayPositionOptions } from '@/components/StoryboardWidget/useWidgetPlacementRuntime'
 import type { AppliedOverlayPlacement } from '@/components/StoryboardWidget/widgetPlacementRuntimeState'
+import { findGeospatialPreviewTarget, fitGeospatialPreviewPanel, positionGeospatialPreviewPanel, readGeospatialPreviewViewport, removeGeospatialPreviewConnector, syncGeospatialPreviewConnector } from '@/components/StoryboardWidget/geospatialPreviewPlacement'
 
 export function applyWidgetOverlayPosition(args: {
   asideRef: React.MutableRefObject<HTMLElement | null>
@@ -131,12 +132,15 @@ export function applyWidgetOverlayPosition(args: {
   const el = asideRef.current
   if (!el) return
   const n = nodeRef.current
+  const nodeProperties = n && typeof n === 'object' && !Array.isArray(n.properties)
+    ? n.properties as Record<string, unknown> : null
+  const mapPreviewFeatureId = String(nodeProperties?.mapPreviewFeatureId || '').trim()
+  const mapPreviewViewport = mapPreviewFeatureId ? readGeospatialPreviewViewport(el.ownerDocument, viewportW, viewportH) : null
+  const mapPreviewTarget = mapPreviewFeatureId ? findGeospatialPreviewTarget(el.ownerDocument, mapPreviewFeatureId) : null
   const richMediaFrameSize = readRichMediaOverlayFrameSize(n as { type?: unknown; properties?: unknown })
   const effectiveRichMediaFrameSize = (() => {
     if (String((n as { type?: unknown } | null)?.type || '').trim() !== FLOW_RICH_MEDIA_PANEL_NODE_TYPE_ID) return richMediaFrameSize
-    const props = n && typeof n === 'object' && !Array.isArray((n as { properties?: unknown }).properties)
-      ? ((n as { properties?: unknown }).properties as Record<string, unknown> | null)
-      : null
+    const props = nodeProperties
     if (!props) return richMediaFrameSize
     const width = Number(props['visual:width'])
     const height = Number(props['visual:height'])
@@ -157,12 +161,21 @@ export function applyWidgetOverlayPosition(args: {
     el.style.transform = 'none'
     ;(el.style as CSSStyleDeclaration & { zoom: string }).zoom = '1'
   }
-  const frameWidth = effectiveRichMediaFrameSize?.width || WIDGET_BASE_SIZE.width
-  const frameHeight = effectiveRichMediaFrameSize?.height || WIDGET_BASE_SIZE.height
+  const naturalFrameWidth = effectiveRichMediaFrameSize?.width || WIDGET_BASE_SIZE.width
+  const naturalFrameHeight = effectiveRichMediaFrameSize?.height || WIDGET_BASE_SIZE.height
+  const previewHeightLimit = mapPreviewViewport
+    ? Math.max(1, mapPreviewViewport.bottom - mapPreviewViewport.top - 16)
+    : naturalFrameHeight
+  const frameHeight = mapPreviewViewport
+    ? Math.min(Math.max(naturalFrameHeight, 300), previewHeightLimit)
+    : naturalFrameHeight
+  const previewWidthLimit = mapPreviewViewport ? Math.max(1, mapPreviewViewport.right - mapPreviewViewport.left - 16) : naturalFrameWidth
+  const frameWidth = Math.min(naturalFrameWidth, previewWidthLimit)
   const nextFrameWidth = `${frameWidth}px`
   const nextFrameHeight = `${frameHeight}px`
   if (el.style.width !== nextFrameWidth) el.style.width = nextFrameWidth
   if (el.style.height !== nextFrameHeight) el.style.height = nextFrameHeight
+  fitGeospatialPreviewPanel(el, frameWidth, frameHeight)
   const liveZoom = getLiveZoomTransform ? getLiveZoomTransform() : null
   const storeZoom = getEffectiveZoomStateForKey({
     zoomViewKey,
@@ -196,8 +209,8 @@ export function applyWidgetOverlayPosition(args: {
   )
   if (floatingRef.current) lastFloatingScaleKeyRef.current = computeWidgetScaleKey(panelScale)
   const baseScaled = computeWidgetScaledSize(panelScale)
-  const scaled = effectiveRichMediaFrameSize
-    ? { width: effectiveRichMediaFrameSize.width * panelScale, height: effectiveRichMediaFrameSize.height * panelScale }
+  const scaled = effectiveRichMediaFrameSize || mapPreviewViewport
+    ? { width: frameWidth * panelScale, height: frameHeight * panelScale }
     : baseScaled
   scaledSizeRef.current = scaled
   const rawFrontmatterBalancedFallbackPos = resolveFrontmatterBalancedFallbackPos({
@@ -275,7 +288,7 @@ export function applyWidgetOverlayPosition(args: {
     sy: anchoredPosRef.current.top + autoStackOffset.top,
   })
   const worldPinnedTopLeft = worldDragOverride || (storyboardPinnedCardLayoutActive ? world : effectiveStoredWorld || defaultWorld)
-  const worldPinned = effectiveRichMediaFrameSize
+  const worldPinned = effectiveRichMediaFrameSize || mapPreviewViewport
     ? { x: worldPinnedTopLeft.x + frameWidth / 2, y: worldPinnedTopLeft.y + frameHeight / 2 }
     : worldPinnedTopLeft
   const storyboardPaintScale = frontmatterManagedNode ? panelScale : computeBoundedOverlayPaintScale(zoomK)
@@ -316,10 +329,10 @@ export function applyWidgetOverlayPosition(args: {
     : null
   const floatingWorld = worldDragOverride || effectiveStoredWorld
   const floatingWorldScreen = floatingWorld ? worldToScreen({ transform: placementTransform, x: floatingWorld.x, y: floatingWorld.y }) : null
-  const richMediaAuthoritativeScreenBase = effectiveRichMediaFrameSize && hasAuthoritativeNodeWorldPos
+  const richMediaAuthoritativeScreenBase = (effectiveRichMediaFrameSize || mapPreviewViewport) && hasAuthoritativeNodeWorldPos
     ? { top: screenY + frameHeight * (1 - panelScale) / 2, left: screenX + frameWidth * (1 - panelScale) / 2 }
     : { top: screenY, left: screenX }
-  const richMediaAuthoritativeTopLeftScreenBase = effectiveRichMediaFrameSize && hasAuthoritativeNodeWorldPos
+  const richMediaAuthoritativeTopLeftScreenBase = (effectiveRichMediaFrameSize || mapPreviewViewport) && hasAuthoritativeNodeWorldPos
     ? { top: screenY, left: screenX }
     : richMediaAuthoritativeScreenBase
   const useFrontmatterInitialBalancedBase = frontmatterManagedNode && floatingUsesScreenAuthority && !hasAuthoritativeNodeWorldPos && !lastAppliedRef.current
@@ -392,7 +405,14 @@ export function applyWidgetOverlayPosition(args: {
       baseHeight: WIDGET_BASE_SIZE.height,
     })
   })()
-  const posBaseForViewport = (() => {
+  const posBaseForViewport = mapPreviewViewport
+    ? positionGeospatialPreviewPanel({
+        base: posBase,
+        size: effectiveScaled,
+        viewport: mapPreviewViewport,
+        target: mapPreviewTarget?.getBoundingClientRect() ?? null,
+      })
+    : (() => {
     if (floatingRef.current || dragOverride || (frontmatterManagedNode && effectiveStoredWorld)) return posBase
     const aabb = getLiveContainmentGroupAabbForNode?.(nodeId)
     if (!aabb) return posBase
@@ -409,7 +429,7 @@ export function applyWidgetOverlayPosition(args: {
     const maxTop = Math.max(minTop, bottom0 - 8 - effectiveScaled.height)
     const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
     return { left: clamp(posBase.left, minLeft, maxLeft), top: clamp(posBase.top, minTop, maxTop) }
-  })()
+      })()
   const pos = posBaseForViewport
   const updateToolbarLayout = opts?.updateToolbarLayout !== false
   const nextToolbarDock = pos.top >= WIDGET_ACTIONS_TOOLBAR_CLEARANCE_PX ? 'above' : 'below'
@@ -441,7 +461,11 @@ export function applyWidgetOverlayPosition(args: {
   const tx = pos.left + offsetLeft
   const ty = pos.top + offsetTop
   const last = lastAppliedRef.current
-  if (last && last.left === pos.left && last.top === pos.top && last.offsetLeft === offsetLeft && last.offsetTop === offsetTop && Math.abs(last.scale - appliedPanelScale) < 1e-6 && Math.abs(last.zoomK - zoomK) < 1e-6) return
+  if (last && last.left === pos.left && last.top === pos.top && last.offsetLeft === offsetLeft && last.offsetTop === offsetTop && Math.abs(last.scale - appliedPanelScale) < 1e-6 && Math.abs(last.zoomK - zoomK) < 1e-6) {
+    if (mapPreviewFeatureId) syncGeospatialPreviewConnector(el, mapPreviewFeatureId, viewportW, viewportH)
+    else removeGeospatialPreviewConnector(el)
+    return
+  }
   lastAppliedRef.current = { left: pos.left, top: pos.top, scale: appliedPanelScale, zoomK, offsetLeft, offsetTop }
   if (storyboardPinnedCardLayoutActive) lastStoryboardPinnedTransformRef.current = { k: placementTransform.k, x: placementTransform.x, y: placementTransform.y }
   applyVectorPaintedOverlayBox(el, {
@@ -452,6 +476,8 @@ export function applyWidgetOverlayPosition(args: {
     height: frameHeight,
     positionMode: 'matrix',
   })
+  if (mapPreviewFeatureId) syncGeospatialPreviewConnector(el, mapPreviewFeatureId, viewportW, viewportH)
+  else removeGeospatialPreviewConnector(el)
   if (floatingRef.current && !floatingUsesScreenAuthority && !currentStoredWorld && !widgetWorldPosRef.current && !worldDragOverride && !dragOverride) {
     const seedWorld = usableFloatingScreenPos
       ? screenToWorld({ transform: placementTransform, sx: usableFloatingScreenPos.left, sy: usableFloatingScreenPos.top })

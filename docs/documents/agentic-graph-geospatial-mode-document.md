@@ -29,12 +29,13 @@
   configuration, the existing SVG, 2D MapLibre, and 3D MapLibre behavior is
   unchanged.
 - The browser bundle adds no GIS engine, model loader, or runtime dependency.
-  The clean pre-enhancement baseline is **6,023,998 gzipped JavaScript bytes**;
-  the deterministic readiness baseline is **6,027,959 bytes**; and a previously
-  measured renderer candidate was **6,041,082 bytes**. The current
-  operator-control candidate measures **6,050,442 bytes**, a
-  **22,483-byte** delta from the deterministic readiness baseline.
-  `npm run geospatial-mode:check` enforces a maximum **250 KiB** measured delta.
+  The original pre-enhancement baseline was **6,023,998 gzipped JavaScript
+  bytes**. That historical measurement no longer represents the current clean
+  main bundle. Rebuilding exact clean main `53a50c7043de0816fed270824cdbb5483bd5f1ae`
+  with the readiness check's `zlib.gzipSync` measurement gives a deterministic
+  baseline of **9,641,883 bytes**. The current map selection candidate measures
+  **9,647,277 bytes**, a **5,394-byte** delta. `npm run geospatial-mode:check`
+  enforces a maximum **250 KiB** measured delta.
 
 ## Enhanced-layer runtime contract
 
