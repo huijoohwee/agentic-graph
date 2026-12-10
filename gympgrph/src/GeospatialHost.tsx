@@ -30,7 +30,14 @@ import {
   type FlightGeoOverlayPresentation,
 } from './flightGeoOverlay.js'
 import type { GeospatialPresentationCameraOwner } from './features/geospatial/geospatialPresentationCameraOwner.js'
-import { useGraphFeatureActivation, pickNearestGraphFeatureForClick, readGraphFeatureEdgeDetail, type RichMediaPoiDetail } from './features/geospatial/graphFeatureInteraction.js'
+import {
+  useGraphFeatureActivation,
+  getSnapshotSelectedEdgeIds,
+  getSnapshotGeospatialPanelNodeIds,
+  buildIdSetSignature,
+  bindGraphMapFeatureSelection,
+  type RichMediaPoiDetail,
+} from './features/geospatial/graphFeatureInteraction.js'
 import { LS_KEYS } from './lib/config.js'
 import { onGeospatialModeChanged, type GeospatialViewMode } from 'grph-shared/geospatial/events'
 import { GEOSPATIAL_POINT_STYLE_CHANGED_EVENT, GEOSPATIAL_STYLE_URL_CHANGED_EVENT } from 'grph-shared/geospatial/constants'
@@ -64,7 +71,6 @@ import { useEnhancedGeospatialHostLayers } from './useEnhancedGeospatialHostLaye
 import { directoryRegion, useSceneDirectory, useDirectoryPalette, useMapWebGLAvailable, type DirectoryPaletteAdapter } from './features/geospatial/sceneDirectory.js'
 import { DirectoryAttribution, SvgSceneMap } from './features/geospatial/SvgSceneMap.js'
 import { markSelectedGeoGraphFeatures, resolveSelectedGeoGraphNodeIds } from './features/geospatial/selectedGraphFeatureIds.js'
-import { bindGraphFeatureAffordances } from './features/geospatial/graphFeatureAffordances.js'
 
 type GeospatialOverlayHostProps = {
   active?: boolean
@@ -149,44 +155,10 @@ function getSnapshotSelectedNodeIds(snapshot: unknown): Set<string> {
   return out
 }
 
-function getSnapshotSelectedEdgeIds(snapshot: unknown): Set<string> {
-  if (!isRecord(snapshot)) return new Set<string>()
-  const out = new Set<string>()
-  const selectedEdgeId = snapshot.selectedEdgeId
-  if (typeof selectedEdgeId === 'string' && selectedEdgeId.trim()) out.add(selectedEdgeId.trim())
-  const selectedEdgeIds = snapshot.selectedEdgeIds
-  if (Array.isArray(selectedEdgeIds)) {
-    for (const raw of selectedEdgeIds) {
-      if (typeof raw === 'string' && raw.trim()) out.add(raw.trim())
-    }
-  }
-  return out
-}
-
-function getSnapshotGeospatialPanelNodeIds(snapshot: unknown): Set<string> {
-  if (!isRecord(snapshot)) return new Set<string>()
-  const raw = snapshot.geospatialPanelNodeIds
-  if (!Array.isArray(raw)) return new Set<string>()
-  const out = new Set<string>()
-  for (let i = 0; i < raw.length; i += 1) {
-    const id = typeof raw[i] === 'string' ? raw[i].trim() : ''
-    if (!id) continue
-    out.add(id)
-  }
-  return out
-}
-
 type FeatureProjection = {
   featureCollection: FeatureCollection
   featureById: Map<string, FeatureCollection['features'][number]>
   signature: string
-}
-
-function buildIdSetSignature(scope: string, ids: Set<string>): string {
-  if (ids.size === 0) return `${scope}:0`
-  const normalized = Array.from(ids).map(id => String(id || '').trim()).filter(Boolean).sort((a, b) => a.localeCompare(b))
-  if (normalized.length === 0) return `${scope}:0`
-  return `${scope}:${normalized.length}:${hashStringToHex(`${scope}|${normalized.join('|')}`)}`
 }
 
 function GeospatialPointLegend(props: {
@@ -844,104 +816,18 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
       }
     })()
     if (!hasLayer) return
-    const readFeatureNodeId = (feature: unknown): string => {
-      const record = isRecord(feature) ? (feature as Record<string, unknown>) : null
-      if (!record) return ''
-      const propsRaw = isRecord(record.properties) ? (record.properties as Record<string, unknown>) : {}
-      const idRaw = record.id ?? propsRaw.id
-      return String(idRaw || '').trim()
-    }
-    const activateMapFeature = (feature: FeatureCollection['features'][number]) => {
-      if (feature.geometry?.type === 'LineString') {
-        const edgeId = readFeatureNodeId(feature)
-        const selectEdge = overlayHandlers.selectEdge
-        if (edgeId && typeof selectEdge === 'function') {
-          const dismissPoiPanel = overlayHandlers.dismissGeospatialPoiPanel
-          if (typeof dismissPoiPanel === 'function') (dismissPoiPanel as () => boolean)()
-          const setSource = overlayHandlers.setSelectionSource
-          if (typeof setSource === 'function') (setSource as (source: 'canvas') => void)('canvas')
-          ;(selectEdge as (id: string) => void)(edgeId)
-          const detail = readGraphFeatureEdgeDetail(feature, snapshotGraphData)
-          if (detail) handlePoiClick(detail)
-          return
-        }
-      }
-      activateGraphMapFeature(feature)
-    }
-    const disposeFeatureAffordances = bindGraphFeatureAffordances({
+    return bindGraphMapFeatureSelection({
       features: graphFeatureCollection.features,
       map,
       sourceId,
-      onActivate: activateMapFeature,
+      pointsLayerId,
+      routesLayerId,
+      graphData: snapshotGraphData,
+      handlers: overlayHandlers,
+      cycle: clickedGraphNodeCycleRef,
+      activateGraphFeature: activateGraphMapFeature,
+      onPoiClick: handlePoiClick,
     })
-    const getClickPointKey = (point: unknown): string => {
-      const p = isRecord(point) ? (point as Record<string, unknown>) : null
-      if (!p) return ''
-      const x = Number(p.x)
-      const y = Number(p.y)
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return ''
-      return `${Math.round(x)}:${Math.round(y)}`
-    }
-    const pickFeatureForClick = (features: unknown[], point: unknown): unknown | null => {
-      const pointKey = getClickPointKey(point)
-      const nodeFeatures = features
-        .map(f => ({ feature: f, nodeId: readFeatureNodeId(f) }))
-        .filter(entry => !!entry.nodeId)
-      if (nodeFeatures.length < 1) {
-        clickedGraphNodeCycleRef.current = null
-        return null
-      }
-      const nodeIds = nodeFeatures.map(entry => entry.nodeId)
-      const prev = clickedGraphNodeCycleRef.current
-      const sameCycle = !!prev
-        && prev.pointKey === pointKey
-        && prev.nodeIds.length === nodeIds.length
-        && prev.nodeIds.every((id, idx) => id === nodeIds[idx])
-      const index = sameCycle && prev ? prev.nextIndex % nodeFeatures.length : 0
-      clickedGraphNodeCycleRef.current = {
-        pointKey,
-        nodeIds,
-        nextIndex: (index + 1) % nodeFeatures.length,
-      }
-      return nodeFeatures[index]?.feature ?? null
-    }
-    const onClick = (ev: any) => {
-      try {
-        const point = ev && typeof ev === 'object' ? (ev as { point?: unknown }).point : null
-        const routeLayerExists = (() => {
-          try { return !!map.getLayer?.(routesLayerId) } catch { return false }
-        })()
-        const routeFeatures = point && routeLayerExists ? map.queryRenderedFeatures(point, { layers: [routesLayerId] }) : []
-        const edge = Array.isArray(routeFeatures)
-          ? routeFeatures.find(feature => isRecord(feature) && isRecord(feature.geometry) && feature.geometry.type === 'LineString')
-          : null
-        if (edge) {
-          activateMapFeature(edge as FeatureCollection['features'][number])
-          return
-        }
-        const features = point ? map.queryRenderedFeatures(point, { layers: [pointsLayerId] }) : []
-        let first = Array.isArray(features) ? pickFeatureForClick(features, point) : null
-        if (!first) first = pickNearestGraphFeatureForClick(graphFeatureCollection.features, point, coordinate => map.project(coordinate), pickFeatureForClick)
-        if (!first) return
-        activateMapFeature(first as FeatureCollection['features'][number])
-      } catch {
-        void 0
-      }
-    }
-    const onLeave = () => {
-      clickedGraphNodeCycleRef.current = null
-    }
-    map.on('click', onClick)
-    map.on('mouseout', onLeave)
-    return () => {
-      disposeFeatureAffordances()
-      try {
-        map.off('click', onClick)
-        map.off('mouseout', onLeave)
-      } catch {
-        void 0
-      }
-    }
   }, [
     active,
     basemap.map,

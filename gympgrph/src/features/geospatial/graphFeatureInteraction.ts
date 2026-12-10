@@ -1,5 +1,6 @@
 import React from 'react'
 import type { FeatureCollection } from 'geojson'
+import { hashStringToHex } from 'grph-shared/hash/stringHash'
 import {
   normalizeGeoPoiRichMediaProperties,
   resolveGeoPoiAddressFromProperties,
@@ -7,6 +8,7 @@ import {
   type GeoPoiRichMediaProperties,
 } from 'grph-shared/geospatial/poiRichMedia'
 import { emitGraphMapFeatureSelected } from './graphFeatureSelectionEvent.js'
+import { bindGraphFeatureAffordances } from './graphFeatureAffordances.js'
 import { pickNearestPointFeature, type ProjectedPoint } from './pickNearestPointFeature.js'
 
 export type RichMediaPoiDetail = {
@@ -162,4 +164,142 @@ export function pickNearestGraphFeatureForClick(
     }
   })
   return nearest ? pickFeature([nearest], point) : null
+}
+
+export function getSnapshotSelectedEdgeIds(snapshot: unknown): Set<string> {
+  if (!isRecord(snapshot)) return new Set<string>()
+  const out = new Set<string>()
+  const selectedEdgeId = snapshot.selectedEdgeId
+  if (typeof selectedEdgeId === 'string' && selectedEdgeId.trim()) out.add(selectedEdgeId.trim())
+  const selectedEdgeIds = snapshot.selectedEdgeIds
+  if (Array.isArray(selectedEdgeIds)) {
+    for (const raw of selectedEdgeIds) {
+      if (typeof raw === 'string' && raw.trim()) out.add(raw.trim())
+    }
+  }
+  return out
+}
+
+export function getSnapshotGeospatialPanelNodeIds(snapshot: unknown): Set<string> {
+  if (!isRecord(snapshot)) return new Set<string>()
+  const raw = snapshot.geospatialPanelNodeIds
+  if (!Array.isArray(raw)) return new Set<string>()
+  const out = new Set<string>()
+  for (const item of raw) {
+    const id = typeof item === 'string' ? item.trim() : ''
+    if (id) out.add(id)
+  }
+  return out
+}
+
+export function buildIdSetSignature(scope: string, ids: Set<string>): string {
+  if (ids.size === 0) return `${scope}:0`
+  const normalized = Array.from(ids).map(id => String(id || '').trim()).filter(Boolean).sort((a, b) => a.localeCompare(b))
+  if (normalized.length === 0) return `${scope}:0`
+  return `${scope}:${normalized.length}:${hashStringToHex(`${scope}|${normalized.join('|')}`)}`
+}
+
+type GraphMapFeatureClickCycle = { pointKey: string; nodeIds: string[]; nextIndex: number }
+type GraphMapSelectionMap = Parameters<typeof bindGraphFeatureAffordances>[0]['map'] & {
+  getLayer?: (id: string) => unknown
+  queryRenderedFeatures: (point: { x: number; y: number }, options: { layers: string[] }) => unknown[]
+  off: (event: string, listener: (event: any) => void) => void
+}
+
+export function bindGraphMapFeatureSelection(options: {
+  features: FeatureCollection['features']
+  map: Parameters<typeof bindGraphFeatureAffordances>[0]['map']
+  sourceId: string
+  pointsLayerId: string
+  routesLayerId: string
+  graphData: unknown
+  handlers: Record<string, unknown>
+  cycle: { current: GraphMapFeatureClickCycle | null }
+  activateGraphFeature: (feature: FeatureCollection['features'][number]) => void
+  onPoiClick: (detail: RichMediaPoiDetail) => void
+}): () => void {
+  const { features, sourceId, pointsLayerId, routesLayerId, graphData, handlers, cycle, activateGraphFeature, onPoiClick } = options
+  const map = options.map as GraphMapSelectionMap
+  const readFeatureNodeId = (feature: unknown): string => {
+    const record = isRecord(feature) ? feature : null
+    if (!record) return ''
+    const properties = isRecord(record.properties) ? record.properties : {}
+    return String(record.id ?? properties.id ?? '').trim()
+  }
+  const activateMapFeature = (feature: FeatureCollection['features'][number]) => {
+    if (feature.geometry?.type === 'LineString') {
+      const edgeId = readFeatureNodeId(feature)
+      const selectEdge = handlers.selectEdge
+      if (edgeId && typeof selectEdge === 'function') {
+        const dismissPoiPanel = handlers.dismissGeospatialPoiPanel
+        if (typeof dismissPoiPanel === 'function') (dismissPoiPanel as () => boolean)()
+        const setSource = handlers.setSelectionSource
+        if (typeof setSource === 'function') (setSource as (source: 'canvas') => void)('canvas')
+        ;(selectEdge as (id: string) => void)(edgeId)
+        const detail = readGraphFeatureEdgeDetail(feature, graphData)
+        if (detail) onPoiClick(detail)
+        return
+      }
+    }
+    activateGraphFeature(feature)
+  }
+  const disposeAffordances = bindGraphFeatureAffordances({ features, map, sourceId, onActivate: activateMapFeature })
+  const getClickPointKey = (point: unknown): string => {
+    if (!isRecord(point)) return ''
+    const x = Number(point.x), y = Number(point.y)
+    return Number.isFinite(x) && Number.isFinite(y) ? `${Math.round(x)}:${Math.round(y)}` : ''
+  }
+  const pickFeatureForClick = (candidates: unknown[], point: unknown): unknown | null => {
+    const pointKey = getClickPointKey(point)
+    const nodeFeatures = candidates
+      .map(feature => ({ feature, nodeId: readFeatureNodeId(feature) }))
+      .filter(entry => !!entry.nodeId)
+    if (!nodeFeatures.length) {
+      cycle.current = null
+      return null
+    }
+    const nodeIds = nodeFeatures.map(entry => entry.nodeId)
+    const previous = cycle.current
+    const sameCycle = !!previous && previous.pointKey === pointKey
+      && previous.nodeIds.length === nodeIds.length
+      && previous.nodeIds.every((id, index) => id === nodeIds[index])
+    const index = sameCycle && previous ? previous.nextIndex % nodeFeatures.length : 0
+    cycle.current = { pointKey, nodeIds, nextIndex: (index + 1) % nodeFeatures.length }
+    return nodeFeatures[index]?.feature ?? null
+  }
+  const onClick = (event: any) => {
+    try {
+      const rawPoint = isRecord(event) ? event.point : null
+      if (!isRecord(rawPoint)) return
+      const point = { x: Number(rawPoint.x), y: Number(rawPoint.y) }
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return
+      const routeLayerExists = (() => { try { return !!map.getLayer?.(routesLayerId) } catch { return false } })()
+      const routeFeatures = routeLayerExists ? map.queryRenderedFeatures(point, { layers: [routesLayerId] }) : []
+      const edge = Array.isArray(routeFeatures)
+        ? routeFeatures.find(feature => isRecord(feature) && isRecord(feature.geometry) && feature.geometry.type === 'LineString')
+        : null
+      if (edge) {
+        activateMapFeature(edge as FeatureCollection['features'][number])
+        return
+      }
+      const candidates = map.queryRenderedFeatures(point, { layers: [pointsLayerId] })
+      let first = Array.isArray(candidates) ? pickFeatureForClick(candidates, point) : null
+      if (!first) first = pickNearestGraphFeatureForClick(features, point, coordinate => map.project(coordinate), pickFeatureForClick)
+      if (first) activateMapFeature(first as FeatureCollection['features'][number])
+    } catch {
+      void 0
+    }
+  }
+  const onLeave = () => { cycle.current = null }
+  map.on('click', onClick)
+  map.on('mouseout', onLeave)
+  return () => {
+    disposeAffordances()
+    try {
+      map.off('click', onClick)
+      map.off('mouseout', onLeave)
+    } catch {
+      void 0
+    }
+  }
 }
