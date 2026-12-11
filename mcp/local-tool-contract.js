@@ -193,7 +193,6 @@ export const buildAgenticGraphLocalMcpToolDefinitions = (args = {}) => {
 
   return [
     ...buildEvidenceAnalysisAgentReadyToolContracts().map(({ name, webName, ...tool }) => withLocalMcpDescriptorDefaults({ ...tool, name: webName })),
-    withLocalMcpDescriptorDefaults(buildOpenApiImportDraftTool(AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.openApiImportDraft), READ_ONLY_TOOL_ANNOTATIONS),
     buildLocalPublishedSourceToolDefinition(AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.search),
     buildLocalPublishedSourceToolDefinition(AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.fetch),
     withLocalMcpDescriptorDefaults({
@@ -460,6 +459,7 @@ export const buildAgenticGraphLocalMcpToolDefinitions = (args = {}) => {
       withDefaults: withLocalMcpDescriptorDefaults,
       readOnlyAnnotations: READ_ONLY_TOOL_ANNOTATIONS,
     }),
+    withLocalMcpDescriptorDefaults(buildOpenApiImportDraftTool(AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.openApiImportDraft), READ_ONLY_TOOL_ANNOTATIONS),
     withLocalMcpDescriptorDefaults({
       name: AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.showrunnerStartRun,
       description:
