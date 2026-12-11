@@ -70,6 +70,13 @@ function combineParameters(pathParameters, operationParameters) {
   return values;
 }
 
+function hasUnsupportedSecurityRequirements(documentSecurity, operation) {
+  const requirements = Object.hasOwn(operation, "security") ? operation.security : documentSecurity;
+  if (requirements === undefined) return false;
+  if (!Array.isArray(requirements)) return true;
+  return requirements.some(requirement => !isRecord(requirement) || Object.keys(requirement).length > 0);
+}
+
 function operationIdFor(method, path, operation, sourceDigest) {
   const provided = typeof operation.operationId === "string" ? operation.operationId.trim() : "";
   if (provided && OPERATION_ID.test(provided)) return provided;
@@ -77,15 +84,15 @@ function operationIdFor(method, path, operation, sourceDigest) {
   return `${slug || "operation"}-${sourceDigest.slice(0, 8)}`;
 }
 
-function makeOperationDraft({ method, path, operation, pathItem, serverUrl, sourceDigest }) {
+function makeOperationDraft({ method, path, operation, pathItem, serverUrl, sourceDigest, documentSecurity }) {
   const id = operationIdFor(method, path, operation, sourceDigest);
   const parameters = combineParameters(pathItem.parameters, operation.parameters);
   const pathNames = [...path.matchAll(/\{([A-Za-z0-9_.-]+)\}/gu)].map(match => match[1]);
   const parameterNames = new Set((parameters ?? []).filter(item => item.location === "path").map(item => item.name));
   const pathMatches = parameters !== null && pathNames.length === parameterNames.size && pathNames.every(name => parameterNames.has(name));
   const isGet = method === "get";
-  const blockedReason = !isGet ? "non_get_method" : !serverUrl ? "review_https_server_required" : Object.hasOwn(pathItem, "servers") || Object.hasOwn(operation, "servers") ? "operation_server_override_unsupported" : !safePathTemplate(path) ? "unsafe_or_unsupported_path" : !parameters ? "unsupported_parameters" : !pathMatches ? "path_parameters_must_match" : null;
-  const properties = {};
+  const blockedReason = !isGet ? "non_get_method" : !serverUrl ? "review_https_server_required" : Object.hasOwn(pathItem, "servers") || Object.hasOwn(operation, "servers") ? "operation_server_override_unsupported" : hasUnsupportedSecurityRequirements(documentSecurity, operation) ? "security_requirements_unsupported" : !safePathTemplate(path) ? "unsafe_or_unsupported_path" : !parameters ? "unsupported_parameters" : !pathMatches ? "path_parameters_must_match" : null;
+  const properties = Object.create(null);
   const required = [];
   for (const parameter of parameters ?? []) {
     properties[parameter.name] = parameter.schema;
@@ -194,7 +201,7 @@ export function parseOpenApiImportDraft({ openapiJson, label = "" } = {}) {
         if (discovered.length > OPENAPI_IMPORT_MAX_OPERATIONS) throw fail("OPENAPI_OPERATION_LIMIT", `Document exceeds the ${OPENAPI_IMPORT_MAX_OPERATIONS}-operation draft limit.`);
       }
     }
-    const operations = discovered.filter(item => item.method === "get").map(item => makeOperationDraft({ ...item, serverUrl, sourceDigest }));
+    const operations = discovered.filter(item => item.method === "get").map(item => makeOperationDraft({ ...item, serverUrl, sourceDigest, documentSecurity: document.security }));
     return {
       ok: true,
       label: typeof label === "string" ? label.trim().slice(0, 256) : "",
