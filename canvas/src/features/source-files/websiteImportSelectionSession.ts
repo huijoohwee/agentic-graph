@@ -155,7 +155,7 @@ export async function discoverWebsiteSelection(url: string, selectAllOnDiscover 
         authenticatedBrowserSession: result.authenticatedBrowserSession === true,
         browserSessionId: result.browserSessionId,
         selected: current.selectAllOnDiscover ? new Set([...current.selected, ...pages.map(page => page.url)].slice(0, 500))
-          : current.selected.size ? current.selected : new Set(selectDefaultWebsitePageUrls(pages, current.url)),
+          : current.pages.length ? current.selected : new Set(selectDefaultWebsitePageUrls(pages, current.url)),
         selectAllOnDiscover: false,
         error: current.selectAllOnDiscover && !result.pages.length ? 'No linked pages were found. Try the source link or a different website file.' : '',
         visited: new Set([...current.visited, url]), limited: current.limited || result.limited || merged.size > 2_000 }
