@@ -116,6 +116,9 @@ test('one Source Files tree supports folder selection, collapse and read-only di
     await settleDiscovery()
     assert.equal(host.querySelector('[aria-label="Website page tree"]'), null, 'no separate discovery tree')
     assert.equal(host.querySelector('dialog'), null)
+    assert.equal(useWebsiteImportSelectionSession.getState().session?.selected.size, 3, 'a small website crawl starts with its pages selected')
+    await act(async () => checkbox('Select all visible pages').click())
+    assert.equal(useWebsiteImportSelectionSession.getState().session?.selected.size, 0, 'visitors can clear the default selection')
     await openFileActions(host)
     assert.equal(control('Import page imported.md').disabled, false, 'source page can import directly without a batch selection')
     assert.equal(host.querySelectorAll('[aria-label="File imported.md"]').length, 2, 'row and button share one existing saved-file name')
@@ -303,7 +306,6 @@ test('file row imports only its selected pages through the existing workspace br
     await settleDiscovery()
     assert.deepEqual(imported, [])
     assert.equal(document.querySelectorAll('.kg-data-view-floating-menu button[aria-label^="Import selected"]').length, 1, 'the shared tree has only the source-row confirmation')
-    await act(async () => (host.querySelector('input[aria-label="Select all visible pages"]') as HTMLInputElement).click())
     assert.equal((host.querySelector('input[aria-label="Select page https://example.test/library/one"]') as HTMLInputElement).checked, true)
     assert.equal(control('Import selected').disabled, false)
     await openFileActions(host)
@@ -338,8 +340,7 @@ test('Source Files restores page checkboxes after restart without importing unti
     await openFileActions(host)
     await act(async () => control('Find pages linked from').click())
     await settleDiscovery()
-    await act(async () => (host.querySelector('input[aria-label="Select all visible pages"]') as HTMLInputElement).click())
-    assert.equal(page().checked, true)
+    assert.equal(page().checked, true, 'the discovered main page is selected by default')
     const draftKey = Object.keys(window.localStorage).find(key => {
       try { const value = JSON.parse(window.localStorage.getItem(key) || 'null'); return value?.url === sourceUrl && Array.isArray(value.pages) }
       catch { return false }
