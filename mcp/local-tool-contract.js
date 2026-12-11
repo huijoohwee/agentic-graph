@@ -1,4 +1,5 @@
 import { buildWidgetCommandToolDefinition } from "./widget-command-runtime.js";
+import { buildOpenApiImportDraftTool } from "./openapi-import-runtime.js";
 import { buildAuthorDiagramLocalToolDefinition } from "./author-diagram-runtime.js";
 import { buildEvidenceAnalysisAgentReadyToolContracts } from "../canvas/src/features/agent-ready/evidenceAnalysisAgentReadyContract.mjs";
 import { BROWSER_API_TOOL } from "./browser-api-runtime.js"; import { buildOsStatusToolDefinition } from "./os-status-contract.js";
@@ -458,6 +459,7 @@ export const buildAgenticGraphLocalMcpToolDefinitions = (args = {}) => {
       withDefaults: withLocalMcpDescriptorDefaults,
       readOnlyAnnotations: READ_ONLY_TOOL_ANNOTATIONS,
     }),
+    withLocalMcpDescriptorDefaults(buildOpenApiImportDraftTool(AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.openApiImportDraft), READ_ONLY_TOOL_ANNOTATIONS),
     withLocalMcpDescriptorDefaults({
       name: AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.showrunnerStartRun,
       description:
