@@ -1,4 +1,4 @@
-import { WIDGET_COMMAND_TOOL, runWidgetCommand } from "./widget-command-runtime.js";
+import { WIDGET_COMMAND_TOOL, runWidgetCommand } from "./widget-command-runtime.js"; import { parseOpenApiImportDraft } from "./openapi-import-runtime.js";
 import { AUTHOR_DIAGRAM_TOOL_NAME, runAuthorDiagramLocalTool } from "./author-diagram-runtime.js";
 import fs from "node:fs/promises"; import path from "node:path"; import process from "node:process";
 import { spawn } from "node:child_process"; import net from "node:net";
@@ -536,7 +536,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     if (toolName === AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.browserApiRun) {
       return await callBrowserApiRuntime(args, { maxOutputChars: MAX_OUTPUT_CHARS });
     }
-
+    if (toolName === AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.openApiImportDraft) {
+      const payload = parseOpenApiImportDraft(args);
+      return jsonToolResult(payload, payload.ok === false);
+    }
     if (toolName === AGENTIC_OS_LOCAL_MCP_TOOL_NAMES.htmlVideoRender) {
       const validationError = validateHtmlVideoMcpArgs(args);
       if (validationError) return jsonToolResult(buildHtmlVideoMcpFailure("invalid_spec", validationError), true);
