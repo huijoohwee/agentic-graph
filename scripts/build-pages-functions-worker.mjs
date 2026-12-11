@@ -11,13 +11,21 @@ const publishRoot = path.resolve(
 )
 const functionsNodeModules = path.join(publishRoot, 'functions', 'node_modules')
 const publishedAgenticOs = path.join(functionsNodeModules, 'agentic-os')
+const publishedCanvas = path.join(publishRoot, 'canvas')
+const publishedCanvasNodeModules = path.join(publishedCanvas, 'node_modules')
+const publishedCanvasJsYaml = path.join(publishedCanvasNodeModules, 'js-yaml')
 const buildLockPath = path.join(functionsNodeModules, '.agentic-graph-pages-functions-build.lock')
 const graphAgenticOsEntry = fileURLToPath(import.meta.resolve('agentic-os/content-security-policy'))
 const graphAgenticOsPackage = path.resolve(path.dirname(graphAgenticOsEntry), '..')
+const graphJsYamlPackage = path.join(agenticGraphRoot, 'node_modules', 'js-yaml')
 let outDir = null
 let createdFunctionsNodeModules = false
 let createdAgenticOsLink = false
+let createdCanvasNodeModules = false
+let createdCanvasJsYamlLink = false
 let buildLockIdentity = null
+let canvasNodeModulesIdentity = null
+let canvasJsYamlLinkIdentity = null
 
 const run = (command, args, options = {}) => {
   const result = spawnSync(command, args, {
@@ -74,6 +82,52 @@ try {
     createdAgenticOsLink = true
   }
 
+  const graphJsYamlPath = await realpath(graphJsYamlPackage)
+  const canvasStat = await lstat(publishedCanvas)
+  if (!canvasStat.isDirectory() || canvasStat.isSymbolicLink()) {
+    throw new Error(`Refusing to resolve Pages Functions dependencies through a non-directory Canvas path at ${publishedCanvas}`)
+  }
+  let canvasNodeModulesStat = null
+  try {
+    canvasNodeModulesStat = await lstat(publishedCanvasNodeModules)
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+  if (!canvasNodeModulesStat) {
+    try {
+      await mkdir(publishedCanvasNodeModules)
+      createdCanvasNodeModules = true
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+    }
+    canvasNodeModulesStat = await lstat(publishedCanvasNodeModules)
+    if (createdCanvasNodeModules) canvasNodeModulesIdentity = canvasNodeModulesStat
+  }
+  if (!canvasNodeModulesStat.isDirectory() || canvasNodeModulesStat.isSymbolicLink()) {
+    throw new Error(`Refusing to use non-directory Pages Functions dependencies at ${publishedCanvasNodeModules}`)
+  }
+
+  let publishedJsYamlPath = null
+  try {
+    publishedJsYamlPath = await realpath(publishedCanvasJsYaml)
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+  if (publishedJsYamlPath && publishedJsYamlPath !== graphJsYamlPath) {
+    throw new Error(`Refusing to replace pre-existing Pages Functions dependency at ${publishedCanvasJsYaml}`)
+  }
+  if (!publishedJsYamlPath) {
+    try {
+      await symlink(graphJsYamlPath, publishedCanvasJsYaml, process.platform === 'win32' ? 'junction' : 'dir')
+      createdCanvasJsYamlLink = true
+      canvasJsYamlLinkIdentity = await lstat(publishedCanvasJsYaml)
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+      publishedJsYamlPath = await realpath(publishedCanvasJsYaml)
+      if (publishedJsYamlPath !== graphJsYamlPath) throw error
+    }
+  }
+
   await rm(path.join(publishRoot, '_worker.js'), { force: true })
   await rm(path.join(publishRoot, '_routes.json'), { force: true })
 
@@ -121,6 +175,27 @@ try {
         throw new Error(`Pages Functions package link changed during build at ${publishedAgenticOs}`)
       }
       await unlink(publishedAgenticOs)
+    })
+  }
+  if (createdCanvasJsYamlLink) {
+    await clean(async () => {
+      const current = await lstat(publishedCanvasJsYaml)
+      if (current.dev !== canvasJsYamlLinkIdentity.dev || current.ino !== canvasJsYamlLinkIdentity.ino || !current.isSymbolicLink()) {
+        throw new Error(`Pages Functions dependency link changed during build at ${publishedCanvasJsYaml}`)
+      }
+      if (await realpath(publishedCanvasJsYaml) !== await realpath(graphJsYamlPackage)) {
+        throw new Error(`Pages Functions dependency target changed during build at ${publishedCanvasJsYaml}`)
+      }
+      await unlink(publishedCanvasJsYaml)
+    })
+  }
+  if (createdCanvasNodeModules) {
+    await clean(async () => {
+      const current = await lstat(publishedCanvasNodeModules)
+      if (current.dev !== canvasNodeModulesIdentity.dev || current.ino !== canvasNodeModulesIdentity.ino || !current.isDirectory() || current.isSymbolicLink()) {
+        throw new Error(`Pages Functions dependency directory changed during build at ${publishedCanvasNodeModules}`)
+      }
+      await rmdir(publishedCanvasNodeModules)
     })
   }
   if (buildLockIdentity) {
