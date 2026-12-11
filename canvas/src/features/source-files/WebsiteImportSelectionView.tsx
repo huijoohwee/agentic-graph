@@ -11,7 +11,7 @@ export default function WebsiteImportSelectionView() {
     {session.importing && <p role="status" className="break-words">{session.importingUrl ? `Importing ${session.importingUrl}…` : 'Importing selected pages…'}</p>}
     <p role="status">{session.busy ? 'Finding crawlable pages…' : `${session.pages.length} discovered pages · ${pagination?.filtered ? `${pagination.matching} match filter · ` : ''}${pagination?.visible.length} shown · ${session.selected.size} selected`}</p>
     {!!pagination?.hiddenByFilter && <p>{pagination.hiddenByFilter} pages hidden by the search filter.</p>}
-    <p>Select up to 500 pages to crawl.</p>
+    <p>Up to 10 main pages are selected by default. You can select up to 500 pages.</p>
     <p className="flex flex-wrap items-center gap-1"><FileCheck2 className="size-3" aria-hidden="true" /> Saved file <FileSearch className="size-3" aria-hidden="true" /> Discovered, not saved</p>
     {session.limited && <p role="status">Discovery returned a partial list: a source could not be read or a resource limit was reached. Refresh or use a narrower source URL.</p>}
     {session.error && <p role="alert">{session.error}</p>}

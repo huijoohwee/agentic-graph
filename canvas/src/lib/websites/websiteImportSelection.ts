@@ -3,6 +3,33 @@ import { discoverAuthenticatedWebsitePages } from '@/features/markdown-workspace
 export type WebsiteDiscoveredPage = { url: string; path: string; title?: string }
 export type WebsiteSelectionFolder = { name: string; path: string; folders: WebsiteSelectionFolder[]; pages: WebsiteDiscoveredPage[] }
 
+export const DEFAULT_WEBSITE_PAGE_SELECTION_LIMIT = 10
+const MAIN_PAGE_NAMES = ['about', 'products', 'services', 'solutions', 'pricing', 'features', 'contact', 'faq', 'help', 'docs', 'company']
+
+/** Select a small, stable set of likely navigation pages as the starting point for website knowledge import. */
+export function selectDefaultWebsitePageUrls(pages: WebsiteDiscoveredPage[], rootUrl: string, limit = DEFAULT_WEBSITE_PAGE_SELECTION_LIMIT): string[] {
+  const root = new URL(rootUrl)
+  const normalizedRootPath = root.pathname.replace(/\/+$/u, '') || '/'
+  const unique = new Map<string, { url: string; path: string; group: number; priority: number; depth: number }>()
+  for (const page of pages.slice(0, 2_000)) {
+    try {
+      const url = new URL(page.url)
+      if (!['http:', 'https:'].includes(url.protocol) || url.origin !== root.origin) continue
+      const path = url.pathname
+      const normalizedPath = path.replace(/\/+$/u, '') || '/'
+      const segments = normalizedPath.split('/').filter(Boolean)
+      const isEntry = normalizedPath === normalizedRootPath
+      const mainIndex = segments.length === 1 ? MAIN_PAGE_NAMES.indexOf(segments[0]!.toLowerCase()) : -1
+      const group = isEntry ? 0 : mainIndex >= 0 ? 1 : segments.length <= 1 ? 2 : 3
+      const item = { url: url.href, path, group, priority: mainIndex < 0 ? 0 : mainIndex, depth: segments.length + (url.search ? 1 : 0) }
+      if (!unique.has(item.url)) unique.set(item.url, item)
+    } catch { /* Malformed discovery entries are excluded from the default selection. */ }
+  }
+  const ordered = [...unique.values()].sort((a, b) => a.group - b.group || a.priority - b.priority || a.depth - b.depth || (a.path < b.path ? -1 : a.path > b.path ? 1 : a.url < b.url ? -1 : 1))
+  const cap = Math.max(0, Math.min(DEFAULT_WEBSITE_PAGE_SELECTION_LIMIT, Number.isInteger(limit) ? limit : DEFAULT_WEBSITE_PAGE_SELECTION_LIMIT))
+  return ordered.slice(0, cap).map(page => page.url)
+}
+
 export function buildWebsiteSelectionTree(pages: WebsiteDiscoveredPage[]): WebsiteSelectionFolder {
   const root: WebsiteSelectionFolder = { name: '/', path: '/', folders: [], pages: [] }
   for (const page of pages) {

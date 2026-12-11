@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { requestMarkdownExplorerSourceFilesOpen } from '@/features/markdown/ui/useMarkdownExplorerSectionCollapseState'
 import { openMarkdownWorkspaceEditorPane } from '@/features/workspace-table/workspaceEditorPane'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import { discoverWebsitePages, type WebsiteDiscoveredPage } from '@/lib/websites/websiteImportSelection'
+import { discoverWebsitePages, selectDefaultWebsitePageUrls, type WebsiteDiscoveredPage } from '@/lib/websites/websiteImportSelection'
 
 export type WebsiteSelectionSession = {
   id: number
@@ -154,7 +154,8 @@ export async function discoverWebsiteSelection(url: string, selectAllOnDiscover 
       return { ...current, pages,
         authenticatedBrowserSession: result.authenticatedBrowserSession === true,
         browserSessionId: result.browserSessionId,
-        selected: current.selectAllOnDiscover ? new Set([...current.selected, ...pages.map(page => page.url)].slice(0, 500)) : current.selected,
+        selected: current.selectAllOnDiscover ? new Set([...current.selected, ...pages.map(page => page.url)].slice(0, 500))
+          : current.selected.size ? current.selected : new Set(selectDefaultWebsitePageUrls(pages, current.url)),
         selectAllOnDiscover: false,
         error: current.selectAllOnDiscover && !result.pages.length ? 'No linked pages were found. Try the source link or a different website file.' : '',
         visited: new Set([...current.visited, url]), limited: current.limited || result.limited || merged.size > 2_000 }
@@ -239,7 +240,7 @@ export function chooseWebsiteImportPages(url: string, sourcePath?: string, { sel
       if (useWebsiteImportSelectionSession.getState().session?.id !== session.id) return
       if (!pages.length) { await discoverWebsiteSelection(url); return }
       updateSession(session.id, current => ({ ...current, pages, busy: false, limited: true, selectAllOnDiscover: false,
-        selected: selectAllOnDiscover ? new Set(pages.slice(0, 500).map(page => page.url)) : new Set() }))
+        selected: selectAllOnDiscover ? new Set(pages.slice(0, 500).map(page => page.url)) : new Set(selectDefaultWebsitePageUrls(pages, current.url)) }))
     } catch (failure) { updateSession(session.id, current => ({ ...current, busy: false, error: String((failure as Error).message || failure) })) }
   })()
   return result
