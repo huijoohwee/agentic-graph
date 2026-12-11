@@ -482,7 +482,13 @@ export function MarkdownWorkspaceSourceFilesList(props: MarkdownWorkspaceSourceF
     }
     const urls = projection.selectionUrls.get(entry.path)
     const label = urls?.length ? entry.kind === 'folder' ? `Select discovered pages in ${entry.path}` : `Select page ${projection.pageUrls.get(entry.path)}` : `${entry.kind === 'folder' ? 'Folder' : 'File'} ${entry.name} is outside this website import`
-    return <WebsiteSelectionCheckbox label={label} urls={urls || []} selected={importSession.selected} toggle={toggleWebsiteSelection} disabled={!urls?.length || !!importSession.importing} />
+    const savedPage = entry.kind === 'file' && projection.savedPaths.has(entry.path)
+    const pendingPage = entry.kind === 'file' && projection.pendingPaths.has(entry.path)
+    return <span className="inline-flex items-center gap-1">
+      <WebsiteSelectionCheckbox label={label} urls={urls || []} selected={importSession.selected} toggle={toggleWebsiteSelection} disabled={!urls?.length || !!importSession.importing} />
+      {savedPage && <FileCheck2 className={UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME} role="img" aria-label="Saved website file" />}
+      {pendingPage && <FileSearch className={UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME} role="img" aria-label="Discovered page — not saved" />}
+    </span>
   }
 
   return (

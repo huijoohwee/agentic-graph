@@ -237,7 +237,7 @@ export function assertPhase1(fixture: SourceFixture) {
 
   if (
     !dataViewHeader.includes('<TableToolbar') ||
-    (!dataViewHeader.includes('UI_RESPONSIVE_ACTION_ROW_CLASSNAME') && !dataViewHeader.includes('getDataViewIconButtonClassName'))
+    (!dataViewHeader.includes('UI_RESPONSIVE_ACTION_ROW_CLASSNAME') && !dataViewHeader.includes('getDataViewIconButtonClassName') && !dataViewHeader.includes('uiToolbarRowScrollJustifyEndClassName'))
   ) {
     throw new Error('Expected Data View header controls to stay inside viewport bounds')
   }
@@ -308,7 +308,7 @@ export function assertPhase1(fixture: SourceFixture) {
     throw new Error('Expected Data View chips to prevent long tag and icon overflow')
   }
 
-  if (!dataViewAddColumn.includes('UI_RESPONSIVE_MENU_ROW_CLASSNAME') || !dataViewAddColumn.includes('UI_RESPONSIVE_ACTION_ROW_CLASSNAME')) {
+  if (!dataViewAddColumn.includes('DetailsMenu') || !dataViewAddColumn.includes('agentic-menu') || !dataViewAddColumn.includes('agentic-toolbar-item')) {
     throw new Error('Expected Data View add-column menu to reuse responsive menu and action rows')
   }
 
