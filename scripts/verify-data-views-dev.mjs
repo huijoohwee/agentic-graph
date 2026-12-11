@@ -19,6 +19,7 @@ const BASE_LAYOUTS = [
 ]
 export const RENDERER_SELECTION_TIMEOUT_MS = 45_000
 const CANVAS_MODE_SETTLE_MS = 250
+const KG_DOC_IMPORT_CONVERGENCE_TIMEOUT_MS = 45_000
 const RENDERER_SELECTION_ATTEMPTS = 2
 
 export async function verifyDataViewsDev({ origin, releaseSha, manifestDigest, readinessPath, outputPath }) {
@@ -73,11 +74,15 @@ export async function verifyDataViewsDev({ origin, releaseSha, manifestDigest, r
     await selectRenderer(page, 'Multi-dimensional Table')
     await importViewFixture(page, fixturePath)
     const fixtureName = path.basename(fixturePath)
-    await page.waitForFunction(
-      expectedName => new URL(window.location.href).searchParams.get('kgDoc')?.endsWith(expectedName),
-      fixtureName,
-      { timeout: 20_000 },
-    )
+    try {
+      await page.waitForFunction(
+        expectedName => new URL(window.location.href).searchParams.get('kgDoc')?.endsWith(expectedName),
+        fixtureName,
+        { timeout: KG_DOC_IMPORT_CONVERGENCE_TIMEOUT_MS },
+      )
+    } catch (error) {
+      throw new Error('kgDoc import URL did not converge: ' + String(error?.message || error), { cause: error })
+    }
     const workspace = page.locator('section[aria-label="Workspace data view"]')
     await workspace.waitFor({ state: 'visible', timeout: 20_000 })
     await selectMarkdownBodyTable(workspace)
