@@ -12,6 +12,7 @@ import {
 } from 'grph-shared/geospatial/poiRichMedia'
 
 export type GrabMapsPoiRichMediaDetail = {
+  kind?: 'poi' | 'edge'
   label: string
   lng: number
   lat: number
@@ -22,8 +23,10 @@ export type GrabMapsPoiRichMediaDetail = {
 
 export type GrabMapsPoiRichMediaPreviewPayload = {
   targetNodeId: string
+  sourceFeatureId?: string
   srcDoc: string
   label: string
+  dismissed?: boolean
 }
 
 export const GRABMAPS_POI_RICH_MEDIA_PREVIEW_EVENT = 'kg:grabmaps:poi-rich-media-preview'
@@ -112,6 +115,7 @@ export function buildGrabMapsPoiRichMediaPreviewPayload(args: {
   }
   return {
     targetNodeId,
+    sourceFeatureId: String(properties.kgSourceFeatureId || '').trim(),
     srcDoc: buildGrabMapsPoiRichMediaSrcDoc(normalizedDetail),
     label: String(detail.label || '').trim() || 'POI',
   }
@@ -128,6 +132,9 @@ function escapeHtml(text: string): string {
 
 export function buildGrabMapsPoiRichMediaSrcDoc(detail: GrabMapsPoiRichMediaDetail): string {
   const properties = normalizeGeoPoiRichMediaProperties(detail.properties)
+  const isEdge = detail.kind === 'edge'
+  const featureKind = isEdge ? 'edge' : 'place'
+  const featureLabel = isEdge ? 'Edge' : 'Place'
   const label = escapeHtml(String(detail.label || '').trim() || 'POI')
   const lat = Number(detail.lat)
   const lng = Number(detail.lng)
@@ -151,7 +158,7 @@ export function buildGrabMapsPoiRichMediaSrcDoc(detail: GrabMapsPoiRichMediaDeta
   const actions = [
     osmHref ? `<a href="${osmHref}" target="_blank" rel="noopener noreferrer">Open coordinates in OpenStreetMap</a>` : '',
     geoHref ? `<a href="${geoHref}" rel="noopener noreferrer">Open location via geo URI</a>` : '',
-    `<a href="${searchHref}" target="_blank" rel="noopener noreferrer">Search POI label in OpenStreetMap</a>`,
+    `<a href="${searchHref}" target="_blank" rel="noopener noreferrer">Search ${isEdge ? 'map feature' : 'POI'} label in OpenStreetMap</a>`,
   ].filter(Boolean).join('')
   const metaRows = [
     `<dt>Address</dt><dd>${address || 'Not provided'}</dd>`,
@@ -202,11 +209,11 @@ export function buildGrabMapsPoiRichMediaSrcDoc(detail: GrabMapsPoiRichMediaDeta
     'summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;}',
     `pre{margin:8px 0 0;padding:10px 12px;background:#0f172a;color:#e2e8f0;border-radius:10px;overflow:auto;font:12px/1.45 ${UI_FONT_MONO};}`,
     '</style></head><body>',
-    `<main><article aria-labelledby="poi-title"><header><h1 id="poi-title">${label}</h1><p>Place details from the selected feature on the shared map.</p></header>`,
-    `<dl aria-label="Place details">${metaRows}</dl>`,
+    `<main><article aria-labelledby="feature-title"><header><h1 id="feature-title">${label}</h1><p>${featureLabel} details from the selected map feature.</p></header>`,
+    `<dl aria-label="${featureLabel} details">${metaRows}</dl>`,
     geoRowsHtml ? `<dl class="geo-details" aria-label="Additional place details">${geoRowsHtml}</dl>` : '',
     actions ? `<nav aria-label="Place actions">${actions}</nav>` : '',
-    `<details><summary>View normalized place data</summary><pre aria-label="POI payload">${payload}</pre></details>`,
+    `<details><summary>View normalized ${featureKind} data</summary><pre aria-label="${featureLabel} payload">${payload}</pre></details>`,
     '</article></main></body></html>',
   ].join('')
 }
@@ -222,6 +229,27 @@ export function publishGrabMapsPoiRichMediaPreview(payload: GrabMapsPoiRichMedia
   }
 }
 
+export function dismissGrabMapsPoiRichMediaPreview(): boolean {
+  const current = latestGrabMapsPoiRichMediaPreviewPayload
+  if (!current?.targetNodeId) return false
+  latestGrabMapsPoiRichMediaPreviewPayload = null
+  if (typeof window === 'undefined') return true
+  try {
+    const CustomEventCtor = typeof window.CustomEvent === 'function' ? window.CustomEvent : CustomEvent
+    window.dispatchEvent(new CustomEventCtor(GRABMAPS_POI_RICH_MEDIA_PREVIEW_EVENT, {
+      detail: {
+        targetNodeId: current.targetNodeId,
+        srcDoc: '',
+        label: '',
+        dismissed: true,
+      },
+    }))
+  } catch {
+    return false
+  }
+  return true
+}
+
 export function readLatestGrabMapsPoiRichMediaPreview(): GrabMapsPoiRichMediaPreviewPayload | null {
   return latestGrabMapsPoiRichMediaPreviewPayload
 }
@@ -235,8 +263,10 @@ export function readGrabMapsPoiRichMediaPreviewEventDetail(
   const payload = detail as Partial<GrabMapsPoiRichMediaPreviewPayload>
   return {
     targetNodeId: String(payload.targetNodeId || '').trim(),
+    sourceFeatureId: typeof payload.sourceFeatureId === 'string' ? payload.sourceFeatureId.trim() : '',
     srcDoc: typeof payload.srcDoc === 'string' ? payload.srcDoc.trim() : '',
     label: String(payload.label || '').trim(),
+    dismissed: payload.dismissed === true,
   }
 }
 

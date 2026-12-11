@@ -213,6 +213,14 @@ export function ensureDatasetLayer(
     const n = Number(options?.pointStyleConfig?.radiusMultiplier)
     return Number.isFinite(n) ? Math.max(0.6, Math.min(2.4, n)) : 1
   })()
+  const selectedFeature = () => ['any',
+    ['==', ['get', 'kgSelected'], true],
+    ['boolean', ['feature-state', 'selected'], false],
+  ]
+  const emphasizedFeature = () => ['any',
+    selectedFeature(),
+    ['boolean', ['feature-state', 'hovered'], false],
+  ]
 
   if (!map.getSource?.(sourceId)) {
     try {
@@ -289,8 +297,8 @@ export function ensureDatasetLayer(
     filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'kgCategory'], 'route']],
     paint: {
       'line-color': ['coalesce', ['get', 'kgColor'], options?.pointStyleConfig?.colors.route || color],
-      'line-width': ['coalesce', ['get', 'kgWidth'], 2.5],
-      'line-opacity': ['coalesce', ['get', 'kgOpacity'], 0.88],
+      'line-width': ['case', emphasizedFeature(), ['+', ['coalesce', ['get', 'kgWidth'], 2.5], 1], ['coalesce', ['get', 'kgWidth'], 2.5]],
+      'line-opacity': ['case', emphasizedFeature(), 1, ['*', ['coalesce', ['get', 'kgOpacity'], 0.62], 0.55]],
     },
   })
 
@@ -301,8 +309,8 @@ export function ensureDatasetLayer(
     filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'kgCategory'], 'infrastructure']],
     paint: {
       'line-color': ['coalesce', ['get', 'kgColor'], '#64748b'],
-      'line-width': ['coalesce', ['get', 'kgWidth'], 1.5],
-      'line-opacity': ['coalesce', ['get', 'kgOpacity'], 0.8],
+      'line-width': ['case', emphasizedFeature(), ['+', ['coalesce', ['get', 'kgWidth'], 1.5], 1], ['coalesce', ['get', 'kgWidth'], 1.5]],
+      'line-opacity': ['case', emphasizedFeature(), 1, ['*', ['coalesce', ['get', 'kgOpacity'], 0.62], 0.55]],
     },
   })
 
@@ -316,19 +324,18 @@ export function ensureDatasetLayer(
     paint: {
       'circle-color': [
         'case',
-        ['==', ['get', 'kgSelected'], true],
+        selectedFeature(),
         '#2563eb',
         pointColorExpression(color, options?.pointStyleConfig),
       ],
       'circle-radius': [
-        'case',
-        ['==', ['get', 'kgSelected'], true],
-        ['+', pointRadiusByZoomExpression(radiusMultiplier), 3],
+        'case', selectedFeature(),
+        ['*', pointRadiusByZoomExpression(radiusMultiplier), 0.82],
         pointRadiusByZoomExpression(radiusMultiplier),
       ],
-      'circle-opacity': 0.96,
-      'circle-stroke-color': ['case', ['==', ['get', 'kgSelected'], true], '#1d4ed8', '#ffffff'],
-      'circle-stroke-width': ['case', ['==', ['get', 'kgSelected'], true], 3, 1.5],
+      'circle-opacity': ['case', emphasizedFeature(), 1, 0.68],
+      'circle-stroke-color': ['case', emphasizedFeature(), '#1d4ed8', '#ffffff'],
+      'circle-stroke-width': ['case', selectedFeature(), 1.5, ['boolean', ['feature-state', 'hovered'], false], 2, 1.5],
       'circle-stroke-opacity': 0.95,
       'circle-blur': 0.05,
     },
