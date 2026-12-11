@@ -50,7 +50,7 @@ function parameterSchema(parameter) {
 }
 
 function safePathTemplate(path) {
-  if (typeof path !== "string" || !path.startsWith("/") || path.length > 1024 || /[?#\\\x00-\x1f]/u.test(path)) return false;
+  if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//") || path.length > 1024 || /[?#\\\x00-\x1f]/u.test(path)) return false;
   if (path.split("/").some(segment => segment === "." || segment === "..")) return false;
   const stripped = path.replace(/\{[A-Za-z0-9_.-]+\}/gu, "");
   return !/[{}]/u.test(stripped);

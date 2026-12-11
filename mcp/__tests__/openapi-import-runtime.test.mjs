@@ -42,6 +42,15 @@ test("OpenAPI import blocks unsupported server, path and parameter metadata", ()
   assert.equal(result.operations[0].blockedReason, "review_https_server_required");
 });
 
+test("OpenAPI import blocks protocol-relative operation paths", () => {
+  const fixture = structuredClone(document);
+  fixture.paths["//other.example/operations"] = { get: {} };
+  const result = parseOpenApiImportDraft({ openapiJson: JSON.stringify(fixture) });
+  assert.equal(result.ok, true);
+  assert.equal(result.operations[1].blockedReason, "unsafe_or_unsupported_path");
+  assert.equal(result.operations[1].executable, false);
+});
+
 test("OpenAPI import fails closed on malformed, unsupported, oversized and over-limit documents", () => {
   assert.equal(parseOpenApiImportDraft({ openapiJson: "{ " }).code, "OPENAPI_JSON_INVALID");
   assert.equal(parseOpenApiImportDraft({ openapiJson: JSON.stringify({ openapi: "2.0", paths: {} }) }).code, "OPENAPI_VERSION_UNSUPPORTED");
