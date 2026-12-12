@@ -31,14 +31,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      DOC_SYNC_OS_REVISION: 24729b991b83c121d91c3bfbd64fae0c4ae2f675
+      DOC_SYNC_OS_REVISION: f847f8173c046a93a2eb07c63a4dd25da8016afc
       DOC_SYNC_TEMPLATE_REVISION: fc14505ac603c6e72bd682326d0b4c4d75e1745c
     steps:
       - name: Checkout agentic-graph
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: agentic-graph
-          fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
@@ -221,13 +220,13 @@ jobs:
           path: huijoohwee.github.io
 
       - name: Enforce shared owner reuse
-        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@24729b991b83c121d91c3bfbd64fae0c4ae2f675
+        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@f847f8173c046a93a2eb07c63a4dd25da8016afc
         with:
           baseline: 48deb82e7c4680becacb928c2b3ce4ed0d8724e6
           checkout: agentic-graph
 
       - name: Qualify registered fleet reuse
-        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@24729b991b83c121d91c3bfbd64fae0c4ae2f675
+        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@f847f8173c046a93a2eb07c63a4dd25da8016afc
         with:
           checkout: agentic-graph
 
@@ -248,6 +247,7 @@ jobs:
           chmod 600 "$RUNNER_TEMP/agentic-base-read-key" "$RUNNER_TEMP/agentic-base-known-hosts"
 
       - name: Install dependencies
+        id: dependencies
         working-directory: agentic-graph
         env:
           AGENTIC_OS_LEDGER_ONLY: ${{ steps.change_scope.outputs.ledger_only }}
@@ -261,13 +261,13 @@ jobs:
         run: |
           set -euo pipefail
           trap 'rm -f "$RUNNER_TEMP/agentic-base-read-key" "$RUNNER_TEMP/agentic-base-known-hosts"' EXIT
-          if [[ "${AGENTIC_OS_LEDGER_ONLY:-false}" == "true" ]]; then
-            GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/agentic-base-read-key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/agentic-base-known-hosts" npm ci --ignore-scripts --no-audit --no-fund
-          else
-            GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/agentic-base-read-key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/agentic-base-known-hosts" npm ci --ignore-scripts
-          fi
+          GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/agentic-base-read-key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/agentic-base-known-hosts" npm ci --ignore-scripts --no-audit --no-fund
           rm -f "$RUNNER_TEMP/agentic-base-read-key" "$RUNNER_TEMP/agentic-base-known-hosts"
-          if [[ "${AGENTIC_OS_LEDGER_ONLY:-false}" != "true" ]]; then npm rebuild --no-audit --no-fund; fi
+          if [[ "$AGENTIC_OS_LEDGER_ONLY" != "true" ]]; then
+            npm rebuild --no-audit --no-fund
+            manifest=$(sha256sum node_modules/playwright-core/browsers.json)
+            echo "browser_key=playwright-$PLAYWRIGHT_HOST_PLATFORM_OVERRIDE-${manifest%% *}" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Exercise the Gateway preset picker and chat handoff
         if: steps.change_scope.outputs.ledger_only != 'true'
@@ -285,7 +285,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-ubuntu24-${{ hashFiles('agentic-graph/package-lock.json') }}
+          key: ${{ steps.dependencies.outputs.browser_key }}
 
       - name: Install Playwright Chromium
         if: steps.change_scope.outputs.ledger_only != 'true'
@@ -297,7 +297,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-ubuntu24-${{ hashFiles('agentic-graph/package-lock.json') }}
+          key: ${{ steps.dependencies.outputs.browser_key }}
 
       - name: Verify rendered annotation targets
         if: steps.change_scope.outputs.ledger_only != 'true'
