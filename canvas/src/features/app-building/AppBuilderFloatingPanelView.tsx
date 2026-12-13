@@ -107,7 +107,7 @@ export function AppBuilderFloatingPanelView() {
       inputRevision.current += 1
       setSourceRef(ref); setDraft(null); setAppliedPath('')
       setReviewedDraftDigest('')
-      setMessage(`Source page accepted · ${ref.workspacePath} · SHA-256 ${ref.digest.slice(0, 12)}${sources[sourcePath] ? '' : ' · local file'}`)
+      setMessage(`Source page accepted · ${ref.workspacePath} · SHA-256 ${ref.digest.slice(0, 12)}${sources[selectedPath] ? '' : ' · local file'}`)
     } catch (cause) { if (revision === inputRevision.current) setError(cause instanceof Error ? cause.message : String(cause)) }
     finally { setBusy(false) }
   }
@@ -162,7 +162,12 @@ export function AppBuilderFloatingPanelView() {
       downloadAppBuilderDraft(draft)
       setDraft({ ...draft, lifecycleState: 'exported' })
       setMessage('Source ZIP exported. Extract index.html to reopen the self-contained app offline.')
-    } catch (cause) { setDraft({ ...draft, lifecycleState: 'failed' }); setReviewedDraftDigest(''); setError(cause instanceof Error ? cause.message : String(cause)) }
+    } catch (cause) {
+      if (revision === inputRevision.current) {
+        setDraft({ ...draft, lifecycleState: 'failed' }); setReviewedDraftDigest('')
+        setError(cause instanceof Error ? cause.message : String(cause))
+      }
+    }
     finally { setBusy(false) }
   }
 
@@ -182,7 +187,12 @@ export function AppBuilderFloatingPanelView() {
       setDraft({ ...draft, lifecycleState: 'applied' })
       setMessage(`Applied to local WorkspaceFs · ${path}`)
       await refreshPages()
-    } catch (cause) { setDraft({ ...draft, lifecycleState: 'failed' }); setReviewedDraftDigest(''); setError(cause instanceof Error ? cause.message : String(cause)) }
+    } catch (cause) {
+      if (revision === inputRevision.current) {
+        setDraft({ ...draft, lifecycleState: 'failed' }); setReviewedDraftDigest('')
+        setError(cause instanceof Error ? cause.message : String(cause))
+      }
+    }
     finally { setBusy(false) }
   }
 

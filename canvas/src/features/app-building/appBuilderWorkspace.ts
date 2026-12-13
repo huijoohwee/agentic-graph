@@ -133,6 +133,6 @@ export async function applyAppBuilderDraft(draft: AppBuilderDraft, verifyCurrent
       catch { cleanupFailed = true }
     }
     const reason = error instanceof Error ? error.message : String(error)
-    throw new Error(`${reason} The new folder ${folderPath} was retained${cleanupFailed ? ' because a file changed during cleanup' : ' as an empty recovery folder'}.`)
+    throw new Error(`${reason} The folder ${folderPath} was retained${cleanupFailed ? ' because a file changed during cleanup' : ' for exact retry or inspection'}.`)
   }
 }
