@@ -1,3 +1,4 @@
+import yaml from 'js-yaml'
 import {
   APP_BUILDER_MAX_MODULES, APP_BUILDER_MAX_OUTPUT_BYTES, appSlugFromTitle, appTitleFromBrief,
   AppBuilderRequestError, appBuilderRequestKey, assertAppBuilderRequestActive, digestText, toAppBuilderFailure, utf8ByteLength,
@@ -8,6 +9,25 @@ import {
 function uniqueSteps(markdown: string): string[] {
   const candidates: string[] = []
   const source = String(markdown || '').slice(0, 32_768)
+  try {
+    const parsed = yaml.load(source)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const root = parsed as Record<string, unknown>
+      const flow = root.flow && typeof root.flow === 'object' && !Array.isArray(root.flow)
+        ? root.flow as Record<string, unknown> : root
+      if (Array.isArray(flow.nodes)) {
+        const labels: string[] = []
+        for (const node of flow.nodes.slice(0, 32)) {
+          if (!node || typeof node !== 'object' || Array.isArray(node)) continue
+          const label = (node as Record<string, unknown>).label
+          const value = label && typeof label === 'object' && !Array.isArray(label)
+            ? (label as Record<string, unknown>).value : label
+          if (typeof value === 'string') labels.push(value)
+        }
+        if (labels.length) return normalizeSteps(labels)
+      }
+    }
+  } catch { /* Markdown and Mermaid inputs are parsed by the bounded text paths below. */ }
   for (const match of source.matchAll(/"label"\s*:\s*"((?:\\.|[^"\\])*)"/g)) {
     try { candidates.push(JSON.parse(`"${match[1]}"`)) } catch { /* malformed labels are ignored */ }
   }
@@ -24,6 +44,10 @@ function uniqueSteps(markdown: string): string[] {
     if (/^(?:---|flow:|nodes:|edges:|title:|graph\s|flowchart\s)/i.test(text)) continue
     if (/^(?:[-*+]\s+|\d+[.)]\s+|#{1,6}\s+)/.test(line.trim())) candidates.push(text.replace(/\s+\{#.*$/, ''))
   }
+  return normalizeSteps(candidates)
+}
+
+function normalizeSteps(candidates: string[]): string[] {
   const seen = new Set<string>()
   return candidates.map(value => String(value || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, 96))
     .filter(value => value.length > 1 && !seen.has(value.toLowerCase()) && Boolean(seen.add(value.toLowerCase())))
@@ -111,7 +135,7 @@ async function buildAppBuilderDraftUnchecked(input: AppBuilderInputSnapshot, con
     title, slug, digest, requestKey, lifecycleState: 'prepared', bytes, moduleCount: files.length,
     digests: files.map(file => file.digest),
     sources: [
-      { kind: 'diagram', workspacePath: input.diagramRef.workspacePath, digest: input.diagramRef.digest },
+      { kind: 'diagram', workspacePath: input.diagramRef.workspacePath, digest: input.diagramRef.digest, ...(input.diagramRef.groupId ? { groupId: input.diagramRef.groupId } : {}) },
       ...(input.sourceRef ? [{ kind: 'page' as const, ...input.sourceRef }] : []),
     ],
     checks: ['input-digests-verified', 'provider-calls-zero', 'module-cap-passed', 'output-byte-cap-passed', 'static-offline-pwa'],

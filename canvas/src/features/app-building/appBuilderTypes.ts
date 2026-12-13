@@ -69,6 +69,7 @@ export function toAppBuilderFailure(error: unknown, requestKey?: string): AppBui
 export type AppBuilderDiagramRef = Readonly<{
   workspacePath: string
   digest: string
+  groupId?: string
 }>
 
 export type AppBuilderSourceRef = Readonly<{
@@ -95,6 +96,7 @@ export type AppBuilderDraftSource = Readonly<{
   kind: 'diagram' | 'page'
   workspacePath: string
   digest: string
+  groupId?: string
   sourceUrl?: string
 }>
 

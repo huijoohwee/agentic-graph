@@ -22,6 +22,19 @@ type ActiveRequest = { controller: AbortController; timer: number; context: AppB
 
 const textFile = (name: string): boolean => /\.(?:md|markdown|mdown|txt)$/i.test(name)
 
+function localAppFlowPrompt(brief: string): string {
+  const normalized = brief.trim().replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').replace(/[.!?]+$/, '')
+  const [titleSource, intentSource = ''] = normalized.split(/\s*:\s*/, 2)
+  const title = (titleSource || normalized).slice(0, 48).trim() || 'App'
+  const actions = (intentSource || normalized)
+    .split(/\s*(?:,|;|->|→|\bthen\b|\band\s+then\b|\bfollowed\s+by\b)\s*/i)
+    .map(value => value.replace(/^[,;:\s]+|[,;:\s]+$/g, '').trim().slice(0, 56))
+    .filter(value => value.length > 1 && value.toLowerCase() !== title.toLowerCase())
+    .slice(0, 3)
+  const steps = [...new Set([title, ...actions, 'Review scope', 'Confirm result'])]
+  return `/canvas.project @canvas #canvas Diagram ${steps.join(' → ')}`
+}
+
 export function AppBuilderFloatingPanelView() {
   const markdownDocumentName = useGraphStore(state => state.markdownDocumentName || '')
   const markdownDocumentText = useGraphStore(state => state.markdownDocumentText || '')
@@ -107,8 +120,7 @@ export function AppBuilderFloatingPanelView() {
   }
 
   const openProviderFreePath = () => {
-    const label = brief.trim().replace(/[\r\n:]/g, ' ').slice(0, 60) || 'App flow'
-    const prompt = `/canvas.project @canvas #canvas Diagram Brief → ${label} → Map → Draft → Review`
+    const prompt = localAppFlowPrompt(brief)
     if (!openFloatingPanelChatWithSeedWhenReady({ text: prompt, mode: 'replace', delivery: 'queuedHandoff', submit: false })) {
       setError('Unable to open Canvas Chat.')
       return
@@ -153,11 +165,11 @@ export function AppBuilderFloatingPanelView() {
       if (revision !== inputRevision.current || normalizeComposedSourcePath(active.markdownDocumentName) !== acceptedPath || active.markdownDocumentText !== acceptedText) return
       inputRevision.current += 1
       activeDraftRequestKey.current = ''
-      setDiagramRef({ workspacePath: captured.path, digest: captured.digest })
+      setDiagramRef({ workspacePath: captured.path, digest: captured.digest, ...(captured.groupId ? { groupId: captured.groupId } : {}) })
       setDraft(null); setAppliedPath('')
       setPreviewReceipt(null)
       setReviewedDraftDigest('')
-      setMessage(`Canvas map accepted · ${captured.path} · SHA-256 ${captured.digest.slice(0, 12)}`)
+      setMessage(`Canvas map accepted · ${captured.path}${captured.groupId ? ` · Chat group ${captured.groupId}` : ''} · SHA-256 ${captured.digest.slice(0, 12)}`)
     } catch (cause) { if (revision === inputRevision.current) setError(cause instanceof Error ? cause.message : String(cause)) }
     finally { setBusy(false) }
   }
@@ -296,7 +308,7 @@ export function AppBuilderFloatingPanelView() {
             <button type="button" className="rounded border px-3 py-2 text-sm" onClick={openProviderFreePath} disabled={busy}>Open local flow in Chat</button>
             <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void acceptDiagram()} disabled={busy || !activeMapPath}>Accept current map</button>
           </div>
-          {diagramRef && <p className="mt-2 break-all text-xs text-muted-foreground">Bound: {diagramRef.workspacePath} · SHA-256 {diagramRef.digest.slice(0, 12)}</p>}
+          {diagramRef && <p className="mt-2 break-all text-xs text-muted-foreground">Bound: {diagramRef.workspacePath}{diagramRef.groupId ? ` · Chat group ${diagramRef.groupId}` : ''} · SHA-256 {diagramRef.digest.slice(0, 12)}</p>}
           <p className="mt-2 text-xs text-muted-foreground">The connected-step flow is handled locally in Canvas Chat. Model-backed process prompts stay outside this zero-token path because a hard $0 provider cap is not available here.</p>
         </section>
 

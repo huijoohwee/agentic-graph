@@ -3,6 +3,9 @@ import { normalizeWorkspacePath } from '@/features/workspace-fs/path'
 import { loadWorkspaceSourceIndex, type WorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
 import { resolveWorkspaceImportSourceUrl } from '@/features/markdown-workspace/workspaceImport/sourceUrlIdentity'
 import { useGraphStore } from '@/hooks/useGraphStore'
+import type { GraphData } from '@/lib/graph/types'
+import { readSubgraphs } from '@/lib/graph/subgraphs'
+import { unwrapGraphCellValue } from '@/lib/graph/nodeProperties'
 import { normalizeComposedSourcePath } from '@/features/source-files/composedSourceSelection'
 import {
   APP_BUILDER_MAX_BRIEF_BYTES, APP_BUILDER_MAX_DIAGRAM_BYTES, APP_BUILDER_MAX_SOURCE_BYTES,
@@ -13,22 +16,61 @@ import {
 
 export function extractAppBuilderDiagramText(markdown: string): string {
   const text = String(markdown || '')
-  const mermaid = /```mermaid[^\n]*\r?\n([\s\S]*?)```/i.exec(text)
-  if (mermaid?.[1]?.trim()) return mermaid[1].trim()
   const frontmatter = /^---\s*\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
   const candidates = frontmatter ? [frontmatter[1], text.slice(frontmatter[0].length)] : [text]
-  for (const candidate of candidates) {
+  const readStructuredField = (candidate: string, field: 'flow' | 'mermaid'): string => {
     const lines = candidate.split(/\r?\n/)
-    const start = lines.findIndex(line => /^(?:flow|mermaid)\s*:/i.test(line))
-    if (start < 0) continue
+    const start = lines.findIndex(line => new RegExp(`^${field}\\s*:`, 'i').test(line))
+    if (start < 0) return ''
     let end = lines.length
     for (let index = start + 1; index < lines.length; index += 1) {
       if (/^[A-Za-z][\w-]*\s*:/.test(lines[index])) { end = index; break }
     }
-    const block = lines.slice(start, end).join('\n').trim()
-    if (block) return block
+    return lines.slice(start, end).join('\n').trim()
+  }
+  for (const candidate of candidates) {
+    const flow = readStructuredField(candidate, 'flow')
+    if (flow) return flow
+  }
+  const mermaid = /```mermaid[^\n]*\r?\n([\s\S]*?)```/i.exec(text)
+  if (mermaid?.[1]?.trim()) return mermaid[1].trim()
+  for (const candidate of candidates) {
+    const field = readStructuredField(candidate, 'mermaid')
+    if (field) return field
   }
   return ''
+}
+
+function serializeChatDiagram(graphData: GraphData | null | undefined, groupId?: string) {
+  if (!graphData) return null
+  const groups = readSubgraphs(graphData)
+  const group = groupId
+    ? groups.find(candidate => candidate.id === groupId)
+    : [...groups].reverse().find(candidate => candidate.label.trim().toLowerCase() === 'diagram')
+  if (!group) return null
+  const memberIds = new Set(group.memberNodeIds)
+  const nodes = graphData.nodes.filter(node => memberIds.has(node.id)).map(node => ({
+    id: String(unwrapGraphCellValue(node.id) || ''),
+    label: String(unwrapGraphCellValue(node.label) || unwrapGraphCellValue(node.id) || ''),
+    type: String(unwrapGraphCellValue(node.type) || 'Concept'),
+    position: {
+      x: finiteCoordinate(node.x),
+      y: finiteCoordinate(node.y),
+    },
+  })).sort((left, right) => left.position.y - right.position.y
+    || left.position.x - right.position.x || left.id.localeCompare(right.id))
+  const edges = graphData.edges.filter(edge => memberIds.has(edge.source) && memberIds.has(edge.target)).map(edge => ({
+    id: String(unwrapGraphCellValue(edge.id) || ''),
+    source: String(unwrapGraphCellValue(edge.source) || ''),
+    target: String(unwrapGraphCellValue(edge.target) || ''),
+    label: String(unwrapGraphCellValue(edge.label) || ''),
+  })).sort((left, right) => left.id.localeCompare(right.id))
+  return { groupId: group.id, label: group.label, text: JSON.stringify({ title: group.label, nodes, edges }) }
+}
+
+function finiteCoordinate(value: unknown): number {
+  const coordinate = Number(unwrapGraphCellValue(value))
+  return Number.isFinite(coordinate) ? coordinate : 0
 }
 
 export async function captureAppBuilderSourceRef(path: string): Promise<{ ref: AppBuilderSourceRef; text: string }> {
@@ -46,9 +88,19 @@ export async function captureAppBuilderSourceRef(path: string): Promise<{ ref: A
   }
 }
 
-export async function captureAppBuilderDiagramRef(path: string, expectedText: string): Promise<{ path: string; text: string; digest: string }> {
+export async function captureAppBuilderDiagramRef(path: string, expectedText: string): Promise<{ path: string; text: string; digest: string; groupId?: string }> {
   const normalizedPath = normalizeWorkspacePath(path)
   const sourceText = String(expectedText || '')
+  const active = useGraphStore.getState()
+  if (normalizeComposedSourcePath(active.markdownDocumentName) !== normalizedPath || active.markdownDocumentText !== sourceText) {
+    throw new Error('The active Canvas document changed. Review the map again before accepting it.')
+  }
+  const chatDiagram = serializeChatDiagram(active.graphData, undefined)
+  if (chatDiagram) {
+    const bytes = utf8ByteLength(chatDiagram.text)
+    if (bytes > APP_BUILDER_MAX_DIAGRAM_BYTES) throw new Error(`Canvas map is ${bytes.toLocaleString()} bytes; the ${APP_BUILDER_MAX_DIAGRAM_BYTES.toLocaleString()} byte map limit was retained.`)
+    return { path: normalizedPath, text: chatDiagram.text, digest: await digestText(chatDiagram.text), groupId: chatDiagram.groupId }
+  }
   const fs = await getWorkspaceFs()
   if (await fs.readFileText(normalizedPath) !== sourceText) throw new Error('Save the active Canvas document before accepting its app map.')
   const text = extractAppBuilderDiagramText(sourceText)
@@ -70,19 +122,29 @@ export async function readBoundAppBuilderInputs(args: {
   const fs = await getWorkspaceFs()
   assertAppBuilderRequestActive(context)
   const diagramPath = normalizeWorkspacePath(args.diagramRef.workspacePath)
-  const diagramSourceText = await fs.readFileText(diagramPath)
-  assertAppBuilderRequestActive(context)
-  const diagramText = diagramSourceText === null ? '' : extractAppBuilderDiagramText(diagramSourceText)
+  const activePath = normalizeComposedSourcePath(useGraphStore.getState().markdownDocumentName)
+  let diagramText = ''
+  if (args.diagramRef.groupId) {
+    const active = useGraphStore.getState()
+    const group = serializeChatDiagram(active.graphData, args.diagramRef.groupId)
+    if (activePath !== diagramPath || !group || await digestText(group.text) !== args.diagramRef.digest) {
+      throw new AppBuilderRequestError('input-stale', 'The accepted Chat map changed or is no longer active. Re-read and accept it before building.')
+    }
+    diagramText = group.text
+  } else {
+    const diagramSourceText = await fs.readFileText(diagramPath)
+    assertAppBuilderRequestActive(context)
+    diagramText = diagramSourceText === null ? '' : extractAppBuilderDiagramText(diagramSourceText)
+  }
   if (!diagramText || await digestText(diagramText) !== args.diagramRef.digest) {
     throw new AppBuilderRequestError('input-stale', 'The accepted Canvas map changed. Re-read and accept the map before building.')
   }
   assertAppBuilderRequestActive(context)
   if (utf8ByteLength(diagramText) > APP_BUILDER_MAX_DIAGRAM_BYTES) throw new AppBuilderRequestError('input-invalid', 'The accepted Canvas map exceeds its input limit.')
-  const activePath = normalizeComposedSourcePath(useGraphStore.getState().markdownDocumentName)
   const activeDiagram = activePath === diagramPath
     ? extractAppBuilderDiagramText(String(useGraphStore.getState().markdownDocumentText || ''))
     : ''
-  if (activePath === diagramPath && activeDiagram !== diagramText) {
+  if (!args.diagramRef.groupId && activePath === diagramPath && activeDiagram !== diagramText) {
     throw new AppBuilderRequestError('input-stale', 'The active Canvas map has unsaved edits. Save and accept it again before building.')
   }
 
