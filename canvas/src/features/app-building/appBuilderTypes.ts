@@ -29,12 +29,26 @@ export type AppBuilderDraftFile = Readonly<{
   digest: string
 }>
 
+export type AppBuilderDraftSource = Readonly<{
+  kind: 'diagram' | 'page'
+  workspacePath: string
+  digest: string
+  sourceUrl?: string
+}>
+
+export type AppBuilderLifecycleState = 'prepared' | 'reviewed' | 'applied' | 'exported' | 'failed'
+
 export type AppBuilderDraft = Readonly<{
   title: string
   slug: string
   digest: string
+  requestKey: string
+  lifecycleState: AppBuilderLifecycleState
   bytes: number
   moduleCount: number
+  digests: readonly string[]
+  sources: readonly AppBuilderDraftSource[]
+  checks: readonly string[]
   inputs: Pick<AppBuilderInputSnapshot, 'diagramRef' | 'sourceRef'>
   files: readonly AppBuilderDraftFile[]
 }>
@@ -49,6 +63,15 @@ export async function digestText(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
+export async function appBuilderRequestKey(input: AppBuilderInputSnapshot): Promise<string> {
+  return digestText(JSON.stringify({
+    target: 'static-pwa',
+    brief: input.brief,
+    diagram: input.diagramRef,
+    source: input.sourceRef || null,
+  }))
+}
+
 export function appTitleFromBrief(brief: string): string {
   const firstLine = String(brief || '').trim().split(/[.!?\n]/, 1)[0]?.trim() || 'My local app'
   return firstLine.slice(0, 64) || 'My local app'
@@ -59,4 +82,3 @@ export function appSlugFromTitle(title: string): string {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32)
   return slug || 'local-app'
 }
-

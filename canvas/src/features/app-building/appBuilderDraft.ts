@@ -1,6 +1,6 @@
 import {
   APP_BUILDER_MAX_MODULES, APP_BUILDER_MAX_OUTPUT_BYTES, appSlugFromTitle, appTitleFromBrief,
-  digestText, utf8ByteLength, type AppBuilderDraft, type AppBuilderDraftFile, type AppBuilderInputSnapshot,
+  appBuilderRequestKey, digestText, utf8ByteLength, type AppBuilderDraft, type AppBuilderDraftFile, type AppBuilderInputSnapshot,
 } from './appBuilderTypes'
 
 function uniqueSteps(markdown: string): string[] {
@@ -98,9 +98,15 @@ export async function buildAppBuilderDraft(input: AppBuilderInputSnapshot): Prom
   if (bytes > APP_BUILDER_MAX_OUTPUT_BYTES) throw new Error(`Draft is ${bytes.toLocaleString()} bytes; the ${APP_BUILDER_MAX_OUTPUT_BYTES.toLocaleString()} byte cap blocks it.`)
   const files: AppBuilderDraftFile[] = await Promise.all(filesText.map(async file => ({ ...file, digest: await digestText(file.text) })))
   const digest = await digestText(files.map(file => `${file.path}\0${file.digest}`).join('\n'))
+  const requestKey = await appBuilderRequestKey(input)
   return {
-    title, slug, digest, bytes, moduleCount: files.length,
+    title, slug, digest, requestKey, lifecycleState: 'prepared', bytes, moduleCount: files.length,
+    digests: files.map(file => file.digest),
+    sources: [
+      { kind: 'diagram', workspacePath: input.diagramRef.workspacePath, digest: input.diagramRef.digest },
+      ...(input.sourceRef ? [{ kind: 'page' as const, ...input.sourceRef }] : []),
+    ],
+    checks: ['input-digests-verified', 'provider-calls-zero', 'module-cap-passed', 'output-byte-cap-passed', 'static-offline-pwa'],
     inputs: { diagramRef: input.diagramRef, sourceRef: input.sourceRef }, files,
   }
 }
-

@@ -9,7 +9,7 @@ import { openFloatingPanelChatWithSeedWhenReady } from '@/features/chat/floating
 import { loadPromptPresetInvocation } from '@/features/chat/promptPresetInvocation'
 import {
   APP_BUILDER_MAX_BRIEF_BYTES, APP_BUILDER_MAX_SOURCE_BYTES, digestText, utf8ByteLength,
-  type AppBuilderDraft, type AppBuilderSourceRef,
+  appBuilderRequestKey, type AppBuilderDraft, type AppBuilderSourceRef,
 } from './appBuilderTypes'
 import { buildAppBuilderDraft } from './appBuilderDraft'
 import { buildAppBuilderFullDiff, buildAppBuilderPreviewSrcDoc } from './appBuilderReview'
@@ -30,10 +30,13 @@ export function AppBuilderFloatingPanelView() {
   const [diagramRef, setDiagramRef] = React.useState<AppBuilderDraft['inputs']['diagramRef']>()
   const [draft, setDraft] = React.useState<AppBuilderDraft | null>(null)
   const [reviewTab, setReviewTab] = React.useState<ReviewTab>('preview')
+  const [reviewedDraftDigest, setReviewedDraftDigest] = React.useState('')
+  const [visitedReviewTabs, setVisitedReviewTabs] = React.useState<ReadonlySet<ReviewTab>>(() => new Set(['preview']))
   const [busy, setBusy] = React.useState(false)
   const [message, setMessage] = React.useState('')
   const [error, setError] = React.useState('')
   const [appliedPath, setAppliedPath] = React.useState('')
+  const inputRevision = React.useRef(0)
   const briefBytes = utf8ByteLength(brief)
   const activeMapPath = normalizeComposedSourcePath(markdownDocumentName)
 
@@ -56,8 +59,10 @@ export function AppBuilderFloatingPanelView() {
   React.useEffect(() => { void refreshPages() }, [refreshPages])
 
   const changeBrief = (value: string) => {
+    inputRevision.current += 1
     setBrief(value)
     setDraft(null)
+    setReviewedDraftDigest('')
     setAppliedPath('')
     setError('')
   }
@@ -86,71 +91,98 @@ export function AppBuilderFloatingPanelView() {
   }
 
   const acceptSource = async () => {
-    if (!sourcePath) { setSourceRef(undefined); setError(''); return }
+    if (!sourcePath) { inputRevision.current += 1; setSourceRef(undefined); setError(''); setDraft(null); setReviewedDraftDigest(''); return }
+    const revision = inputRevision.current
+    const selectedPath = sourcePath
     setBusy(true); setError(''); setMessage('')
     try {
       const fs = await getWorkspaceFs()
-      const text = await fs.readFileText(sourcePath)
+      const text = await fs.readFileText(selectedPath)
       if (text === null) throw new Error('Selected workspace page is no longer available.')
       if (utf8ByteLength(text) > APP_BUILDER_MAX_SOURCE_BYTES) throw new Error('Selected page exceeds the 480,000 byte intake limit.')
       const sources = loadWorkspaceSourceIndex()
-      const current = entries.find(entry => entry.path === sourcePath)
-      const ref: AppBuilderSourceRef = { workspacePath: sourcePath, sourceUrl: current?.sourceUrl || '', digest: await digestText(text) }
+      const current = entries.find(entry => entry.path === selectedPath)
+      const ref: AppBuilderSourceRef = { workspacePath: selectedPath, sourceUrl: current?.sourceUrl || '', digest: await digestText(text) }
+      if (revision !== inputRevision.current) return
+      inputRevision.current += 1
       setSourceRef(ref); setDraft(null); setAppliedPath('')
+      setReviewedDraftDigest('')
       setMessage(`Source page accepted · ${ref.workspacePath} · SHA-256 ${ref.digest.slice(0, 12)}${sources[sourcePath] ? '' : ' · local file'}`)
-    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) }
+    } catch (cause) { if (revision === inputRevision.current) setError(cause instanceof Error ? cause.message : String(cause)) }
     finally { setBusy(false) }
   }
 
   const acceptDiagram = async () => {
+    const revision = inputRevision.current
+    const acceptedPath = activeMapPath
+    const acceptedText = markdownDocumentText
     setBusy(true); setError(''); setMessage('')
     try {
-      if (!activeMapPath) throw new Error('Open a saved Markdown Canvas document first.')
-      const captured = await captureAppBuilderDiagramRef(activeMapPath, markdownDocumentText)
+      if (!acceptedPath) throw new Error('Open a saved Markdown Canvas document first.')
+      const captured = await captureAppBuilderDiagramRef(acceptedPath, acceptedText)
+      const active = useGraphStore.getState()
+      if (revision !== inputRevision.current || normalizeComposedSourcePath(active.markdownDocumentName) !== acceptedPath || active.markdownDocumentText !== acceptedText) return
+      inputRevision.current += 1
       setDiagramRef({ workspacePath: captured.path, digest: captured.digest })
       setDraft(null); setAppliedPath('')
+      setReviewedDraftDigest('')
       setMessage(`Canvas map accepted · ${captured.path} · SHA-256 ${captured.digest.slice(0, 12)}`)
-    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) }
+    } catch (cause) { if (revision === inputRevision.current) setError(cause instanceof Error ? cause.message : String(cause)) }
     finally { setBusy(false) }
   }
 
   const buildDraft = async () => {
     if (!diagramRef) return
+    const revision = inputRevision.current
     setBusy(true); setError(''); setMessage('')
     try {
       const input = await readBoundAppBuilderInputs({ brief, diagramRef, sourceRef })
+      if (revision !== inputRevision.current) return
       const next = await buildAppBuilderDraft(input)
-      setDraft(next); setReviewTab('preview'); setAppliedPath('')
+      if (revision !== inputRevision.current) return
+      setDraft(next); setReviewTab('preview'); setVisitedReviewTabs(new Set(['preview'])); setReviewedDraftDigest(''); setAppliedPath('')
       setMessage(`Local draft ready · ${next.moduleCount} files · ${next.bytes.toLocaleString()} UTF-8 bytes · 0 provider calls`)
-    } catch (cause) { setDraft(null); setError(cause instanceof Error ? cause.message : String(cause)) }
+    } catch (cause) { if (revision === inputRevision.current) { setDraft(null); setError(cause instanceof Error ? cause.message : String(cause)) } }
     finally { setBusy(false) }
   }
 
   const verifyDraftInputs = async (candidate: AppBuilderDraft) => {
-    await readBoundAppBuilderInputs({ brief, diagramRef: candidate.inputs.diagramRef, sourceRef: candidate.inputs.sourceRef })
+    const current = await readBoundAppBuilderInputs({ brief, diagramRef: candidate.inputs.diagramRef, sourceRef: candidate.inputs.sourceRef })
+    if (await appBuilderRequestKey(current) !== candidate.requestKey) throw new Error('The brief or accepted source changed. Rebuild the draft before continuing.')
   }
 
   const exportDraft = async () => {
     if (!draft) return
+    if (draft.lifecycleState !== 'reviewed' || reviewedDraftDigest !== draft.digest) { setError('Review the preview and complete source diff before export.'); return }
+    const revision = inputRevision.current
     setBusy(true); setError(''); setMessage('')
     try {
       await verifyDraftInputs(draft)
+      if (revision !== inputRevision.current) throw new Error('The build inputs changed. Rebuild before exporting.')
       downloadAppBuilderDraft(draft)
+      setDraft({ ...draft, lifecycleState: 'exported' })
       setMessage('Source ZIP exported. Extract index.html to reopen the self-contained app offline.')
-    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) }
+    } catch (cause) { setDraft({ ...draft, lifecycleState: 'failed' }); setReviewedDraftDigest(''); setError(cause instanceof Error ? cause.message : String(cause)) }
     finally { setBusy(false) }
   }
 
   const applyDraft = async () => {
     if (!draft) return
+    if (draft.lifecycleState !== 'reviewed' || reviewedDraftDigest !== draft.digest) { setError('Review the preview and complete source diff before apply.'); return }
+    const revision = inputRevision.current
     setBusy(true); setError(''); setMessage('')
     try {
       await verifyDraftInputs(draft)
-      const path = await applyAppBuilderDraft(draft)
+      const path = await applyAppBuilderDraft(draft, async () => {
+        if (revision !== inputRevision.current) throw new Error('The build inputs changed. Rebuild before applying.')
+        await verifyDraftInputs(draft)
+        if (revision !== inputRevision.current) throw new Error('The build inputs changed. Rebuild before applying.')
+      })
       setAppliedPath(path)
+      setDraft({ ...draft, lifecycleState: 'applied' })
       setMessage(`Applied to local WorkspaceFs · ${path}`)
       await refreshPages()
-    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) }
+    } catch (cause) { setDraft({ ...draft, lifecycleState: 'failed' }); setReviewedDraftDigest(''); setError(cause instanceof Error ? cause.message : String(cause)) }
     finally { setBusy(false) }
   }
 
@@ -172,7 +204,7 @@ export function AppBuilderFloatingPanelView() {
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
             <select aria-label="Select an optional local source page" className="min-w-0 flex-1 rounded border bg-background p-2 text-sm" value={sourcePath}
-              onChange={event => { setSourcePath(event.target.value); setSourceRef(undefined); setDraft(null); setAppliedPath('') }}>
+              onChange={event => { inputRevision.current += 1; setSourcePath(event.target.value); setSourceRef(undefined); setDraft(null); setReviewedDraftDigest(''); setAppliedPath('') }}>
               <option value="">No source page</option>
               {entries.map(entry => <option key={entry.path} value={entry.path}>{entry.path}{entry.sourceUrl ? ' · imported URL' : ''}</option>)}
             </select>
@@ -205,15 +237,19 @@ export function AppBuilderFloatingPanelView() {
           <header className="flex flex-wrap items-start justify-between gap-2">
             <div><h3 className="text-sm font-semibold">Review: {draft.title}</h3><p className="text-xs text-muted-foreground">{draft.moduleCount} modules · {draft.bytes.toLocaleString()} bytes · SHA-256 {draft.digest.slice(0, 12)}</p></div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void exportDraft()} disabled={busy}>Export source ZIP</button>
-              <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void applyDraft()} disabled={busy}>Apply to local workspace</button>
+              <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void exportDraft().catch(cause => setError(cause instanceof Error ? cause.message : String(cause)))} disabled={busy || draft.lifecycleState !== 'reviewed' || reviewedDraftDigest !== draft.digest}>Export source ZIP</button>
+              <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void applyDraft()} disabled={busy || draft.lifecycleState !== 'reviewed' || reviewedDraftDigest !== draft.digest}>Apply to local workspace</button>
             </div>
           </header>
           <p className="mt-2 text-xs text-muted-foreground">Every output file is shown below as an addition. Preview runs in a sandboxed opaque-origin frame with network, forms, workers and storage disabled.</p>
           <nav className="mt-3 flex gap-2" aria-label="App source review">
-            <button type="button" className="rounded border px-3 py-1.5 text-sm" aria-pressed={reviewTab === 'preview'} onClick={() => setReviewTab('preview')}>360 px preview</button>
-            <button type="button" className="rounded border px-3 py-1.5 text-sm" aria-pressed={reviewTab === 'diff'} onClick={() => setReviewTab('diff')}>Full source diff</button>
+            <button type="button" className="rounded border px-3 py-1.5 text-sm" aria-pressed={reviewTab === 'preview'} onClick={() => { setReviewTab('preview'); setVisitedReviewTabs(previous => new Set([...previous, 'preview'])) }}>360 px preview</button>
+            <button type="button" className="rounded border px-3 py-1.5 text-sm" aria-pressed={reviewTab === 'diff'} onClick={() => { setReviewTab('diff'); setVisitedReviewTabs(previous => new Set([...previous, 'diff'])) }}>Full source diff</button>
           </nav>
+          <button type="button" className="mt-3 rounded border px-3 py-2 text-sm" disabled={busy || !visitedReviewTabs.has('preview') || !visitedReviewTabs.has('diff') || draft.lifecycleState === 'applied' || draft.lifecycleState === 'exported'}
+            onClick={() => { setDraft({ ...draft, lifecycleState: 'reviewed' }); setReviewedDraftDigest(draft.digest) }}>
+            {draft.lifecycleState === 'reviewed' ? 'Review confirmed' : 'Confirm preview and full diff review'}
+          </button>
           {reviewTab === 'preview' ? <div className="mx-auto mt-3 w-[360px] max-w-full overflow-hidden rounded-xl border bg-white">
             <iframe title="Sandboxed local app preview" sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={buildAppBuilderPreviewSrcDoc(draft.files.find(file => file.path === 'index.html')?.text || '')}
               className="block h-[620px] w-full border-0" />
@@ -224,4 +260,3 @@ export function AppBuilderFloatingPanelView() {
     </section>
   )
 }
-

@@ -63,4 +63,3 @@ export function downloadAppBuilderDraft(draft: AppBuilderDraft): void {
   link.click()
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
-

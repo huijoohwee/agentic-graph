@@ -95,31 +95,33 @@ export async function readBoundAppBuilderInputs(args: {
   return { brief, diagramRef: args.diagramRef, diagramText, sourceRef: args.sourceRef, sourceText }
 }
 
-export async function applyAppBuilderDraft(draft: AppBuilderDraft): Promise<string> {
+export async function applyAppBuilderDraft(draft: AppBuilderDraft, verifyCurrent: () => Promise<void>): Promise<string> {
   const fs = await getWorkspaceFs()
-  const inventory = await fs.listEntries()
-  const base = `${draft.slug}-${draft.digest.slice(0, 8)}`
-  let folderPath = ''
-  for (let suffix = 1; suffix <= 999; suffix += 1) {
-    const name = suffix === 1 ? base : `${base}-${suffix}`
-    const candidate = normalizeWorkspacePath(`/${name}`)
-    if (inventory.some(entry => entry.path === candidate)) continue
+  const folderPath = normalizeWorkspacePath(`/${draft.slug}-${draft.requestKey.slice(0, 12)}`)
+  const existingFolder = (await fs.listEntries()).some(entry => entry.path === folderPath && entry.kind === 'folder')
+  await verifyCurrent()
+  if (!existingFolder) {
     try {
-      folderPath = normalizeWorkspacePath(await fs.createFolder({ parentPath: '/', name, requireExactPath: true, mirrorToHost: false }))
-      break
+      await fs.createFolder({ parentPath: '/', name: folderPath.slice(1), requireExactPath: true, mirrorToHost: false })
     } catch (error) {
-      const nowExists = (await fs.listEntries()).some(entry => entry.path === candidate)
-      if (!nowExists) throw error
+      const raced = (await fs.listEntries()).some(entry => entry.path === folderPath && entry.kind === 'folder')
+      if (!raced) throw error
     }
   }
-  if (!folderPath) throw new Error('No free local project folder name was found.')
 
   const created: Array<{ path: string; text: string }> = []
   try {
     for (const file of draft.files) {
-      const path = normalizeWorkspacePath(await fs.createFile({
-        parentPath: folderPath, name: file.path, text: file.text, requireExactPath: true, mirrorToHost: false,
-      }))
+      const path = normalizeWorkspacePath(`${folderPath}/${file.path}`)
+      const entry = (await fs.listEntries()).find(row => row.path === path)
+      if (entry) {
+        if (entry.kind !== 'file' || await fs.readFileText(path) !== file.text) {
+          throw new Error(`Exact retry conflicts with existing workspace content at ${path}.`)
+        }
+        continue
+      }
+      await verifyCurrent()
+      await fs.createFile({ parentPath: folderPath, name: file.path, text: file.text, requireExactPath: true, mirrorToHost: false })
       created.push({ path, text: file.text })
       if (await fs.readFileText(path) !== file.text) throw new Error(`Local read-back failed for ${file.path}.`)
     }
@@ -134,4 +136,3 @@ export async function applyAppBuilderDraft(draft: AppBuilderDraft): Promise<stri
     throw new Error(`${reason} The new folder ${folderPath} was retained${cleanupFailed ? ' because a file changed during cleanup' : ' as an empty recovery folder'}.`)
   }
 }
-
