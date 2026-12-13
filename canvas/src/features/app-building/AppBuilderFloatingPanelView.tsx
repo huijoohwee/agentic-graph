@@ -6,7 +6,6 @@ import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
 import { readWorkspaceImportMarkdownSourceUrl } from '@/features/markdown-workspace/workspaceImport/sourceUrlIdentity'
 import { loadWorkspaceSourceIndex, type WorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
 import { openFloatingPanelChatWithSeedWhenReady } from '@/features/chat/floatingPanelChat/floatingPanelChatOpenSeed'
-import { loadPromptPresetInvocation } from '@/features/chat/promptPresetInvocation'
 import {
   APP_BUILDER_MAX_BRIEF_BYTES, APP_BUILDER_MAX_SOURCE_BYTES, APP_BUILDER_REQUEST_DEADLINE_MS,
   AppBuilderRequestError, assertAppBuilderRequestActive, appBuilderRequestKey, digestText, toAppBuilderFailure, utf8ByteLength,
@@ -105,18 +104,6 @@ export function AppBuilderFloatingPanelView() {
     setAppliedPath('')
     setError('')
     setFailure(null)
-  }
-
-  const openProcessPreset = async () => {
-    setBusy(true); setError(''); setMessage('')
-    try {
-      const result = await loadPromptPresetInvocation('canvas-process')
-      if ('error' in result) throw new Error(result.error)
-      const suffix = brief.trim() ? `\n\nAdapt this editable process map to the app brief below. Keep it as a flow diagram; do not generate app source.\nBrief: ${brief.trim()}` : '\n\nUse this process map as the starting point for an app flow. Keep it editable; do not generate app source.'
-      if (!openFloatingPanelChatWithSeedWhenReady({ text: `${result.prompt}${suffix}`, mode: 'replace', delivery: 'queuedHandoff', submit: false })) throw new Error('Unable to open the existing Canvas Chat route.')
-      setMessage('Process-map preset is ready in Chat. Review it and press Send when you choose.')
-    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) }
-    finally { setBusy(false) }
   }
 
   const openProviderFreePath = () => {
@@ -306,12 +293,11 @@ export function AppBuilderFloatingPanelView() {
           <h3 className="text-sm font-semibold">Editable app map</h3>
           <p className="mt-1 break-all text-xs text-muted-foreground">Current Canvas document: {activeMapPath || 'none open'}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className="rounded border px-3 py-2 text-sm" onClick={openProcessPreset} disabled={busy}>Open process-map preset in Chat</button>
-            <button type="button" className="rounded border px-3 py-2 text-sm" onClick={openProviderFreePath} disabled={busy}>Open provider-free flow in Chat</button>
+            <button type="button" className="rounded border px-3 py-2 text-sm" onClick={openProviderFreePath} disabled={busy}>Open local flow in Chat</button>
             <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void acceptDiagram()} disabled={busy || !activeMapPath}>Accept current map</button>
           </div>
           {diagramRef && <p className="mt-2 break-all text-xs text-muted-foreground">Bound: {diagramRef.workspacePath} · SHA-256 {diagramRef.digest.slice(0, 12)}</p>}
-          <p className="mt-2 text-xs text-muted-foreground">Chat opens with a catalog preset or connector-based local flow ready. It never auto-sends; the local flow is parsed on-device without a provider call.</p>
+          <p className="mt-2 text-xs text-muted-foreground">The connected-step flow is handled locally in Canvas Chat. Model-backed process prompts stay outside this zero-token path because a hard $0 provider cap is not available here.</p>
         </section>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
