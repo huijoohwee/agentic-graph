@@ -1,0 +1,137 @@
+import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
+import { normalizeWorkspacePath } from '@/features/workspace-fs/path'
+import { loadWorkspaceSourceIndex, type WorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
+import { resolveWorkspaceImportSourceUrl } from '@/features/markdown-workspace/workspaceImport/sourceUrlIdentity'
+import { useGraphStore } from '@/hooks/useGraphStore'
+import { normalizeComposedSourcePath } from '@/features/source-files/composedSourceSelection'
+import {
+  APP_BUILDER_MAX_BRIEF_BYTES, APP_BUILDER_MAX_DIAGRAM_BYTES, APP_BUILDER_MAX_SOURCE_BYTES,
+  digestText, utf8ByteLength, type AppBuilderDraft, type AppBuilderInputSnapshot,
+  type AppBuilderSourceRef,
+} from './appBuilderTypes'
+
+export function extractAppBuilderDiagramText(markdown: string): string {
+  const text = String(markdown || '')
+  const mermaid = /```mermaid[^\n]*\r?\n([\s\S]*?)```/i.exec(text)
+  if (mermaid?.[1]?.trim()) return mermaid[1].trim()
+  const frontmatter = /^---\s*\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
+  const candidates = frontmatter ? [frontmatter[1], text.slice(frontmatter[0].length)] : [text]
+  for (const candidate of candidates) {
+    const lines = candidate.split(/\r?\n/)
+    const start = lines.findIndex(line => /^(?:flow|mermaid)\s*:/i.test(line))
+    if (start < 0) continue
+    let end = lines.length
+    for (let index = start + 1; index < lines.length; index += 1) {
+      if (/^[A-Za-z][\w-]*\s*:/.test(lines[index])) { end = index; break }
+    }
+    const block = lines.slice(start, end).join('\n').trim()
+    if (block) return block
+  }
+  return ''
+}
+
+export async function captureAppBuilderSourceRef(path: string): Promise<{ ref: AppBuilderSourceRef; text: string }> {
+  const normalizedPath = normalizeWorkspacePath(path)
+  const fs = await getWorkspaceFs()
+  const text = await fs.readFileText(normalizedPath)
+  if (text === null) throw new Error(`Workspace page is no longer available: ${normalizedPath}`)
+  const bytes = utf8ByteLength(text)
+  if (bytes > APP_BUILDER_MAX_SOURCE_BYTES) throw new Error(`Selected page is ${bytes.toLocaleString()} bytes; the 480,000 byte limit was retained.`)
+  const sources = loadWorkspaceSourceIndex()
+  const refSource = sources[normalizedPath] as WorkspaceEntrySource | undefined
+  return {
+    ref: { workspacePath: normalizedPath, sourceUrl: resolveWorkspaceImportSourceUrl(refSource, text), digest: await digestText(text) },
+    text,
+  }
+}
+
+export async function captureAppBuilderDiagramRef(path: string, expectedText: string): Promise<{ path: string; text: string; digest: string }> {
+  const normalizedPath = normalizeWorkspacePath(path)
+  const sourceText = String(expectedText || '')
+  const fs = await getWorkspaceFs()
+  if (await fs.readFileText(normalizedPath) !== sourceText) throw new Error('Save the active Canvas document before accepting its app map.')
+  const text = extractAppBuilderDiagramText(sourceText)
+  if (!text) throw new Error('The saved Canvas document has no flow or Mermaid diagram. Open a Chat-authored map first.')
+  const bytes = utf8ByteLength(text)
+  if (bytes > APP_BUILDER_MAX_DIAGRAM_BYTES) throw new Error(`Canvas map is ${bytes.toLocaleString()} bytes; the ${APP_BUILDER_MAX_DIAGRAM_BYTES.toLocaleString()} byte map limit was retained.`)
+  return { path: normalizedPath, text, digest: await digestText(text) }
+}
+
+export async function readBoundAppBuilderInputs(args: {
+  brief: string
+  diagramRef: AppBuilderDraft['inputs']['diagramRef']
+  sourceRef?: AppBuilderSourceRef
+}): Promise<AppBuilderInputSnapshot> {
+  const brief = String(args.brief || '').trim()
+  const briefBytes = utf8ByteLength(brief)
+  if (!brief || briefBytes > APP_BUILDER_MAX_BRIEF_BYTES) throw new Error(`Enter a brief of 1–${APP_BUILDER_MAX_BRIEF_BYTES.toLocaleString()} UTF-8 bytes.`)
+  const fs = await getWorkspaceFs()
+  const diagramPath = normalizeWorkspacePath(args.diagramRef.workspacePath)
+  const diagramSourceText = await fs.readFileText(diagramPath)
+  const diagramText = diagramSourceText === null ? '' : extractAppBuilderDiagramText(diagramSourceText)
+  if (!diagramText || await digestText(diagramText) !== args.diagramRef.digest) {
+    throw new Error('The accepted Canvas map changed. Re-read and accept the map before building.')
+  }
+  if (utf8ByteLength(diagramText) > APP_BUILDER_MAX_DIAGRAM_BYTES) throw new Error('The accepted Canvas map exceeds its input limit.')
+  const activePath = normalizeComposedSourcePath(useGraphStore.getState().markdownDocumentName)
+  const activeDiagram = activePath === diagramPath
+    ? extractAppBuilderDiagramText(String(useGraphStore.getState().markdownDocumentText || ''))
+    : ''
+  if (activePath === diagramPath && activeDiagram !== diagramText) {
+    throw new Error('The active Canvas map has unsaved edits. Save and accept it again before building.')
+  }
+
+  if (!args.sourceRef) return { brief, diagramRef: args.diagramRef, diagramText }
+  const sourcePath = normalizeWorkspacePath(args.sourceRef.workspacePath)
+  const sourceText = await fs.readFileText(sourcePath)
+  if (sourceText === null || utf8ByteLength(sourceText) > APP_BUILDER_MAX_SOURCE_BYTES) {
+    throw new Error('The accepted source page is missing or exceeds the 480,000 byte limit.')
+  }
+  const currentSource = loadWorkspaceSourceIndex()[sourcePath] as WorkspaceEntrySource | undefined
+  const currentSourceUrl = resolveWorkspaceImportSourceUrl(currentSource, sourceText)
+  if (await digestText(sourceText) !== args.sourceRef.digest || currentSourceUrl !== args.sourceRef.sourceUrl) {
+    throw new Error('The accepted source page changed. Select and accept it again before building.')
+  }
+  return { brief, diagramRef: args.diagramRef, diagramText, sourceRef: args.sourceRef, sourceText }
+}
+
+export async function applyAppBuilderDraft(draft: AppBuilderDraft): Promise<string> {
+  const fs = await getWorkspaceFs()
+  const inventory = await fs.listEntries()
+  const base = `${draft.slug}-${draft.digest.slice(0, 8)}`
+  let folderPath = ''
+  for (let suffix = 1; suffix <= 999; suffix += 1) {
+    const name = suffix === 1 ? base : `${base}-${suffix}`
+    const candidate = normalizeWorkspacePath(`/${name}`)
+    if (inventory.some(entry => entry.path === candidate)) continue
+    try {
+      folderPath = normalizeWorkspacePath(await fs.createFolder({ parentPath: '/', name, requireExactPath: true, mirrorToHost: false }))
+      break
+    } catch (error) {
+      const nowExists = (await fs.listEntries()).some(entry => entry.path === candidate)
+      if (!nowExists) throw error
+    }
+  }
+  if (!folderPath) throw new Error('No free local project folder name was found.')
+
+  const created: Array<{ path: string; text: string }> = []
+  try {
+    for (const file of draft.files) {
+      const path = normalizeWorkspacePath(await fs.createFile({
+        parentPath: folderPath, name: file.path, text: file.text, requireExactPath: true, mirrorToHost: false,
+      }))
+      created.push({ path, text: file.text })
+      if (await fs.readFileText(path) !== file.text) throw new Error(`Local read-back failed for ${file.path}.`)
+    }
+    return folderPath
+  } catch (error) {
+    let cleanupFailed = false
+    for (const file of [...created].reverse()) {
+      try { await fs.deleteEntry(file.path, { expectedText: file.text, mirrorToHost: false }) }
+      catch { cleanupFailed = true }
+    }
+    const reason = error instanceof Error ? error.message : String(error)
+    throw new Error(`${reason} The new folder ${folderPath} was retained${cleanupFailed ? ' because a file changed during cleanup' : ' as an empty recovery folder'}.`)
+  }
+}
+
