@@ -80,7 +80,6 @@ export function ToolbarToolMenu({
 }: ToolbarToolMenuProps) {
   const { pinned: floatingPanelPinned, togglePinned: toggleFloatingPanelPinned } = usePinnedLs(LS_KEYS.floatingPanelPinned, true)
   const [floatingPanelMinimized, setFloatingPanelMinimized] = React.useState(false)
-  const [appBuilderTabSelected, setAppBuilderTabSelected] = React.useState(false)
   const [appBuilderTabMounted, setAppBuilderTabMounted] = React.useState(false)
   const floatingPanelView = useGraphStore(s => (s.floatingPanelView || 'propsPanel') as FloatingPanelView)
   const setFloatingPanelView = useGraphStore(s => s.setFloatingPanelView)
@@ -186,13 +185,12 @@ export function ToolbarToolMenu({
   const handleSelectPanelView = React.useCallback((view: RequestedFloatingPanelView, preserveMediaMode = false) => {
     if (view === 'appBuilder') {
       setAppBuilderTabMounted(true)
-      setAppBuilderTabSelected(true)
+      setFloatingPanelView('appBuilder')
       setFloatingPanelMinimized(false)
       return
     }
-    setAppBuilderTabSelected(false)
     handleSelectView(view, preserveMediaMode)
-  }, [handleSelectView])
+  }, [handleSelectView, setFloatingPanelView])
   const handleClose = React.useCallback(() => {
     if (floatingPanelView === 'skillsCommands') clearSkillsCommandsMcpTarget()
     onClose()
@@ -301,7 +299,7 @@ export function ToolbarToolMenu({
       onHeaderPointerDown={handleFloatingPanelPointerDown}
       header={<>
             <FloatingPanelViewTabs
-              view={appBuilderTabSelected ? 'appBuilder' : floatingPanelView}
+              view={floatingPanelView}
               onSelect={handleSelectPanelView}
               minimized={floatingPanelMinimized}
             >
@@ -327,14 +325,14 @@ export function ToolbarToolMenu({
           {!floatingPanelMinimized && <section className={floatingPanelBodyClassName} aria-label={UI_LABELS.floatingPanel}>
             <SharedPanelTypographyContext.Provider value>
             <PanelFormDensityProvider value={panelFormDensity}>
-            {appBuilderTabMounted && (
-              <div hidden={!appBuilderTabSelected}>
+            {(appBuilderTabMounted || floatingPanelView === 'appBuilder') && (
+              <div hidden={floatingPanelView !== 'appBuilder'}>
               <React.Suspense fallback={<p role="status">Opening app builder…</p>}>
                 <AppBuilderFloatingPanelViewLazy />
               </React.Suspense>
               </div>
             )}
-            {!appBuilderTabSelected && <>
+            {floatingPanelView !== 'appBuilder' && <>
             {floatingPanelView === 'propsPanel' && <FloatingPropsPanel />}
             {floatingPanelView === 'sequence' && <React.Suspense fallback={<p>Opening sequence…</p>}><SequenceInspectorLazy /></React.Suspense>}
             {floatingPanelView === 'skillsCommands' && <FloatingPanelSkillsCommandsView />}
