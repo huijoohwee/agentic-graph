@@ -6,7 +6,8 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import { normalizeComposedSourcePath } from '@/features/source-files/composedSourceSelection'
 import {
   APP_BUILDER_MAX_BRIEF_BYTES, APP_BUILDER_MAX_DIAGRAM_BYTES, APP_BUILDER_MAX_SOURCE_BYTES,
-  digestText, utf8ByteLength, type AppBuilderDraft, type AppBuilderInputSnapshot,
+  AppBuilderRequestError, assertAppBuilderRequestActive, digestText, utf8ByteLength,
+  type AppBuilderDraft, type AppBuilderInputSnapshot, type AppBuilderRequestContext,
   type AppBuilderSourceRef,
 } from './appBuilderTypes'
 
@@ -61,45 +62,58 @@ export async function readBoundAppBuilderInputs(args: {
   brief: string
   diagramRef: AppBuilderDraft['inputs']['diagramRef']
   sourceRef?: AppBuilderSourceRef
-}): Promise<AppBuilderInputSnapshot> {
+}, context?: AppBuilderRequestContext): Promise<AppBuilderInputSnapshot> {
+  assertAppBuilderRequestActive(context)
   const brief = String(args.brief || '').trim()
   const briefBytes = utf8ByteLength(brief)
-  if (!brief || briefBytes > APP_BUILDER_MAX_BRIEF_BYTES) throw new Error(`Enter a brief of 1–${APP_BUILDER_MAX_BRIEF_BYTES.toLocaleString()} UTF-8 bytes.`)
+  if (!brief || briefBytes > APP_BUILDER_MAX_BRIEF_BYTES) throw new AppBuilderRequestError('input-invalid', `Enter a brief of 1–${APP_BUILDER_MAX_BRIEF_BYTES.toLocaleString()} UTF-8 bytes.`)
   const fs = await getWorkspaceFs()
+  assertAppBuilderRequestActive(context)
   const diagramPath = normalizeWorkspacePath(args.diagramRef.workspacePath)
   const diagramSourceText = await fs.readFileText(diagramPath)
+  assertAppBuilderRequestActive(context)
   const diagramText = diagramSourceText === null ? '' : extractAppBuilderDiagramText(diagramSourceText)
   if (!diagramText || await digestText(diagramText) !== args.diagramRef.digest) {
-    throw new Error('The accepted Canvas map changed. Re-read and accept the map before building.')
+    throw new AppBuilderRequestError('input-stale', 'The accepted Canvas map changed. Re-read and accept the map before building.')
   }
-  if (utf8ByteLength(diagramText) > APP_BUILDER_MAX_DIAGRAM_BYTES) throw new Error('The accepted Canvas map exceeds its input limit.')
+  assertAppBuilderRequestActive(context)
+  if (utf8ByteLength(diagramText) > APP_BUILDER_MAX_DIAGRAM_BYTES) throw new AppBuilderRequestError('input-invalid', 'The accepted Canvas map exceeds its input limit.')
   const activePath = normalizeComposedSourcePath(useGraphStore.getState().markdownDocumentName)
   const activeDiagram = activePath === diagramPath
     ? extractAppBuilderDiagramText(String(useGraphStore.getState().markdownDocumentText || ''))
     : ''
   if (activePath === diagramPath && activeDiagram !== diagramText) {
-    throw new Error('The active Canvas map has unsaved edits. Save and accept it again before building.')
+    throw new AppBuilderRequestError('input-stale', 'The active Canvas map has unsaved edits. Save and accept it again before building.')
   }
 
   if (!args.sourceRef) return { brief, diagramRef: args.diagramRef, diagramText }
   const sourcePath = normalizeWorkspacePath(args.sourceRef.workspacePath)
   const sourceText = await fs.readFileText(sourcePath)
+  assertAppBuilderRequestActive(context)
   if (sourceText === null || utf8ByteLength(sourceText) > APP_BUILDER_MAX_SOURCE_BYTES) {
-    throw new Error('The accepted source page is missing or exceeds the 480,000 byte limit.')
+    throw new AppBuilderRequestError('input-invalid', 'The accepted source page is missing or exceeds the 480,000 byte limit.')
   }
   const currentSource = loadWorkspaceSourceIndex()[sourcePath] as WorkspaceEntrySource | undefined
   const currentSourceUrl = resolveWorkspaceImportSourceUrl(currentSource, sourceText)
   if (await digestText(sourceText) !== args.sourceRef.digest || currentSourceUrl !== args.sourceRef.sourceUrl) {
-    throw new Error('The accepted source page changed. Select and accept it again before building.')
+    throw new AppBuilderRequestError('input-stale', 'The accepted source page changed. Select and accept it again before building.')
   }
+  assertAppBuilderRequestActive(context)
   return { brief, diagramRef: args.diagramRef, diagramText, sourceRef: args.sourceRef, sourceText }
 }
 
-export async function applyAppBuilderDraft(draft: AppBuilderDraft, verifyCurrent: () => Promise<void>): Promise<string> {
+export async function applyAppBuilderDraft(
+  draft: AppBuilderDraft,
+  verifyCurrent: () => Promise<void>,
+  context?: AppBuilderRequestContext,
+): Promise<string> {
   const fs = await getWorkspaceFs()
+  assertAppBuilderRequestActive(context)
   const folderPath = normalizeWorkspacePath(`/${draft.slug}-${draft.requestKey.slice(0, 12)}`)
   const existingFolder = (await fs.listEntries()).some(entry => entry.path === folderPath && entry.kind === 'folder')
+  assertAppBuilderRequestActive(context)
   await verifyCurrent()
+  assertAppBuilderRequestActive(context)
   if (!existingFolder) {
     try {
       await fs.createFolder({ parentPath: '/', name: folderPath.slice(1), requireExactPath: true, mirrorToHost: false })
@@ -112,19 +126,22 @@ export async function applyAppBuilderDraft(draft: AppBuilderDraft, verifyCurrent
   const created: Array<{ path: string; text: string }> = []
   try {
     for (const file of draft.files) {
+      assertAppBuilderRequestActive(context)
       const path = normalizeWorkspacePath(`${folderPath}/${file.path}`)
       const entry = (await fs.listEntries()).find(row => row.path === path)
       if (entry) {
         if (entry.kind !== 'file' || await fs.readFileText(path) !== file.text) {
-          throw new Error(`Exact retry conflicts with existing workspace content at ${path}.`)
+          throw new AppBuilderRequestError('workspace-conflict', `Exact retry conflicts with existing workspace content at ${path}.`, false)
         }
         continue
       }
       await verifyCurrent()
+      assertAppBuilderRequestActive(context)
       await fs.createFile({ parentPath: folderPath, name: file.path, text: file.text, requireExactPath: true, mirrorToHost: false })
       created.push({ path, text: file.text })
       if (await fs.readFileText(path) !== file.text) throw new Error(`Local read-back failed for ${file.path}.`)
     }
+    assertAppBuilderRequestActive(context)
     return folderPath
   } catch (error) {
     let cleanupFailed = false
@@ -133,6 +150,8 @@ export async function applyAppBuilderDraft(draft: AppBuilderDraft, verifyCurrent
       catch { cleanupFailed = true }
     }
     const reason = error instanceof Error ? error.message : String(error)
-    throw new Error(`${reason} The folder ${folderPath} was retained${cleanupFailed ? ' because a file changed during cleanup' : ' for exact retry or inspection'}.`)
+    const code = error instanceof AppBuilderRequestError ? error.code : 'workspace-write-failed'
+    const retryable = error instanceof AppBuilderRequestError ? error.retryable : true
+    throw new AppBuilderRequestError(code, `${reason} The folder ${folderPath} was retained${cleanupFailed ? ' because a file changed during cleanup' : ' for exact retry or inspection'}.`, retryable)
   }
 }

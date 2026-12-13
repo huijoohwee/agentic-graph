@@ -1,6 +1,8 @@
 import {
   APP_BUILDER_MAX_MODULES, APP_BUILDER_MAX_OUTPUT_BYTES, appSlugFromTitle, appTitleFromBrief,
-  appBuilderRequestKey, digestText, utf8ByteLength, type AppBuilderDraft, type AppBuilderDraftFile, type AppBuilderInputSnapshot,
+  AppBuilderRequestError, appBuilderRequestKey, assertAppBuilderRequestActive, digestText, toAppBuilderFailure, utf8ByteLength,
+  type AppBuilderDraft, type AppBuilderDraftFile, type AppBuilderInputSnapshot, type AppBuilderRequestContext,
+  type AppBuilderRequestResult,
 } from './appBuilderTypes'
 
 function uniqueSteps(markdown: string): string[] {
@@ -70,10 +72,11 @@ function renderIndexHtml(args: { title: string; brief: string; steps: string[]; 
 `
 }
 
-export async function buildAppBuilderDraft(input: AppBuilderInputSnapshot): Promise<AppBuilderDraft> {
+async function buildAppBuilderDraftUnchecked(input: AppBuilderInputSnapshot, context: AppBuilderRequestContext | undefined, requestKey: string): Promise<AppBuilderDraft> {
+  assertAppBuilderRequestActive(context)
   const title = appTitleFromBrief(input.brief)
   const steps = uniqueSteps(input.diagramText)
-  if (steps.length < 2) throw new Error('The accepted Canvas map needs at least two readable steps before drafting.')
+  if (steps.length < 2) throw new AppBuilderRequestError('input-invalid', 'The accepted Canvas map needs at least two readable steps before drafting.')
   const sourceUrl = input.sourceRef?.sourceUrl || ''
   const sourceSummary = input.sourceText ? sourceExcerpt(input.sourceText) : ''
   const slug = appSlugFromTitle(title)
@@ -93,12 +96,17 @@ export async function buildAppBuilderDraft(input: AppBuilderInputSnapshot): Prom
     { path: 'sw.js', text: `const CACHE='${slug}-${input.diagramRef.digest.slice(0, 8)}';self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(['./','./manifest.webmanifest','./icon.svg']))));self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));self.addEventListener('fetch',event=>{const url=new URL(event.request.url);if(event.request.method!=='GET'||url.origin!==self.location.origin)return;event.respondWith(caches.match(event.request).then(hit=>hit||caches.match('./')))});\n` },
     { path: 'icon.svg', text: icon },
   ]
-  if (filesText.length > APP_BUILDER_MAX_MODULES) throw new Error('Draft exceeded its eight-module ceiling.')
+  if (filesText.length > APP_BUILDER_MAX_MODULES) throw new AppBuilderRequestError('operation-failed', 'Draft exceeded its eight-module ceiling.')
   const bytes = filesText.reduce((sum, file) => sum + utf8ByteLength(file.text), 0)
-  if (bytes > APP_BUILDER_MAX_OUTPUT_BYTES) throw new Error(`Draft is ${bytes.toLocaleString()} bytes; the ${APP_BUILDER_MAX_OUTPUT_BYTES.toLocaleString()} byte cap blocks it.`)
-  const files: AppBuilderDraftFile[] = await Promise.all(filesText.map(async file => ({ ...file, digest: await digestText(file.text) })))
+  if (bytes > APP_BUILDER_MAX_OUTPUT_BYTES) throw new AppBuilderRequestError('operation-failed', `Draft is ${bytes.toLocaleString()} bytes; the ${APP_BUILDER_MAX_OUTPUT_BYTES.toLocaleString()} byte cap blocks it.`)
+  const files: AppBuilderDraftFile[] = []
+  for (const file of filesText) {
+    assertAppBuilderRequestActive(context)
+    files.push({ ...file, digest: await digestText(file.text) })
+  }
+  assertAppBuilderRequestActive(context)
   const digest = await digestText(files.map(file => `${file.path}\0${file.digest}`).join('\n'))
-  const requestKey = await appBuilderRequestKey(input)
+  assertAppBuilderRequestActive(context)
   return {
     title, slug, digest, requestKey, lifecycleState: 'prepared', bytes, moduleCount: files.length,
     digests: files.map(file => file.digest),
@@ -108,5 +116,20 @@ export async function buildAppBuilderDraft(input: AppBuilderInputSnapshot): Prom
     ],
     checks: ['input-digests-verified', 'provider-calls-zero', 'module-cap-passed', 'output-byte-cap-passed', 'static-offline-pwa'],
     inputs: { diagramRef: input.diagramRef, sourceRef: input.sourceRef }, files,
+  }
+}
+
+export async function buildAppBuilderDraft(
+  input: AppBuilderInputSnapshot,
+  context?: AppBuilderRequestContext,
+): Promise<AppBuilderRequestResult<AppBuilderDraft>> {
+  let requestKey: string | undefined
+  try {
+    assertAppBuilderRequestActive(context)
+    requestKey = await appBuilderRequestKey(input)
+    assertAppBuilderRequestActive(context)
+    return { ok: true, value: await buildAppBuilderDraftUnchecked(input, context, requestKey) }
+  } catch (error) {
+    return { ok: false, failure: toAppBuilderFailure(error, requestKey) }
   }
 }
