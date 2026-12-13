@@ -7,15 +7,15 @@ import { readWorkspaceImportMarkdownSourceUrl } from '@/features/markdown-worksp
 import { loadWorkspaceSourceIndex, type WorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
 import { openFloatingPanelChatWithSeedWhenReady } from '@/features/chat/floatingPanelChat/floatingPanelChatOpenSeed'
 import {
-  APP_BUILDER_MAX_BRIEF_BYTES, APP_BUILDER_MAX_SOURCE_BYTES, APP_BUILDER_REQUEST_DEADLINE_MS,
-  AppBuilderRequestError, assertAppBuilderRequestActive, appBuilderRequestKey, digestText, toAppBuilderFailure, utf8ByteLength,
+  APP_BUILDER_MAX_BRIEF_BYTES, APP_BUILDER_REQUEST_DEADLINE_MS,
+  AppBuilderRequestError, assertAppBuilderRequestActive, appBuilderRequestKey, toAppBuilderFailure, utf8ByteLength,
   type AppBuilderDraft, type AppBuilderFailure, type AppBuilderPreviewReceipt, type AppBuilderRequestContext,
   type AppBuilderSourceRef,
 } from './appBuilderTypes'
 import { buildAppBuilderDraft } from './appBuilderDraft'
 import { buildAppBuilderFullDiff, buildAppBuilderPreviewSrcDoc } from './appBuilderReview'
 import { downloadAppBuilderDraft } from './appBuilderArchive'
-import { applyAppBuilderDraft, captureAppBuilderDiagramRef, readBoundAppBuilderInputs } from './appBuilderWorkspace'
+import { applyAppBuilderDraft, captureAppBuilderDiagramRef, captureAppBuilderSourceRef, readBoundAppBuilderInputs } from './appBuilderWorkspace'
 
 type ReviewTab = 'preview' | 'diff'
 type ActiveRequest = { controller: AbortController; timer: number; context: AppBuilderRequestContext }
@@ -135,20 +135,15 @@ export function AppBuilderFloatingPanelView() {
     const selectedPath = sourcePath
     setBusy(true); setError(''); setMessage('')
     try {
-      const fs = await getWorkspaceFs()
-      const text = await fs.readFileText(selectedPath)
-      if (text === null) throw new Error('Selected workspace page is no longer available.')
-      if (utf8ByteLength(text) > APP_BUILDER_MAX_SOURCE_BYTES) throw new Error('Selected page exceeds the 480,000 byte intake limit.')
-      const sources = loadWorkspaceSourceIndex()
-      const current = entries.find(entry => entry.path === selectedPath)
-      const ref: AppBuilderSourceRef = { workspacePath: selectedPath, sourceUrl: current?.sourceUrl || '', digest: await digestText(text) }
+      const captured = await captureAppBuilderSourceRef(selectedPath)
+      const { ref } = captured
       if (revision !== inputRevision.current) return
       inputRevision.current += 1
       activeDraftRequestKey.current = ''
       setSourceRef(ref); setDraft(null); setAppliedPath('')
       setPreviewReceipt(null)
       setReviewedDraftDigest('')
-      setMessage(`Source page accepted · ${ref.workspacePath} · SHA-256 ${ref.digest.slice(0, 12)}${sources[selectedPath] ? '' : ' · local file'}`)
+      setMessage(`Source page accepted · ${ref.workspacePath} · SHA-256 ${ref.digest.slice(0, 12)}${ref.fetchedAt ? ` · fetched ${ref.fetchedAt}` : ' · local file'}`)
     } catch (cause) { if (revision === inputRevision.current) setError(cause instanceof Error ? cause.message : String(cause)) }
     finally { setBusy(false) }
   }
@@ -202,7 +197,7 @@ export function AppBuilderFloatingPanelView() {
       activeDraftRequestKey.current = next.requestKey
       setDraft(next); setReviewTab('preview'); setVisitedReviewTabs(new Set(['preview'])); setReviewedDraftDigest(''); setAppliedPath('')
       setPreviewReceipt(null)
-      setMessage(`Local draft ready · ${next.moduleCount} files · ${next.bytes.toLocaleString()} UTF-8 bytes · 0 provider calls`)
+      setMessage(`Local draft ready · ${next.moduleCount} app modules + source manifest · ${next.bytes.toLocaleString()} UTF-8 bytes · 0 provider calls`)
     } catch (cause) {
       if (revision === inputRevision.current) {
         const nextFailure = toAppBuilderFailure(cause, requestKey)
@@ -298,7 +293,7 @@ export function AppBuilderFloatingPanelView() {
             </select>
             <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void acceptSource()} disabled={busy || !sourcePath}>Accept page</button>
           </div>
-          {sourceRef && <p className="mt-2 break-all text-xs text-muted-foreground">Bound: {sourceRef.workspacePath} · SHA-256 {sourceRef.digest.slice(0, 12)}{sourceRef.sourceUrl ? ` · ${sourceRef.sourceUrl}` : ' · local source'}</p>}
+          {sourceRef && <p className="mt-2 break-all text-xs text-muted-foreground">Bound: {sourceRef.workspacePath} · SHA-256 {sourceRef.digest.slice(0, 12)}{sourceRef.sourceUrl ? ` · ${sourceRef.sourceUrl}${sourceRef.fetchedAt ? ` · fetched ${sourceRef.fetchedAt}` : ''}` : ' · local source'}</p>}
         </section>
 
         <section className="mt-4 rounded border p-3" aria-label="Canvas app map">
@@ -315,7 +310,7 @@ export function AppBuilderFloatingPanelView() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button type="button" className="rounded bg-emerald-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={() => void buildDraft()} disabled={draftLocked}>{busy ? 'Working…' : 'Build local draft'}</button>
           {requestActive && <button type="button" className="rounded border px-3 py-2 text-sm" onClick={cancelRequest}>Cancel request</button>}
-          <span className="text-xs text-muted-foreground">0 tokens · $0 · ≤8 files · ≤80,000 bytes</span>
+          <span className="text-xs text-muted-foreground">0 tokens · $0 · ≤8 app modules · ≤80,000 bytes</span>
         </div>
 
         {message && <p role="status" className="mt-3 break-words text-sm text-emerald-800">{message}</p>}

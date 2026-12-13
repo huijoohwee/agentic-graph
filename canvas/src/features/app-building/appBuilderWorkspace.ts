@@ -82,10 +82,30 @@ export async function captureAppBuilderSourceRef(path: string): Promise<{ ref: A
   if (bytes > APP_BUILDER_MAX_SOURCE_BYTES) throw new Error(`Selected page is ${bytes.toLocaleString()} bytes; the 480,000 byte limit was retained.`)
   const sources = loadWorkspaceSourceIndex()
   const refSource = sources[normalizedPath] as WorkspaceEntrySource | undefined
+  const sourceUrl = resolveWorkspaceImportSourceUrl(refSource, text)
+  const digest = await digestText(text)
+  const fetchedAt = appBuilderUrlFetchedAt(refSource, sourceUrl, digest)
+  if (sourceUrl && !fetchedAt) throw new Error('This imported URL page is missing a matching retrieval receipt. Reimport it before accepting the source.')
   return {
-    ref: { workspacePath: normalizedPath, sourceUrl: resolveWorkspaceImportSourceUrl(refSource, text), digest: await digestText(text) },
+    ref: { workspacePath: normalizedPath, sourceUrl, digest, ...(fetchedAt ? { fetchedAt } : {}) },
     text,
   }
+}
+
+function appBuilderUrlFetchedAt(source: WorkspaceEntrySource | undefined, sourceUrl: string, digest: string): string | undefined {
+  if (!sourceUrl) return undefined
+  let normalizedUrl: string
+  try {
+    const parsed = new URL(sourceUrl)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined
+    parsed.hash = ''
+    normalizedUrl = parsed.href
+  } catch { return undefined }
+  const receipt = source?.importState
+  if (source?.kind !== 'url' || source.url !== normalizedUrl || receipt?.identity !== `url:${normalizedUrl}`
+    || receipt.outputDigest !== digest || !Number.isSafeInteger(receipt.checkedAt) || receipt.checkedAt <= 0) return undefined
+  const date = new Date(receipt.checkedAt)
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined
 }
 
 export async function captureAppBuilderDiagramRef(path: string, expectedText: string): Promise<{ path: string; text: string; digest: string; groupId?: string }> {
@@ -157,7 +177,10 @@ export async function readBoundAppBuilderInputs(args: {
   }
   const currentSource = loadWorkspaceSourceIndex()[sourcePath] as WorkspaceEntrySource | undefined
   const currentSourceUrl = resolveWorkspaceImportSourceUrl(currentSource, sourceText)
-  if (await digestText(sourceText) !== args.sourceRef.digest || currentSourceUrl !== args.sourceRef.sourceUrl) {
+  const currentDigest = await digestText(sourceText)
+  const fetchedAt = appBuilderUrlFetchedAt(currentSource, currentSourceUrl, currentDigest)
+  if (currentDigest !== args.sourceRef.digest || currentSourceUrl !== args.sourceRef.sourceUrl
+    || fetchedAt !== args.sourceRef.fetchedAt || (currentSourceUrl && !fetchedAt)) {
     throw new AppBuilderRequestError('input-stale', 'The accepted source page changed. Select and accept it again before building.')
   }
   assertAppBuilderRequestActive(context)

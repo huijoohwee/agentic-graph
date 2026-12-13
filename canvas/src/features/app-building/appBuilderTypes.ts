@@ -75,6 +75,7 @@ export type AppBuilderDiagramRef = Readonly<{
 export type AppBuilderSourceRef = Readonly<{
   workspacePath: string
   sourceUrl: string
+  fetchedAt?: string
   digest: string
 }>
 
@@ -98,6 +99,7 @@ export type AppBuilderDraftSource = Readonly<{
   digest: string
   groupId?: string
   sourceUrl?: string
+  fetchedAt?: string
 }>
 
 export type AppBuilderLifecycleState = 'prepared' | 'reviewed' | 'applied' | 'exported' | 'failed'

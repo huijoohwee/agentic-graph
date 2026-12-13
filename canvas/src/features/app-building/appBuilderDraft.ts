@@ -121,23 +121,42 @@ async function buildAppBuilderDraftUnchecked(input: AppBuilderInputSnapshot, con
     { path: 'icon.svg', text: icon },
   ]
   if (filesText.length > APP_BUILDER_MAX_MODULES) throw new AppBuilderRequestError('operation-failed', 'Draft exceeded its eight-module ceiling.')
-  const bytes = filesText.reduce((sum, file) => sum + utf8ByteLength(file.text), 0)
-  if (bytes > APP_BUILDER_MAX_OUTPUT_BYTES) throw new AppBuilderRequestError('operation-failed', `Draft is ${bytes.toLocaleString()} bytes; the ${APP_BUILDER_MAX_OUTPUT_BYTES.toLocaleString()} byte cap blocks it.`)
+  const moduleBytes = filesText.reduce((sum, file) => sum + utf8ByteLength(file.text), 0)
+  if (moduleBytes > APP_BUILDER_MAX_OUTPUT_BYTES) throw new AppBuilderRequestError('operation-failed', `Draft is ${moduleBytes.toLocaleString()} bytes; the ${APP_BUILDER_MAX_OUTPUT_BYTES.toLocaleString()} byte cap blocks it.`)
   const files: AppBuilderDraftFile[] = []
   for (const file of filesText) {
     assertAppBuilderRequestActive(context)
     files.push({ ...file, digest: await digestText(file.text) })
   }
+  const sources: AppBuilderDraft['sources'] = [
+    { kind: 'diagram', workspacePath: input.diagramRef.workspacePath, digest: input.diagramRef.digest, ...(input.diagramRef.groupId ? { groupId: input.diagramRef.groupId } : {}) },
+    ...(input.sourceRef ? [{ kind: 'page' as const, ...input.sourceRef }] : []),
+  ]
+  const sourceManifest = {
+    schema: 'agentic-graph/app-builder-source-manifest/v1',
+    app: { title, slug, requestKey },
+    generatedFiles: files.map(file => ({ path: file.path, digest: file.digest, bytes: utf8ByteLength(file.text) })),
+    sources: sources.map(source => ({
+      kind: source.kind,
+      workspacePath: source.workspacePath,
+      digest: source.digest,
+      ...(source.groupId ? { groupId: source.groupId } : {}),
+      ...(source.sourceUrl ? { url: source.sourceUrl } : {}),
+      ...(source.fetchedAt ? { fetchedAt: source.fetchedAt } : {}),
+    })),
+  }
+  const sourceManifestText = `${JSON.stringify(sourceManifest, null, 2)}\n`
+  const bytes = moduleBytes + utf8ByteLength(sourceManifestText)
+  if (bytes > APP_BUILDER_MAX_OUTPUT_BYTES) throw new AppBuilderRequestError('operation-failed', `Draft and source manifest total ${bytes.toLocaleString()} bytes; the ${APP_BUILDER_MAX_OUTPUT_BYTES.toLocaleString()} byte cap blocks it.`)
+  assertAppBuilderRequestActive(context)
+  files.push({ path: 'source-manifest.json', text: sourceManifestText, digest: await digestText(sourceManifestText) })
   assertAppBuilderRequestActive(context)
   const digest = await digestText(files.map(file => `${file.path}\0${file.digest}`).join('\n'))
   assertAppBuilderRequestActive(context)
   return {
-    title, slug, digest, requestKey, lifecycleState: 'prepared', bytes, moduleCount: files.length,
+    title, slug, digest, requestKey, lifecycleState: 'prepared', bytes, moduleCount: filesText.length,
     digests: files.map(file => file.digest),
-    sources: [
-      { kind: 'diagram', workspacePath: input.diagramRef.workspacePath, digest: input.diagramRef.digest, ...(input.diagramRef.groupId ? { groupId: input.diagramRef.groupId } : {}) },
-      ...(input.sourceRef ? [{ kind: 'page' as const, ...input.sourceRef }] : []),
-    ],
+    sources,
     checks: ['input-digests-verified', 'provider-calls-zero', 'module-cap-passed', 'output-byte-cap-passed', 'static-offline-pwa'],
     inputs: { diagramRef: input.diagramRef, sourceRef: input.sourceRef }, files,
   }
