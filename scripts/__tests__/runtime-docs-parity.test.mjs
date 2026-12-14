@@ -73,7 +73,7 @@ test('release checks docs parity before dependency installation and again before
   const first = workflow.indexOf(check)
   const install = workflow.indexOf('name: Install dependencies')
   const second = workflow.indexOf(check, first + check.length)
-  const activation = workflow.indexOf('name: Deploy verified artifact')
+  const activation = workflow.indexOf('name: Deploy exact mirror via Wrangler and record Pages attempt')
   assert.ok(first >= 0 && first < install, 'stale pins must fail before npm install and integration work')
   assert.ok(second > install && second < activation, 'pin drift during approval must fail before activation')
   assert.equal(workflow.indexOf(check, second + check.length), -1, 'run only the two boundary checks')
