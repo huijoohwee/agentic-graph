@@ -1,40 +1,83 @@
 import assert from 'node:assert/strict'
+import { EventEmitter } from 'node:events'
+import https from 'node:https'
+import type { ClientRequest, IncomingMessage } from 'node:http'
+import type { RequestOptions } from 'node:https'
+import { PassThrough } from 'node:stream'
 import { convertPdfToMarkdown } from '@/lib/pdf/server/pdfConvertServer'
 
-export async function testConvertPdfToMarkdownRejectsHtmlErrorResponsesForPdfUrls() {
-  const originalFetch = globalThis.fetch
-  try {
-    globalThis.fetch = (async () => new Response('<!DOCTYPE html><html><body>Forbidden</body></html>', {
-      status: 403,
-      headers: { 'Content-Type': 'text/html' },
-    })) as typeof fetch
-    const result = await convertPdfToMarkdown({
-      url: 'https://example.com/blocked.pdf',
+function mockHttpsResponse(args: { status: number; headers?: Record<string, string>; body?: string }) {
+  const originalGet = https.get
+  let calls = 0
+  https.get = ((url: string | URL, options: RequestOptions, callback?: (response: IncomingMessage) => void) => {
+    void url
+    void options
+    calls += 1
+    const request = new EventEmitter() as unknown as ClientRequest
+    queueMicrotask(() => {
+      const response = new PassThrough() as unknown as IncomingMessage
+      response.statusCode = args.status
+      response.headers = { ...args.headers }
+      callback?.(response)
+      response.end(args.body || '')
     })
+    return request
+  }) as typeof https.get
+  return {
+    calls: () => calls,
+    restore: () => { https.get = originalGet },
+  }
+}
+
+export async function testConvertPdfToMarkdownRejectsHtmlErrorResponsesForPdfUrls() {
+  const transport = mockHttpsResponse({
+    status: 403,
+    headers: { 'content-type': 'text/html' },
+    body: '<!DOCTYPE html><html><body>Forbidden</body></html>',
+  })
+  try {
+    const result = await convertPdfToMarkdown({ url: 'https://93.184.216.34/blocked.pdf' })
     assert.deepEqual(result, {
       ok: false,
       error: 'Upstream fetch failed (403); received a non-PDF response (text/html)',
     })
   } finally {
-    globalThis.fetch = originalFetch
+    transport.restore()
   }
 }
 
 export async function testConvertPdfToMarkdownRejectsSuccessResponsesWithoutPdfMagicBytes() {
-  const originalFetch = globalThis.fetch
+  const transport = mockHttpsResponse({
+    status: 200,
+    headers: { 'content-type': 'text/html' },
+    body: '<!DOCTYPE html><html><body>Login shell</body></html>',
+  })
   try {
-    globalThis.fetch = (async () => new Response('<!DOCTYPE html><html><body>Login shell</body></html>', {
-      status: 200,
-      headers: { 'Content-Type': 'text/html' },
-    })) as typeof fetch
-    const result = await convertPdfToMarkdown({
-      url: 'https://example.com/login-shell.pdf',
-    })
+    const result = await convertPdfToMarkdown({ url: 'https://93.184.216.34/login-shell.pdf' })
     assert.deepEqual(result, {
       ok: false,
       error: 'Upstream URL did not return a PDF (text/html)',
     })
   } finally {
-    globalThis.fetch = originalFetch
+    transport.restore()
+  }
+}
+
+export async function testConvertPdfToMarkdownRejectsLoopbackPdfUrlsBeforeConnecting() {
+  const result = await convertPdfToMarkdown({ url: 'http://127.0.0.1/private.pdf' })
+  assert.deepEqual(result, { ok: false, error: 'Crawler target is not a public HTTP(S) URL' })
+}
+
+export async function testConvertPdfToMarkdownRejectsRedirectsToPrivateAddresses() {
+  const transport = mockHttpsResponse({
+    status: 302,
+    headers: { location: 'http://127.0.0.1/private.pdf' },
+  })
+  try {
+    const result = await convertPdfToMarkdown({ url: 'https://93.184.216.34/redirect.pdf' })
+    assert.deepEqual(result, { ok: false, error: 'Crawler target is not a public HTTP(S) URL' })
+    assert.equal(transport.calls(), 1, 'private redirect target must be rejected before a second request')
+  } finally {
+    transport.restore()
   }
 }
