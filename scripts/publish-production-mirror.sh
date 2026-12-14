@@ -79,13 +79,17 @@ if [[ ! "$mirror_merge_commit_sha" =~ ^[0-9a-f]{40}$ ]]; then
   exit 1
 fi
 git fetch origin main
-git checkout --detach origin/main
-publication_revision="$(git rev-parse HEAD)"
-if ! git merge-base --is-ancestor "$mirror_merge_commit_sha" "$publication_revision"; then
+if ! git merge-base --is-ancestor "$mirror_merge_commit_sha" origin/main; then
   echo 'Protected main does not contain the exact mirror PR merge commit.' >&2
   exit 1
 fi
-test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$publication_revision"
+publication_revision="$mirror_merge_commit_sha"
+if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$publication_revision" ]; then
+  echo 'Protected main advanced beyond the exact reviewed mirror PR merge commit.' >&2
+  exit 1
+fi
+git checkout --detach "$publication_revision"
+test "$(git rev-parse HEAD)" = "$publication_revision"
 echo 'publication_committed=true' >> "$GITHUB_OUTPUT"
 {
   echo "revision=$publication_revision"

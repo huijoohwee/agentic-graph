@@ -276,6 +276,7 @@ jobs:
           npm run --silent release:candidate:authorization -- verify --candidate "$RUNNER_TEMP/production-authorization/production-release-candidate.json" --local-review "$RUNNER_TEMP/production-authorization/local-review-candidate.json" --readiness "$GITHUB_WORKSPACE/huijoohwee/.well-known/runtime-readiness.json" --source-sha "$RELEASE_SHA" --source-tree "$(git rev-parse HEAD^{tree})" --docs-sha "${{ needs.verify.outputs.docs_revision }}" --docs-root "$GITHUB_WORKSPACE/agentic-os" --candidate-digest "$PRODUCTION_CANDIDATE_DIGEST"
           test "$PAGES_DEPLOYMENT_COMMIT" = "$(git -C ../huijoohwee rev-parse HEAD)"
           node ./scripts/verify-production-release-transports.mjs attempt --previous-deployment-id "$PREVIOUS_DEPLOYMENT_ID" --release-evidence "$RUNNER_TEMP/production-authorization/release-evidence.json" --run-identity "$PAGES_RUN_IDENTITY" --deployment-commit "$PAGES_DEPLOYMENT_COMMIT" --started-at "$PAGES_ATTEMPT_STARTED_AT" --output "$RUNNER_TEMP/pages-deployment-attempt.json"
+          test "$(git -C ../huijoohwee ls-remote origin refs/heads/main | cut -f1)" = "$PAGES_DEPLOYMENT_COMMIT"
           printf '%s\n' attempted=true mutation_possible=true >> "$GITHUB_OUTPUT"
           : > "$RUNNER_TEMP/wrangler-pages-deploy.ndjson"
           (

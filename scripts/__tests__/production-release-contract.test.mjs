@@ -346,7 +346,7 @@ test('verified production mirror deploys by exact Wrangler commit before live sm
   )
   const deployStep = workflowStep(deployJob, 'Deploy exact mirror via Wrangler and record Pages attempt')
   assertInOrder(deployStep, ['release:main-authority:check', 'verify-production-release-transports.mjs attempt'])
-  assertIncludes(deployStep, ['--deployment-commit "$PAGES_DEPLOYMENT_COMMIT"', '--started-at "$PAGES_ATTEMPT_STARTED_AT"'])
+  assertIncludes(deployStep, ['--deployment-commit "$PAGES_DEPLOYMENT_COMMIT"', '--started-at "$PAGES_ATTEMPT_STARTED_AT"', 'test "$(git -C ../huijoohwee ls-remote origin refs/heads/main | cut -f1)" = "$PAGES_DEPLOYMENT_COMMIT"'])
   assert.match(deployStep, /wrangler pages deploy/)
   const protectedMutationSteps = [
     ['Enforce sole deployment ownership', 'runtime:pages:owner-enforce'],
@@ -433,7 +433,7 @@ test('verified production mirror deploys by exact Wrangler commit before live sm
   assert.match(publisherScript, /gh pr merge "\$url" --repo huijoohwee\/huijoohwee --squash --delete-branch\s+--match-head-commit "\$mirror_head_sha"/)
   assertIncludes(publisherScript, [ 'gh pr create --repo huijoohwee/huijoohwee', 'body_file="$RUNNER_TEMP/production-mirror-pr-body.md"',
     "printf '%s\\n'", 'gh pr create --repo huijoohwee/huijoohwee --base main --head "$branch" --title "$title" --body-file "$body_file"',
-    'gh pr checks "$url" --repo huijoohwee/huijoohwee --required --watch --interval 5', '--match-head-commit "$mirror_head_sha"', 'git checkout --detach origin/main', 'HUIJOOHWEE_PUSH_TOKEN', ])
+    'gh pr checks "$url" --repo huijoohwee/huijoohwee --required --watch --interval 5', '--match-head-commit "$mirror_head_sha"', 'git checkout --detach "$publication_revision"', 'HUIJOOHWEE_PUSH_TOKEN', ])
 })
 test('service worker release transition distinguishes upgrade from recovery', () => {
   const previousRevision = '1'.repeat(40)
@@ -471,9 +471,6 @@ test('mirror publication waits for its required check to appear before merge', (
   const baseCheckIndex = publishStep.indexOf('mirror_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,baseRefOid,headRefOid,state')
   const mergeIndex = publishStep.indexOf('gh pr merge "$url" --repo huijoohwee/huijoohwee --squash --delete-branch')
   const mergedPrCheckIndex = publishStep.indexOf('merged_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,headRefOid,mergeCommit,state')
-  const mainFetchIndex = publishStep.indexOf('git fetch origin main', mergedPrCheckIndex)
-  const mainContainsMergeIndex = publishStep.indexOf('git merge-base --is-ancestor "$mirror_merge_commit_sha" "$publication_revision"')
-  const publicationCommitIndex = publishStep.indexOf("echo 'publication_committed=true'")
   assert.ok(checkNameIndex >= 0)
   assert.ok(checkDiscoveryIndex > checkNameIndex)
   assert.match(publishStep, /select\(\.name == "Runtime Readiness Gate"\)/)
@@ -489,12 +486,14 @@ test('mirror publication waits for its required check to appear before merge', (
     'if [ -z "$main_head_before_merge" ] || [ "$mirror_base_sha" != "$main_head_before_merge" ]',
     "if [ \"$mirror_pr_state_value\" != 'OPEN' ]",
     "if [ \"$merged_pr_state_value\" != 'MERGED' ] || [ \"$merged_base_ref\" != 'main' ] || [ \"$merged_head_sha\" != \"$mirror_head_sha\" ]",
-    'git merge-base --is-ancestor "$mirror_merge_commit_sha" "$publication_revision"',
+    'git merge-base --is-ancestor "$mirror_merge_commit_sha" origin/main',
+    'publication_revision="$mirror_merge_commit_sha"',
+    'Protected main advanced beyond the exact reviewed mirror PR merge commit.',
+    'git checkout --detach "$publication_revision"',
+    'test "$(git rev-parse HEAD)" = "$publication_revision"',
   ])
-  assert.ok(mergedPrCheckIndex > mergeIndex)
-  assert.ok(mainFetchIndex > mergedPrCheckIndex)
-  assert.ok(mainContainsMergeIndex > mainFetchIndex)
-  assert.ok(publicationCommitIndex > mainContainsMergeIndex)
+  assertInOrder(publishStep, ['gh pr merge "$url" --repo huijoohwee/huijoohwee --squash --delete-branch', 'merged_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,headRefOid,mergeCommit,state', 'git fetch origin main', 'git merge-base --is-ancestor "$mirror_merge_commit_sha" origin/main', 'publication_revision="$mirror_merge_commit_sha"', 'Protected main advanced beyond the exact reviewed mirror PR merge commit.', 'git checkout --detach "$publication_revision"', 'test "$(git rev-parse HEAD)" = "$publication_revision"', "echo 'publication_committed=true'"])
+  assert.match(deployJob, /git -C \.\.\/huijoohwee ls-remote origin refs\/heads\/main \| cut -f1\)" = "\$PAGES_DEPLOYMENT_COMMIT"/)
 })
 test('rollback is bound to immutable deployment identities', () => {
   assert.match(pagesDeploymentScript, /deployment_trigger\?\.metadata\?\.commit_hash/)
