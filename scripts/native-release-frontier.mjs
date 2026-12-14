@@ -11,6 +11,7 @@ const readLaneRecords = root => Object.values(loadLaneRecords(root).lanes)
 const REPOSITORY = 'huijoohwee/agentic-graph'
 const SHA = /^[0-9a-f]{40}$/
 const LANE_REF = /^agent\/[a-z0-9][a-z0-9._-]{0,63}\/[a-z0-9][a-z0-9-]{0,127}$/u
+const CANONICAL_PLAN_LIMITS = { files: 32, totalBytes: 128_000 }
 // Retained worktrees each include the full source tree. Bound each observation
 // at 1 GiB so normal multi-lane captures fit without omitting any source bytes.
 const LIMITS = { worktrees: 64, paths: 50_000, fileBytes: 64 * 1024 * 1024, totalBytes: 1024 * 1024 * 1024 }
@@ -99,6 +100,26 @@ const readContent = (root, relative, budget) => {
   assert.deepEqual(fileIdentity(fs.lstatSync(file, { bigint: true })), fileIdentity(before), 'source entry changed')
   return { path: relative, kind: before.isSymbolicLink() ? 'symlink' : 'file',
     executable: Boolean(before.mode & 0o111n), bytes: byteLength, digest: contentDigest }
+}
+const isCanonicalPlanningPath = relative => relative === 'planning.md'
+  || /^\.agentic-[a-z0-9._-]*plan[a-z0-9._-]*\.md$/u.test(relative)
+const assertCanonicalPlanningResidue = (root, canonicalLane) => {
+  const trackedChanges = git(root, ['diff', '--name-only', '-z', 'HEAD', '--'], true)
+  assert.equal(trackedChanges.length, 0, 'canonical tracked source must be clean')
+  const untracked = splitNul(git(root, ['ls-files', '--others', '--exclude-standard', '-z'], true))
+  assert.ok(untracked.length <= CANONICAL_PLAN_LIMITS.files,
+    'canonical planning residue exceeds file limit')
+  const captured = new Map(canonicalLane.content.map(entry => [entry.path, entry]))
+  let totalBytes = 0
+  for (const relative of untracked) {
+    assert.ok(isCanonicalPlanningPath(relative), 'canonical source contains unrecognized untracked path')
+    const entry = captured.get(relative)
+    assert.ok(entry, 'canonical planning residue was not captured')
+    assert.equal(entry.kind, 'file', 'canonical planning residue must be a regular file')
+    totalBytes += entry.bytes
+    assert.ok(totalBytes <= CANONICAL_PLAN_LIMITS.totalBytes,
+      'canonical planning residue exceeds byte limit')
+  }
 }
 
 const registeredWorktrees = root => {
@@ -216,7 +237,8 @@ export const collectNativeReleaseFrontier = ({ repository, sourceRevision, sourc
       branchHeads = localBranchHeads(root)
     assert.ok(registrations.some(entry => entry.path === root), 'canonical owner is not registered')
     const lanes = registrations.map(entry => snapshotLane(entry, root, common, records, budget, branchHeads))
-    assert.equal(lanes.find(lane => lane.path === root).dirty, false, 'canonical source must be clean')
+    const canonicalLane = lanes.find(lane => lane.path === root)
+    assertCanonicalPlanningResidue(root, canonicalLane)
     return { registrations, metadataDigest: digest(records), lanes }
   }
   const capturedAt = new Date().toISOString(), first = observe()
