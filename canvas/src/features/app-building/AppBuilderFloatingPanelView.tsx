@@ -13,7 +13,7 @@ import {
   type AppBuilderSourceRef,
 } from './appBuilderTypes'
 import { buildAppBuilderDraft } from './appBuilderDraft'
-import { buildAppBuilderFullDiff, buildAppBuilderPreviewSrcDoc } from './appBuilderReview'
+import { APP_BUILDER_PREVIEW_SANDBOX, buildAppBuilderFullDiff, buildAppBuilderPreviewSrcDoc } from './appBuilderReview'
 import { downloadAppBuilderDraft } from './appBuilderArchive'
 import { applyAppBuilderDraft, captureAppBuilderDiagramRef, captureAppBuilderSourceRef, readBoundAppBuilderInputs } from './appBuilderWorkspace'
 
@@ -336,7 +336,7 @@ export function AppBuilderFloatingPanelView() {
           </button>
           {previewReceipt?.requestKey === draft.requestKey && previewReceipt.draftDigest === draft.digest && <p role="status" className="mt-2 text-xs text-muted-foreground">Preview receipt · {previewReceipt.viewportWidthCssPx} CSS px · opaque origin · network denied · {previewReceipt.renderedAt}</p>}
           {reviewTab === 'preview' ? <div className="mx-auto mt-3 max-w-full overflow-x-auto rounded-xl border bg-white">
-            <iframe title="Sandboxed local app preview" sandbox="allow-scripts" referrerPolicy="no-referrer"
+            <iframe title="Sandboxed local app preview" sandbox={APP_BUILDER_PREVIEW_SANDBOX} referrerPolicy="no-referrer"
               srcDoc={buildAppBuilderPreviewSrcDoc(draft.files)}
               onLoad={() => { if (activeDraftRequestKey.current === draft.requestKey) setPreviewReceipt({ requestKey: draft.requestKey, draftDigest: draft.digest, viewportWidthCssPx: 360, origin: 'opaque', networkPolicy: 'deny-all', renderedAt: new Date().toISOString() }) }}
               className="block h-[620px] w-[360px] border-0" />

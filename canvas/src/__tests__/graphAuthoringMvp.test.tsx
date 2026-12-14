@@ -18,7 +18,7 @@ import { isWorkspaceGraphMutationBlocked } from '@/features/workspace-table/work
 import { registerWorkspaceSceneMetadataEditor } from '@/features/workspace-table/workspaceSceneMetadataAuthoring'
 import { listGatewayPresets, selectGatewayPreset } from '@/features/chat/gatewayPresetCatalog'
 import { buildAppBuilderDraft } from '@/features/app-building/appBuilderDraft'
-import { buildAppBuilderPreviewSrcDoc } from '@/features/app-building/appBuilderReview'
+import { APP_BUILDER_PREVIEW_SANDBOX, buildAppBuilderPreviewSrcDoc } from '@/features/app-building/appBuilderReview'
 import { parseAppBuilderSpec } from '@/features/app-building/appBuilderSpec'
 import { readSubgraphs } from '@/lib/graph/subgraphs'
 import { canvasTools } from 'agentic-design-system/react/panels'
@@ -68,15 +68,20 @@ export async function testGraphAuthoringMvp() {
     assert.match(generatedBackend, /PBKDF2/)
     assert.match(generatedBackend, /cached&&cached\.expiresAt>Date\.now\(\)/)
     assert.match(generatedBackend, /sessions\.delete\(token\)/)
-    assert.match(generatedBackend, /event\.source\.url/)
+    assert.match(generatedBackend, /source\.url/)
     assert.match(generatedHeaders, /\/sw\.js[\s\S]*connect-src 'self'/)
     for (const source of [generatedClient, generatedBackend]) {
       assert.doesNotMatch(source, /\beval\s*\(|new\s+Function\s*\(|\bimport\s*\(/)
       assert.doesNotMatch(source, /https?:\/\//)
     }
     const preview = buildAppBuilderPreviewSrcDoc(fullStack.value.files)
+    assert.equal(APP_BUILDER_PREVIEW_SANDBOX, 'allow-scripts allow-forms')
+    assert.doesNotMatch(APP_BUILDER_PREVIEW_SANDBOX, /allow-same-origin/u)
     assert.match(preview, /Sandbox preview/)
     assert.match(preview, /worker-src 'none'/)
+    assert.match(preview, /connect-src 'none'/)
+    assert.match(preview, /form-action 'none'/)
+    assert.doesNotMatch(preview, /icon\.svg/u)
     assert.match(preview, /\.workflow/)
     assert.match(preview, /const SPEC=/)
     const catalog = await listGatewayPresets()
