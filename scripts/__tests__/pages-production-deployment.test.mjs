@@ -288,7 +288,7 @@ test('protected release authorizes first, then binds isolated Dev verification b
   const dev = deploySteps.findIndex(step => step.id === 'dev_promotion')
   const bind = deploySteps.findIndex(step => step.name === 'Bind Dev receipt to exact candidate')
   const mutationGate = deploySteps.findIndex(step => step.name === 'Enforce sole deployment ownership')
-  const productionDeploy = deploySteps.findIndex(step => step.name === 'Capture exact Git Pages deployment attempt')
+  const productionDeploy = deploySteps.findIndex(step => step.name === 'Deploy exact mirror via Wrangler and record Pages attempt')
   const persist = deploySteps.findIndex(step => step.name === 'Persist isolated Dev receipts')
   assert.ok(auth >= 0 && dev > auth && bind > dev && persist > bind && mutationGate > bind && productionDeploy > mutationGate)
   assert.match(deploySteps[dev].run, /run-pages-dev-promotion\.mjs/)
@@ -332,7 +332,7 @@ test('Dev outputs bind exact source, manifest, deployment, URL, and promotion di
   }), /deployment id is invalid/)
 })
 
-test('production Pages source is initialized to the renamed Git repo with protected builds enabled', async () => {
+test('production Pages source is initialized to the renamed Git repo with automatic deployments disabled', async () => {
   const current = {
     id: 'production-project-id', name: 'joohwee', production_branch: 'main',
     source: { type: 'github', config: {
@@ -357,7 +357,7 @@ test('production Pages source is initialized to the renamed Git repo with protec
   assert.deepEqual(calls.map(call => call.method), ['GET', 'PATCH'])
   assert.equal(current.source.config.repo_name, 'huijoohwee')
   assert.equal(current.source.config.repo_id, '886984910')
-  assert.equal(current.source.config.production_deployments_enabled, true)
+  assert.equal(current.source.config.production_deployments_enabled, false)
   assert.equal(current.source.config.preview_deployment_setting, 'none')
 })
 

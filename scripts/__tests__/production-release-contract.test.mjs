@@ -136,7 +136,7 @@ test('Pages release dependencies use the canonical storage origin', () => {
 test('production release requires an exact reviewed candidate, human environment gate, and retains rollback evidence', () => {
   assertAllMatch(releaseWorkflow, [ /on:\s*\n\s*workflow_dispatch:/, /concurrency:\s*\n\s*group: production-release\s*\n\s*cancel-in-progress: false/,
     /source_sha:/, /local_review_candidate:/, /release_evidence:[\s\S]*required: true/, /environment:\s*\n\s*name: production/, /PRODUCTION_CANDIDATE_DIGEST: ['"]?\$\{\{ needs\.verify\.outputs\.candidate_digest \}\}/,
-    /name: Enforce sole deployment ownership/, /runtime:pages:owner-enforce/, /name: Capture current production rollback target/, /name: Trigger Git Pages deployment from protected mirror/, /name: Capture authoritative candidate deployment/, /runtime:pages:rollback/,
+    /name: Enforce sole deployment ownership/, /runtime:pages:owner-enforce/, /name: Capture current production rollback target/, /name: Publish exact mirror through protected Git PR/, /name: Deploy exact mirror via Wrangler and record Pages attempt/, /name: Capture authoritative candidate deployment/, /runtime:pages:rollback/,
     /name: Determine pre-publication rollback eligibility/, /steps\.rollback_eligibility\.outputs\.eligible == 'true'/, ])
   assertNoneMatch(releaseWorkflow, [/\n\s*push:/, /runtime:pages:capture-current/, /runtime:pages:capture-candidate/])
   assertAllMatch(productionAuthorizationScript, [/agentic-local-review-candidate\/v1/, /agentic-production-release-candidate\/v1/])
@@ -146,7 +146,7 @@ test('production release requires an exact reviewed candidate, human environment
 test('provider bootstrap is separate, exactly authorized, upgrade-only, and enables release last', () => {
   assertAllMatch(bootstrapWorkflow, [ /workflow_dispatch:/, /environment: production/, /plan_run_id:/, /resume_run_id:/, /secrets\.AGENTIC_OS_AGENT_RUNTIME_BEARER_TOKEN/, /secrets\.AGENTIC_OS_STORAGE_SIGNING_SECRET/, /MARKETPLACE_SERVICE: agentic-marketplace-production/, /TRAVEL_MESH_PROBE_SPEC_JSON: '\[\{"id":"mcp"/, /travel-mesh-bootstrap-plan-\$\{\{ inputs\.source_sha \}\}-\$\{\{ github\.run_id \}\}/, /actions\/runs\/\$run_id/, /\.repository\.full_name == \$repository/, /\.event == "workflow_dispatch"/, /\.head_sha == \$sha/, /\.conclusion/, /artifact_digest/, /sha256sum -c travel-mesh-bootstrap-plan\.sha256/, /Persist resumable bootstrap apply evidence/ ]); assertAllMatch(bootstrapAuthorization, [ /authorize travel-mesh-provider-bootstrap/, /adopted-response-loss/, /provider packet must never contain secret values|must never contain secret values/, /beforeInventoryDigest/ ]); assertAllMatch(bootstrapScript, [ /marketplace.*mcp-shell.*settlement-executor.*net-settlement.*flight-discovery/s, /travel-commerce.*mcp.*operator-gateway.*storage/s, /disable-public-subdomains.*routes-and-custom-domain.*live-probes.*persist-receipt.*enable-release/s, /633355bf-1a52-4085-bd3c-eba4220ff152/, /private-unrouted-secret-free-503-shell/, /requireStableCompleteInventory/, /durable pending bootstrap envelope/, /responseLossAdoptable: id => !\['project-environment-packet', 'live-probes'\]/, /atomicWrite/ ])
   const retiredSecretPrefix = ['KNOW', 'GRPH'].join('')
-  const runBodies = [...bootstrapWorkflow.matchAll(/\n\s{8}run: \|\n((?:\s{10}.*(?:\n|$))*)/g)].map(match => match[1]).join('\n'); assert.doesNotMatch(runBodies, /\$\{\{\s*inputs\.(?:source_sha|mode|plan_run_id|resume_run_id|exact_authorization)\s*\}\}/); assert.doesNotMatch(bootstrapWorkflow.slice(0, bootstrapWorkflow.indexOf('name: Bind protected main and private packet')), /secrets\./); assertNoneMatch(`${bootstrapWorkflow}\n${releaseWorkflow}`, [new RegExp(`secrets\\.${retiredSecretPrefix}_(?:AGENT_RUNTIME_BEARER_TOKEN|STORAGE_SIGNING_SECRET)`), /vars\.(?:MARKETPLACE_SERVICE|TRAVEL_(?:COMMERCE_SERVICE|EXPERIENCE_DISCOVERY_SERVICE|FLIGHT_DISCOVERY_SERVICE|MCP_SERVICE|MESH_PROBE_SPEC_JSON|NET_SETTLEMENT_SERVICE|OPERATOR_GATEWAY_SERVICE|OVERFLOW_SERVICE|SETTLEMENT_EXECUTOR_SERVICE|STORAGE_SERVICE))/]); assertNoneMatch(bootstrapWorkflow, [/environment: production\n    env:/, /TRAVEL_MESH_BOOTSTRAP_PLAN_JSON/, /push:/, /pull_request:/, /schedule:/, /repository_dispatch:/]); const deployJob = workflowJob('deploy'); assertInOrder(deployJob, [ 'name: Require completed travel mesh bootstrap before Pages', 'name: Preflight protected travel mesh without mutation', 'name: Trigger Git Pages deployment from protected mirror' ]); assertIncludes(workflowStep(deployJob, 'Require completed travel mesh bootstrap before Pages'), [ 'test "$TRAVEL_MESH_RELEASE_ENABLED" = true', 'node ./scripts/travel-mesh-bootstrap.mjs verify' ]); assertExcludes(deployJob, ["if: vars.TRAVEL_MESH_RELEASE_ENABLED == 'true'", "steps.deploy_travel_mesh.outcome == 'skipped'"])
+  const runBodies = [...bootstrapWorkflow.matchAll(/\n\s{8}run: \|\n((?:\s{10}.*(?:\n|$))*)/g)].map(match => match[1]).join('\n'); assert.doesNotMatch(runBodies, /\$\{\{\s*inputs\.(?:source_sha|mode|plan_run_id|resume_run_id|exact_authorization)\s*\}\}/); assert.doesNotMatch(bootstrapWorkflow.slice(0, bootstrapWorkflow.indexOf('name: Bind protected main and private packet')), /secrets\./); assertNoneMatch(`${bootstrapWorkflow}\n${releaseWorkflow}`, [new RegExp(`secrets\\.${retiredSecretPrefix}_(?:AGENT_RUNTIME_BEARER_TOKEN|STORAGE_SIGNING_SECRET)`), /vars\.(?:MARKETPLACE_SERVICE|TRAVEL_(?:COMMERCE_SERVICE|EXPERIENCE_DISCOVERY_SERVICE|FLIGHT_DISCOVERY_SERVICE|MCP_SERVICE|MESH_PROBE_SPEC_JSON|NET_SETTLEMENT_SERVICE|OPERATOR_GATEWAY_SERVICE|OVERFLOW_SERVICE|SETTLEMENT_EXECUTOR_SERVICE|STORAGE_SERVICE))/]); assertNoneMatch(bootstrapWorkflow, [/environment: production\n    env:/, /TRAVEL_MESH_BOOTSTRAP_PLAN_JSON/, /push:/, /pull_request:/, /schedule:/, /repository_dispatch:/]); const deployJob = workflowJob('deploy'); assertInOrder(deployJob, [ 'name: Require completed travel mesh bootstrap before Pages', 'name: Preflight protected travel mesh without mutation', 'name: Publish exact mirror through protected Git PR' ]); assertIncludes(workflowStep(deployJob, 'Require completed travel mesh bootstrap before Pages'), [ 'test "$TRAVEL_MESH_RELEASE_ENABLED" = true', 'node ./scripts/travel-mesh-bootstrap.mjs verify' ]); assertExcludes(deployJob, ["if: vars.TRAVEL_MESH_RELEASE_ENABLED == 'true'", "steps.deploy_travel_mesh.outcome == 'skipped'"])
 })
 test('transport capture normalizes provider timestamps with extra fractional precision', () => {
   assert.equal(normalizeTransportInstant('2026-08-13T22:52:36.924975Z', 'Pages deployment completion'), '2026-08-13T22:52:36.924Z')
@@ -193,7 +193,7 @@ test('release evidence and last-known-good rollback identity are bound before pr
   const verifyJob = workflowJob('verify')
   const deployJob = workflowJob('deploy')
   assertInOrder(verifyJob, ['name: Materialize and verify release evidence', 'release:lifecycle:receipts -- create'])
-  assertInOrder(deployJob, [ 'name: Capture current production rollback target', 'name: Revalidate last-known-good rollback identity', 'name: Enforce sole deployment ownership', 'name: Trigger Git Pages deployment from protected mirror', 'name: Capture exact Git Pages deployment attempt', ])
+  assertInOrder(deployJob, [ 'name: Capture current production rollback target', 'name: Revalidate last-known-good rollback identity', 'name: Enforce sole deployment ownership', 'name: Publish exact mirror through protected Git PR', 'name: Deploy exact mirror via Wrangler and record Pages attempt', ])
   assertIncludes(verifyJob, [ 'agentic-graph-production-release-evidence/v1', '--release-evidence "$RUNNER_TEMP/release-evidence.json"', '--integrated-at "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"', ])
   assertNoneMatch(verifyJob, [/git show[^\n]*(?:%cI|%ct)/])
   assertIncludes(productionReleaseTransportScript, [ 'deploymentCommitRevision: pages.deploymentCommitRevision', 'sourceRevision: pages.sourceRevision',
@@ -217,7 +217,7 @@ test('production rollback is authoritative, pre-publication only, and emits a te
   const deployJob = workflowJob('deploy')
   const rollbackDocsCheckout = YAML.parse(releaseWorkflow).jobs.deploy.steps.find(step => step.id === 'checkout_rollback_docs')
   assert.equal(rollbackDocsCheckout.with['fetch-depth'], 0, 'rollback docs ancestry needs full Git history')
-  assertInOrder(deployJob, [ 'name: Capture exact Git Pages deployment attempt', 'name: Capture authoritative candidate deployment', 'name: Record exact Pages deployment receipt', 'name: Determine pre-publication rollback eligibility',
+  assertInOrder(deployJob, [ 'name: Deploy exact mirror via Wrangler and record Pages attempt', 'name: Capture authoritative candidate deployment', 'name: Record exact Pages deployment receipt', 'name: Determine pre-publication rollback eligibility',
     'name: Checkout rollback agentic-graph source', 'name: Install rollback dependencies', 'name: Resolve rollback docs dependency', 'name: Checkout rollback Agentic Canvas OS docs',
     'name: Roll back Pages to exact last-known-good deployment', 'name: Restore and reconcile last-known-good D1 state', 'name: Capture authoritative restored Pages deployment',
     'name: Verify restored immutable Pages runtime', 'name: Verify restored stable Pages runtime', 'name: Verify restored public custom-domain runtime', 'name: Record restored production transport evidence',
@@ -282,7 +282,7 @@ test('Pages candidate attribution binds exact Git mirror commit, runtime source,
 test('Pages capture failure preserves a typed mutation-possible reconciliation boundary', () => {
   const deployJob = releaseWorkflow.slice(releaseWorkflow.indexOf('\n  deploy:'))
   const deployStep = deployJob.slice(
-    deployJob.indexOf('name: Capture exact Git Pages deployment attempt'),
+    deployJob.indexOf('name: Deploy exact mirror via Wrangler and record Pages attempt'),
     deployJob.indexOf('name: Capture authoritative candidate deployment'),
   )
   const attemptIndex = deployStep.indexOf('verify-production-release-transports.mjs attempt')
@@ -296,7 +296,7 @@ test('Pages capture failure preserves a typed mutation-possible reconciliation b
     deployJob.indexOf('name: Record exact Pages deployment receipt'),
   ), /--wrangler-output/)
   assert.match(deployJob, /: > "\$RUNNER_TEMP\/wrangler-pages-deploy\.ndjson"/)
-  assert.doesNotMatch(deployJob, /wrangler pages deploy/)
+  assert.match(deployJob, /wrangler pages deploy/)
   assert.match(deployJob, /--reconciliation-output "\$RUNNER_TEMP\/pages-mutation-reconciliation\.json"/)
   assert.match(deployJob, /steps\.deployment_authority\.outputs\.mutation_proven == 'true'/)
   assert.match(deployJob, /steps\.deploy_pages\.outputs\.mutation_possible == 'true'/)
@@ -311,19 +311,29 @@ test('Agentic Canvas OS docs promote automatically through protected agentic-gra
   assert.match(promotionWorkflow, /gh pr create --draft/)
   assert.match(promotionWorkflow, /gh pr merge "\$url" --auto --squash/)
 })
-test('production release enables the exact Cloudflare Pages Git production owner', () => {
+test('production release keeps automatic Pages deployment disabled for the exact Git owner', () => {
   assert.match(pagesDeploymentScript, /enforce-git-owner/)
   assert.match(pagesDeploymentScript, /method: 'PATCH'/)
   assert.match(pagesDeploymentScript, /repo_name: 'huijoohwee'/)
-  assert.match(pagesDeploymentScript, /production_deployments_enabled: true/)
+  assert.match(pagesDeploymentScript, /production_deployments_enabled: false/)
   assert.match(pagesDeploymentScript, /preview_deployment_setting: 'none'/)
+  assert.match(pagesDeploymentScript, /protected workflow deploys with Wrangler/)
 })
-test('verified production mirror triggers Git Pages before exact deployment and live smoke', () => {
+test('verified production mirror deploys by exact Wrangler commit before live smoke', () => {
   const verifyJob = workflowJob('verify')
   const deployJob = workflowJob('deploy')
-  assertInOrder(deployJob, [ 'name: Prewarm returning-user service worker profile', 'name: Trigger Git Pages deployment from protected mirror', 'name: Capture exact Git Pages deployment attempt', 'name: Capture authoritative candidate deployment', 'name: Verify live runtime',
+  assertInOrder(deployJob, [ 'name: Prewarm returning-user service worker profile', 'name: Publish exact mirror through protected Git PR', 'name: Deploy exact mirror via Wrangler and record Pages attempt', 'name: Capture authoritative candidate deployment', 'name: Verify live runtime',
     'name: Verify exact deployment markers and candidate browser fidelity', 'name: Verify returning-user service worker revision convergence',
     'name: Record live verification receipt', 'name: Record publication receipt', 'name: Verify restored immutable Pages runtime', ])
+  assertIncludes(deployJob, [
+    '.required_status_checks.strict == true',
+    "steps.publish_mirror.outputs.publication_committed == 'true'",
+    'CLOUDFLARE_PAGES_PROJECT',
+    '../agentic-graph/node_modules/.bin/wrangler pages deploy .',
+    '--branch main',
+    '--commit-hash "$PAGES_DEPLOYMENT_COMMIT"',
+    '--commit-message "$PAGES_RUN_IDENTITY"',
+  ])
   assertIncludes(workflowStep(deployJob, 'Verify live runtime'), [ 'AGENTIC_OS_AGENT_READY_BASE_URL: ${{ steps.deployment_authority.outputs.deployment_url }}', ])
   assertIncludes(workflowStep(deployJob, 'Verify restored immutable Pages runtime'), [ 'AGENTIC_OS_AGENT_READY_BASE_URL: ${{ steps.restored_pages.outputs.deployment_url }}', ])
   assertIncludes(releaseSmoke, [ "require('./config/surface-registry.json')", 'registry.publicOrigin', 'AGENTIC_OS_AGENT_READY_BASE_URL:-$configured_public_origin', ])
@@ -334,13 +344,13 @@ test('verified production mirror triggers Git Pages before exact deployment and 
     3,
     'every agent-ready request must use the selected transport origin',
   )
-  const deployStep = workflowStep(deployJob, 'Capture exact Git Pages deployment attempt')
+  const deployStep = workflowStep(deployJob, 'Deploy exact mirror via Wrangler and record Pages attempt')
   assertInOrder(deployStep, ['release:main-authority:check', 'verify-production-release-transports.mjs attempt'])
   assertIncludes(deployStep, ['--deployment-commit "$PAGES_DEPLOYMENT_COMMIT"', '--started-at "$PAGES_ATTEMPT_STARTED_AT"'])
-  assert.doesNotMatch(deployJob, /wrangler pages deploy/)
+  assert.match(deployStep, /wrangler pages deploy/)
   const protectedMutationSteps = [
     ['Enforce sole deployment ownership', 'runtime:pages:owner-enforce'],
-    ['Capture exact Git Pages deployment attempt', 'verify-production-release-transports.mjs attempt'],
+    ['Deploy exact mirror via Wrangler and record Pages attempt', 'verify-production-release-transports.mjs attempt'],
     ['Reconcile canonical docs into D1', 'storage:d1:seed:docs'],
   ]
   for (const [stepName, mutationCommand] of protectedMutationSteps) {
@@ -353,12 +363,13 @@ test('verified production mirror triggers Git Pages before exact deployment and 
     'gh api repos/huijoohwee/huijoohwee/branches/main/protection',
     '.required_approving_review_count >= 1',
     '.dismiss_stale_reviews == true',
+    '.required_status_checks.strict == true',
     'select(.context == "Runtime Readiness Gate" and .app_id == 15368)',
     '.allow_force_pushes.enabled == false',
     '.allow_deletions.enabled == false',
     'runtime:pages:owner-enforce',
   ])
-  const publishStep = workflowStep(deployJob, 'Trigger Git Pages deployment from protected mirror')
+  const publishStep = workflowStep(deployJob, 'Publish exact mirror through protected Git PR')
   assertIncludes(publishStep, [ 'bash ../agentic-graph/scripts/publish-production-mirror.sh', 'HUIJOOHWEE_PUSH_TOKEN', 'DOCS_REVISION' ])
   const publisherScript = fs.readFileSync(path.resolve(repoRoot, 'scripts', 'publish-production-mirror.sh'), 'utf8')
   assertInOrder(publisherScript, [
@@ -510,7 +521,7 @@ test('deploy reconciles verified additions and deletions into the exact mirror b
   const deployJob = releaseWorkflow.slice(releaseWorkflow.indexOf('\n  deploy:'))
   const downloadIndex = deployJob.indexOf('name: Download verified artifacts')
   const reconcileIndex = deployJob.indexOf('name: Reconcile verified artifact into exact mirror base')
-  const deployIndex = deployJob.indexOf('name: Trigger Git Pages deployment from protected mirror')
+  const deployIndex = deployJob.indexOf('name: Deploy exact mirror via Wrangler and record Pages attempt')
   assert.match(releaseWorkflow, /mirror_revision: ['"]?\$\{\{ steps\.mirror_revision\.outputs\.revision \}\}/)
   assert.match(deployJob, /ref: ['"]?\$\{\{ needs\.verify\.outputs\.mirror_revision \}\}/)
   assert.match(deployJob, /path: ['"]?\$\{\{ runner\.temp \}\}\/production-mirror-artifact/)

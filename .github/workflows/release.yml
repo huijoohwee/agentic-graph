@@ -225,11 +225,12 @@ jobs:
             if (.enforce_admins.enabled == true)
               and (.required_pull_request_reviews.required_approving_review_count >= 1)
               and (.required_pull_request_reviews.dismiss_stale_reviews == true)
+              and (.required_status_checks.strict == true)
               and ([.required_status_checks.checks[]? | select(.context == "Runtime Readiness Gate" and .app_id == 15368)] | length == 1)
               and (.allow_force_pushes.enabled == false)
               and (.allow_deletions.enabled == false)
             then "Production mirror main protection verified"
-            else error("Production mirror main requires one review, stale-review dismissal, the pinned Runtime Readiness Gate, and admin/force/delete protection") end'
+            else error("Production mirror main requires strict checks, one review, stale-review dismissal, the pinned Runtime Readiness Gate, and admin/force/delete protection") end'
           npm run --silent runtime:pages:owner-enforce
       - name: Select reviewed production runtime profile
         id: runtime_profile
@@ -256,17 +257,17 @@ jobs:
           node ./scripts/travel-mesh-release.mjs preflight --source-sha "$RELEASE_SHA" --candidate-digest "$PRODUCTION_LIFECYCLE_CANDIDATE_DIGEST" --authorization "$RUNNER_TEMP/production-lifecycle/consumed-human-authorization-receipt.json" --output "$RUNNER_TEMP/travel-mesh-preflight.json" --github-output
       - { name: Prewarm returning-user service worker profile, working-directory: agentic-graph, env: { PRODUCTION_SW_PROFILE_ORIGIN: '${{ steps.previous.outputs.production_origin }}', PRODUCTION_SW_PROFILE_DIR: '${{ runner.temp }}/agentic-graph-production-sw-profile', PRODUCTION_SW_EVIDENCE_PATH: '${{ runner.temp }}/agentic-graph-production-sw-evidence.json', PRODUCTION_BROWSER_HEADLESS: 'false' }, run: 'timeout --foreground --kill-after=30s 8m xvfb-run --auto-servernum npm run production:sw-upgrade:prewarm' }
       - { name: Prewarm returning GameXR browser, working-directory: agentic-graph, run: 'node scripts/production-gamexr.mjs prewarm' }
-      - name: Trigger Git Pages deployment from protected mirror
+      - name: Publish exact mirror through protected Git PR
         id: publish_mirror
         working-directory: huijoohwee
         env: { DOCS_REVISION: '${{ needs.verify.outputs.docs_revision }}', HUIJOOHWEE_PUSH_TOKEN: '${{ secrets.HUIJOOHWEE_PUSH_TOKEN }}' }
         run: bash ../agentic-graph/scripts/publish-production-mirror.sh
-      - name: Capture exact Git Pages deployment attempt
+      - name: Deploy exact mirror via Wrangler and record Pages attempt
         id: deploy_pages
         continue-on-error: true
-        if: always() && steps.publish_mirror.outputs.publication_attempted == 'true'
+        if: always() && steps.publish_mirror.outputs.publication_committed == 'true'
         working-directory: agentic-graph
-        env: { PREVIOUS_DEPLOYMENT_ID: '${{ steps.previous.outputs.deployment_id }}', PAGES_DEPLOYMENT_COMMIT: '${{ steps.publish_mirror.outputs.revision }}', PAGES_RUN_IDENTITY: '${{ steps.publish_mirror.outputs.run_identity }}', PAGES_ATTEMPT_STARTED_AT: '${{ steps.publish_mirror.outputs.started_at }}' }
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', CLOUDFLARE_PAGES_PROJECT: '${{ vars.CLOUDFLARE_PAGES_PROJECT }}', PREVIOUS_DEPLOYMENT_ID: '${{ steps.previous.outputs.deployment_id }}', PAGES_DEPLOYMENT_COMMIT: '${{ steps.publish_mirror.outputs.revision }}', PAGES_RUN_IDENTITY: '${{ steps.publish_mirror.outputs.run_identity }}', PAGES_ATTEMPT_STARTED_AT: '${{ steps.publish_mirror.outputs.started_at }}' }
         run: |
           printf '%s\n' deployment > "$RUNNER_TEMP/release-stage.txt"
           printf '%s\n' attempted=false mutation_possible=false >> "$GITHUB_OUTPUT"
@@ -277,6 +278,14 @@ jobs:
           node ./scripts/verify-production-release-transports.mjs attempt --previous-deployment-id "$PREVIOUS_DEPLOYMENT_ID" --release-evidence "$RUNNER_TEMP/production-authorization/release-evidence.json" --run-identity "$PAGES_RUN_IDENTITY" --deployment-commit "$PAGES_DEPLOYMENT_COMMIT" --started-at "$PAGES_ATTEMPT_STARTED_AT" --output "$RUNNER_TEMP/pages-deployment-attempt.json"
           printf '%s\n' attempted=true mutation_possible=true >> "$GITHUB_OUTPUT"
           : > "$RUNNER_TEMP/wrangler-pages-deploy.ndjson"
+          (
+            cd ../huijoohwee
+            ../agentic-graph/node_modules/.bin/wrangler pages deploy . \
+              --project-name "$CLOUDFLARE_PAGES_PROJECT" \
+              --branch main \
+              --commit-hash "$PAGES_DEPLOYMENT_COMMIT" \
+              --commit-message "$PAGES_RUN_IDENTITY"
+          ) 2>&1 | tee "$RUNNER_TEMP/wrangler-pages-deploy.ndjson"
       - name: Capture authoritative candidate deployment
         id: deployment_authority
         if: always() && steps.deploy_pages.outputs.attempted == 'true'

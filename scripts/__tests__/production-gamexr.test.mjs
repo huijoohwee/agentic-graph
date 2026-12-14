@@ -103,10 +103,10 @@ test('protected release seals GameXR before authorization and verifies it before
   assert.ok(at('verify', 'Admit verified GameXR artifact') < at('verify', 'Create verified mirror artifact manifest'))
   assert.ok(at('verify', 'Create verified mirror artifact manifest') < at('verify', 'Run isolated browser gate before production authorization'))
   assert.equal(workflow.jobs.deploy.environment.name, 'production')
-  assert.ok(at('deploy', 'Enforce sole deployment ownership') < at('deploy', 'Trigger Git Pages deployment from protected mirror'))
+  assert.ok(at('deploy', 'Enforce sole deployment ownership') < at('deploy', 'Publish exact mirror through protected Git PR'))
   assert.match(steps('deploy')[at('deploy', 'Enforce sole deployment ownership')].run, /production-gamexr\.mjs settings/);
-  assert.ok(at('deploy', 'Prewarm returning GameXR browser') < at('deploy', 'Trigger Git Pages deployment from protected mirror'))
-  assert.ok(at('deploy', 'Capture exact Git Pages deployment attempt') < at('deploy', 'Verify GameXR artifact and returning browser'))
+  assert.ok(at('deploy', 'Prewarm returning GameXR browser') < at('deploy', 'Publish exact mirror through protected Git PR'))
+  assert.ok(at('deploy', 'Deploy exact mirror via Wrangler and record Pages attempt') < at('deploy', 'Verify GameXR artifact and returning browser'))
   assert.ok(at('deploy', 'Verify GameXR artifact and returning browser') < at('deploy', 'Record live verification receipt'))
   assert.ok(at('deploy', 'Record live verification receipt') < at('deploy', 'Record publication receipt'))
   const pin = validateGameXrPin(JSON.parse(await fs.readFile(new URL('../../config/production-gamexr.json', import.meta.url))))

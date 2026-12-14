@@ -224,9 +224,9 @@ export async function runPagesProductionDeployment(argv = process.argv.slice(2),
     }
     const expected = {
       ...sourceConfig, repo_name: 'huijoohwee', production_branch: 'main',
-      production_deployments_enabled: true, preview_deployment_setting: 'none',
+      production_deployments_enabled: false, preview_deployment_setting: 'none',
     }
-    if (sourceConfig.repo_name !== expected.repo_name || sourceConfig.production_deployments_enabled !== true
+    if (sourceConfig.repo_name !== expected.repo_name || sourceConfig.production_deployments_enabled !== false
       || sourceConfig.preview_deployment_setting !== 'none') {
       response = await api(projectUrl, {
         method: 'PATCH', body: JSON.stringify({ source: { type: 'github', config: expected } }),
@@ -235,11 +235,11 @@ export async function runPagesProductionDeployment(argv = process.argv.slice(2),
     }
     if (response.result?.id !== project.id || sourceConfig?.owner !== 'huijoohwee' || sourceConfig?.owner_id !== '8945812'
       || sourceConfig?.repo_id !== '886984910' || sourceConfig?.repo_name !== 'huijoohwee'
-      || sourceConfig?.production_branch !== 'main' || sourceConfig?.production_deployments_enabled !== true
+      || sourceConfig?.production_branch !== 'main' || sourceConfig?.production_deployments_enabled !== false
       || sourceConfig?.preview_deployment_setting !== 'none') {
       throw new Error('Cloudflare Pages Git production owner configuration did not converge')
     }
-    console.log('Cloudflare Pages Git production deploys are enabled for huijoohwee/huijoohwee; previews remain disabled.')
+    console.log('Cloudflare Pages is bound to huijoohwee/huijoohwee with automatic production and preview deployments disabled; the protected workflow deploys with Wrangler.')
   } else if (command === 'capture-current') {
     const response = await api(`${baseUrl}?env=production&per_page=20`)
     const deployment = response.result?.find(item => item?.environment === 'production' && item?.latest_stage?.status === 'success')

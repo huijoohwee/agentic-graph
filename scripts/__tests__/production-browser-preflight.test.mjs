@@ -94,7 +94,7 @@ test('passed browser history survives authorization, rollback identity, Dev, or 
     event: 'workflow_dispatch', head_branch: 'main', status: 'completed', conclusion: 'failure' }
   const job = (name, conclusion, steps = []) => ({ name, conclusion, steps, run_id: run.id,
     run_attempt: run.run_attempt, head_sha: run.head_sha, status: 'completed' })
-  const skipped = ['Trigger Git Pages deployment from protected mirror', 'Capture exact Git Pages deployment attempt', 'Capture authoritative candidate deployment',
+  const skipped = ['Publish exact mirror through protected Git PR', 'Deploy exact mirror via Wrangler and record Pages attempt', 'Capture authoritative candidate deployment',
     'Record exact Pages deployment receipt', 'Upload and activate exact-candidate travel mesh versions',
     'Reconcile canonical docs into D1', 'Publish exact canonical documents through the storage owner',
     'Restore exact prior travel mesh versions',
