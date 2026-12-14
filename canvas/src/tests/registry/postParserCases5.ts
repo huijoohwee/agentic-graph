@@ -383,4 +383,5 @@ export const TEST_CASES_POST_PARSER_5: TestCaseTuple[] = [
   ["geospatial.googleMapsMcp.toolValidationAndSkuGating","@/__tests__/googleMapsMcpPipeline.test","testGoogleMapsMcpToolValidationAndSkuGating"],
   ["geospatial.googleMapsMcp.gatewayZeroCostReservation","@/__tests__/googleMapsMcpPipeline.test","testGoogleMapsMcpGatewayZeroCostReservationAndFailClosed"],
   ["geospatial.googleMapsMcp.geometryAndGraphDataProjections","@/__tests__/googleMapsMcpPipeline.test","testGoogleMapsMcpGeometryAndGraphDataProjections"],
+  ["launchDropdown.importResult.zeroFileSummary","@/__tests__/launchDropdownImportResult.test","testLaunchDropdownImportFallbackSummaryAvoidsZeroFileSuccessText"],
 ]

@@ -1,5 +1,5 @@
 import React from 'react'
-import { BarChart3, CloudDownload, FilePlus2, FileText, FolderOpen, FolderPlus, Home, Image as ImageIcon, Save, Sparkles, Upload, Workflow } from 'lucide-react'
+import { BarChart3, CloudDownload, FilePlus2, FolderOpen, FolderPlus, Home, Image as ImageIcon, Save, Sparkles, Upload, Workflow } from 'lucide-react'
 import { DropdownPanel } from '@/lib/ui/overlay'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { SOURCE_FILES_FORMATS } from '@/lib/config-copy/importExportCopy'
@@ -34,9 +34,9 @@ import {
 } from './workspaceLaunchControlRuntime'
 import { targetSkillsCommandsMcpInvocation } from '@/features/agentic-os/skillsCommandsMcpTarget'
 import { IMPORT_URL_AGENT_READY_MCP_TOOL_NAME } from '@/features/agent-ready/importUrlAgentReadyContract.mjs'
+import { openLaunchFilePicker, PdfImportMenuItem, requestPdfImportFilePicker } from './PdfImportMenuItem'
 
 const WORKSPACE_IMPORT_ACCEPT = [...SOURCE_FILES_FORMATS.import, '.mdx'].join(',')
-const WORKSPACE_IMPORT_PDF_ACCEPT = '.pdf,application/pdf'
 const WORKSPACE_IMPORT_IMAGE_ACCEPT = '.png,.jpg,.jpeg,.webp,.gif,.avif,image/png,image/jpeg,image/webp,image/gif,image/avif'
 type LaunchDropdownProps = {
   anchorRef: React.RefObject<HTMLElement>
@@ -97,24 +97,7 @@ export function LaunchDropdown({
     setPdfMenuOpen(false)
   }, [])
 
-  const openFilePicker = React.useCallback((el: HTMLInputElement | null) => {
-    if (!el) return false
-    try {
-      const anyEl = el as unknown as { showPicker?: () => void }
-      if (typeof anyEl.showPicker === 'function') {
-        anyEl.showPicker()
-        return true
-      }
-    } catch {
-      void 0
-    }
-    try {
-      el.click()
-      return true
-    } catch {
-      return false
-    }
-  }, [])
+  const openFilePicker = openLaunchFilePicker
 
   const importLocalFilesFallback = React.useCallback(
     async (files: FileList | ReadonlyArray<File> | null) => {
@@ -262,19 +245,11 @@ export function LaunchDropdown({
       openWorkflowManager()
       return { status: 'applied', message: 'Opened Workflow Manager.' }
     }
-    if (optionId === 'importLocalFiles:choose' || optionId === 'importPdf:choose' || optionId === 'importImage:choose') {
-      const input = optionId === 'importLocalFiles:choose'
-        ? fileInputRef.current
-        : optionId === 'importPdf:choose'
-          ? pdfInputRef.current
-          : imageInputRef.current
+    if (optionId === 'importPdf:choose') return requestPdfImportFilePicker(pdfInputRef.current, openFilePicker)
+    if (optionId === 'importLocalFiles:choose' || optionId === 'importImage:choose') {
+      const input = optionId === 'importLocalFiles:choose' ? fileInputRef.current : imageInputRef.current
       if (!openFilePicker(input)) throw new Error('The browser file chooser is unavailable.')
-      return {
-        status: 'requested-user-input',
-        message: optionId === 'importPdf:choose'
-          ? 'Choose a PDF file in the browser picker.'
-          : 'Choose local files in the browser picker.',
-      }
+      return { status: 'requested-user-input', message: 'Choose local files in the browser picker.' }
     }
     if (optionId === 'fetchApiDataSource:open') {
       fetchApiDataSource()
@@ -357,30 +332,6 @@ export function LaunchDropdown({
             bridge: launchBridge,
             fallback: importLocalFilesFallback,
           }).catch(error => pushUiToast({ id: 'launch:import:local-image-view', kind: 'error', message: `Local image view failed: ${String((error as Error).message || error)}`, ttlMs: UI_TOAST_TTL_MS.warningExtended, dismissible: true }))
-          onClose()
-          try {
-            e.currentTarget.value = ''
-          } catch {
-            void 0
-          }
-        }}
-      />
-
-      <input
-        ref={el => {
-          pdfInputRef.current = el
-        }}
-        type="file"
-        className="sr-only"
-        accept={WORKSPACE_IMPORT_PDF_ACCEPT}
-        onChange={e => {
-          const files = e.target.files
-          const launchBridge = getMarkdownWorkspaceActionBridge()
-          void runLaunchImportLocalFiles({
-            files,
-            bridge: launchBridge,
-            fallback: importLocalFilesFallback,
-          }).catch(error => pushUiToast({ id: 'launch:import:pdf', kind: 'error', message: `PDF import failed: ${String((error as Error).message || error)}`, ttlMs: UI_TOAST_TTL_MS.warningExtended, dismissible: true }))
           onClose()
           try {
             e.currentTarget.value = ''
@@ -511,20 +462,10 @@ export function LaunchDropdown({
             </button>
           </li>
 
-          <li className="list-none">
-            <button
-              type="button"
-              className={menuItemClass}
-              aria-label="Import PDF"
-              onClick={() => {
-                openFilePicker(pdfInputRef.current)
-              }}
-            >
-              <FileText className={menuIconClass} />
-              <span className="truncate">Import PDF</span>
-              <WorkspaceLaunchRowValue label="Import PDF" value="Choose PDF" optionId="importPdf:choose" />
-            </button>
-          </li>
+          <PdfImportMenuItem {...{
+            inputRef: pdfInputRef, menuIconClass, menuItemClass, importLocalFilesFallback,
+            onClose, openFilePicker, pushUiToast,
+          }} />
 
           <li className="list-none">
             <button type="button" className={menuItemClass} aria-label="Import Image" onClick={() => openFilePicker(imageInputRef.current)}>

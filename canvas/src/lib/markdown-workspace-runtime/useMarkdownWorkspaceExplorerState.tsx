@@ -7,9 +7,7 @@ import { lsSetBool, lsSetInt } from '@/lib/persistence'
 import type { WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { normalizeWorkspacePath } from '@/features/workspace-fs/path'
 import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
-import { useSavedFrameEntries } from '@/features/source-files/useSavedFrameEntries'
-import { usePdfWorkspaceAssetEntries } from '@/features/source-files/usePdfWorkspaceAssetEntries'
-import { useWebsiteAssetEntries } from '@/features/source-files/useWebsiteAssetEntries'
+import { useWorkspaceSourceFilesExplorerEntries } from './useWorkspaceSourceFilesExplorerEntries'
 import { resolveWorkspaceSourceIndexSnapshot } from '@/features/workspace-fs/sourceIndex'
 import type { WorkspaceSourceIndex } from '@/features/workspace-fs/sourceIndex'
 import { subscribeWorkspaceFsChanged } from '@/features/workspace-fs/workspaceFsEvents'
@@ -17,7 +15,6 @@ import { mergeWorkspaceEntriesIntoSourceFiles } from '@/features/workspace-fs/sy
 import { buildWorkspaceEntriesSemanticKey } from '@/features/workspace-fs/workspaceEntriesSemanticKey'
 import { isWebsiteImportExplorerUpdate } from '@/features/workspace-fs/websiteImportRefreshGuard'
 import {
-  projectWorkspaceEntriesToSourceFilesExplorer,
   resolveWorkspaceSourceRootPaths,
 } from '@/features/workspace-fs/workspaceSourceRoots'
 import { buildMaterializedWorkspaceForceIncludePaths, hydrateWorkspaceEntriesInlineText } from '@/features/source-files/sourceFilesRuntimeShared'
@@ -99,8 +96,6 @@ export function useMarkdownWorkspaceExplorerState(args: MarkdownWorkspaceRuntime
   const [workspaceSyncSettingsRev, setWorkspaceSyncSettingsRev] = React.useState(0)
   const chatLocalStorageRootPath = useGraphStore(state => state.chatLocalStorageRootPath)
   const entriesIndex = React.useMemo(() => buildWorkspaceEntriesIndex(args.entries), [args.entries])
-  const activePathSnapshot = args.activePathRef.current
-  const activeTextSnapshot = args.activeTextRef.current
 
   React.useEffect(() => {
     return subscribeWorkspaceStoreSyncSettingsChanged(() => {
@@ -542,26 +537,12 @@ export function useMarkdownWorkspaceExplorerState(args: MarkdownWorkspaceRuntime
     })
   }, [resizeHandleEl, setSidebarWidthPx])
 
-  const documentEntries = React.useMemo(() => projectWorkspaceEntriesToSourceFilesExplorer(args.entries,
-    resolveWorkspaceSourceRootPaths({ chatLocalStorageRootPath })), [args.entries, chatLocalStorageRootPath, workspaceSyncSettingsRev])
-  const explorerEntries = React.useMemo(() => {
-    const activePath = activePathSnapshot
-    const activeText = activeTextSnapshot
-    if (!activePath || !activeText) return documentEntries
-    let changed = false
-    const next = documentEntries.map(entry => {
-      if (entry.kind !== 'file' || entry.path !== activePath) return entry
-      if (entry.text === activeText) return entry
-      changed = true
-      return { ...entry, text: activeText }
-    })
-    return changed ? next : documentEntries
-  }, [activePathSnapshot, activeTextSnapshot, documentEntries])
-  const websiteAssetEntries = useWebsiteAssetEntries(explorerEntries, args.expandedPaths,
-    args.active && args.explorerOpen && !args.sourceFilesCollapsed, args.search)
-  const pdfWorkspaceAssetEntries = usePdfWorkspaceAssetEntries(websiteAssetEntries)
-  const sourceFilesExplorerEntries = useSavedFrameEntries(pdfWorkspaceAssetEntries, args.expandedPaths,
-    args.active && args.explorerOpen && !args.sourceFilesCollapsed, args.search)
+  const sourceFilesExplorerEntries = useWorkspaceSourceFilesExplorerEntries({
+    entries: args.entries, chatLocalStorageRootPath, workspaceSyncSettingsRev,
+    activePath: args.activePathRef.current, activeText: args.activeTextRef.current,
+    expandedPaths: args.expandedPaths,
+    enabled: args.active && args.explorerOpen && !args.sourceFilesCollapsed, search: args.search,
+  })
 
   const filteredEntries = React.useMemo(() => {
     const q = String(args.search || '').trim().toLowerCase()

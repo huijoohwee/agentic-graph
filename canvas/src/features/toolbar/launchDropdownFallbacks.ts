@@ -4,7 +4,6 @@ import type { WorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
 import type { WorkspaceFs } from '@/features/workspace-fs/types'
 import type { VideoDownloadOptions } from '@/lib/video-download/types'
 import { activateDesignEditorSurface } from '@/features/design/designEditorLaunchState'
-import { useMarkdownExplorerStore } from '@/features/markdown-explorer/store'
 import { requestMarkdownExplorerSourceFilesOpen } from '@/features/markdown/ui/useMarkdownExplorerSectionCollapseState'
 import { openMarkdownWorkspaceEditorPane } from '@/features/workspace-table/workspaceTableSsot'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -71,10 +70,13 @@ async function focusFirstImportedWorkspaceFile(args: {
   try {
     const focusPath = pickLaunchImportedWorkspaceFocusPath(args.createdPaths)
     if (!focusPath) return
+    const { activateFirstImportedWorkspaceFile } = await import(
+      '@/features/markdown-workspace/useWorkspaceFileActions/importRuntimeActions'
+    ) as typeof import('@/features/markdown-workspace/useWorkspaceFileActions/importRuntimeActions')
+    await activateFirstImportedWorkspaceFile({ ...args, syncUrl: true })
     openMarkdownWorkspaceEditorPane(useGraphStore.getState())
     requestMarkdownExplorerSourceFilesOpen(focusPath)
     if (typeof window !== 'undefined') window.setTimeout(() => requestMarkdownExplorerSourceFilesOpen(focusPath), 0)
-    useMarkdownExplorerStore.getState().setActivePath(focusPath as never, { syncUrl: true })
   } catch {
     void 0
   }
@@ -299,7 +301,7 @@ export async function importUrlFallback(args: {
         opts: { applyToGraph },
       })
     }
-    void focusFirstImportedWorkspaceFile({ fs, createdPaths: res.createdPaths, applyToGraph })
+    await focusFirstImportedWorkspaceFile({ fs, createdPaths: res.createdPaths, applyToGraph })
     args.pushUiToast({
       id: toastId,
       kind: readLaunchImportResultToastKind(res),
