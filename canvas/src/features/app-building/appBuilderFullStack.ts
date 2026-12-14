@@ -100,19 +100,37 @@ async function account(data,create){const username=String(data.username||'').tri
 async function owner(token){const cached=sessions.get(token);if(cached&&cached.expiresAt>Date.now())return cached.username;sessions.delete(token);const session=await get('sessions',token);if(session&&session.expiresAt>Date.now()){sessions.set(token,{username:session.username,expiresAt:session.expiresAt});return session.username}if(session)await remove('sessions',token);throw Error('Sign in again to continue.')}
 function cleanValues(values){if(!values||typeof values!=='object'||Array.isArray(values)||Object.keys(values).some(key=>!SPEC.fields.some(field=>field.key===key)))throw Error('Record fields do not match this app schema.');const clean={};for(const field of SPEC.fields){const value=values[field.key];if(field.required&&(value===undefined||value===null||value===''))throw Error(field.label+' is required.');if(field.type==='text'){const text=String(value||'');if(text.length>240)throw Error(field.label+' is too long.');clean[field.key]=text}else if(field.type==='number'){if(value!==null&&value!==undefined&&(!Number.isFinite(value)||Math.abs(value)>1000000000))throw Error(field.label+' must be a bounded number.');clean[field.key]=value??null}else if(field.type==='boolean'){if(typeof value!=='boolean')throw Error(field.label+' must be true or false.');clean[field.key]=value}else if(field.type==='choice'){if(value!==''&&!field.options.includes(value))throw Error(field.label+' is not an allowed option.');clean[field.key]=String(value||'')}else{const text=String(value||''),date=Date.parse(text+'T00:00:00Z');if(text&&(!/^\d{4}-\d{2}-\d{2}$/u.test(text)||!Number.isFinite(date)||new Date(date).toISOString().slice(0,10)!==text))throw Error(field.label+' must be a date.');clean[field.key]=text}}return clean}
 async function operate(op,data,token){if(op==='register')return account(data,true);if(op==='login')return account(data,false);if(op==='logout'){await remove('sessions',token);sessions.delete(token);return{ok:true}}const username=await owner(token);if(op==='list'){const rows=await run('records','readonly',store=>new Promise((resolve,reject)=>{const request=store.index('owner').getAll(username);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)}));return rows.map(({id,values,createdAt,updatedAt})=>({id,values,createdAt,updatedAt}))}if(op==='create'){const record={id:crypto.randomUUID(),owner:username,values:cleanValues(data.values),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};await put('records',record);return record}if(op==='update'){const record=await get('records',data.id);if(!record||record.owner!==username)throw Error('Record not found.');record.values=cleanValues(data.values);record.updatedAt=new Date().toISOString();await put('records',record);return record}if(op==='delete'){const record=await get('records',data.id);if(record?.owner===username)await remove('records',data.id);return{ok:true}}throw Error('Unsupported local operation.')}
-self.addEventListener('message',event=>{const port=event.ports[0];if(!port||!event.source||!event.source.url||new URL(event.source.url).origin!==self.location.origin)return;const message=event.data;if(!message||typeof message.op!=='string'||message.op.length>16)return;event.waitUntil(operate(message.op,message.data||{},String(message.token||'')).then(value=>port.postMessage({ok:true,value}),error=>port.postMessage({ok:false,error:error instanceof Error?error.message:'Local backend failed.'})))});
 const CACHE='agentic-app-${slug}-${runtimeId}',ASSETS=['./','./index.html','./app.js','./app.css','./manifest.webmanifest','./icon.svg'];
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+const APP_ROOT=new URL('./',self.registration.scope).href;
+const APP_CLIENT_URLS=new Set([APP_ROOT,new URL('index.html',APP_ROOT).href]);
+const APP_ASSET_URLS=new Set(ASSETS.map(asset=>new URL(asset,APP_ROOT).href));
+self.addEventListener('message',event=>{
+  const port=event.ports[0],source=event.source;
+  if(!port||!source||!source.url||new URL(source.url).origin!==self.location.origin)return;
+  const sourceUrl=new URL(source.url);sourceUrl.search='';sourceUrl.hash='';
+  if(!APP_CLIENT_URLS.has(sourceUrl.href))return;
+  const message=event.data;if(!message||typeof message.op!=='string'||message.op.length>16)return;
+  event.waitUntil(operate(message.op,message.data||{},String(message.token||'')).then(value=>port.postMessage({ok:true,value}),error=>port.postMessage({ok:false,error:error instanceof Error?error.message:'Local backend failed.'})));
+});
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
 self.addEventListener('fetch',event=>{
-  const url=new URL(event.request.url);
-  if(event.request.method!=='GET'||url.origin!==self.location.origin)return;
-  event.respondWith(caches.match(event.request).then(hit=>{
+  const request=event.request;
+  if(request.method!=='GET'||!APP_ASSET_URLS.has(request.url))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE),hit=await cache.match(request);
     if(hit)return hit;
-    return fetch(event.request).then(response=>{
-      if(response.ok)void caches.open(CACHE).then(cache=>cache.put(event.request,response.clone()));
+    try{
+      const response=await fetch(request);
+      if(response.ok)await cache.put(request,response.clone());
       return response;
-    }).catch(()=>caches.match('./index.html'));
-  }));
+    }catch(error){
+      if(request.mode==='navigate'&&request.url===APP_ROOT){
+        const fallback=await cache.match(new URL('index.html',APP_ROOT).href);
+        if(fallback)return fallback;
+      }
+      throw error;
+    }
+  })());
 });
 `
 }

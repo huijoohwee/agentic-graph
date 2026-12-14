@@ -34,14 +34,20 @@ type Entry = (typeof index.presets)[number]
 export async function listGatewayPresets(): Promise<PresetListResult> {
   try {
     const verified = await catalog()
-    const presets = verified.list().map((item: Entry) => ({
-      id: item.id, label: item.label, description: item.description, activation: item.activation,
-      slashCommand: item.slash_command, runtimeCommand: item.runtime_command,
-      invocationModes: item.invocation_modes, chatRoute: item.chat_route,
-      mcpTool: item.mcp_tool, mcpToken: item.mcp_token, bodyDigest: item.bodyDigest,
-      authoringStarter: 'authoring_starter' in item && item.authoring_starter === true,
-      ...('execution_surface' in item ? { executionSurface: item.execution_surface } : {}),
-    }))
+    const presets = verified.list().map((item: Entry) => {
+      const executionSurface = 'execution_surface' in item ? item.execution_surface : undefined
+      if (executionSurface !== undefined && typeof executionSurface !== 'string') {
+        throw new Error('Gateway preset execution_surface must be a string')
+      }
+      return {
+        id: item.id, label: item.label, description: item.description, activation: item.activation,
+        slashCommand: item.slash_command, runtimeCommand: item.runtime_command,
+        invocationModes: item.invocation_modes, chatRoute: item.chat_route,
+        mcpTool: item.mcp_tool, mcpToken: item.mcp_token, bodyDigest: item.bodyDigest,
+        authoringStarter: 'authoring_starter' in item && item.authoring_starter === true,
+        ...(typeof executionSurface === 'string' ? { executionSurface } : {}),
+      }
+    })
     return { ok: true, presets, sourcePath: index.source.path }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) }

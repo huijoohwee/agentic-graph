@@ -54,17 +54,26 @@ const mime = { 'index.html': 'text/html; charset=utf-8', 'app.js': 'text/javascr
   'app.css': 'text/css; charset=utf-8', 'sw.js': 'text/javascript; charset=utf-8',
   'manifest.webmanifest': 'application/manifest+json; charset=utf-8', 'icon.svg': 'image/svg+xml',
   '_headers': 'text/plain; charset=utf-8', 'source-manifest.json': 'application/json; charset=utf-8' }
+let siblingProfileRequests = 0
 const server = createServer((request, response) => {
   const url = new URL(request.url || '/', 'http://127.0.0.1')
   const path = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1))
-  const body = files.get(path)
+  let body = files.get(path)
+  if (url.pathname === '/sibling-app/') body = '<!doctype html><meta charset="utf-8"><title>Sibling app</title><main>Sibling app</main>'
+  if (url.pathname === '/sibling-app/api/profile') {
+    siblingProfileRequests += 1
+    body = JSON.stringify({ profile: 'sibling-private-profile' })
+  }
+  const siblingPage = url.pathname === '/sibling-app/'
+  const siblingProfile = url.pathname === '/sibling-app/api/profile'
   response.writeHead(body === undefined ? 404 : 200, {
-    'Content-Type': mime[path] || 'application/octet-stream',
+    'Content-Type': siblingPage ? 'text/html; charset=utf-8' : siblingProfile ? 'application/json; charset=utf-8' : mime[path] || 'application/octet-stream',
     'Content-Security-Policy': path === 'sw.js'
       ? "default-src 'none'; script-src 'self'; connect-src 'self'"
-      : "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'",
-    'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
-    'Service-Worker-Allowed': '/',
+      : siblingPage ? "default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+        : "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'",
+    'Cache-Control': siblingProfile ? 'private, no-store' : 'no-cache',
+    'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
   })
   response.end(body ?? 'Not found')
 })
@@ -97,6 +106,26 @@ try {
     })
     throw new Error(`Local backend did not start: ${JSON.stringify(diagnostic)}; console=${consoleErrors.join(' | ')}`)
   }
+  const origin = `http://127.0.0.1:${address.port}`
+  const siblingPage = await context.newPage()
+  await siblingPage.goto(`${origin}/sibling-app/`, { waitUntil: 'load' })
+  const siblingController = await siblingPage.evaluate(() => navigator.serviceWorker?.controller?.scriptURL ?? null)
+  assert.equal(siblingController, `${origin}/sw.js`, 'the regression fixture must run under the generated worker scope')
+  const siblingOnline = await siblingPage.evaluate(async () => {
+    const response = await fetch('/sibling-app/api/profile')
+    return { status: response.status, body: await response.json() }
+  })
+  assert.deepEqual(siblingOnline, { status: 200, body: { profile: 'sibling-private-profile' } })
+  assert.equal(siblingProfileRequests, 1, 'the sibling response must come from its own network route')
+  await siblingPage.waitForTimeout(100)
+  const siblingMessage = await siblingPage.evaluate(() => new Promise(resolveMessage => {
+    const worker = navigator.serviceWorker.controller
+    if (!worker) return resolveMessage('uncontrolled')
+    const channel = new MessageChannel()
+    const timer = setTimeout(() => { channel.port1.close(); resolveMessage('ignored') }, 1000)
+    channel.port1.onmessage = () => { clearTimeout(timer); channel.port1.close(); resolveMessage('handled') }
+    worker.postMessage({ op: 'register', data: { username: 'sibling-app', password: 'sibling-password' } }, [channel.port2])
+  }))
   await page.locator('#username').fill('local-owner')
   await page.locator('#password').fill('correct-horse-battery')
   await page.getByRole('button', { name: 'Create profile' }).click()
@@ -116,6 +145,13 @@ try {
   await page.getByRole('button', { name: 'Sign in' }).click()
   if (updatedValue !== 'false') await page.getByText(updatedValue, { exact: true }).first().waitFor()
   await context.setOffline(true)
+  const siblingOffline = await siblingPage.evaluate(async () => {
+    try { return { ok: true, body: await (await fetch('/sibling-app/api/profile')).text() } }
+    catch { return { ok: false } }
+  })
+  assert.deepEqual(siblingOffline, { ok: false }, 'a sibling private response must not be cached by the generated app worker')
+  assert.equal(siblingProfileRequests, 1, 'an offline sibling fetch must not be answered from the app cache')
+  assert.equal(siblingMessage, 'ignored', 'a same-origin sibling page must not reach the app-local backend')
   await page.reload({ waitUntil: 'networkidle' })
   await page.waitForSelector('#auth-panel:not([hidden])')
   await page.getByRole('button', { name: /Already have a profile/ }).click()
@@ -134,7 +170,7 @@ try {
   await context.close()
   process.stdout.write(JSON.stringify({ status: 'passed', appDigest: draft.digest, fileCount: draft.moduleCount,
     generatedBytes: draft.bytes, sourceDigest: input.sourceRef?.digest ?? null, viewport: 360,
-    offlineCrud: true, providerCalls: 0, externalNetwork: 'blocked' }) + '\n')
+    offlineCrud: true, siblingAppIsolation: true, providerCalls: 0, externalNetwork: 'blocked' }) + '\n')
 } finally {
   await browser?.close()
   await new Promise(resolveServer => server.close(resolveServer))
