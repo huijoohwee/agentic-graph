@@ -4,6 +4,7 @@ import { getMarkdownWorkspaceActionBridge } from '@/features/markdown-explorer/w
 import { createId } from '@/lib/id'
 import { mountWorkspaceProject } from './workspaceProjectClient.js'
 import markup from './workspaceProjectMarkup.html?raw'
+import WorkspaceTaskSnapshotView from './WorkspaceTaskSnapshotView'
 import './workspaceProject.css'
 
 // One local project UI, mounted only while its native History section is open.
@@ -38,5 +39,8 @@ export default function WorkspaceProjectPanel() {
     })
     return () => { panel.dispose(); root.replaceChildren() }
   }, [])
-  return <div ref={host} className="workspace-project" aria-label="Project workspace" />
+  return <div className="workspace-project" aria-label="Project workspace">
+    <div ref={host} />
+    <WorkspaceTaskSnapshotView />
+  </div>
 }

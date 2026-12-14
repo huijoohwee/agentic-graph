@@ -1,13 +1,49 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
 import { JSDOM } from 'jsdom'
 import { createWorkspaceProjectServer } from '../../../mcp/workspace-project-server.js'
 import { mountWorkspaceProject } from '../features/workspace-project/workspaceProjectClient.js'
+import { parseWorkspaceTaskSnapshot } from '../features/workspace-project/workspaceTaskSnapshot.mjs'
 
 const markupPath = new URL('../features/workspace-project/workspaceProjectMarkup.html', import.meta.url)
+function taskSnapshot(content: string) {
+  const bytes = Buffer.from(content)
+  return `workspace ${JSON.stringify({ schema: 'agentic-os/workspace-kanban-snapshot/v2', status: 'available',
+    configRevision: 'a'.repeat(40), sourceRevision: 'b'.repeat(40), baseRevision: 'c'.repeat(40), sourceBlob: 'd'.repeat(40),
+    sourcePath: '.todo/docs/kanban.md', contentSha256: createHash('sha256').update(bytes).digest('hex'), byteLength: bytes.length,
+    freshness: { status: 'offline-local', remoteRevision: null }, content, grantsAuthority: false })}`
+}
+const taskTable = (rows: string[]) => ['## Task Rows', '| id | status | owner_profile | context_refs | acceptance | next_action | custom |',
+  '|---|---|---|---|---|---|---|', ...rows, '', '## Ledger Projection', ''].join('\n')
+
+test('task snapshots verify provenance and project each source field once', async () => {
+  const snapshot = await parseWorkspaceTaskSnapshot(taskSnapshot(taskTable([
+    '| TASK-1 | ready | operator | @file:todo/one.md | Keep task visible | Review it | custom value |',
+    '| TASK-2 | blocked | operator | @file:todo/two.md | Preserve source | Resolve owner | other value |',
+  ])))
+  assert.deepEqual(snapshot.tasks.map(task => task.id), ['TASK-1', 'TASK-2'])
+  assert.deepEqual(snapshot.tasks[0].fields, [['id', 'TASK-1'], ['status', 'ready'], ['owner_profile', 'operator'],
+    ['context_refs', '@file:todo/one.md'], ['acceptance', 'Keep task visible'], ['next_action', 'Review it'], ['custom', 'custom value']])
+  assert.equal(snapshot.sourceRevision, 'b'.repeat(40))
+  const legacy = JSON.parse(taskSnapshot(taskTable(['| TASK-1 | ready | operator | @file:todo/one.md | Keep | Review | x |'])).slice('workspace '.length))
+  legacy.schema = 'agentic-os/workspace-kanban-snapshot/v1'; delete legacy.baseRevision
+  assert.deepEqual((await parseWorkspaceTaskSnapshot(JSON.stringify(legacy))).tasks.map(task => task.id), ['TASK-1'])
+})
+
+test('task snapshots reject duplicate IDs and a mismatched digest', async () => {
+  const duplicate = taskSnapshot(taskTable([
+    '| TASK-1 | ready | operator | @file:todo/one.md | Keep | Review | x |',
+    '| TASK-1 | blocked | operator | @file:todo/two.md | Keep | Review | y |',
+  ]))
+  await assert.rejects(parseWorkspaceTaskSnapshot(duplicate), /snapshot-duplicate-task-id/u)
+  const badDigest = JSON.parse(duplicate.slice('workspace '.length)); badDigest.contentSha256 = '0'.repeat(64)
+  await assert.rejects(parseWorkspaceTaskSnapshot(JSON.stringify(badDigest)), /snapshot-digest/u)
+})
+
 async function fixture(t: test.TestContext) {
   const rootDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'panel-project-')))
   const service = await createWorkspaceProjectServer({ rootDir })
