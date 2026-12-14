@@ -39,7 +39,7 @@ export function validateRecoveryRun(run, jobs, repository, runId) {
   assert(deployment, 'original deployment job is required')
   const conclusion = name => deployment.steps.find(step => step.name === name)?.conclusion
   for (const name of RECOVERY_REQUIRED_STEPS) assert.equal(conclusion(name), 'success', name)
-  assert.equal(conclusion('Publish verified production mirror'), 'failure')
+  assert.equal(conclusion('Trigger Git Pages deployment from protected mirror'), 'failure')
   recoveryMode(jobs)
   assert.equal(conclusion('Roll back Pages to exact last-known-good deployment'), 'skipped')
   return run.head_sha

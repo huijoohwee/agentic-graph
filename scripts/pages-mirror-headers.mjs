@@ -15,7 +15,7 @@ const GENERATED_GRAPH_CSP_HEADERS_START = '# BEGIN agentic-graph generated produ
 const GENERATED_GRAPH_CSP_HEADERS_END = '# END agentic-graph generated production CSP headers'
 const GENERATED_GATEWAY_CSP_HEADERS_START = '# BEGIN agentic-gateway generated production CSP headers'
 const GENERATED_GATEWAY_CSP_HEADERS_END = '# END agentic-gateway generated production CSP headers'
-const AGENTIC_GATEWAY_CSP = validateContentSecurityPolicy("default-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self'")
+export const AGENTIC_GATEWAY_CSP = validateContentSecurityPolicy("default-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self'")
 const XR_RUNTIME_PERMISSIONS_POLICY = 'accelerometer=(self), autoplay=(self), camera=(self), clipboard-read=(), clipboard-write=(), display-capture=(self), geolocation=(), gyroscope=(self), magnetometer=(self), microphone=(self), payment=(), usb=(), xr-spatial-tracking=(self)'
 export { AGENTIC_GRAPH_CSP }
 
@@ -145,14 +145,24 @@ export const buildAgentReadyHeaders = ({
       '/content/agentic-gateway/index.html',
       '/content/agentic-gateway/manifest.webmanifest',
       '/content/agentic-gateway/sw.js',
+      '/agentic-gateway/',
+      '/agentic-gateway/index.html',
+      '/agentic-gateway/manifest.webmanifest',
+      '/agentic-gateway/sw.js',
     ].flatMap(route => [
       route,
       '  Cache-Control: no-store, no-cache, no-transform, must-revalidate, max-age=0',
       '  X-Content-Type-Options: nosniff',
     ]),
-    '/content/agentic-gateway/*',
-    '  Cache-Control: public, max-age=0, must-revalidate',
-    '  X-Content-Type-Options: nosniff',
+    ...['/content/agentic-gateway/*', '/agentic-gateway/*'].flatMap(route => [
+      route,
+      '  Cache-Control: public, max-age=0, must-revalidate',
+      '  X-Content-Type-Options: nosniff',
+    ]),
+    ...['/content/agentic-gateway/sw.js', '/agentic-gateway/sw.js'].flatMap(route => [
+      route,
+      '  Service-Worker-Allowed: /agentic-gateway/',
+    ]),
     ...['/content/agentic-graph/agentic-graph-chat-stream-sw.js', '/agentic-graph/agentic-graph-chat-stream-sw.js', '/content/agentic-graph/agentic-graph-service-worker-revision.js', '/agentic-graph/agentic-graph-service-worker-revision.js'].flatMap(route => [route, '  Cache-Control: no-store, no-cache, must-revalidate, max-age=0']),
     '/agentic-graph',
     '  Cache-Control: no-store, no-cache, no-transform, must-revalidate, max-age=0',

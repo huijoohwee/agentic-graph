@@ -23,7 +23,7 @@ const fixture = () => {
     head_branch: 'main', path: '.github/workflows/release.yml', status: 'completed', conclusion: 'failure', head_sha: source }
   const jobs = [{ name: 'Human-Authorized Deploy, Verify, And Publish Mirror', steps: [
     ...RECOVERY_REQUIRED_STEPS.map(name => ({ name, conclusion: 'success' })),
-    { name: 'Publish verified production mirror', conclusion: 'failure' },
+    { name: 'Trigger Git Pages deployment from protected mirror', conclusion: 'failure' },
     { name: 'Restore exact prior travel mesh versions', conclusion: 'success' },
     { name: 'Roll back Pages to exact last-known-good deployment', conclusion: 'skipped' },
   ] }]
@@ -124,7 +124,7 @@ test('fully retained live releases can finish without activation or an invented 
 
 test('release checks mirror bytes before activation and preserves all resources together', () => {
   const workflow = fs.readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8')
-  assert(workflow.indexOf('Verify complete mirror runtime seal before activation') < workflow.indexOf('Deploy verified artifact'))
+  assert(workflow.indexOf('Verify complete mirror runtime seal before activation') < workflow.indexOf('Trigger Git Pages deployment from protected mirror'))
   const rollback = workflow.slice(workflow.indexOf('- name: Restore exact prior travel mesh versions'))
     .split('working-directory:')[0]
   assert.match(rollback, /steps\.rollback_eligibility\.outputs\.eligible == 'true'/)
@@ -162,7 +162,10 @@ test('rollback retains exact authority but does not require a still-current forw
   assert.match(rollback.run, /release:candidate:authorization -- verify/)
   assert.match(rollback.run, /travel-mesh-release\.mjs rollback[\s\S]*--authorization[\s\S]*--receipt/)
   assert.doesNotMatch(rollback.run, /release:main-authority:check/)
-  for (const name of ['Deploy verified artifact', 'Reconcile canonical docs into D1', 'Publish verified production mirror']) {
+  for (const name of ['Capture exact Git Pages deployment attempt', 'Reconcile canonical docs into D1']) {
     assert.match(steps.find(step => step.name === name).run, /release:main-authority:check/)
   }
+  const publisher = fs.readFileSync(new URL('../../scripts/publish-production-mirror.sh', import.meta.url), 'utf8')
+  assert.match(publisher, /release:main-authority:check/)
+  assert.match(publisher, /release:candidate:authorization -- verify/)
 })

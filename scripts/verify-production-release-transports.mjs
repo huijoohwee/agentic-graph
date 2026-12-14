@@ -21,7 +21,7 @@ const DIGEST_PATTERN = /^[0-9a-f]{64}$/
 const GITHUB_OUTPUT_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
 const PAGES_DEPLOYMENT_UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
 const PAGES_API_ADAPTER = 'cloudflare-pages/api-canonical-observation-v1'
-const PAGES_ATTEMPT_SCHEMA = 'agentic-graph-pages-deployment-attempt/v1'
+const PAGES_ATTEMPT_SCHEMA = 'agentic-graph-pages-deployment-attempt/v2'
 const PAGES_CURRENT_OBSERVATION_SCHEMA = 'agentic-graph-production-pages-current-observation/v1'
 
 export const digestBytes = value => createHash('sha256').update(value).digest('hex')
@@ -69,36 +69,25 @@ const exactInstant = (value, label) => normalizeTransportInstant(value, label)
 
 const normalizePagesAttempt = value => {
   assert.deepEqual(Object.keys(value).sort(), [
-    'previousDeploymentId', 'runIdentity', 'schema', 'sourceRevision', 'startedAt', 'status',
+    'deploymentCommitRevision', 'previousDeploymentId', 'runIdentity', 'schema', 'sourceRevision', 'startedAt', 'status',
   ])
   assert.equal(value.schema, PAGES_ATTEMPT_SCHEMA)
   assert.equal(value.status, 'attempt-started')
   assert.ok(String(value.previousDeploymentId || '').trim(), 'Pages attempt requires the previous deployment ID')
   assert.match(value.runIdentity, /^github-actions:[A-Za-z0-9_.:/-]+$/)
+  assert.match(value.deploymentCommitRevision, SHA_PATTERN)
   assert.match(value.sourceRevision, SHA_PATTERN)
   exactInstant(value.startedAt, 'Pages deployment attempt start')
   return value
 }
 
-const wranglerDeploymentId = bytes => {
-  let records
-  try { records = String(bytes).split(/\r?\n/u).filter(Boolean).map(line => JSON.parse(line)) } catch { return '' }
-  const ids = records.filter(record => ['pages-deploy', 'pages-deploy-detailed'].includes(record?.type)
-    && record?.version === 1 && record?.deployment_id).map(record => record.deployment_id)
-  if (ids.length === 0) return ''
-  assert.equal(new Set(ids).size, 1, 'Wrangler Pages deployment identity is ambiguous')
-  return ids[0]
-}
-
-export const assertCandidatePagesAttribution = ({ identity, deploymentRunIdentity, attempt, wranglerBytes }) => {
+export const assertCandidatePagesAttribution = ({ identity, deploymentRunIdentity, attempt }) => {
   const normalizedAttempt = normalizePagesAttempt(attempt)
   assert.notEqual(identity.deploymentId, normalizedAttempt.previousDeploymentId, 'candidate Pages deployment did not change')
-  assert.equal(identity.deploymentCommitRevision, normalizedAttempt.sourceRevision, 'candidate Pages commit revision drifted')
+  assert.equal(identity.deploymentCommitRevision, normalizedAttempt.deploymentCommitRevision, 'candidate Pages commit revision drifted')
   assert.equal(identity.sourceRevision, normalizedAttempt.sourceRevision, 'candidate Pages runtime revision drifted')
   assert.ok(Date.parse(identity.deployedAt) > Date.parse(normalizedAttempt.startedAt), 'candidate Pages deployment must complete after attempt start')
   assert.equal(deploymentRunIdentity, normalizedAttempt.runIdentity, 'candidate Pages deployment is not owned by this run')
-  const outputDeploymentId = wranglerDeploymentId(wranglerBytes)
-  if (outputDeploymentId) assert.equal(identity.deploymentId, outputDeploymentId, 'canonical Pages deployment differs from Wrangler output')
   return identity
 }
 
@@ -328,22 +317,21 @@ const persistPagesApiEvidence = async ({ observation, evidenceDir, prefix }) => 
   await writeJson(path.join(evidenceDir, `${prefix}-pages-runtime-readiness.json`), observation.marker)
 }
 
-const createPagesAttempt = async ({ releaseEvidencePath, previousDeploymentId, runIdentity, output }) => {
+const createPagesAttempt = async ({ releaseEvidencePath, previousDeploymentId, runIdentity, deploymentCommitRevision, startedAt, output }) => {
   const releaseEvidence = await readJson(releaseEvidencePath)
   assert.match(releaseEvidence.sourceRevision, SHA_PATTERN)
   const attempt = normalizePagesAttempt({
     schema: PAGES_ATTEMPT_SCHEMA, status: 'attempt-started', previousDeploymentId,
-    runIdentity, sourceRevision: releaseEvidence.sourceRevision, startedAt: new Date().toISOString(),
+    runIdentity, deploymentCommitRevision, sourceRevision: releaseEvidence.sourceRevision, startedAt,
   })
   await writeJson(output, attempt)
 }
 
-const capturePages = async ({ mode, evidenceDir, output, previousDeploymentId, releaseEvidencePath, attemptPath, wranglerOutput, attempts, githubOutput }) => {
+const capturePages = async ({ mode, evidenceDir, output, previousDeploymentId, releaseEvidencePath, attemptPath, attempts, githubOutput }) => {
   assert.ok(['previous', 'predeploy', 'candidate', 'restored', 'current'].includes(mode), `unsupported Pages observation mode: ${mode}`)
   const releaseEvidence = releaseEvidencePath ? await readJson(releaseEvidencePath) : null
   const expected = releaseEvidence?.rollbackIdentity?.pages
   const attempt = mode === 'candidate' ? normalizePagesAttempt(await readJson(attemptPath)) : null
-  const wranglerBytes = mode === 'candidate' ? await fs.readFile(path.resolve(wranglerOutput)).catch(() => Buffer.alloc(0)) : null
   if (attempt) assert.equal(previousDeploymentId, attempt.previousDeploymentId, 'Pages attempt previous deployment drifted')
   await appendGitHubOutput(githubOutput, { mutation_possible: mode === 'candidate', mutation_proven: false, mutation_observed: false })
   let observation
@@ -359,13 +347,14 @@ const capturePages = async ({ mode, evidenceDir, output, previousDeploymentId, r
     const { identity } = observation
     if (mode === 'candidate') await persistPagesApiEvidence({ observation, evidenceDir, prefix: 'candidate' })
     const matches = mode === 'candidate'
-      ? identity.deploymentId !== previousDeploymentId && identity.sourceRevision === releaseEvidence.sourceRevision
+      ? identity.deploymentId !== previousDeploymentId && identity.deploymentCommitRevision === attempt.deploymentCommitRevision
+        && identity.sourceRevision === releaseEvidence.sourceRevision
       : mode === 'restored'
         ? identity.deploymentId === expected.deploymentId
         : true
     if (matches) {
       if (mode === 'candidate') assertCandidatePagesAttribution({
-        identity, deploymentRunIdentity: observation.deploymentRunIdentity, attempt, wranglerBytes,
+        identity, deploymentRunIdentity: observation.deploymentRunIdentity, attempt,
       })
       break
     }
@@ -408,7 +397,7 @@ const capturePages = async ({ mode, evidenceDir, output, previousDeploymentId, r
     return
   }
   if (mode === 'candidate') {
-    assert.equal(observation.identity.deploymentCommitRevision, releaseEvidence.sourceRevision)
+    assert.equal(observation.identity.deploymentCommitRevision, attempt.deploymentCommitRevision)
     const capture = {
       schema: 'agentic-graph-pages-deployment-capture/v1', status: 'deployed', adapterId: PAGES_API_ADAPTER,
       deploymentId: observation.identity.deploymentId, deploymentOrigin: observation.identity.deploymentOrigin,
@@ -480,9 +469,10 @@ const main = async () => {
       'previous-deployment-id': { type: 'string' },
       'release-evidence': { type: 'string' },
       attempt: { type: 'string' },
-      'wrangler-output': { type: 'string' },
       'reconciliation-output': { type: 'string' },
       'run-identity': { type: 'string' },
+      'deployment-commit': { type: 'string' },
+      'started-at': { type: 'string' },
       'pages-observation': { type: 'string' },
       'state-evidence': { type: 'string' },
       'mirror-revision': { type: 'string' },
@@ -513,7 +503,8 @@ const main = async () => {
   if (command === 'attempt') {
     await createPagesAttempt({
       releaseEvidencePath: required('release-evidence'), previousDeploymentId: required('previous-deployment-id'),
-      runIdentity: required('run-identity'), output: required('output'),
+      runIdentity: required('run-identity'), deploymentCommitRevision: required('deployment-commit'),
+      startedAt: required('started-at'), output: required('output'),
     })
     return
   }
@@ -524,18 +515,17 @@ const main = async () => {
         mode, evidenceDir: required('evidence-dir'), output: required('output'),
         previousDeploymentId: String(values['previous-deployment-id'] || ''),
         releaseEvidencePath: String(values['release-evidence'] || ''),
-        attemptPath: String(values.attempt || ''), wranglerOutput: String(values['wrangler-output'] || ''),
+        attemptPath: String(values.attempt || ''),
         attempts: ['candidate', 'restored'].includes(mode) ? 60 : 1,
         githubOutput: values['github-output'],
       })
     } catch (error) {
       if (mode === 'candidate') {
         const attempt = await readJson(required('attempt')).catch(() => null)
-        const wranglerBytes = await fs.readFile(path.resolve(required('wrangler-output'))).catch(() => Buffer.alloc(0))
         await writeJson(required('reconciliation-output'), {
-          schema: 'agentic-graph-pages-mutation-reconciliation/v1', status: 'preserve-required', attempt,
+          schema: 'agentic-graph-pages-mutation-reconciliation/v2', status: 'preserve-required', attempt,
           mutationPossible: true, mutationProven: false,
-          wranglerOutputDigest: digestBytes(wranglerBytes), reasonDigest: digestBytes(error.message),
+          attemptDigest: digestBytes(canonicalJson(attempt)), reasonDigest: digestBytes(error.message),
           observedAt: new Date().toISOString(),
         })
       }

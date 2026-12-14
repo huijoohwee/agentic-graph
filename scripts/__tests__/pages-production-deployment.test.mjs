@@ -288,7 +288,7 @@ test('protected release authorizes first, then binds isolated Dev verification b
   const dev = deploySteps.findIndex(step => step.id === 'dev_promotion')
   const bind = deploySteps.findIndex(step => step.name === 'Bind Dev receipt to exact candidate')
   const mutationGate = deploySteps.findIndex(step => step.name === 'Enforce sole deployment ownership')
-  const productionDeploy = deploySteps.findIndex(step => step.name === 'Deploy verified artifact')
+  const productionDeploy = deploySteps.findIndex(step => step.name === 'Capture exact Git Pages deployment attempt')
   const persist = deploySteps.findIndex(step => step.name === 'Persist isolated Dev receipts')
   assert.ok(auth >= 0 && dev > auth && bind > dev && persist > bind && mutationGate > bind && productionDeploy > mutationGate)
   assert.match(deploySteps[dev].run, /run-pages-dev-promotion\.mjs/)
@@ -330,6 +330,62 @@ test('Dev outputs bind exact source, manifest, deployment, URL, and promotion di
     deploymentUrl: 'https://hash1234.agentic-graph-dev.pages.dev',
     promotionReceiptDigest: 'c'.repeat(64),
   }), /deployment id is invalid/)
+})
+
+test('production Pages source is initialized to the renamed Git repo with protected builds enabled', async () => {
+  const current = {
+    id: 'production-project-id', name: 'joohwee', production_branch: 'main',
+    source: { type: 'github', config: {
+      owner: 'huijoohwee', owner_id: '8945812', repo_id: '886984910', repo_name: '000-basic',
+      production_branch: 'main', production_deployments_enabled: false, preview_deployment_setting: 'none',
+      deployments_enabled: true, path_includes: ['*'], path_excludes: [],
+    } },
+    build_config: { build_command: '', destination_dir: '', root_dir: '' },
+  }
+  const calls = []
+  const result = await runPagesProductionDeployment(['enforce-git-owner'], {
+    env: { CLOUDFLARE_API_TOKEN: 'test-token', CLOUDFLARE_ACCOUNT_ID: 'account-id', CLOUDFLARE_PAGES_PROJECT: 'joohwee' },
+    fetchImpl: async (input, init = {}) => {
+      const route = new URL(input).pathname.replace('/client/v4/accounts/account-id', '')
+      calls.push({ route, method: init.method || 'GET' })
+      if (route !== '/pages/projects/joohwee') throw new Error('unexpected Cloudflare Pages request: ' + route)
+      if (init.method === 'PATCH') Object.assign(current, JSON.parse(init.body))
+      return jsonResponse({ result: current })
+    },
+  })
+  assert.equal(result, undefined)
+  assert.deepEqual(calls.map(call => call.method), ['GET', 'PATCH'])
+  assert.equal(current.source.config.repo_name, 'huijoohwee')
+  assert.equal(current.source.config.repo_id, '886984910')
+  assert.equal(current.source.config.production_deployments_enabled, true)
+  assert.equal(current.source.config.preview_deployment_setting, 'none')
+})
+
+test('Pages rollback uses a canonical deployment compare-and-set guard', async () => {
+  const currentId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  const targetId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  const project = { canonical_deployment: { id: currentId, environment: 'production', latest_stage: { status: 'success' } } }
+  const target = { id: targetId, environment: 'production', latest_stage: { status: 'success' } }
+  const run = expectedId => {
+    const calls = []
+    return runPagesProductionDeployment(['rollback', '--deployment-id', targetId, '--expected-current-deployment-id', expectedId], {
+      env: { CLOUDFLARE_API_TOKEN: 'test-token', CLOUDFLARE_ACCOUNT_ID: 'account-id', CLOUDFLARE_PAGES_PROJECT: 'joohwee' },
+      fetchImpl: async (input, init = {}) => {
+        const route = new URL(input).pathname.replace('/client/v4/accounts/account-id', '')
+        calls.push({ route, method: init.method || 'GET' })
+        if (route === '/pages/projects/joohwee') return jsonResponse({ result: project })
+        if (route === `/pages/projects/joohwee/deployments/${targetId}`) return jsonResponse({ result: target })
+        if (route === `/pages/projects/joohwee/deployments/${targetId}/rollback` && init.method === 'POST') return jsonResponse({ result: target })
+        throw new Error('unexpected Cloudflare Pages request: ' + route)
+      },
+    }).then(result => ({ result, calls }))
+  }
+  const blocked = await run('cccccccc-cccc-4ccc-8ccc-cccccccccccc')
+    .then(() => assert.fail('expected rollback compare-and-set to refuse changed canonical state'))
+    .catch(error => error)
+  assert.match(blocked.message, /canonical deployment changed/)
+  const applied = await run(currentId)
+  assert.equal(applied.calls.at(-1).method, 'POST')
 })
 
 async function fixture(t) {

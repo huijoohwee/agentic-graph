@@ -208,26 +208,38 @@ export async function runPagesProductionDeployment(argv = process.argv.slice(2),
     return receipt
   }
 
-  if (command === 'enforce-direct-upload-owner') {
+  if (['enforce-git-owner', 'enforce-direct-upload-owner'].includes(command)) {
     let response = await api(projectUrl)
-    let sourceConfig = response.result?.source?.config
-    if (!sourceConfig) {
-      console.log('Pages project has no Git source integration; Direct Upload is the sole deployment owner.')
-    } else {
-      if (sourceConfig.production_deployments_enabled !== false || sourceConfig.preview_deployment_setting !== 'none') {
-        const sourceType = response.result?.source?.type
-        if (sourceType !== 'github' && sourceType !== 'gitlab') throw new Error('Pages Git source type is invalid')
-        response = await api(projectUrl, {
-          method: 'PATCH',
-          body: JSON.stringify({ source: { type: sourceType, config: { production_deployments_enabled: false, preview_deployment_setting: 'none' } } }),
-        })
-        sourceConfig = response.result?.source?.config
-      }
-      if (sourceConfig?.production_deployments_enabled !== false || sourceConfig?.preview_deployment_setting !== 'none') {
-        throw new Error('Cloudflare Pages Git deployment ownership reconciliation did not converge')
-      }
-      console.log('Cloudflare Pages Git deployments are disabled; Direct Upload is now the sole deployment owner.')
+    const project = response.result
+    let sourceConfig = project?.source?.config
+    if (!project?.id || project.name !== projectName || project.source?.type !== 'github' || !sourceConfig) {
+      throw new Error('Cloudflare Pages production project is not initialized with its expected Git source')
     }
+    if (sourceConfig.owner !== 'huijoohwee' || sourceConfig.owner_id !== '8945812' || sourceConfig.repo_id !== '886984910'
+      || project.production_branch !== 'main' || sourceConfig.production_branch !== 'main') {
+      throw new Error('Cloudflare Pages Git source identity drifted from huijoohwee/huijoohwee')
+    }
+    for (const field of ['build_command', 'destination_dir', 'root_dir']) {
+      if (String(project.build_config?.[field] || '') !== '') throw new Error(`Cloudflare Pages ${field} must remain repository-root static delivery`)
+    }
+    const expected = {
+      ...sourceConfig, repo_name: 'huijoohwee', production_branch: 'main',
+      production_deployments_enabled: true, preview_deployment_setting: 'none',
+    }
+    if (sourceConfig.repo_name !== expected.repo_name || sourceConfig.production_deployments_enabled !== true
+      || sourceConfig.preview_deployment_setting !== 'none') {
+      response = await api(projectUrl, {
+        method: 'PATCH', body: JSON.stringify({ source: { type: 'github', config: expected } }),
+      })
+      sourceConfig = response.result?.source?.config
+    }
+    if (response.result?.id !== project.id || sourceConfig?.owner !== 'huijoohwee' || sourceConfig?.owner_id !== '8945812'
+      || sourceConfig?.repo_id !== '886984910' || sourceConfig?.repo_name !== 'huijoohwee'
+      || sourceConfig?.production_branch !== 'main' || sourceConfig?.production_deployments_enabled !== true
+      || sourceConfig?.preview_deployment_setting !== 'none') {
+      throw new Error('Cloudflare Pages Git production owner configuration did not converge')
+    }
+    console.log('Cloudflare Pages Git production deploys are enabled for huijoohwee/huijoohwee; previews remain disabled.')
   } else if (command === 'capture-current') {
     const response = await api(`${baseUrl}?env=production&per_page=20`)
     const deployment = response.result?.find(item => item?.environment === 'production' && item?.latest_stage?.status === 'success')
@@ -254,12 +266,26 @@ export async function runPagesProductionDeployment(argv = process.argv.slice(2),
     console.log(`Captured exact candidate deployment ${deployment.id} for ${commitSha}.`)
   } else if (command === 'rollback') {
     const deploymentId = option(args, '--deployment-id')
-    if (!/^[A-Za-z0-9-]{8,64}$/.test(deploymentId)) throw new Error('rollback deployment id is invalid')
+    const expectedCurrentId = option(args, '--expected-current-deployment-id')
+    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/u.test(deploymentId)
+      || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/u.test(expectedCurrentId)) {
+      throw new Error('rollback requires exact current and target production deployment IDs')
+    }
+    const project = (await api(projectUrl)).result
+    if (project?.canonical_deployment?.id !== expectedCurrentId || project.canonical_deployment?.environment !== 'production'
+      || project.canonical_deployment?.latest_stage?.status !== 'success') {
+      throw new Error('Pages rollback stopped because the canonical deployment changed after candidate verification')
+    }
+    const target = (await api(`${baseUrl}/${encodeURIComponent(deploymentId)}`)).result
+    if (target?.id !== deploymentId || target.environment !== 'production' || target.latest_stage?.status !== 'success') {
+      throw new Error('Pages rollback target is not an exact successful production deployment')
+    }
+    if (deploymentId === expectedCurrentId) throw new Error('Pages rollback target is already canonical')
     const response = await api(`${baseUrl}/${encodeURIComponent(deploymentId)}/rollback`, { method: 'POST' })
     if (!response.result?.id) throw new Error('Cloudflare rollback response did not identify a deployment')
     console.log(`Rolled production back to Pages deployment ${deploymentId}.`)
   } else {
-    throw new Error('usage: pages-production-deployment.mjs <ensure-dev-project|prepare-dev-artifact|capture-dev-candidate|enforce-direct-upload-owner|capture-current|capture-candidate|rollback> [options]')
+    throw new Error('usage: pages-production-deployment.mjs <ensure-dev-project|prepare-dev-artifact|capture-dev-candidate|enforce-git-owner|capture-current|capture-candidate|rollback> [options]')
   }
 }
 
