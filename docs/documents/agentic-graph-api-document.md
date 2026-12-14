@@ -170,7 +170,7 @@ Production API work must keep root-owned configuration, path policy, provider di
 
 ### Pages Chat Relay: `__chat_proxy`
 
-Route owner: `huijoohwee/functions/__chat_proxy/[[path]].js`. Public route: `airvio.co/__chat_proxy/*`. Shared helper owner: `huijoohwee/functions/api/_integrationHub.js`. Deploy owner: `npm run pages:deploy-cloudflare` from `agentic-graph`, which uploads the `huijoohwee` publish repo to Cloudflare Pages project `joohwee`.
+Route owner: `huijoohwee/functions/__chat_proxy/[[path]].js`. Public route: `airvio.co/__chat_proxy/*`. Shared helper owner: `huijoohwee/functions/api/_integrationHub.js`. Deploy owner: the protected `Production Release` workflow in `agentic-graph`. It promotes the verified mirror through a checked PR to `huijoohwee/huijoohwee` `main`; Cloudflare Pages project `joohwee` deploys that exact Git commit. Direct Wrangler uploads are not part of the production release path.
 
 This route is a Cloudflare Pages Function relay, not a persistence owner. It enforces the provider host allowlist, injects BYOK or server-managed Authorization headers, bounds the upstream timeout, and returns `cache-control: no-store`. It does not create user identity, workspace membership, role-based authorization, or a collaboration room record.
 
@@ -223,7 +223,7 @@ override those defaults when a server-owned caller needs a different bound.
 1. Edit the production route owner in `huijoohwee/functions/__chat_proxy/[[path]].js` or update the canonical source/deploy logic in `agentic-graph`.
 2. From `agentic-graph`, run `npm run pages:build-sync` so the publish repo mirror stays aligned.
 3. From `agentic-graph`, run `npm run pages:functions:build` to build the Pages Functions bundle and regenerate `huijoohwee/_worker.js` plus `huijoohwee/_routes.json`.
-4. From `agentic-graph`, run `npm run pages:deploy-cloudflare`, which executes `wrangler pages deploy ../huijoohwee --project-name=joohwee --branch=main --commit-dirty=true`.
+4. Use the protected `Production Release` workflow for an exact reviewed `agentic-graph` main candidate. After protected environment authorization, the workflow merges the verified mirror PR and captures the resulting Pages deployment by mirror commit, workflow run identity, and runtime readiness marker.
 5. Cloudflare Pages project `joohwee` serves the updated `__chat_proxy` route at `airvio.co/__chat_proxy/*`.
 
 Use `npm run ai-gateway:readiness:check` before or after deployment when the OpenAI draft lane changes.
