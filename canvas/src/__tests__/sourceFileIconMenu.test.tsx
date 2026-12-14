@@ -27,6 +27,7 @@ test('keyboard and pointer open one portaled icon toolbar without activating a f
       onRevealInFinder={path => { reveals.push(path) }} />))
     assert.equal(menu(), null)
     const row = host.querySelector<HTMLButtonElement>('button[aria-label="File notes.md"]')!
+    const more = host.querySelector<HTMLButtonElement>('button[aria-label="More actions for notes.md"]')!
     await act(async () => row.dispatchEvent(new dom.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'F10', shiftKey: true })))
     assert.ok(menu()); assert.equal(host.contains(menu()), false, 'the shared portal escapes the explorer scroll clip')
     assert.equal(menu()!.textContent, '', 'visible action labels are replaced by icons')
@@ -44,6 +45,9 @@ test('keyboard and pointer open one portaled icon toolbar without activating a f
     await act(async () => window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' })))
     assert.equal(menu(), null); assert.equal(activated, 0)
     assert.ok(document.activeElement === row, `dismissal restores focus to the invoking row; got ${document.activeElement?.tagName}`)
+    await act(async () => more.click())
+    assert.ok(menu(), 'expected explicit more-actions button to open the shared action toolbar')
+    assert.equal(activated, 0, 'opening explicit actions must not activate the file')
   } finally { await act(async () => root.unmount()); host.remove(); restore() }
 })
 

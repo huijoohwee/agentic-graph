@@ -1,6 +1,6 @@
 import React from 'react'
 import type { WorkspacePath } from '@/features/workspace-fs/types'
-import { WORKSPACE_ROOT_PATH, normalizeWorkspacePath, workspaceDocumentKey } from '@/features/workspace-fs/path'
+import { WORKSPACE_ROOT_PATH, normalizeWorkspacePath, workspaceBasename, workspaceDocumentKey } from '@/features/workspace-fs/path'
 import { isInitializationWorkspacePath } from '@/features/workspace-fs/workspaceFs'
 import {
   extractYamlFrontmatterBlock,
@@ -19,6 +19,9 @@ import { cancelMarkdownWorkspaceAutosaveSync } from '@/lib/markdown-workspace-ru
 import { captureWorkspaceSourceTextRevision, settleWorkspaceSourceTextTransactions } from '@/features/workspace-fs/workspaceSourceTextTransaction'
 import { resolveWorkspaceImportSourceUrl, workspaceImportSourceUrlsMatch } from '../workspaceImport/sourceUrlIdentity'
 import { assertWorkspaceRefreshBaseline, recordWorkspaceRefreshReceipt } from '../workspaceImport/refreshReceipt'
+import { fetchPdfWorkspaceDoc } from '@/lib/pdf/pdfWorkspaceClient'
+import { buildPdfWorkspaceMarkdownText } from '@/lib/pdf/pdfWorkspaceImportedMarkdown'
+import { parsePdfWorkspaceFrontmatter } from '@/lib/pdf/pdfWorkspaceFrontmatter'
 
 export function useWorkspaceMutationActions(args: {
   core: { status: ReturnType<typeof import('./core').useWorkspaceStatusHelpers> }
@@ -117,13 +120,14 @@ export function useWorkspaceMutationActions(args: {
         const fs = await getFs()
         const revision = captureWorkspaceSourceTextRevision(normalized)
         const prevText = await fs.readFileText(normalized)
+        const pdfWorkspaceMeta = parsePdfWorkspaceFrontmatter(prevText)
         const sourceUrl = resolveWorkspaceImportSourceUrl(src, prevText)
+        const canWrite = () => {
+          refreshOptions?.signal?.throwIfAborted()
+          const current = getOpenEditor?.()
+          return current?.path !== normalized || !current.dirty
+        }
         if (refreshOptions?.repairTablesFromCapture) {
-          const canWrite = () => {
-            refreshOptions.signal?.throwIfAborted()
-            const current = getOpenEditor?.()
-            return current?.path !== normalized || !current.dirty
-          }
           if (!canWrite()) throw new Error('Save the open editor changes before repairing this page')
           const { refreshWebsiteImportMarkdown } = await import('../workspaceImport/refreshWebsiteImportMarkdown')
           if (!prevText) throw new Error('This page has no saved HTML capture')
@@ -148,16 +152,42 @@ export function useWorkspaceMutationActions(args: {
           refreshOptions.onTableRepair?.({ repaired: result.repaired, unresolved: result.unresolved, codeFences: result.codeFences })
           return true
         }
+        if (pdfWorkspaceMeta) {
+          if (!canWrite()) throw new Error('Save the open editor changes before refreshing this PDF')
+          if (!refreshOptions?.silent) status.setStatusProgress('Refreshing PDF')
+          const fetched = await fetchPdfWorkspaceDoc({
+            docId: pdfWorkspaceMeta.docId,
+            outputDirRel: pdfWorkspaceMeta.outputDirRel,
+            signal: refreshOptions?.signal,
+            forceRefresh: true,
+          })
+          refreshOptions?.signal?.throwIfAborted()
+          if (fetched.ok !== true) throw new Error(fetched.error || 'PDF refresh failed')
+          const nextText = buildPdfWorkspaceMarkdownText({
+            docId: pdfWorkspaceMeta.docId,
+            outputDirRel: pdfWorkspaceMeta.outputDirRel,
+            markdown: String(fetched.markdown || ''),
+            documentName: workspaceBasename(normalized),
+          }).text
+          const saved = await writeWorkspaceFileAndSync({
+            path: normalized, text: nextText, getFs, lastLoadedRef, setEntries, setActiveText, setActiveMarkdownDocument,
+            activeDocumentKey: workspaceDocumentKey(normalized), activeDocumentSourceUrl: null,
+            expectedSourceRevision: revision, expectedWorkspaceText: prevText, expectedWorkspaceFs: fs, canWrite,
+            synchronizeActiveDocument: () => {
+              const current = getOpenEditor?.()
+              return current ? current.path === normalized && !current.dirty : openedPath === normalized
+            },
+            resetParsedState: true,
+          })
+          if (!saved) throw new Error('The PDF note changed during refresh. Its newer edits were kept. Retry after saving.')
+          if (!refreshOptions?.silent) status.setStatusInfo('Refreshed from saved PDF')
+          return true
+        }
         if (!sourceUrl) {
           if (!refreshOptions?.silent) status.setStatusError('No URL source')
           return false
         }
         await assertWorkspaceRefreshBaseline(src, prevText)
-        const canWrite = () => {
-          refreshOptions?.signal?.throwIfAborted()
-          const current = getOpenEditor?.()
-          return current?.path !== normalized || !current.dirty
-        }
         if (!canWrite()) throw new Error('Save the open editor changes before refreshing this page')
         if (!refreshOptions?.silent) status.setStatusProgress('Refreshing')
         const capturedRequestUrl = String(renderedPageRequestUrl || '').trim()

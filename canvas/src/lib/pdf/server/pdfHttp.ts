@@ -1,3 +1,7 @@
+import http from 'node:http'
+import https from 'node:https'
+import { resolveCrawlerTarget } from '../../websites/server/crawlerNetworkPolicy'
+
 export function readNumberFromEnv(key: string, fallback: number): number {
   const raw = String(process.env[key] || '').trim()
   const n = raw ? Number(raw) : NaN
@@ -92,58 +96,69 @@ export async function fetchBytesWithLimits(args: {
   if (!url) throw new Error('Missing url')
   const maxBytes = Number.isFinite(args.maxBytes) ? Math.max(0, Math.floor(args.maxBytes)) : 0
   const timeoutMs = Number.isFinite(args.timeoutMs) ? Math.max(0, Math.floor(args.timeoutMs)) : 0
-
-  const controller = timeoutMs > 0 ? new AbortController() : null
-  const timeoutId = controller
-    ? setTimeout(() => {
-        try {
-          controller.abort()
-        } catch {
-          void 0
-        }
-      }, timeoutMs)
-    : null
+  const controller = new AbortController()
+  const timeoutId = timeoutMs > 0 ? setTimeout(() => controller.abort(), timeoutMs) : null
   try {
-    const res = await fetch(url, {
-      method: 'GET',
-      redirect: 'follow',
-      headers: args.headers,
-      signal: controller?.signal,
-    })
-
-    const contentType = String(res.headers.get('content-type') || '').trim() || null
-    const contentLengthHeader = String(res.headers.get('content-length') || '').trim()
-    const contentLength = contentLengthHeader ? Number(contentLengthHeader) : NaN
-    if (maxBytes > 0 && Number.isFinite(contentLength) && contentLength > maxBytes) {
-      try {
-        controller?.abort()
-      } catch {
-        void 0
+    let current = new URL(url)
+    for (let hop = 0; hop <= 5; hop += 1) {
+      const target = await resolveCrawlerTarget(current.toString(), false, controller.signal)
+      const response = await new Promise<{
+        bytes: Buffer
+        contentType: string | null
+        location: string | null
+        status: number
+      }>((resolve, reject) => {
+        const request = (target.url.protocol === 'https:' ? https : http).get(
+          target.url,
+          {
+            signal: controller.signal,
+            family: target.family,
+            lookup: (_hostname, _options, callback) => callback(null, target.address, target.family),
+            headers: { ...args.headers, 'Accept-Encoding': 'identity' },
+          },
+          upstream => {
+            const status = upstream.statusCode || 0
+            const contentType = String(upstream.headers['content-type'] || '').trim() || null
+            const location = String(upstream.headers.location || '').trim() || null
+            if (status >= 300 && status < 400 && location) {
+              upstream.destroy()
+              resolve({ bytes: Buffer.alloc(0), contentType, location, status })
+              return
+            }
+            const contentLengthHeader = String(upstream.headers['content-length'] || '').trim()
+            const contentLength = contentLengthHeader ? Number(contentLengthHeader) : NaN
+            if (maxBytes > 0 && Number.isFinite(contentLength) && contentLength > maxBytes) {
+              upstream.destroy()
+              reject(new Error('Upstream response too large'))
+              return
+            }
+            const chunks: Buffer[] = []
+            let size = 0
+            upstream.on('data', (chunk: Buffer) => {
+              size += chunk.length
+              if (maxBytes > 0 && size > maxBytes) {
+                upstream.destroy()
+                reject(new Error('Upstream response too large'))
+                return
+              }
+              chunks.push(chunk)
+            })
+            upstream.on('end', () => resolve({
+              bytes: Buffer.concat(chunks), contentType, location: null, status,
+            }))
+            upstream.on('error', reject)
+            upstream.on('aborted', () => reject(new Error('Upstream response aborted')))
+          },
+        )
+        request.on('error', reject)
+      })
+      if (!response.location) {
+        return { bytes: response.bytes, contentType: response.contentType, status: response.status }
       }
-      throw new Error('Upstream response too large')
+      if (hop === 5) throw new Error('Upstream redirect limit exceeded')
+      current = new URL(response.location, target.url)
     }
-
-    const body = res.body
-    if (!body) return { bytes: Buffer.alloc(0), contentType, status: res.status }
-    const reader = body.getReader()
-    const chunks: Uint8Array[] = []
-    let size = 0
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      if (!value) continue
-      size += value.byteLength
-      if (maxBytes > 0 && size > maxBytes) {
-        try {
-          controller?.abort()
-        } catch {
-          void 0
-        }
-        throw new Error('Upstream response too large')
-      }
-      chunks.push(value)
-    }
-    return { bytes: Buffer.concat(chunks), contentType, status: res.status }
+    throw new Error('Upstream redirect limit exceeded')
   } finally {
     if (timeoutId) clearTimeout(timeoutId)
   }

@@ -1,5 +1,5 @@
 import zlib from 'node:zlib'
-import { readStream } from '@/lib/pdf/native/pdfObjects'
+import { parseIndirectObjects, readStream } from '@/lib/pdf/native/pdfObjects'
 import type { ParsedIndirectObject } from '@/lib/pdf/native/pdfObjects'
 
 export async function testPdfReadStreamRespectsMaxDecodeBytes() {
@@ -59,5 +59,39 @@ export async function testPdfReadStreamRespectsMaxDecodeBytes() {
   } finally {
     if (prev == null) delete process.env.AGENTIC_OS_PDF_STREAM_MAX_DECODE_BYTES
     else process.env.AGENTIC_OS_PDF_STREAM_MAX_DECODE_BYTES = prev
+  }
+}
+
+export async function testParseIndirectObjectsUsesDeclaredStreamLengthWithoutSwallowingFollowingObjects() {
+  const payload = Buffer.from('x\x9cS(T\xd0O\xabr+\xca5Pp\xc9W\x08T\x00\x00\'@\x04z', 'latin1')
+  const pdf = Buffer.from([
+    '91 0 obj\n',
+    '<< /Length 24 /Filter /FlateDecode >>\n',
+    'stream\n',
+    payload.toString('latin1'),
+    'endstream\n',
+    'endobj\n',
+    '92 0 obj\n',
+    '<< /Length 4 >>\n',
+    'stream\n',
+    'test',
+    'endstream\n',
+    'endobj\n',
+    '93 0 obj\n',
+    '<< /DFCEGX 993 0 R /TSPJMR 994 0 R >>\n',
+    'endobj\n',
+  ].join(''), 'latin1')
+  const objects = parseIndirectObjects(pdf)
+  const object91 = objects.get(91)
+  const object92 = objects.get(92)
+  const object93 = objects.get(93)
+  if (!object91?.stream || object91.stream.length !== 24) {
+    throw new Error(`expected object 91 stream to honor declared length, got ${String(object91?.stream?.length || 0)}`)
+  }
+  if (!object92?.stream || object92.stream.toString('latin1') !== 'test') {
+    throw new Error(`expected object 92 stream to remain reachable, got ${JSON.stringify(object92?.stream?.toString('latin1') || null)}`)
+  }
+  if (!object93?.dict || object93.rawStart <= (object91.rawEnd || 0)) {
+    throw new Error(`expected object 93 to survive after object 91 stream parsing, got ${JSON.stringify(object93)}`)
   }
 }

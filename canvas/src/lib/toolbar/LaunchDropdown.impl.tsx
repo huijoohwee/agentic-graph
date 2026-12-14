@@ -34,6 +34,7 @@ import {
 } from './workspaceLaunchControlRuntime'
 import { targetSkillsCommandsMcpInvocation } from '@/features/agentic-os/skillsCommandsMcpTarget'
 import { IMPORT_URL_AGENT_READY_MCP_TOOL_NAME } from '@/features/agent-ready/importUrlAgentReadyContract.mjs'
+import { openLaunchFilePicker, PdfImportMenuItem, requestPdfImportFilePicker } from './PdfImportMenuItem'
 
 const WORKSPACE_IMPORT_ACCEPT = [...SOURCE_FILES_FORMATS.import, '.mdx'].join(',')
 const WORKSPACE_IMPORT_IMAGE_ACCEPT = '.png,.jpg,.jpeg,.webp,.gif,.avif,image/png,image/jpeg,image/webp,image/gif,image/avif'
@@ -57,6 +58,7 @@ export function LaunchDropdown({
   onCloseMainPanel,
 }: LaunchDropdownProps) {
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
+  const pdfInputRef = React.useRef<HTMLInputElement | null>(null)
   const imageInputRef = React.useRef<HTMLInputElement | null>(null)
   const folderInputRef = React.useRef<HTMLInputElement | null>(null)
   const [exportMenuOpen, setExportMenuOpen] = React.useState(false)
@@ -95,24 +97,7 @@ export function LaunchDropdown({
     setPdfMenuOpen(false)
   }, [])
 
-  const openFilePicker = React.useCallback((el: HTMLInputElement | null) => {
-    if (!el) return false
-    try {
-      const anyEl = el as unknown as { showPicker?: () => void }
-      if (typeof anyEl.showPicker === 'function') {
-        anyEl.showPicker()
-        return true
-      }
-    } catch {
-      void 0
-    }
-    try {
-      el.click()
-      return true
-    } catch {
-      return false
-    }
-  }, [])
+  const openFilePicker = openLaunchFilePicker
 
   const importLocalFilesFallback = React.useCallback(
     async (files: FileList | ReadonlyArray<File> | null) => {
@@ -260,6 +245,7 @@ export function LaunchDropdown({
       openWorkflowManager()
       return { status: 'applied', message: 'Opened Workflow Manager.' }
     }
+    if (optionId === 'importPdf:choose') return requestPdfImportFilePicker(pdfInputRef.current, openFilePicker)
     if (optionId === 'importLocalFiles:choose' || optionId === 'importImage:choose') {
       const input = optionId === 'importLocalFiles:choose' ? fileInputRef.current : imageInputRef.current
       if (!openFilePicker(input)) throw new Error('The browser file chooser is unavailable.')
@@ -475,6 +461,11 @@ export function LaunchDropdown({
               <WorkspaceLaunchRowValue label="Import local files" value="Choose files" optionId="importLocalFiles:choose" />
             </button>
           </li>
+
+          <PdfImportMenuItem {...{
+            inputRef: pdfInputRef, menuIconClass, menuItemClass, importLocalFilesFallback,
+            onClose, openFilePicker, pushUiToast,
+          }} />
 
           <li className="list-none">
             <button type="button" className={menuItemClass} aria-label="Import Image" onClick={() => openFilePicker(imageInputRef.current)}>

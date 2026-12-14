@@ -1,3 +1,5 @@
+import { isLikelyCorruptedPdfText } from './pdfTextQuality'
+
 const hasSpacingArtifacts = (line: string): boolean => {
   const s = String(line || '')
   if (!s) return false
@@ -362,6 +364,15 @@ export function normalizePdfExtractedMarkdown(markdown: string): string {
   let changed = false
   const out = lines.map((line) => {
     const next = normalizeSpacedLine(line)
+    if (
+      next.trim() &&
+      !/^## Page [1-9][0-9]*\s*$/u.test(next.trim()) &&
+      !/^!\[/u.test(next) &&
+      isLikelyCorruptedPdfText(next)
+    ) {
+      changed = true
+      return ''
+    }
     if (next !== line) changed = true
     return next
   })

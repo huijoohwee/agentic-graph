@@ -6,6 +6,7 @@ import { embedPdfAssetsInMarkdown } from '../embedPdfAssetsInMarkdown'
 import { convertPdfBytesToMarkdown, writePdfAssets } from '../native/nativePdfToMarkdownNode'
 import { fetchBytesWithLimits, isHttpUrl, readNumberFromEnv, readRequestBodyBytes, withTimeout } from './pdfHttp'
 import { parsePdfConvertRequest } from './pdfConvertRequest'
+import { describeNonPdfResponse, deriveMarkdownNameFromPdfFilename, derivePdfTitleFromUrl, isPdfMagicBytes } from './pdfImportResponseValidation'
 
 type PdfConvertResult = { ok: true; markdown: string; name: string } | { ok: false; error: string }
 
@@ -21,24 +22,6 @@ function derivePdfNameFromUrl(urlParam: string): string {
   } catch {
     return 'document.md'
   }
-}
-
-function derivePdfTitleFromUrl(urlParam: string): string {
-  try {
-    const url = new URL(urlParam)
-    const parts = url.pathname.split('/').filter(Boolean)
-    const last = parts[parts.length - 1] || ''
-    return last || 'document.pdf'
-  } catch {
-    return 'document.pdf'
-  }
-}
-
-function deriveMarkdownNameFromPdfFilename(name: string): string {
-  const raw = String(name || '').trim()
-  if (!raw) return 'document.md'
-  const base = raw.replace(/\.pdf$/i, '') || 'document'
-  return `${base}.md`
 }
 
 function createPdfAssetStoreCache() {
@@ -227,6 +210,7 @@ export async function convertPdfToMarkdown(opts: {
     let pdfBytes: Buffer | null = null
     if (opts.body) {
       if (maxPdfBytes > 0 && opts.body.length > maxPdfBytes) return { ok: false, error: 'PDF is too large' }
+      if (!isPdfMagicBytes(opts.body)) return { ok: false, error: describeNonPdfResponse({ source: 'body', contentType: 'application/octet-stream' }) }
       pdfBytes = opts.body
     } else if (opts.url) {
       if (!isHttpUrl(opts.url)) return { ok: false, error: 'Invalid PDF url' }
@@ -241,7 +225,12 @@ export async function convertPdfToMarkdown(opts: {
           'Accept-Language': 'en-US,en;q=0.9',
         },
       })
-      if (upstream.status < 200 || upstream.status >= 300) return { ok: false, error: `Upstream fetch failed (${upstream.status})` }
+      if (upstream.status < 200 || upstream.status >= 300) {
+        return { ok: false, error: describeNonPdfResponse({ source: 'url', status: upstream.status, contentType: upstream.contentType }) }
+      }
+      if (!isPdfMagicBytes(upstream.bytes)) {
+        return { ok: false, error: describeNonPdfResponse({ source: 'url', status: upstream.status, contentType: upstream.contentType }) }
+      }
       pdfBytes = upstream.bytes
     } else {
       await cleanup()

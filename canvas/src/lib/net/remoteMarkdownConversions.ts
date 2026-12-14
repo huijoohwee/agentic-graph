@@ -1,6 +1,7 @@
 import { unwrapUserProvidedText } from '@/lib/url'
 import { deriveMarkdownNameFromPdfFilename } from '@/features/toolbar/ingestUtils'
 import { buildPdfConvertQueryParamsFromStore } from '@/lib/pdf/pdfImportClientPrefs'
+import { encodePdfImportFilenameHeader } from '@/lib/pdf/pdfFilenameHeader'
 import { convertWebpageUrlToMarkdownViaBrowser } from '@/lib/websites/webpageClientConvert'
 import { fetchYouTubeTranscriptConversion } from './youtubeTranscriptConversion'
 
@@ -90,7 +91,7 @@ export async function convertPdfFileToMarkdown(file: File): Promise<RemoteMarkdo
       headers: {
         'Content-Type': 'application/pdf',
         Accept: 'application/json',
-        'X-Import-Filename': file.name || '',
+        'X-Import-Filename': encodePdfImportFilenameHeader(file.name || ''),
       },
       body: buf,
     })

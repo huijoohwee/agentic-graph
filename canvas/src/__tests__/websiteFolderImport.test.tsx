@@ -1,6 +1,7 @@
 import { repairCapturedMarkdownTables } from '@/features/markdown-workspace/workspaceImport/repairCapturedMarkdownTables'
 import { useWorkspaceMutationActions } from '@/features/markdown-workspace/useWorkspaceFileActions/mutationActions'
 import { createMemoryWorkspaceFs } from '@/features/workspace-fs/workspaceFsMemory'
+import { buildPdfWorkspaceMarkdownText } from '@/lib/pdf/pdfWorkspaceImportedMarkdown'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import React, { act } from 'react'
@@ -258,4 +259,61 @@ test('checked saved pages repair from their own captures, leave other files alon
     assert.equal(await fs.readFileText('/missing.md'), page('missing'))
     assert.equal(failures.length, 3)
   } finally { await act(async () => root.unmount()); host.remove(); useWebsiteImportSelectionSession.setState({ session: null }); globalThis.fetch = previousFetch; restore() }
+})
+
+test('pdf workspace notes refresh from saved source pdf even without a URL source', async () => {
+  const { restore } = await initJsdomHarness(), previousFetch = globalThis.fetch
+  const staleText = buildPdfWorkspaceMarkdownText({
+    docId: 'doc-123',
+    outputDirRel: '.agentic-graph-workspace',
+    markdown: '## Page 1\n\nOld extracted content',
+  }).text
+  const fs = createMemoryWorkspaceFs({
+    initialEntries: [{ path: '/notes/imported.md', name: 'imported.md', parentPath: '/notes', kind: 'file', updatedAtMs: 1, text: staleText }],
+  })
+  let actions!: ReturnType<typeof useWorkspaceMutationActions>
+  const failures: string[] = []
+  globalThis.fetch = (async input => {
+    const url = new URL(String(input), document.baseURI)
+    assert.equal(url.pathname, '/__pdf_workspace/doc/doc-123')
+    assert.equal(url.searchParams.get('outputDirRel'), '.agentic-graph-workspace')
+    assert.equal(url.searchParams.get('refresh'), '1')
+    return new Response(JSON.stringify({
+      ok: true,
+      docId: 'doc-123',
+      meta: { docId: 'doc-123', title: 'Imported PDF', sourceName: 'sample.pdf', createdAtMs: 1, updatedAtMs: 2 },
+      markdown: '## Page 1\n\n![Page 1](/__pdf_workspace/assets/doc-123/page-0001-img3.png)\n\nNew extracted content\n\n## Page 2\n\nMore content',
+      anchorMap: { docId: 'doc-123', nodes: [], domIdByAnchorId: {} },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }) as typeof fetch
+  function Harness() {
+    actions = useWorkspaceMutationActions({ core: { status: { setStatusInfo() {}, setStatusError() {}, setStatusProgress() {},
+      setStatusWarning() {}, clearStatus() {}, buildWebpageImportStageLabel: () => '' } },
+      ctx: { getFs: async () => fs, refresh: async () => ({ entries: await fs.listEntries(), sourcesByPath: {} }), openedPath: '/notes/imported.md',
+        selectionPath: null, selectionEntryKind: null, activeDocumentKey: '', getOpenEditor: () => ({ path: null, dirty: false }),
+        setActiveText() {}, setEntries() {}, lastLoadedRef: React.useRef(null), setActiveMarkdownDocument: async () => true,
+        setActivePathSafe() {}, setSelectionPathSafe() {} } })
+    return null
+  }
+  const host = document.createElement('div'); document.body.append(host)
+  const root = createRoot(host)
+  try {
+    await act(async () => root.render(<Harness />))
+    const success = await actions.refreshFileFromSource('/notes/imported.md', undefined, {
+      silent: true,
+      onFailure: error => failures.push(error.message),
+    })
+    assert.equal(success, true)
+    const nextText = await fs.readFileText('/notes/imported.md')
+    assert.match(String(nextText || ''), /kgPdfWorkspaceDocId: "doc-123"/)
+    assert.match(String(nextText || ''), /Page images are available in Source Files under `imported\/assets`\./)
+    assert.match(String(nextText || ''), /## Page 2/)
+    assert.match(String(nextText || ''), /New extracted content/)
+    assert.equal(failures.length, 0)
+  } finally {
+    await act(async () => root.unmount())
+    host.remove()
+    globalThis.fetch = previousFetch
+    restore()
+  }
 })

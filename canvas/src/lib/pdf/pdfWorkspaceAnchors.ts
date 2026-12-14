@@ -24,6 +24,7 @@ export type PdfWorkspaceDocumentMeta = {
   docId: DocumentId
   title: string
   sourceName: string
+  sourceUrl?: string
   createdAtMs: number
   updatedAtMs: number
 }

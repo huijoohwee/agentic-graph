@@ -1,5 +1,6 @@
 import { inferImageToMarkdownViaRemoteOcr } from '../../ocr/remoteOcrClient'
 import { shiftMarkdownHeadings } from '../../markdown/shiftMarkdownHeadings'
+import { isLikelyCorruptedPdfText } from '../pdfTextQuality'
 import type { NativePdfAsset, TextFragment } from './types'
 
 export type PdfOcrEnhanceConfig = {
@@ -37,7 +38,8 @@ export async function maybeEnhancePageWithOcr(args: {
   })()
 
   const textChars = args.textFragments.reduce((sum, f) => sum + String(f.text || '').trim().length, 0)
-  if (mode === 'fallback' && textChars >= minTextChars) return null
+  const combinedText = args.textFragments.map(fragment => String(fragment.text || '').trim()).filter(Boolean).join(' ')
+  if (mode === 'fallback' && textChars >= minTextChars && !isLikelyCorruptedPdfText(combinedText)) return null
   if (!args.imageAssets || args.imageAssets.length === 0) return null
 
   const candidates = args.imageAssets

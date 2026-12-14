@@ -1,6 +1,7 @@
 import type { IncomingMessage } from 'node:http'
 import { PassThrough } from 'node:stream'
 import { parsePdfConvertRequest } from '@/lib/pdf/server/pdfConvertRequest'
+import { encodePdfImportFilenameHeader } from '@/lib/pdf/pdfFilenameHeader'
 
 function mockReq(url: string): IncomingMessage {
   const s = new PassThrough() as unknown as IncomingMessage
@@ -30,4 +31,16 @@ export async function testPdfConvertQueryParsesOptionalLimitOverrides() {
   if (parsed.overrides.maxFormXObjectBytes !== 11111) throw new Error('expected maxFormXObjectBytes parsed')
   if (parsed.overrides.maxFormXObjectStreamBytes !== 12121) throw new Error('expected maxFormXObjectStreamBytes parsed')
   if (parsed.overrides.maxFormXObjectCount !== 0) throw new Error('expected maxFormXObjectCount parsed')
+}
+
+export async function testPdfConvertQueryDecodesUnicodeFilenameHeader() {
+  const req = mockReq('/__convert_pdf')
+  ;(req as unknown as { headers: Record<string, string> }).headers = {
+    host: 'localhost',
+    'x-import-filename': encodePdfImportFilenameHeader('Dola Work × Lark 案例演示｜中英全文.pdf'),
+  }
+  const parsed = parsePdfConvertRequest({ req })
+  if (parsed.nameHint !== 'Dola Work × Lark 案例演示｜中英全文.pdf') {
+    throw new Error(`expected decoded unicode filename header, got ${JSON.stringify(parsed.nameHint)}`)
+  }
 }
