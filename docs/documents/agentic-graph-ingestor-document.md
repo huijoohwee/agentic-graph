@@ -129,18 +129,18 @@
 
 ### Component: PDF Ingestion
 
-**Responsibility**: Imports PDF from local files or URLs via server-side conversion to Markdown.
+**Responsibility**: Imports PDF from local files or URLs through the markdown-workspace pipeline, using the shared server-side PDF conversion layer and workspace artifact flow.
 
 **Processing Flow**: Upload to server → native Node PDF extraction (Docling-inspired reading order + heuristics) → optional image extraction → Markdown normalization → Markdown response → parse as Markdown
 
 | Context              | Intent                          | Directive                                                                                   | Module           | Class/Object    | Function/Method         | Dependency     | Input                        | Output                 | Decision Logic                   |
 |----------------------|---------------------------------|---------------------------------------------------------------------------------------------|------------------|-----------------|-------------------------|----------------|------------------------------|------------------------|----------------------------------|
-| Local Upload         | Send PDF to server              | - [ ] Read file as bytes; POST to endpoint; forbid oversized files                        | pdfImport        | PDFUploader     | uploadLocalPDF          | fetch          | File object                  | Markdown text          | File size check then POST        |
-| URL Conversion       | Request server conversion       | - [ ] Encode URL; POST to endpoint; forbid malformed URLs                                 | pdfImport        | PDFConverter    | convertRemotePDF        | fetch          | PDF URL                      | Markdown text          | URL validation then POST         |
-| Server Response      | Parse conversion result         | - [ ] Check ok flag; extract markdown/name; forbid ignoring errors                        | pdfImport        | ResponseParser  | parseConversionResult   | —              | Server JSON response         | {markdown, name}       | ok check then field extraction   |
+| Local Upload         | Send PDF to workspace server    | - [ ] Read file as bytes; POST to workspace endpoint; forbid oversized files              | workspacePdfImport | WorkspacePdfClient | importPdfToWorkspace | fetch          | File object                  | {docId, artifacts}     | File size check then POST        |
+| URL Conversion       | Request shared server conversion| - [ ] Encode URL; POST to shared endpoint; forbid malformed URLs                          | workspacePdfImport | WorkspacePdfUrl | convertPdfUrlToMarkdown | fetch          | PDF URL                      | Markdown text          | URL validation then POST         |
+| Workspace Fetch      | Read converted workspace doc    | - [ ] Resolve docId artifacts; forbid bypassing workspace metadata                        | workspacePdfImport | WorkspacePdfClient | fetchPdfWorkspaceDoc | fetch          | {docId, outputDirRel}        | {markdown, anchorMap}  | doc lookup then artifact read    |
 | Extraction Engine    | Extract text in reading order   | - [ ] Use layout-informed heuristics; preserve semantics; forbid dataset assumptions       | server (vite)    | NativePdfReader | convertPdfFileToMarkdown| node           | PDF bytes                    | Markdown text          | Sort by y/x, stitch fragments    |
 | Image Extraction     | Preserve embedded images        | - [ ] Extract safe embedded images; serve via asset handler; forbid path traversal         | server (vite)    | PdfAssetBridge  | writePdfAssets          | fs             | PDF objects                  | Asset files            | DCTDecode only, sanitized names  |
-| Text Normalization   | Improve extracted readability   | - [ ] Normalize spaced-letter runs; preserve semantics; forbid unreadable extraction      | pdfImport        | MarkdownNormalizer | normalizePdfMarkdown  | —              | Markdown text                | Markdown text          | Heuristic spaced-letter detection |
+| Text Normalization   | Improve extracted readability   | - [ ] Normalize spaced-letter runs; preserve semantics; forbid unreadable extraction      | workspacePdfImport | MarkdownNormalizer | normalizePdfMarkdown  | —              | Markdown text                | Markdown text          | Heuristic spaced-letter detection |
 
 ---
 
@@ -218,7 +218,7 @@
 | Fetching         | ingestUtils               | FetchManager           | `fetchRemoteContent`             | Manager retrieves remote content → handles CORS via proxy                     | fetch, URL parser                    | URL string, proxy endpoint                    | ~150   |
 | Markdown         | markdownImport            | MarkdownImporter       | `performMarkdownImport`          | Importer fetches/parses Markdown → extracts media → stores graph              | Parser Registry, ingestUtils         | Markdown text, GraphData                      | ~200   |
 | HTML             | htmlImport                | HTMLImporter           | `performHtmlImport`              | Importer fetches HTML → converts to Markdown → parses to graph                | html-parser, Parser Registry         | HTML text, Markdown, GraphData                | ~150   |
-| PDF              | pdfImport                 | PDFImporter            | `performPdfImport`               | Importer uploads PDF → receives Markdown → parses to graph                    | Server endpoint, Parser Registry     | PDF bytes/URL, Markdown, GraphData            | ~100   |
+| PDF              | workspacePdfImport        | WorkspacePdfImporter   | `importPdfFile`                  | Importer uploads PDF → receives workspace doc/artifacts → writes Markdown file | Workspace endpoint, Parser Registry  | PDF bytes/URL, Markdown, GraphData            | ~100   |
 | JSON-LD          | jsonImport                | JSONLDImporter         | `parseJsonLd`                    | Importer interprets @graph → applies AgenticRAG → builds GraphData            | —                                    | JSON-LD object, GraphData                     | ~250   |
 | JSON             | jsonImport                | JSONImporter           | `rawToGraphData`                 | Importer normalizes JSON → extracts nodes/edges → wraps as GraphData          | —                                    | JSON object, GraphData                        | ~200   |
 | Conversion       | jsonToMarkdown            | JSONMarkdownConverter  | `convertToMarkdown`              | Converter analyzes JSON → selects mode → renders Markdown                     | —                                    | JSON object, mode string, Markdown text       | ~300   |
@@ -273,9 +273,12 @@ canvas/
 │   │   ├── toolbar/
 │   │   │   ├── markdownImportAction.ts
 │   │   │   ├── htmlImportAction.ts
-│   │   │   ├── pdfImportAction.ts
 │   │   │   ├── jsonImportAction.ts
 │   │   │   └── toolMenu.ts
+│   │   ├── markdown-workspace/
+│   │   │   └── workspaceImport/
+│   │   │       ├── localImport.ts
+│   │   │       └── localImportPdf.ts
 │   │   ├── parsers/
 │   │   │   ├── default.ts
 │   │   │   ├── html-parser.ts

@@ -89,12 +89,12 @@
       "documentUrl": "https://github.com/huijoohwee/agentic-graph/blob/main/canvas/src/features/toolbar/htmlImportAction.ts"
     },
     {
-      "@id": "kg:file/pdfImportAction.ts",
+      "@id": "kg:file/workspaceImport/localImportPdf.ts",
       "@type": "kg:Node",
       "labels": ["File"],
-      "name": "toolbar/pdfImportAction.ts (PDF import → Markdown)",
-      "documentPath": "canvas/src/features/toolbar/pdfImportAction.ts",
-      "documentUrl": "https://github.com/huijoohwee/agentic-graph/blob/main/canvas/src/features/toolbar/pdfImportAction.ts"
+      "name": "workspaceImport/localImportPdf.ts (PDF import → workspace Markdown)",
+      "documentPath": "canvas/src/features/markdown-workspace/workspaceImport/localImportPdf.ts",
+      "documentUrl": "https://github.com/huijoohwee/agentic-graph/blob/main/canvas/src/features/markdown-workspace/workspaceImport/localImportPdf.ts"
     },
     {
       "@id": "kg:file/youtubeImportAction.ts",
@@ -260,12 +260,12 @@
       "documentUrl": "https://github.com/huijoohwee/agentic-graph/blob/main/canvas/src/features/toolbar/htmlImportAction.ts"
     },
     {
-      "@id": "kg:fn/performPdfImport",
+      "@id": "kg:fn/importPdfFile",
       "@type": "kg:Node",
       "labels": ["Function"],
-      "name": "performPdfImport(type, providedUrl?)",
-      "documentPath": "canvas/src/features/toolbar/pdfImportAction.ts",
-      "documentUrl": "https://github.com/huijoohwee/agentic-graph/blob/main/canvas/src/features/toolbar/pdfImportAction.ts"
+      "name": "importPdfFile(args)",
+      "documentPath": "canvas/src/features/markdown-workspace/workspaceImport/localImportPdf.ts",
+      "documentUrl": "https://github.com/huijoohwee/agentic-graph/blob/main/canvas/src/features/markdown-workspace/workspaceImport/localImportPdf.ts"
     },
     {
       "@id": "kg:fn/performYouTubeImport",
@@ -331,7 +331,7 @@
 
     { "@id": "kg:edge/import-contains-markdownImportAction", "@type": "kg:Edge", "source": "kg:stage/import", "target": "kg:file/markdownImportAction.ts", "label": "contains" },
     { "@id": "kg:edge/import-contains-htmlImportAction", "@type": "kg:Edge", "source": "kg:stage/import", "target": "kg:file/htmlImportAction.ts", "label": "contains" },
-    { "@id": "kg:edge/import-contains-pdfImportAction", "@type": "kg:Edge", "source": "kg:stage/import", "target": "kg:file/pdfImportAction.ts", "label": "contains" },
+    { "@id": "kg:edge/import-contains-localImportPdf", "@type": "kg:Edge", "source": "kg:stage/import", "target": "kg:file/workspaceImport/localImportPdf.ts", "label": "contains" },
     { "@id": "kg:edge/import-contains-youtubeImportAction", "@type": "kg:Edge", "source": "kg:stage/import", "target": "kg:file/youtubeImportAction.ts", "label": "contains" },
     { "@id": "kg:edge/import-contains-jsonImportAction", "@type": "kg:Edge", "source": "kg:stage/import", "target": "kg:file/jsonImportAction.ts", "label": "contains" },
     { "@id": "kg:edge/import-contains-ingestUtils", "@type": "kg:Edge", "source": "kg:stage/import", "target": "kg:file/ingestUtils.ts", "label": "contains" },
@@ -339,12 +339,11 @@
 
     { "@id": "kg:edge/markdownImportAction-contains-performMarkdownImport", "@type": "kg:Edge", "source": "kg:file/markdownImportAction.ts", "target": "kg:fn/performMarkdownImport", "label": "contains" },
     { "@id": "kg:edge/htmlImportAction-contains-performHtmlImport", "@type": "kg:Edge", "source": "kg:file/htmlImportAction.ts", "target": "kg:fn/performHtmlImport", "label": "contains" },
-    { "@id": "kg:edge/pdfImportAction-contains-performPdfImport", "@type": "kg:Edge", "source": "kg:file/pdfImportAction.ts", "target": "kg:fn/performPdfImport", "label": "contains" },
+    { "@id": "kg:edge/localImportPdf-contains-importPdfFile", "@type": "kg:Edge", "source": "kg:file/workspaceImport/localImportPdf.ts", "target": "kg:fn/importPdfFile", "label": "contains" },
     { "@id": "kg:edge/youtubeImportAction-contains-performYouTubeImport", "@type": "kg:Edge", "source": "kg:file/youtubeImportAction.ts", "target": "kg:fn/performYouTubeImport", "label": "contains" },
 
     { "@id": "kg:edge/performMarkdownImport-calls-loader", "@type": "kg:Edge", "source": "kg:fn/performMarkdownImport", "target": "kg:fn/loadGraphDataFromTextViaParser", "label": "calls" },
     { "@id": "kg:edge/performHtmlImport-calls-loader", "@type": "kg:Edge", "source": "kg:fn/performHtmlImport", "target": "kg:fn/loadGraphDataFromTextViaParser", "label": "calls" },
-    { "@id": "kg:edge/performPdfImport-calls-loader", "@type": "kg:Edge", "source": "kg:fn/performPdfImport", "target": "kg:fn/loadGraphDataFromTextViaParser", "label": "calls" },
 
     { "@id": "kg:edge/parse-contains-loader", "@type": "kg:Edge", "source": "kg:stage/parse", "target": "kg:file/parsers/loader.ts", "label": "contains" },
     { "@id": "kg:edge/parse-contains-registry", "@type": "kg:Edge", "source": "kg:stage/parse", "target": "kg:file/parsers/registry.ts", "label": "contains" },

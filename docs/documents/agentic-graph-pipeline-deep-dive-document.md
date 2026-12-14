@@ -94,7 +94,7 @@ Canonical GraphData (Zustand store)
 - UI import entrypoints (format-specific):
   - Markdown: [markdownImportAction.ts](../../canvas/src/features/toolbar/markdownImportAction.ts)
   - HTML → Markdown: [htmlImportAction.ts](../../canvas/src/features/toolbar/htmlImportAction.ts)
-  - PDF → Markdown: [pdfImportAction.ts](../../canvas/src/features/toolbar/pdfImportAction.ts)
+  - PDF → Markdown (workspace path): [localImport.ts](../../canvas/src/features/markdown-workspace/workspaceImport/localImport.ts) + [localImportPdf.ts](../../canvas/src/features/markdown-workspace/workspaceImport/localImportPdf.ts)
   - YouTube → Markdown (+ transcript JSON): [youtubeImportAction.ts](../../canvas/src/features/toolbar/youtubeImportAction.ts) (Source Files → YouTube)
   - JSON/JSON-LD/CSV: [jsonImportAction.ts](../../canvas/src/features/toolbar/jsonImportAction.ts)
 - Local/URL loader bridge (markdown workspace): [useMarkdownLoader.ts](../../canvas/src/features/markdown-workspace/useMarkdownLoader.ts)
