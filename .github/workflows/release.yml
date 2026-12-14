@@ -216,11 +216,20 @@ jobs:
       - { name: Persist isolated Dev receipts, if: always() && steps.dev_promotion.outcome != 'skipped', uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a, with: { name: 'pages-dev-evidence-${{ inputs.source_sha }}-${{ github.run_id }}', path: '${{ runner.temp }}/pages-dev-evidence', if-no-files-found: error, retention-days: 7 } }
       - name: Enforce sole deployment ownership
         working-directory: agentic-graph
-        env: *cloudflare_release_environment
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', GH_TOKEN: '${{ secrets.HUIJOOHWEE_PUSH_TOKEN }}' }
         run: |
           node scripts/production-gamexr.mjs settings
           npm run --silent release:main-authority:check -- --source-sha "$RELEASE_SHA"
           npm run --silent release:candidate:authorization -- verify --candidate "$RUNNER_TEMP/production-authorization/production-release-candidate.json" --local-review "$RUNNER_TEMP/production-authorization/local-review-candidate.json" --readiness "$GITHUB_WORKSPACE/huijoohwee/.well-known/runtime-readiness.json" --source-sha "$RELEASE_SHA" --source-tree "$(git rev-parse HEAD^{tree})" --docs-sha "${{ needs.verify.outputs.docs_revision }}" --docs-root "$GITHUB_WORKSPACE/agentic-os" --candidate-digest "$PRODUCTION_CANDIDATE_DIGEST"
+          gh api repos/huijoohwee/huijoohwee/branches/main/protection --jq '
+            if (.enforce_admins.enabled == true)
+              and (.required_pull_request_reviews.required_approving_review_count >= 1)
+              and (.required_pull_request_reviews.dismiss_stale_reviews == true)
+              and ([.required_status_checks.checks[]? | select(.context == "Runtime Readiness Gate" and .app_id == 15368)] | length == 1)
+              and (.allow_force_pushes.enabled == false)
+              and (.allow_deletions.enabled == false)
+            then "Production mirror main protection verified"
+            else error("Production mirror main requires one review, stale-review dismissal, the pinned Runtime Readiness Gate, and admin/force/delete protection") end'
           npm run --silent runtime:pages:owner-enforce
       - name: Select reviewed production runtime profile
         id: runtime_profile

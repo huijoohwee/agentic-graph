@@ -27,6 +27,22 @@ for attempt in $(seq 1 60); do
   sleep 2
 done
 timeout --foreground --kill-after=30s 25m gh pr checks "$url" --repo huijoohwee/huijoohwee --required --watch --interval 5
+review_decision=''
+for attempt in $(seq 1 180); do
+  review_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json reviewDecision,headRefOid --jq '[.reviewDecision // "", .headRefOid] | @tsv')"
+  IFS=$'\t' read -r review_decision reviewed_head_sha <<< "$review_state"
+  if [ "$reviewed_head_sha" != "$mirror_head_sha" ]; then
+    echo 'Mirror PR head changed while awaiting its required review.' >&2
+    exit 1
+  fi
+  if [ "$review_decision" = 'APPROVED' ]; then break; fi
+  if [ "$attempt" -eq 180 ]; then
+    echo 'Mirror PR did not receive an approving review within 30 minutes.' >&2
+    exit 1
+  fi
+  sleep 10
+done
+test "$review_decision" = 'APPROVED'
 npm --prefix ../agentic-graph run --silent release:main-authority:check -- --source-sha "$RELEASE_SHA"
 npm --prefix ../agentic-graph run --silent release:candidate:authorization -- verify --candidate "$RUNNER_TEMP/production-authorization/production-release-candidate.json" --local-review "$RUNNER_TEMP/production-authorization/local-review-candidate.json" --readiness "$GITHUB_WORKSPACE/huijoohwee/.well-known/runtime-readiness.json" --source-sha "$RELEASE_SHA" --source-tree "$(git -C ../agentic-graph rev-parse HEAD^{tree})" --docs-sha "$DOCS_REVISION" --docs-root "$GITHUB_WORKSPACE/agentic-os" --candidate-digest "$PRODUCTION_CANDIDATE_DIGEST"
 pages_attempt_identity="github-actions:${GITHUB_REPOSITORY}:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}:pages"

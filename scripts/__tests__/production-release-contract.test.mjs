@@ -348,10 +348,28 @@ test('verified production mirror triggers Git Pages before exact deployment and 
     assertInOrder(stepSource, ['release:main-authority:check', mutationCommand])
     assertIncludes(stepSource, ['release:candidate:authorization -- verify'])
   }
+  const ownerEnforcementStep = workflowStep(deployJob, 'Enforce sole deployment ownership')
+  assertInOrder(ownerEnforcementStep, [
+    'gh api repos/huijoohwee/huijoohwee/branches/main/protection',
+    '.required_approving_review_count >= 1',
+    '.dismiss_stale_reviews == true',
+    'select(.context == "Runtime Readiness Gate" and .app_id == 15368)',
+    '.allow_force_pushes.enabled == false',
+    '.allow_deletions.enabled == false',
+    'runtime:pages:owner-enforce',
+  ])
   const publishStep = workflowStep(deployJob, 'Trigger Git Pages deployment from protected mirror')
   assertIncludes(publishStep, [ 'bash ../agentic-graph/scripts/publish-production-mirror.sh', 'HUIJOOHWEE_PUSH_TOKEN', 'DOCS_REVISION' ])
   const publisherScript = fs.readFileSync(path.resolve(repoRoot, 'scripts', 'publish-production-mirror.sh'), 'utf8')
-  assertInOrder(publisherScript, [ 'git push origin', 'gh pr create', 'gh pr checks "$url" --repo huijoohwee/huijoohwee --required --watch --interval 5', 'gh pr merge "$url" --repo huijoohwee/huijoohwee --squash --delete-branch' ])
+  assertInOrder(publisherScript, [
+    'git push origin',
+    'gh pr create',
+    'gh pr checks "$url" --repo huijoohwee/huijoohwee --required --watch --interval 5',
+    'gh pr view "$url" --repo huijoohwee/huijoohwee --json reviewDecision,headRefOid',
+    'if [ "$reviewed_head_sha" != "$mirror_head_sha" ]; then',
+    `test "$review_decision" = 'APPROVED'`,
+    'gh pr merge "$url" --repo huijoohwee/huijoohwee --squash --delete-branch',
+  ])
   assertIncludes(publisherScript, ['release:main-authority:check', 'release:candidate:authorization -- verify'])
   assert.match(publisherScript, /--subject "\$pages_attempt_identity"/)
   assert.match(publisherScript, /--match-head-commit "\$mirror_head_sha"/)
