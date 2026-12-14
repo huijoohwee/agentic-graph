@@ -148,6 +148,85 @@ export function buildFontUnicodeMaps(
   return out
 }
 
+function decodeUtf16BeBytes(bytes: Buffer): string {
+  if (!bytes || bytes.length < 2) return ''
+  const len = bytes.length - (bytes.length % 2)
+  if (len < 2) return ''
+  const swapped = Buffer.allocUnsafe(len)
+  for (let i = 0; i + 1 < len; i += 2) {
+    swapped[i] = bytes[i + 1]
+    swapped[i + 1] = bytes[i]
+  }
+  return swapped.toString('utf16le')
+}
+
+function sanitizeDecodedPdfText(text: string): string {
+  let out = ''
+  for (const ch of String(text || '')) {
+    const code = ch.codePointAt(0) ?? 0
+    if (code === 0xfeff) continue
+    const isControl =
+      code === 0
+      || (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d)
+      || (code >= 0x7f && code <= 0x9f)
+    if (isControl) continue
+    out += ch
+  }
+  return out.replace(/[ \t]{2,}/g, ' ')
+}
+
+function scoreDecodedPdfText(text: string): number {
+  const value = String(text || '')
+  if (!value) return Number.NEGATIVE_INFINITY
+  let score = 0
+  let visible = 0
+  let asciiAlphaNumeric = 0
+  for (const ch of value) {
+    const code = ch.codePointAt(0) ?? 0
+    if (code === 0xfeff) continue
+    if (/\s/u.test(ch)) {
+      score += 1
+      continue
+    }
+    visible += 1
+    if (/[A-Za-z0-9]/u.test(ch)) {
+      asciiAlphaNumeric += 1
+      score += 5
+      continue
+    }
+    if (/\p{L}|\p{N}/u.test(ch)) {
+      score += 5
+      continue
+    }
+    if (/[-–—/:;,.!?()[\]{}'"`%+&@#*]/u.test(ch)) {
+      score += 1
+      continue
+    }
+    score -= 4
+  }
+  if (visible === 0) return Number.NEGATIVE_INFINITY
+  return score + asciiAlphaNumeric
+}
+
+function shouldTryUtf16BeDecode(bytes: Buffer, primaryText: string): boolean {
+  if (!bytes || bytes.length < 2 || bytes.length % 2 !== 0) return false
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return true
+
+  let zeroEven = 0
+  let zeroOdd = 0
+  for (let i = 0; i + 1 < bytes.length; i += 2) {
+    if (bytes[i] === 0) zeroEven += 1
+    if (bytes[i + 1] === 0) zeroOdd += 1
+  }
+  const pairCount = bytes.length / 2
+  if (pairCount > 0 && Math.max(zeroEven, zeroOdd) / pairCount >= 0.2) return true
+
+  const trimmed = String(primaryText || '').replace(/\s+/g, '')
+  if (!trimmed) return true
+  const asciiAlphaNumeric = (trimmed.match(/[A-Za-z0-9]/g) || []).length
+  return asciiAlphaNumeric / trimmed.length < 0.75
+}
+
 export function decodePdfTextBytes(bytes: Buffer, cmap: Map<string, string> | null): string {
   if (!bytes || bytes.length === 0) return ''
   const decodeWinAnsiByte = (b: number): string => {
@@ -218,7 +297,18 @@ export function decodePdfTextBytes(bytes: Buffer, cmap: Map<string, string> | nu
     return out
   }
 
-  if (!cmap || cmap.size === 0) return decodeWinAnsiBytes(bytes)
+  const candidates: string[] = []
+  const winAnsi = sanitizeDecodedPdfText(decodeWinAnsiBytes(bytes))
+  candidates.push(winAnsi)
+
+  if (!cmap || cmap.size === 0) {
+    if (shouldTryUtf16BeDecode(bytes, winAnsi)) {
+      candidates.push(sanitizeDecodedPdfText(decodeUtf16BeBytes(bytes)))
+    }
+    return candidates.reduce((best, candidate) => (
+      scoreDecodedPdfText(candidate) > scoreDecodedPdfText(best) ? candidate : best
+    ), '')
+  }
   const preferredLen = (() => {
     const preferredLenByMap: WeakMap<Map<string, string>, number> = (decodePdfTextBytes as unknown as {
       __preferredLenByMap?: WeakMap<Map<string, string>, number>
@@ -265,7 +355,14 @@ export function decodePdfTextBytes(bytes: Buffer, cmap: Map<string, string> | nu
       i += 1
     }
   }
-  return out
+  const mapped = sanitizeDecodedPdfText(out)
+  candidates.push(mapped)
+  if (shouldTryUtf16BeDecode(bytes, mapped || winAnsi)) {
+    candidates.push(sanitizeDecodedPdfText(decodeUtf16BeBytes(bytes)))
+  }
+  return candidates.reduce((best, candidate) => (
+    scoreDecodedPdfText(candidate) > scoreDecodedPdfText(best) ? candidate : best
+  ), '')
 }
 
 export function isPdfBytesToken(tok: unknown): tok is { kind: 'bytes'; bytes: Buffer } {
