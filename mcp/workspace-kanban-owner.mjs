@@ -1,12 +1,12 @@
 import { execFile as execFileCallback } from 'node:child_process';
 import { mkdtemp, realpath, rm, stat, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 const execFile = promisify(execFileCallback);
 const GRAPH_CHECKOUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TEMP_ROOT = process.env.TMPDIR || process.env.TMP || process.env.TEMP || '/tmp';
 const LIMIT = 256 * 1024;
 const SHA = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/u;
 const TASK_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u;
@@ -100,7 +100,7 @@ export async function updateWorkspaceKanbanTask(request) {
   validateUpdate(request);
   const bytes = Buffer.from(JSON.stringify(request));
   if (bytes.length > 16384) fail('TASK_INVALID', 'The task update exceeds its size limit.');
-  const directory = await mkdtemp(path.join(tmpdir(), 'agentic-graph-kanban-'));
+  const directory = await mkdtemp(path.join(TEMP_ROOT, 'agentic-graph-kanban-'));
   try {
     const input = path.join(directory, 'request.json');
     await writeFile(input, bytes, { flag: 'wx', mode: 0o600 });
