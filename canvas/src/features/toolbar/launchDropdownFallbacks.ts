@@ -5,8 +5,6 @@ import type { WorkspaceFs } from '@/features/workspace-fs/types'
 import type { VideoDownloadOptions } from '@/lib/video-download/types'
 import { activateDesignEditorSurface } from '@/features/design/designEditorLaunchState'
 import { requestMarkdownExplorerSourceFilesOpen } from '@/features/markdown/ui/useMarkdownExplorerSectionCollapseState'
-import { openMarkdownWorkspaceEditorPane } from '@/features/workspace-table/workspaceTableSsot'
-import { useGraphStore } from '@/hooks/useGraphStore'
 import { isPdfUrlImportCandidate, PDF_URL_IMPORT_PROGRESS_MESSAGE } from '@/lib/pdf/pdfUrlImportStatus'
 import { UI_TOAST_TTL_MS } from '@/lib/ui/toastTiming'
 import { normalizeImportUrlInput, normalizeWorkspaceImportUrlInput } from '@/lib/url'
@@ -74,7 +72,6 @@ async function focusFirstImportedWorkspaceFile(args: {
       '@/features/markdown-workspace/useWorkspaceFileActions/importRuntimeActions'
     ) as typeof import('@/features/markdown-workspace/useWorkspaceFileActions/importRuntimeActions')
     await activateFirstImportedWorkspaceFile({ ...args, syncUrl: true })
-    openMarkdownWorkspaceEditorPane(useGraphStore.getState())
     requestMarkdownExplorerSourceFilesOpen(focusPath)
     if (typeof window !== 'undefined') window.setTimeout(() => requestMarkdownExplorerSourceFilesOpen(focusPath), 0)
   } catch {
