@@ -15,11 +15,12 @@ function mockHttpsResponse(args: { status: number; headers?: Record<string, stri
     calls += 1
     const request = new EventEmitter() as unknown as ClientRequest
     queueMicrotask(() => {
-      const response = new PassThrough() as unknown as IncomingMessage
+      const responseStream = new PassThrough()
+      const response = responseStream as unknown as IncomingMessage
       response.statusCode = args.status
       response.headers = { ...args.headers }
       callback?.(response)
-      response.end(args.body || '')
+      responseStream.end(args.body || '')
     })
     return request
   }) as typeof https.get
