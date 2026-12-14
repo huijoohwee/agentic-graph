@@ -146,17 +146,17 @@ Before dispatch:
   exact bytes rather than rediscovering or accepting a verbal summary.
 
 Use `release:lifecycle:receipts -- materialize-clean-frontier-evidence` only when canonical
-`main` is the sole registered worktree. When one or more separately owned, attributed lanes must
-remain registered, use `materialize-native-frontier-evidence` from clean, remote-exact canonical
-`main`, with `--repository-root`, `--rollback-recapture`, `--source-sha`, `--source-tree`, and
-`--output` set to exact observed values. Retain both the evidence JSON and its `.frontier.json`
-companion outside the checkout. The native adapter reads every registered lane and its visible
-source bytes twice, binding its exact revision, tree, write set, task attribution, and recovery
-handle. An active lane may advance beyond its cached head only when that head is a verified
-ancestor of the live branch; published lanes require exact head equality. Ambiguous attribution,
-canonical drift, or any state movement during capture fails closed. The capture preserves those
-lanes and grants no authoring, integration, cleanup, or deployment authority to the release
-operator.
+`main` is the sole registered worktree. Otherwise use `materialize-native-frontier-evidence`
+from clean, remote-exact canonical `main`, pass the exact root, rollback, SHA, tree, and output,
+and retain its JSON plus `.frontier.json` outside the checkout. The adapter double-reads every
+registered lane and binds its revision, tree, write set, attribution, recovery handle, and bytes.
+It permits only visible untracked root `planning.md` and `.agentic-*plan*.md`: at most 32 regular
+files and 128,000 aggregate bytes. Their exact paths and digests enter the frontier digest bound
+by release evidence. The workflow builds Pages from the exact protected `source_sha`, excluding
+these uncommitted plans. Tracked or staged changes, symlinks, nested or unrecognized paths,
+oversized residue, ambiguous attribution, drift, or state movement fail closed. Active lanes may
+advance only from a verified ancestor; published lanes require exact head equality. Capture
+preserves every lane and grants no authoring, integration, cleanup, or deployment authority.
 
 Do not substitute a branch name, pull-request SHA, mutable tag, or remembered URL for the
 exact inputs.
