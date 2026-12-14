@@ -5,6 +5,7 @@ import type { ClientRequest, IncomingMessage } from 'node:http'
 import type { RequestOptions } from 'node:https'
 import { PassThrough } from 'node:stream'
 import { convertPdfToMarkdown } from '@/lib/pdf/server/pdfConvertServer'
+import { fetchBytesWithLimits } from '@/lib/pdf/server/pdfHttp'
 
 function mockHttpsResponse(args: { status: number; headers?: Record<string, string>; body?: string }) {
   const originalGet = https.get
@@ -83,6 +84,23 @@ export async function testConvertPdfToMarkdownRejectsRedirectsToPrivateAddresses
     assert.deepEqual(result, { ok: false, error: 'Crawler target is not a public HTTP(S) URL' })
     assert.equal(transport.calls(), 1, 'private redirect target must be rejected before a second request')
     assert.equal(transport.responseBodyWasRead(), false, 'redirect response body must not be drained')
+  } finally {
+    transport.restore()
+  }
+}
+
+export async function testFetchBytesWithLimitsEnforcesStreamByteCapWithoutContentLength() {
+  const transport = mockHttpsResponse({
+    status: 200,
+    headers: { 'content-type': 'application/pdf' },
+    body: 'x'.repeat(2048),
+  })
+  try {
+    await assert.rejects(
+      fetchBytesWithLimits({ url: 'https://93.184.216.34/large.pdf', maxBytes: 1024, timeoutMs: 5_000 }),
+      /Upstream response too large/,
+    )
+    assert.equal(transport.responseBodyWasRead(), true, 'streaming byte cap must inspect body data')
   } finally {
     transport.restore()
   }

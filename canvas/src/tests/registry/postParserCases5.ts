@@ -386,4 +386,5 @@ export const TEST_CASES_POST_PARSER_5: TestCaseTuple[] = [
   ["launchDropdown.importResult.zeroFileSummary","@/__tests__/launchDropdownImportResult.test","testLaunchDropdownImportFallbackSummaryAvoidsZeroFileSuccessText"],
   ["pdf.convertServer.rejectsLoopbackPdfUrls","@/__tests__/pdfConvertServerUrlValidation.test","testConvertPdfToMarkdownRejectsLoopbackPdfUrlsBeforeConnecting"],
   ["pdf.convertServer.rejectsRedirectsToPrivateAddresses","@/__tests__/pdfConvertServerUrlValidation.test","testConvertPdfToMarkdownRejectsRedirectsToPrivateAddresses"],
+  ["pdf.http.fetchBytes.enforcesStreamByteCap","@/__tests__/pdfConvertServerUrlValidation.test","testFetchBytesWithLimitsEnforcesStreamByteCapWithoutContentLength"],
 ]
