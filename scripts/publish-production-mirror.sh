@@ -45,15 +45,48 @@ done
 test "$review_decision" = 'APPROVED'
 npm --prefix ../agentic-graph run --silent release:main-authority:check -- --source-sha "$RELEASE_SHA"
 npm --prefix ../agentic-graph run --silent release:candidate:authorization -- verify --candidate "$RUNNER_TEMP/production-authorization/production-release-candidate.json" --local-review "$RUNNER_TEMP/production-authorization/local-review-candidate.json" --readiness "$GITHUB_WORKSPACE/huijoohwee/.well-known/runtime-readiness.json" --source-sha "$RELEASE_SHA" --source-tree "$(git -C ../agentic-graph rev-parse HEAD^{tree})" --docs-sha "$DOCS_REVISION" --docs-root "$GITHUB_WORKSPACE/agentic-os" --candidate-digest "$PRODUCTION_CANDIDATE_DIGEST"
+mirror_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,baseRefOid,headRefOid,state --jq '[.baseRefName // "", .baseRefOid // "", .headRefOid // "", .state // ""] | @tsv')"
+IFS=$'\t' read -r mirror_base_ref mirror_base_sha mirror_verified_head_sha mirror_pr_state_value <<< "$mirror_pr_state"
+if [ "$mirror_base_ref" != 'main' ]; then
+  echo 'Mirror PR base changed away from protected main before merge.' >&2
+  exit 1
+fi
+if [ "$mirror_verified_head_sha" != "$mirror_head_sha" ]; then
+  echo 'Mirror PR head changed after its required review.' >&2
+  exit 1
+fi
+main_head_before_merge="$(git ls-remote origin refs/heads/main | cut -f1)"
+if [ -z "$main_head_before_merge" ] || [ "$mirror_base_sha" != "$main_head_before_merge" ]; then
+  echo 'Mirror PR base is not the current protected main revision.' >&2
+  exit 1
+fi
+if [ "$mirror_pr_state_value" != 'OPEN' ]; then
+  echo 'Mirror PR is no longer open before merge.' >&2
+  exit 1
+fi
 pages_attempt_identity="github-actions:${GITHUB_REPOSITORY}:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}:pages"
 pages_attempt_started_at="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
 echo 'publication_attempted=true' >> "$GITHUB_OUTPUT"
 gh pr merge "$url" --repo huijoohwee/huijoohwee --squash --delete-branch --match-head-commit "$mirror_head_sha" --subject "$pages_attempt_identity" --body ''
-echo 'publication_committed=true' >> "$GITHUB_OUTPUT"
+merged_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,headRefOid,mergeCommit,state --jq '[.baseRefName // "", .headRefOid // "", .mergeCommit.oid // "", .state // ""] | @tsv')"
+IFS=$'\t' read -r merged_base_ref merged_head_sha mirror_merge_commit_sha merged_pr_state_value <<< "$merged_pr_state"
+if [ "$merged_pr_state_value" != 'MERGED' ] || [ "$merged_base_ref" != 'main' ] || [ "$merged_head_sha" != "$mirror_head_sha" ]; then
+  echo 'Mirror PR did not merge its reviewed head into protected main.' >&2
+  exit 1
+fi
+if [[ ! "$mirror_merge_commit_sha" =~ ^[0-9a-f]{40}$ ]]; then
+  echo 'Mirror PR did not report an exact merge commit.' >&2
+  exit 1
+fi
 git fetch origin main
 git checkout --detach origin/main
 publication_revision="$(git rev-parse HEAD)"
+if ! git merge-base --is-ancestor "$mirror_merge_commit_sha" "$publication_revision"; then
+  echo 'Protected main does not contain the exact mirror PR merge commit.' >&2
+  exit 1
+fi
 test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$publication_revision"
+echo 'publication_committed=true' >> "$GITHUB_OUTPUT"
 {
   echo "revision=$publication_revision"
   echo "run_identity=$pages_attempt_identity"

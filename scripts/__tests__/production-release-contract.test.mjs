@@ -457,7 +457,12 @@ test('mirror publication waits for its required check to appear before merge', (
   const checkNameIndex = publishStep.indexOf('mirror_check_name="Runtime Readiness Gate"')
   const checkDiscoveryIndex = publishStep.indexOf('for attempt in $(seq 1 60); do')
   const checkWatchIndex = publishStep.indexOf('gh pr checks "$url" --repo huijoohwee/huijoohwee --required --watch --interval 5')
+  const baseCheckIndex = publishStep.indexOf('mirror_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,baseRefOid,headRefOid,state')
   const mergeIndex = publishStep.indexOf('gh pr merge "$url" --repo huijoohwee/huijoohwee --squash --delete-branch')
+  const mergedPrCheckIndex = publishStep.indexOf('merged_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,headRefOid,mergeCommit,state')
+  const mainFetchIndex = publishStep.indexOf('git fetch origin main', mergedPrCheckIndex)
+  const mainContainsMergeIndex = publishStep.indexOf('git merge-base --is-ancestor "$mirror_merge_commit_sha" "$publication_revision"')
+  const publicationCommitIndex = publishStep.indexOf("echo 'publication_committed=true'")
   assert.ok(checkNameIndex >= 0)
   assert.ok(checkDiscoveryIndex > checkNameIndex)
   assert.match(publishStep, /select\(\.name == "Runtime Readiness Gate"\)/)
@@ -465,7 +470,20 @@ test('mirror publication waits for its required check to appear before merge', (
   assert.doesNotMatch(publishStep, /Mirror PR has no reported checks; continuing/)
   assert.match(publishStep, /gh pr checks "\$url" --repo huijoohwee\/huijoohwee --required --watch --interval 5/)
   assert.ok(checkWatchIndex > checkDiscoveryIndex)
-  assert.ok(mergeIndex > checkWatchIndex)
+  assert.ok(baseCheckIndex > checkWatchIndex)
+  assert.ok(mergeIndex > baseCheckIndex)
+  assertIncludes(publishStep, [
+    "if [ \"$mirror_base_ref\" != 'main' ]",
+    'if [ "$mirror_verified_head_sha" != "$mirror_head_sha" ]',
+    'if [ -z "$main_head_before_merge" ] || [ "$mirror_base_sha" != "$main_head_before_merge" ]',
+    "if [ \"$mirror_pr_state_value\" != 'OPEN' ]",
+    "if [ \"$merged_pr_state_value\" != 'MERGED' ] || [ \"$merged_base_ref\" != 'main' ] || [ \"$merged_head_sha\" != \"$mirror_head_sha\" ]",
+    'git merge-base --is-ancestor "$mirror_merge_commit_sha" "$publication_revision"',
+  ])
+  assert.ok(mergedPrCheckIndex > mergeIndex)
+  assert.ok(mainFetchIndex > mergedPrCheckIndex)
+  assert.ok(mainContainsMergeIndex > mainFetchIndex)
+  assert.ok(publicationCommitIndex > mainContainsMergeIndex)
 })
 test('rollback is bound to immutable deployment identities', () => {
   assert.match(pagesDeploymentScript, /deployment_trigger\?\.metadata\?\.commit_hash/)
