@@ -9,7 +9,13 @@ export type PdfUrlImportStatus = Readonly<{
 export const PDF_URL_IMPORT_PROGRESS_MESSAGE = 'Fetching PDF and converting pages…'
 
 export function isPdfUrlImportCandidate(value: string): boolean {
-  return /\.pdf(\?|#|$)/i.test(String(value || '').trim())
+  const candidate = String(value || '').trim()
+  if (!candidate) return false
+  try {
+    return /\.pdf$/i.test(new URL(candidate).pathname)
+  } catch {
+    return /\.pdf$/i.test(candidate.split(/[?#]/, 1)[0] || '')
+  }
 }
 
 let nextImportId = 0

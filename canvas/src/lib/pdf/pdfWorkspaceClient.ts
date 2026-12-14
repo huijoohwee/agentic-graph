@@ -25,6 +25,14 @@ const readJson = async <T>(res: Response): Promise<T | null> => {
   }
 }
 
+const readWorkspaceError = (res: Response, json: unknown): PdfWorkspaceImportErr => {
+  const value = json && typeof json === 'object' && 'error' in json
+    ? (json as { error?: unknown }).error
+    : null
+  const error = typeof value === 'string' ? value.trim() : ''
+  return { ok: false, error: error || `HTTP ${res.status}` }
+}
+
 const listWorkspaceDocumentsFallback = async (args: {
   docsEndpoint: string
   outputDirRel?: string | null
@@ -35,6 +43,7 @@ const listWorkspaceDocumentsFallback = async (args: {
   const target = qs.size > 0 ? `${args.docsEndpoint}?${qs.toString()}` : String(args.docsEndpoint || '')
   const res = await fetch(target, { headers: { Accept: 'application/json' } })
   const json = await readJson<PdfWorkspaceDocsResponse>(res)
+  if (!res.ok) return readWorkspaceError(res, json)
   if (json) return json
   return { ok: false, error: `HTTP ${res.status}` }
 }
@@ -61,6 +70,7 @@ const importWorkspaceBinaryFallback = async (args: {
     body,
   })
   const json = await readJson<PdfWorkspaceImportResponse>(res)
+  if (!res.ok) return readWorkspaceError(res, json)
   if (json) return json
   return { ok: false, error: `HTTP ${res.status}` }
 }
@@ -85,6 +95,7 @@ const importWorkspaceUrlFallback = async (args: {
     headers,
   })
   const json = await readJson<PdfWorkspaceImportResponse>(res)
+  if (!res.ok) return readWorkspaceError(res, json)
   if (json) return json
   return { ok: false, error: `HTTP ${res.status}` }
 }
@@ -109,6 +120,7 @@ const fetchWorkspaceDocumentFallback = async (args: {
     signal: args.signal,
   })
   const json = await readJson<PdfWorkspaceDocResponse>(res)
+  if (!res.ok) return readWorkspaceError(res, json)
   if (json) return json
   return { ok: false, error: `HTTP ${res.status}` }
 }

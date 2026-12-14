@@ -266,3 +266,29 @@ export async function testPdfWorkspaceClientImportsPdfUrlThroughWorkspaceContrac
     globalThis.fetch = originalFetch
   }
 }
+
+export async function testPdfWorkspaceClientRejectsSuccessBodiesForHttpErrors() {
+  const originalFetch = globalThis.fetch
+  try {
+    __setPdfWorkspaceImportTransportForTests({})
+    globalThis.fetch = (async () => new Response(JSON.stringify({ ok: true, docId: 'unexpected' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    })) as typeof fetch
+
+    const results = await Promise.all([
+      listPdfWorkspaceDocs(),
+      importPdfToWorkspace({ file: createPdfFile() }),
+      importPdfUrlToWorkspace({ url: 'https://example.com/paper.pdf' }),
+      fetchPdfWorkspaceDoc({ docId: 'doc-1' }),
+    ])
+    for (const result of results) {
+      if (!('error' in result) || result.error !== 'HTTP 503') {
+        throw new Error(`expected HTTP failure to override a success body, got ${JSON.stringify(result)}`)
+      }
+    }
+  } finally {
+    __resetPdfWorkspaceImportTransportForTests()
+    globalThis.fetch = originalFetch
+  }
+}

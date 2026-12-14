@@ -2,7 +2,13 @@ import assert from 'node:assert/strict'
 import { createMemoryWorkspaceFs } from '@/features/workspace-fs/workspaceFsMemory'
 import { importWorkspaceUrl } from '@/features/markdown-workspace/workspaceImport/urlImport'
 import { importContentDigest, setWorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
-import { getPdfUrlImportStatusSnapshot } from '@/lib/pdf/pdfUrlImportStatus'
+import { getPdfUrlImportStatusSnapshot, isPdfUrlImportCandidate } from '@/lib/pdf/pdfUrlImportStatus'
+
+export async function testImportWorkspaceUrlPdfCandidateChecksPathname() {
+  assert.equal(isPdfUrlImportCandidate('https://example.com/report.pdf?download=1'), true)
+  assert.equal(isPdfUrlImportCandidate('https://example.com/?attachment=paper.pdf'), false)
+  assert.equal(isPdfUrlImportCandidate('https://example.com/report.html#paper.pdf'), false)
+}
 
 async function seedUrlSource(path: string, url: string, text: string) {
   setWorkspaceEntrySource(path, {
