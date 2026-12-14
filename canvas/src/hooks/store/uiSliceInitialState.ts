@@ -91,6 +91,7 @@ export const createUiInitialState = (
         || view === 'camera'
         || view === 'design'
         || view === 'chat'
+        || view === 'appBuilder'
         || view === 'console'
         || view === 'geo'
         || view === 'renderer'

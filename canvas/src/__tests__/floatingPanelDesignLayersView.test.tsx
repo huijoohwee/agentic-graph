@@ -50,8 +50,8 @@ export async function testFloatingPanelDesignLayersViewRendersAsDiv() {
 
     const buttons = Array.from(nav.querySelectorAll('button')) as HTMLButtonElement[]
     const labels = buttons.map(b => String(b.getAttribute('aria-label') || ''))
-    if (labels[0] !== 'Sequence Diagram' || buttons.length !== 27) {
-      throw new Error(`expected all 27 canonical floating views, got ${JSON.stringify(labels)}`)
+    if (labels[0] !== 'Sequence Diagram' || buttons.length !== 28) {
+      throw new Error(`expected all 28 canonical floating views, got ${JSON.stringify(labels)}`)
     }
     if (!labels.includes(UI_LABELS.geo)) {
       throw new Error(`expected floating panel views to include ${UI_LABELS.geo}, got ${JSON.stringify(labels)}`)
@@ -79,6 +79,21 @@ export async function testFloatingPanelDesignLayersViewRendersAsDiv() {
         throw new Error(`expected one stable, selectable icon-and-label tab strip across sources and shell states; expected=${JSON.stringify(expectedLabels)} actual=${JSON.stringify(tabs.map(button => ({ label: button.getAttribute('aria-label'), selected: button.getAttribute('aria-selected'), disabled: button.disabled, icon: button.firstElementChild?.tagName.toLowerCase() ?? null, text: button.lastElementChild?.textContent ?? null })))}`)
       }
     }
+    assertTabs()
+    const buildAppTab = readTabs().find(button => button.getAttribute('aria-label') === 'Build app')
+    if (!buildAppTab) throw new Error('expected Build app to remain a FloatingPanel view tab')
+    await act(async () => {
+      buildAppTab.click()
+      await waitForNextTask()
+    })
+    if (useGraphStore.getState().floatingPanelView !== 'appBuilder'
+      || readTabs().find(button => button.getAttribute('aria-label') === 'Build app')?.getAttribute('aria-selected') !== 'true') {
+      throw new Error('expected selecting Build app to preserve appBuilder as the active FloatingPanel view')
+    }
+    await act(async () => {
+      useGraphStore.getState().setFloatingPanelView('propsPanel')
+      await waitForNextTask()
+    })
     assertTabs()
     // Changing source/render capabilities must never choose another tab-strip variant.
     const previousGraph = useGraphStore.getState().graphData
