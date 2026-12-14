@@ -273,7 +273,7 @@ jobs:
         if: always() && steps.deploy_pages.outputs.attempted == 'true'
         working-directory: agentic-graph
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', PREVIOUS_DEPLOYMENT_ID: '${{ steps.previous.outputs.deployment_id }}' }
-        run: node ./scripts/verify-production-release-transports.mjs pages --mode candidate --evidence-dir "$RUNNER_TEMP" --previous-deployment-id "$PREVIOUS_DEPLOYMENT_ID" --release-evidence "$RUNNER_TEMP/production-authorization/release-evidence.json" --attempt "$RUNNER_TEMP/pages-deployment-attempt.json" --wrangler-output "$RUNNER_TEMP/wrangler-pages-deploy.ndjson" --reconciliation-output "$RUNNER_TEMP/pages-mutation-reconciliation.json" --output "$RUNNER_TEMP/candidate-pages-deployment.json" --github-output
+        run: node ./scripts/verify-production-release-transports.mjs pages --mode candidate --evidence-dir "$RUNNER_TEMP" --previous-deployment-id "$PREVIOUS_DEPLOYMENT_ID" --release-evidence "$RUNNER_TEMP/production-authorization/release-evidence.json" --attempt "$RUNNER_TEMP/pages-deployment-attempt.json" --reconciliation-output "$RUNNER_TEMP/pages-mutation-reconciliation.json" --output "$RUNNER_TEMP/candidate-pages-deployment.json" --github-output
       - name: Record exact Pages deployment receipt
         id: deployment_receipt
         if: always() && steps.deployment_authority.outputs.mutation_proven == 'true'

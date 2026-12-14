@@ -291,6 +291,10 @@ test('Pages capture failure preserves a typed mutation-possible reconciliation b
   assert.match(deployStep, /--deployment-commit "\$PAGES_DEPLOYMENT_COMMIT"/)
   assert.match(deployJob, /--started-at "\$PAGES_ATTEMPT_STARTED_AT"/)
   assert.match(deployJob, /--attempt "\$RUNNER_TEMP\/pages-deployment-attempt\.json"/)
+  assert.doesNotMatch(deployJob.slice(
+    deployJob.indexOf('name: Capture authoritative candidate deployment'),
+    deployJob.indexOf('name: Record exact Pages deployment receipt'),
+  ), /--wrangler-output/)
   assert.match(deployJob, /: > "\$RUNNER_TEMP\/wrangler-pages-deploy\.ndjson"/)
   assert.doesNotMatch(deployJob, /wrangler pages deploy/)
   assert.match(deployJob, /--reconciliation-output "\$RUNNER_TEMP\/pages-mutation-reconciliation\.json"/)
