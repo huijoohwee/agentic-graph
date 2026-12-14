@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
 import { convertPdfFileToMarkdown } from '@/lib/pdf/native/nativePdfToMarkdownNode'
+import { decodePdfTextBytes } from '@/lib/pdf/native/pdfCmap'
 import { normalizePdfExtractedMarkdown } from '@/lib/pdf/normalizePdfExtractedMarkdown'
 
 function escapePdfText(text: string): string {
@@ -67,6 +68,33 @@ export async function testPdfNativeConversionExtractsBasicText() {
     if (!md.includes('# simple.pdf')) throw new Error('expected markdown title')
     if (!md.includes('## Page 1')) throw new Error('expected page heading')
     if (!md.includes('Hello PDF World')) throw new Error('expected extracted text')
+
+    const utf16WithLeadingNulls = decodePdfTextBytes(Buffer.from([0x00, 0x25, 0x00, 0x50, 0x00, 0x44, 0x00, 0x46]), null)
+    if (utf16WithLeadingNulls !== '%PDF') {
+      throw new Error(`expected UTF-16BE fallback to strip NUL artifacts; got ${JSON.stringify(utf16WithLeadingNulls)}`)
+    }
+
+    const utf16Cjk = decodePdfTextBytes(Buffer.from('4e2d6587', 'hex'), null)
+    if (utf16Cjk !== '中文') {
+      throw new Error(`expected UTF-16BE fallback to preserve CJK text; got ${JSON.stringify(utf16Cjk)}`)
+    }
+
+    const cmapWithMiss = new Map<string, string>([['FFFF', 'ignored']])
+    const utf16MixedScript = decodePdfTextBytes(
+      Buffer.from('0044006f006c0061200057006f0072006b002000d70020004c00610072006b', 'hex'),
+      cmapWithMiss,
+    )
+    if (utf16MixedScript !== 'Dola Work × Lark') {
+      throw new Error(`expected UTF-16BE fallback after CMap misses; got ${JSON.stringify(utf16MixedScript)}`)
+    }
+
+    const utf16CjkWithLatin = decodePdfTextBytes(
+      Buffer.from('4e2d658700200044006f006c0061', 'hex'),
+      cmapWithMiss,
+    )
+    if (utf16CjkWithLatin !== '中文 Dola') {
+      throw new Error(`expected mixed CJK and Latin text after CMap misses; got ${JSON.stringify(utf16CjkWithLatin)}`)
+    }
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true })
   }
