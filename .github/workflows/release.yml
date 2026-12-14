@@ -28,6 +28,8 @@ jobs:
       - { name: Checkout exact Base demo source, uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, with: { repository: huijoohwee/agentic-base, ref: '${{ steps.base_demo_source.outputs.revision }}', path: agentic-base, ssh-key: '${{ secrets.AGENTIC_BASE_READ_KEY }}', ssh-known-hosts: 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl', persist-credentials: false } }
       - { name: Resolve pinned Sheets source, id: sheets_source, working-directory: agentic-graph, run: "node --input-type=module -e 'import { loadSheetsPin } from \"./scripts/production-sheets.mjs\"; const pin = await loadSheetsPin(); console.log(\"revision=\" + pin.revision);' >> \"$GITHUB_OUTPUT\"" }
       - { name: Checkout exact Sheets source, uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, with: { repository: huijoohwee/agentic-sheets, ref: '${{ steps.sheets_source.outputs.revision }}', path: agentic-sheets-source, persist-credentials: false } }
+      - { name: Resolve pinned Agentic Gateway source, id: gateway_source, working-directory: agentic-graph, run: 'node scripts/production-gateway.mjs resolve >> "$GITHUB_OUTPUT"' }
+      - { name: Checkout exact Agentic Gateway source, uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, with: { repository: huijoohwee/agentic-gateway, ref: '${{ steps.gateway_source.outputs.revision }}', path: agentic-gateway, fetch-depth: 1, persist-credentials: false } }
       - name: Verify checked-out commit
         working-directory: agentic-graph
         env: { LOCAL_REVIEW_INPUT: '${{ inputs.local_review_candidate }}', RELEASE_EVIDENCE_INPUT: '${{ inputs.release_evidence }}', GH_TOKEN: '${{ github.token }}' }
@@ -105,6 +107,15 @@ jobs:
       - { name: Reconcile captured schema map from exact source, working-directory: agentic-graph, run: 'test "$(git rev-parse HEAD)" = "$RELEASE_SHA" && test -z "$(git status --porcelain -- docs/documents)" && python3 ../huijoohwee.github.io/schema/agentic-rag/sync_map.py --mode write --docs-dir "$GITHUB_WORKSPACE/agentic-graph/docs/documents" --map-file "$GITHUB_WORKSPACE/huijoohwee.github.io/schema/agentic-rag/agentic-graph-documents-map.graph.jsonld"' }
       - { name: Sync generated Pages artifacts after source admissions, working-directory: agentic-graph, env: { MIAOXYZ_SOURCE_ROOT: '${{ github.workspace }}/MiaoXYZ-source', MIAOXYZ_SOURCE_REVISION: '${{ steps.miaoxyz_source.outputs.revision }}' }, run: 'npm run pages:sync' }
       - { name: Verify source-to-mirror parity, working-directory: agentic-graph, env: { MIAOXYZ_SOURCE_ROOT: '${{ github.workspace }}/MiaoXYZ-source', MIAOXYZ_SOURCE_REVISION: '${{ steps.miaoxyz_source.outputs.revision }}' }, run: 'npm run conflict:mirror:check' }
+      - name: Build and admit the pinned Agentic Gateway Pages artifact
+        working-directory: agentic-graph
+        env: { GATEWAY_SOURCE_REVISION: '${{ steps.gateway_source.outputs.revision }}' }
+        run: |
+          test "$(git -C ../agentic-gateway rev-parse HEAD)" = "$GATEWAY_SOURCE_REVISION"
+          test -z "$(git -C ../agentic-gateway status --porcelain --untracked-files=all)"
+          npm --prefix ../agentic-gateway ci --ignore-scripts --no-audit --no-fund
+          npm --prefix ../agentic-gateway run pages:build -- --output="$RUNNER_TEMP/agentic-gateway-static"
+          node scripts/production-gateway.mjs admit --artifact="$RUNNER_TEMP/agentic-gateway-static" --mirror="../huijoohwee"
       - { name: Build Pages functions, working-directory: agentic-graph, run: 'npm run pages:functions:build' }
       - { name: Verify complete mirror runtime seal before activation, working-directory: huijoohwee, run: 'npm run runtime:check' }
       - { name: Create verified mirror artifact manifest, working-directory: agentic-graph, run: 'npm run --silent production:mirror-artifact:create -- ../huijoohwee' }
@@ -205,11 +216,21 @@ jobs:
       - { name: Persist isolated Dev receipts, if: always() && steps.dev_promotion.outcome != 'skipped', uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a, with: { name: 'pages-dev-evidence-${{ inputs.source_sha }}-${{ github.run_id }}', path: '${{ runner.temp }}/pages-dev-evidence', if-no-files-found: error, retention-days: 7 } }
       - name: Enforce sole deployment ownership
         working-directory: agentic-graph
-        env: *cloudflare_release_environment
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', GH_TOKEN: '${{ secrets.HUIJOOHWEE_PUSH_TOKEN }}' }
         run: |
           node scripts/production-gamexr.mjs settings
           npm run --silent release:main-authority:check -- --source-sha "$RELEASE_SHA"
           npm run --silent release:candidate:authorization -- verify --candidate "$RUNNER_TEMP/production-authorization/production-release-candidate.json" --local-review "$RUNNER_TEMP/production-authorization/local-review-candidate.json" --readiness "$GITHUB_WORKSPACE/huijoohwee/.well-known/runtime-readiness.json" --source-sha "$RELEASE_SHA" --source-tree "$(git rev-parse HEAD^{tree})" --docs-sha "${{ needs.verify.outputs.docs_revision }}" --docs-root "$GITHUB_WORKSPACE/agentic-os" --candidate-digest "$PRODUCTION_CANDIDATE_DIGEST"
+          gh api repos/huijoohwee/huijoohwee/branches/main/protection --jq '
+            if (.enforce_admins.enabled == true)
+              and (.required_pull_request_reviews.required_approving_review_count >= 1)
+              and (.required_pull_request_reviews.dismiss_stale_reviews == true)
+              and (.required_status_checks.strict == true)
+              and ([.required_status_checks.checks[]? | select(.context == "Runtime Readiness Gate" and .app_id == 15368)] | length == 1)
+              and (.allow_force_pushes.enabled == false)
+              and (.allow_deletions.enabled == false)
+            then "Production mirror main protection verified"
+            else error("Production mirror main requires strict checks, one review, stale-review dismissal, the pinned Runtime Readiness Gate, and admin/force/delete protection") end'
           npm run --silent runtime:pages:owner-enforce
       - name: Select reviewed production runtime profile
         id: runtime_profile
@@ -236,35 +257,42 @@ jobs:
           node ./scripts/travel-mesh-release.mjs preflight --source-sha "$RELEASE_SHA" --candidate-digest "$PRODUCTION_LIFECYCLE_CANDIDATE_DIGEST" --authorization "$RUNNER_TEMP/production-lifecycle/consumed-human-authorization-receipt.json" --output "$RUNNER_TEMP/travel-mesh-preflight.json" --github-output
       - { name: Prewarm returning-user service worker profile, working-directory: agentic-graph, env: { PRODUCTION_SW_PROFILE_ORIGIN: '${{ steps.previous.outputs.production_origin }}', PRODUCTION_SW_PROFILE_DIR: '${{ runner.temp }}/agentic-graph-production-sw-profile', PRODUCTION_SW_EVIDENCE_PATH: '${{ runner.temp }}/agentic-graph-production-sw-evidence.json', PRODUCTION_BROWSER_HEADLESS: 'false' }, run: 'timeout --foreground --kill-after=30s 8m xvfb-run --auto-servernum npm run production:sw-upgrade:prewarm' }
       - { name: Prewarm returning GameXR browser, working-directory: agentic-graph, run: 'node scripts/production-gamexr.mjs prewarm' }
-      - name: Deploy verified artifact
+      - name: Publish exact mirror through protected Git PR
+        id: publish_mirror
+        working-directory: huijoohwee
+        env: { DOCS_REVISION: '${{ needs.verify.outputs.docs_revision }}', HUIJOOHWEE_PUSH_TOKEN: '${{ secrets.HUIJOOHWEE_PUSH_TOKEN }}' }
+        run: bash ../agentic-graph/scripts/publish-production-mirror.sh
+      - name: Deploy exact mirror via Wrangler and record Pages attempt
         id: deploy_pages
         continue-on-error: true
+        if: always() && steps.publish_mirror.outputs.publication_committed == 'true'
         working-directory: agentic-graph
-        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', WRANGLER_OUTPUT_FILE_PATH: '${{ runner.temp }}/wrangler-pages-deploy.ndjson', PREVIOUS_DEPLOYMENT_ID: '${{ steps.previous.outputs.deployment_id }}' }
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', CLOUDFLARE_PAGES_PROJECT: '${{ vars.CLOUDFLARE_PAGES_PROJECT }}', PREVIOUS_DEPLOYMENT_ID: '${{ steps.previous.outputs.deployment_id }}', PAGES_DEPLOYMENT_COMMIT: '${{ steps.publish_mirror.outputs.revision }}', PAGES_RUN_IDENTITY: '${{ steps.publish_mirror.outputs.run_identity }}', PAGES_ATTEMPT_STARTED_AT: '${{ steps.publish_mirror.outputs.started_at }}' }
         run: |
           printf '%s\n' deployment > "$RUNNER_TEMP/release-stage.txt"
           printf '%s\n' attempted=false mutation_possible=false >> "$GITHUB_OUTPUT"
           exec > >(tee "$RUNNER_TEMP/pages-deploy-attempt.log") 2>&1
           npm run --silent release:main-authority:check -- --source-sha "$RELEASE_SHA"
           npm run --silent release:candidate:authorization -- verify --candidate "$RUNNER_TEMP/production-authorization/production-release-candidate.json" --local-review "$RUNNER_TEMP/production-authorization/local-review-candidate.json" --readiness "$GITHUB_WORKSPACE/huijoohwee/.well-known/runtime-readiness.json" --source-sha "$RELEASE_SHA" --source-tree "$(git rev-parse HEAD^{tree})" --docs-sha "${{ needs.verify.outputs.docs_revision }}" --docs-root "$GITHUB_WORKSPACE/agentic-os" --candidate-digest "$PRODUCTION_CANDIDATE_DIGEST"
-          node ./scripts/verify-production-release-transports.mjs pages --mode predeploy --evidence-dir "$RUNNER_TEMP" --release-evidence "$RUNNER_TEMP/production-authorization/release-evidence.json" --output "$RUNNER_TEMP/predeploy-pages-observation.json" --github-output
-          npm run --silent storage:d1:seed:docs -- --capture-state --evidence-output "$RUNNER_TEMP/predeploy-d1-state-evidence.json"
-          node ./scripts/verify-production-release-transports.mjs recapture-rollback --pages-observation "$RUNNER_TEMP/predeploy-pages-observation.json" --state-evidence "$RUNNER_TEMP/predeploy-d1-state-evidence.json" --release-evidence "$RUNNER_TEMP/production-authorization/release-evidence.json" --mirror-revision "$(git -C ../huijoohwee ls-remote origin refs/heads/main | cut -f1)" --output "$RUNNER_TEMP/previous-production-rollback-recapture.json" --digest-output "$RUNNER_TEMP/previous-production-rollback-digest.txt"
-          pages_attempt_identity="github-actions:${GITHUB_REPOSITORY}:${GITHUB_RUN_ID}:${GITHUB_RUN_ATTEMPT}:pages"
-          node ./scripts/verify-production-release-transports.mjs attempt --previous-deployment-id "$PREVIOUS_DEPLOYMENT_ID" --release-evidence "$RUNNER_TEMP/production-authorization/release-evidence.json" --run-identity "$pages_attempt_identity" --output "$RUNNER_TEMP/pages-deployment-attempt.json"
+          test "$PAGES_DEPLOYMENT_COMMIT" = "$(git -C ../huijoohwee rev-parse HEAD)"
+          node ./scripts/verify-production-release-transports.mjs attempt --previous-deployment-id "$PREVIOUS_DEPLOYMENT_ID" --release-evidence "$RUNNER_TEMP/production-authorization/release-evidence.json" --run-identity "$PAGES_RUN_IDENTITY" --deployment-commit "$PAGES_DEPLOYMENT_COMMIT" --started-at "$PAGES_ATTEMPT_STARTED_AT" --output "$RUNNER_TEMP/pages-deployment-attempt.json"
+          test "$(git -C ../huijoohwee ls-remote origin refs/heads/main | cut -f1)" = "$PAGES_DEPLOYMENT_COMMIT"
           printf '%s\n' attempted=true mutation_possible=true >> "$GITHUB_OUTPUT"
-          set +e
-          npx --no-install wrangler pages deploy ../huijoohwee --project-name="$CLOUDFLARE_PAGES_PROJECT" --branch=main --commit-hash="$RELEASE_SHA" --commit-message="$pages_attempt_identity" --commit-dirty=true
-          deploy_exit_code=$?
-          set -e
-          echo "exit_code=$deploy_exit_code" >> "$GITHUB_OUTPUT"
-          exit "$deploy_exit_code"
+          : > "$RUNNER_TEMP/wrangler-pages-deploy.ndjson"
+          (
+            cd ../huijoohwee
+            ../agentic-graph/node_modules/.bin/wrangler pages deploy . \
+              --project-name "$CLOUDFLARE_PAGES_PROJECT" \
+              --branch main \
+              --commit-hash "$PAGES_DEPLOYMENT_COMMIT" \
+              --commit-message "$PAGES_RUN_IDENTITY"
+          ) 2>&1 | tee "$RUNNER_TEMP/wrangler-pages-deploy.ndjson"
       - name: Capture authoritative candidate deployment
         id: deployment_authority
         if: always() && steps.deploy_pages.outputs.attempted == 'true'
         working-directory: agentic-graph
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', PREVIOUS_DEPLOYMENT_ID: '${{ steps.previous.outputs.deployment_id }}' }
-        run: node ./scripts/verify-production-release-transports.mjs pages --mode candidate --evidence-dir "$RUNNER_TEMP" --previous-deployment-id "$PREVIOUS_DEPLOYMENT_ID" --release-evidence "$RUNNER_TEMP/production-authorization/release-evidence.json" --attempt "$RUNNER_TEMP/pages-deployment-attempt.json" --wrangler-output "$RUNNER_TEMP/wrangler-pages-deploy.ndjson" --reconciliation-output "$RUNNER_TEMP/pages-mutation-reconciliation.json" --output "$RUNNER_TEMP/candidate-pages-deployment.json" --github-output
+        run: node ./scripts/verify-production-release-transports.mjs pages --mode candidate --evidence-dir "$RUNNER_TEMP" --previous-deployment-id "$PREVIOUS_DEPLOYMENT_ID" --release-evidence "$RUNNER_TEMP/production-authorization/release-evidence.json" --attempt "$RUNNER_TEMP/pages-deployment-attempt.json" --reconciliation-output "$RUNNER_TEMP/pages-mutation-reconciliation.json" --output "$RUNNER_TEMP/candidate-pages-deployment.json" --github-output
       - name: Record exact Pages deployment receipt
         id: deployment_receipt
         if: always() && steps.deployment_authority.outputs.mutation_proven == 'true'
@@ -359,62 +387,23 @@ jobs:
         working-directory: agentic-graph
         env: { CANDIDATE_DEPLOYMENT_URL: '${{ steps.deployment_authority.outputs.deployment_url }}', IMMUTABLE_MANIFEST_DIGEST: '${{ needs.verify.outputs.manifest_digest }}' }
         run: node ./scripts/verify-production-release-transports.mjs --immutable-origin "$CANDIDATE_DEPLOYMENT_URL" --stable-pages-origin "https://${CLOUDFLARE_PAGES_PROJECT}.pages.dev" --public-origin "https://airvio.co" --source-sha "$RELEASE_SHA" --manifest-digest "$IMMUTABLE_MANIFEST_DIGEST" --immutable-smoke "$RUNNER_TEMP/immutable-origin-smoke.log" --stable-pages-smoke "$RUNNER_TEMP/stable-pages-smoke.log" --public-smoke "$RUNNER_TEMP/public-route-smoke.log" --output "$RUNNER_TEMP/production-transport-evidence.json" --github-output
+      - name: Verify exact Agentic Gateway artifact on candidate, stable, and public routes
+        working-directory: agentic-graph
+        env: { GATEWAY_CANDIDATE_ORIGIN: '${{ steps.deployment_authority.outputs.deployment_url }}' }
+        run: node scripts/production-gateway.mjs live --artifact="$RUNNER_TEMP/production-mirror-artifact/content/agentic-gateway" --origins="$GATEWAY_CANDIDATE_ORIGIN,https://${CLOUDFLARE_PAGES_PROJECT}.pages.dev,https://airvio.co" --public-origin=https://airvio.co --output="$RUNNER_TEMP/agentic-gateway-production-proof.json"
+      - { name: Persist exact Agentic Gateway live proof, uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a, with: { name: 'agentic-gateway-live-proof-${{ inputs.source_sha }}-${{ github.run_id }}', path: '${{ runner.temp }}/agentic-gateway-production-proof.json', if-no-files-found: error, retention-days: 90 } }
+      - { name: Bind Gateway route proof into lifecycle evidence, working-directory: agentic-graph, run: 'node scripts/production-gateway.mjs bind --gateway-proof="$RUNNER_TEMP/agentic-gateway-production-proof.json" --transport-evidence="$RUNNER_TEMP/production-transport-evidence.json" --output="$RUNNER_TEMP/production-transport-evidence-with-gateway.json"' }
       - { name: Verify GameXR artifact and returning browser, working-directory: agentic-graph, env: { GAMEXR_IMMUTABLE_ORIGIN: '${{ steps.deployment_authority.outputs.deployment_url }}' }, run: 'node scripts/production-gamexr.mjs live' }
       - name: Record live verification receipt
         id: live_receipt
         working-directory: agentic-graph
-        run: npm run --silent release:lifecycle:receipts -- live --docs-root "$GITHUB_WORKSPACE/agentic-os/catalog/dictionaries" --docs-sha "${{ needs.verify.outputs.docs_revision }}" --receipt-dir "$RUNNER_TEMP/production-lifecycle" --source-sha "$RELEASE_SHA" --immutable-origin-smoke "$RUNNER_TEMP/immutable-origin-smoke.log" --public-route-probes "$RUNNER_TEMP/production-transport-evidence.json" --browser-fidelity "$RUNNER_TEMP/production-fidelity-evidence.json" --client-cache-convergence "$RUNNER_TEMP/production-sw-convergence-evidence.json" --marker-parity "$RUNNER_TEMP/production-transport-evidence.json" --issued-at "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" --output-dir "$RUNNER_TEMP/production-lifecycle"
-      - name: Publish verified production mirror
-        id: publish_mirror
-        working-directory: huijoohwee
-        run: |
-          printf '%s\n' publication > "$RUNNER_TEMP/release-stage.txt"
-          git config user.name "agentic-graph-release[bot]"
-          git config user.email "agentic-graph-release[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "Production mirror already represents $RELEASE_SHA."
-          else
-            export GH_TOKEN="${{ secrets.HUIJOOHWEE_PUSH_TOKEN }}"
-            branch="release/agentic-graph-${RELEASE_SHA:0:12}-${GITHUB_RUN_ID}"
-            title="chore(release): promote agentic-graph ${RELEASE_SHA:0:12}"
-            body_file="$RUNNER_TEMP/production-mirror-pr-body.md"
-            printf '%s\n' "Promote the generated agentic-graph production mirror for \`$RELEASE_SHA\`." "" "- Source revision: \`$RELEASE_SHA\`" "- Candidate digest: \`$PRODUCTION_CANDIDATE_DIGEST\`" "- Release run: \`${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\`" >"$body_file"
-            git commit -m "chore(release): promote agentic-graph ${RELEASE_SHA:0:12}"
-            mirror_head_sha="$(git rev-parse HEAD)"
-            git push origin HEAD:"refs/heads/$branch"
-            url="$(gh pr create --repo huijoohwee/huijoohwee --base main --head "$branch" --title "$title" --body-file "$body_file")"
-            mirror_check_name="Runtime Readiness Gate"
-            for attempt in $(seq 1 60); do
-              mirror_required_check_count="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json statusCheckRollup --jq '[.statusCheckRollup[]? | select(.name == "Runtime Readiness Gate")] | length')"
-              if [ "$mirror_required_check_count" -eq 1 ]; then
-                break
-              fi
-              if [ "$attempt" -eq 60 ]; then
-                echo "Mirror PR did not report required check: $mirror_check_name" >&2
-                exit 1
-              fi
-              sleep 2
-            done
-            timeout --foreground --kill-after=30s 25m gh pr checks "$url" --repo huijoohwee/huijoohwee --required --watch --interval 5
-            npm --prefix ../agentic-graph run --silent release:main-authority:check -- --source-sha "$RELEASE_SHA"
-            npm --prefix ../agentic-graph run --silent release:candidate:authorization -- verify --candidate "$RUNNER_TEMP/production-authorization/production-release-candidate.json" --local-review "$RUNNER_TEMP/production-authorization/local-review-candidate.json" --readiness "$GITHUB_WORKSPACE/huijoohwee/.well-known/runtime-readiness.json" --source-sha "$RELEASE_SHA" --source-tree "$(git -C ../agentic-graph rev-parse HEAD^{tree})" --docs-sha "${{ needs.verify.outputs.docs_revision }}" --docs-root "$GITHUB_WORKSPACE/agentic-os" --candidate-digest "$PRODUCTION_CANDIDATE_DIGEST"
-            echo "publication_attempted=true" >> "$GITHUB_OUTPUT"
-            gh pr merge "$url" --repo huijoohwee/huijoohwee --squash --delete-branch --match-head-commit "$mirror_head_sha"
-            echo "publication_committed=true" >> "$GITHUB_OUTPUT"
-            git fetch origin main
-            git checkout --detach origin/main
-          fi
-          publication_revision="$(git rev-parse HEAD)"
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$publication_revision"
-          echo "revision=$publication_revision" >> "$GITHUB_OUTPUT"
-          echo "publication_committed=true" >> "$GITHUB_OUTPUT"
+        run: npm run --silent release:lifecycle:receipts -- live --docs-root "$GITHUB_WORKSPACE/agentic-os/catalog/dictionaries" --docs-sha "${{ needs.verify.outputs.docs_revision }}" --receipt-dir "$RUNNER_TEMP/production-lifecycle" --source-sha "$RELEASE_SHA" --immutable-origin-smoke "$RUNNER_TEMP/immutable-origin-smoke.log" --public-route-probes "$RUNNER_TEMP/production-transport-evidence-with-gateway.json" --browser-fidelity "$RUNNER_TEMP/production-fidelity-evidence.json" --client-cache-convergence "$RUNNER_TEMP/production-sw-convergence-evidence.json" --marker-parity "$RUNNER_TEMP/production-transport-evidence-with-gateway.json" --issued-at "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" --output-dir "$RUNNER_TEMP/production-lifecycle"
       - name: Mark receipt persistence stage
         run: printf '%s\n' receipt-persistence > "$RUNNER_TEMP/release-stage.txt"
       - name: Record publication receipt
         id: publication_receipt
         working-directory: agentic-graph
-        run: npm run --silent release:lifecycle:receipts -- publish --docs-root "$GITHUB_WORKSPACE/agentic-os/catalog/dictionaries" --docs-sha "${{ needs.verify.outputs.docs_revision }}" --receipt-dir "$RUNNER_TEMP/production-lifecycle" --publication-revision "$(git -C ../huijoohwee rev-parse HEAD)" --publication-target "huijoohwee/huijoohwee" --issued-at "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" --output-dir "$RUNNER_TEMP/production-lifecycle"
+        run: test "$(git -C ../huijoohwee ls-remote origin refs/heads/main | cut -f1)" = "${{ steps.publish_mirror.outputs.revision }}" && npm run --silent release:lifecycle:receipts -- publish --docs-root "$GITHUB_WORKSPACE/agentic-os/catalog/dictionaries" --docs-sha "${{ needs.verify.outputs.docs_revision }}" --receipt-dir "$RUNNER_TEMP/production-lifecycle" --publication-revision "${{ steps.publish_mirror.outputs.revision }}" --publication-target "huijoohwee/huijoohwee" --issued-at "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" --output-dir "$RUNNER_TEMP/production-lifecycle"
       - name: Seal and validate terminal lifecycle carrier
         id: lifecycle_terminal
         working-directory: agentic-graph
@@ -480,7 +469,7 @@ jobs:
         working-directory: agentic-graph
         run: node ./scripts/verify-production-release-transports.mjs mirror --repository-root "$GITHUB_WORKSPACE/huijoohwee" --release-evidence "$RUNNER_TEMP/production-authorization/release-evidence.json" --output "$RUNNER_TEMP/observed-mirror-identity.json" --github-output
       - name: Preserve deployed state after publication boundary
-        if: always() && failure() && steps.deploy_pages.outputs.mutation_possible == 'true' && (steps.deployment_authority.outputs.mutation_proven != 'true' || steps.rollback_eligibility.outputs.eligible != 'true')
+        if: always() && failure() && (steps.publish_mirror.outputs.publication_attempted == 'true' || steps.deploy_pages.outputs.mutation_possible == 'true') && (steps.deployment_authority.outputs.mutation_proven != 'true' || steps.rollback_eligibility.outputs.eligible != 'true')
         run: |
           echo "Production mutation is possible but not safely rollback-eligible; preserving provider state and raw evidence for explicit reconciliation." >&2
           exit 1
@@ -514,7 +503,7 @@ jobs:
         if: always() && steps.checkout_rollback_docs.outcome == 'success'
         working-directory: agentic-graph
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', PREVIOUS_DEPLOYMENT_ID: '${{ steps.previous.outputs.deployment_id }}' }
-        run: npm run --silent runtime:pages:rollback -- --deployment-id "$PREVIOUS_DEPLOYMENT_ID"
+        run: npm run --silent runtime:pages:rollback -- --deployment-id "$PREVIOUS_DEPLOYMENT_ID" --expected-current-deployment-id "${{ steps.deployment_authority.outputs.deployment_id }}"
       - name: Restore and reconcile last-known-good D1 state
         id: rollback_state
         if: always() && steps.rollback_pages.outcome == 'success'
