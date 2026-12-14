@@ -1,5 +1,5 @@
 import { AGENTIC_GRAPH_CSP } from '../cloudflare/pages/agentic-graph-security-headers.mjs'
-import { formatContentSecurityPolicyHeader } from 'agentic-os/content-security-policy'
+import { formatContentSecurityPolicyHeader, validateContentSecurityPolicy } from 'agentic-os/content-security-policy'
 
 import { sheetsHeaders } from './production-sheets.mjs'
 
@@ -13,6 +13,9 @@ const GENERATED_XR_RUNTIME_HEADERS_START = '# BEGIN agentic-graph generated XR r
 const GENERATED_XR_RUNTIME_HEADERS_END = '# END agentic-graph generated XR runtime permissions headers'
 const GENERATED_GRAPH_CSP_HEADERS_START = '# BEGIN agentic-graph generated production CSP headers'
 const GENERATED_GRAPH_CSP_HEADERS_END = '# END agentic-graph generated production CSP headers'
+const GENERATED_GATEWAY_CSP_HEADERS_START = '# BEGIN agentic-gateway generated production CSP headers'
+const GENERATED_GATEWAY_CSP_HEADERS_END = '# END agentic-gateway generated production CSP headers'
+const AGENTIC_GATEWAY_CSP = validateContentSecurityPolicy("default-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self'")
 const XR_RUNTIME_PERMISSIONS_POLICY = 'accelerometer=(self), autoplay=(self), camera=(self), clipboard-read=(), clipboard-write=(), display-capture=(self), geolocation=(), gyroscope=(self), magnetometer=(self), microphone=(self), payment=(), usb=(), xr-spatial-tracking=(self)'
 export { AGENTIC_GRAPH_CSP }
 
@@ -138,6 +141,18 @@ export const buildAgentReadyHeaders = ({
       '  Cache-Control: no-store, no-cache, no-transform, must-revalidate, max-age=0',
       '  X-Content-Type-Options: nosniff',
     ]),
+    ...[
+      '/content/agentic-gateway/index.html',
+      '/content/agentic-gateway/manifest.webmanifest',
+      '/content/agentic-gateway/sw.js',
+    ].flatMap(route => [
+      route,
+      '  Cache-Control: no-store, no-cache, no-transform, must-revalidate, max-age=0',
+      '  X-Content-Type-Options: nosniff',
+    ]),
+    '/content/agentic-gateway/*',
+    '  Cache-Control: public, max-age=0, must-revalidate',
+    '  X-Content-Type-Options: nosniff',
     ...['/content/agentic-graph/agentic-graph-chat-stream-sw.js', '/agentic-graph/agentic-graph-chat-stream-sw.js', '/content/agentic-graph/agentic-graph-service-worker-revision.js', '/agentic-graph/agentic-graph-service-worker-revision.js'].flatMap(route => [route, '  Cache-Control: no-store, no-cache, must-revalidate, max-age=0']),
     '/agentic-graph',
     '  Cache-Control: no-store, no-cache, no-transform, must-revalidate, max-age=0',
@@ -172,6 +187,14 @@ export const buildAgentReadyHeaders = ({
     formatContentSecurityPolicyHeader('enforce', AGENTIC_GRAPH_CSP),
     GENERATED_GRAPH_CSP_HEADERS_END,
   ].join('\n')
+  const gatewayCspHeaderBlock = [
+    GENERATED_GATEWAY_CSP_HEADERS_START,
+    '/agentic-gateway/*',
+    formatContentSecurityPolicyHeader('enforce', AGENTIC_GATEWAY_CSP),
+    '/content/agentic-gateway/*',
+    formatContentSecurityPolicyHeader('enforce', AGENTIC_GATEWAY_CSP),
+    GENERATED_GATEWAY_CSP_HEADERS_END,
+  ].join('\n')
   let next = stripCanonicalGraphCsp(stripLegacyProductNamespaceHeaderBlocks(existing)).replace(
     /^\/content\/agentic-graph\/index\.html\n  Cache-Control: .*?\n(?:\n)?^\/agentic-graph\n  Cache-Control: .*?\n(?:\n)?^\/agentic-graph\/\n  Cache-Control: .*?\n(?:\n)?^\/agentic-graph\/index\.html\n  Cache-Control: .*?\n(?:\n)?/gm,
     '',
@@ -183,5 +206,6 @@ export const buildAgentReadyHeaders = ({
   next = replaceOrAppendBlock(next, GENERATED_APP_SHELL_HEADERS_START, GENERATED_APP_SHELL_HEADERS_END, appShellHeaderBlock)
   next = replaceOrAppendBlock(next, GENERATED_XR_RUNTIME_HEADERS_START, GENERATED_XR_RUNTIME_HEADERS_END, xrRuntimeHeaderBlock)
   next = replaceOrAppendBlock(next, GENERATED_GRAPH_CSP_HEADERS_START, GENERATED_GRAPH_CSP_HEADERS_END, graphCspHeaderBlock)
+  next = replaceOrAppendBlock(next, GENERATED_GATEWAY_CSP_HEADERS_START, GENERATED_GATEWAY_CSP_HEADERS_END, gatewayCspHeaderBlock)
   return replaceOrAppendBlock(next, GENERATED_AGENT_HOMEPAGE_HEADERS_START, GENERATED_AGENT_HOMEPAGE_HEADERS_END, homepageHeaderBlock).trimEnd() + '\n'
 }
