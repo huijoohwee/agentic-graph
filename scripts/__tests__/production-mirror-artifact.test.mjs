@@ -66,6 +66,7 @@ const createBaseMirror = async root => {
     writeFile(root, 'content/MiaoXYZ/.well-known/source-revision.json', '{"revision":"old"}\n'),
     writeFile(root, 'content/agentic-base/index.html', '<h1>old Base demo</h1>\n'),
     writeFile(root, 'content/agentic-sheets/index.html', '<h1>old Sheets fixture</h1>\n'),
+    writeFile(root, 'content/agentic-gateway/index.html', '<h1>Gateway fixture</h1>\n'),
     writeFile(root, 'content/agentic-graph/assets/old/entry.js', 'old content asset\n'),
     writeFile(root, 'agentic-graph/assets/old/entry.js', 'old public asset\n'),
     writeFile(root, '81rv10/index.html', '<main id="root"></main>\n'),
@@ -190,6 +191,7 @@ test('the uploaded and reconciled artifact carries generated discovery aliases a
   await writeFile(mirror, '81rv10/index.html', productEntry)
   await createProductionMirrorArtifactManifest({ mirrorRoot: mirror })
   await stageProductionMirrorArtifact({ mirrorRoot: mirror, artifactRoot: artifact })
+  assert.equal(await fs.readFile(path.join(artifact, 'content/agentic-gateway/index.html'), 'utf8'), '<h1>Gateway fixture</h1>\n')
   assert.equal(await fs.readFile(path.join(artifact, 'content/gamexr/index.html'), 'utf8'), 'reviewed GameXR\n')
   assert.equal(await fs.readFile(path.join(artifact, 'content/MiaoXYZ/index.html'), 'utf8'), 'generated MiaoXYZ\n')
   assert.equal(await fs.readFile(path.join(artifact, 'content/MiaoXYZ/.well-known/source-revision.json'), 'utf8'), '{"revision":"e0080f11a6004e6cb07e6c0ee6c37d237edfae29"}\n')
@@ -201,6 +203,7 @@ test('the uploaded and reconciled artifact carries generated discovery aliases a
   assert.equal(await fs.readFile(path.join(target, 'content/gamexr/index.html'), 'utf8'), 'reviewed GameXR\n')
   assert.equal(await fs.readFile(path.join(target, 'content/MiaoXYZ/index.html'), 'utf8'), 'generated MiaoXYZ\n')
   assert.equal(await fs.readFile(path.join(target, 'content/MiaoXYZ/.well-known/source-revision.json'), 'utf8'), '{"revision":"e0080f11a6004e6cb07e6c0ee6c37d237edfae29"}\n')
+  assert.equal(await fs.readFile(path.join(target, 'content/agentic-gateway/index.html'), 'utf8'), '<h1>Gateway fixture</h1>\n')
   for (const [name, value] of Object.entries(generated)) assert.equal(await fs.readFile(path.join(target, name), 'utf8'), value.body, name)
   assert.equal(await fs.readFile(path.join(target, '81rv10/index.html'), 'utf8'), productEntry)
   assert.equal(await fs.readFile(path.join(target, '81rv10/proposals/keep.md'), 'utf8'), 'authored proposal\n')
