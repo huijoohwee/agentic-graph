@@ -29,11 +29,11 @@ export async function testLaunchRowsUseSourceBackedWebMcpInvocation(): Promise<v
   const ajv = new Ajv2020({ strict: false })
   const validateInput = ajv.compile(contract.inputSchema)
   const validateOutput = ajv.compile(contract.outputSchema)
-  const invocation = buildWorkspaceLaunchInvocation('importLocalFiles:choose')
+  const invocation = buildWorkspaceLaunchInvocation('importPdf:choose')
   if (!validateInput({ invocation }) || !validateInput({ optionId: 'workflowManager:open' })) {
     throw new Error(`expected canonical Workspace Launch inputs to validate: ${JSON.stringify(validateInput.errors)}`)
   }
-  if (validateInput({ optionId: 'launch:unknown' }) || validateInput({ invocation, optionId: 'importLocalFiles:choose' })) {
+  if (validateInput({ optionId: 'launch:unknown' }) || validateInput({ invocation, optionId: 'importPdf:choose' })) {
     throw new Error('expected unknown or ambiguous Workspace Launch input to fail schema validation')
   }
 
@@ -58,16 +58,16 @@ export async function testLaunchRowsUseSourceBackedWebMcpInvocation(): Promise<v
   const applied: string[] = []
   const unregister = registerWorkspaceLaunchControlHandler(optionId => {
     applied.push(optionId)
-    return { status: 'requested-user-input', message: 'Choose files.' }
+    return { status: 'requested-user-input', message: 'Choose a PDF file.' }
   })
   try {
     const result = await executeWorkspaceLaunchControl({ invocation })
     if (
-      result.optionId !== 'importLocalFiles:choose'
+      result.optionId !== 'importPdf:choose'
       || result.status !== 'requested-user-input'
       || result.invocation !== invocation
       || result.mcpTool !== WORKSPACE_LAUNCH_MCP_TOOL_NAME
-      || applied.join(',') !== 'importLocalFiles:choose'
+      || applied.join(',') !== 'importPdf:choose'
       || !validateOutput(result)
     ) {
       throw new Error(`expected the canonical Launch owner to return typed user-input status, got ${JSON.stringify(result)}`)
@@ -86,6 +86,7 @@ export async function testLaunchRowsUseSourceBackedWebMcpInvocation(): Promise<v
     'WorkspaceLaunchRowValue',
     'registerWorkspaceLaunchControlHandler',
     'optionId="home:open"',
+    'optionId="importPdf:choose"',
     'optionId="importUrl:configure"',
     'optionId="newMarkdown:create"',
     'optionId="save:current"',

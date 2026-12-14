@@ -25,8 +25,8 @@ function pngChunk(type: string, data: Buffer): Buffer {
 function encodePng(args: { width: number; height: number; channels: number; bytes: Buffer }): Buffer {
   const w = Math.max(1, Math.floor(args.width))
   const h = Math.max(1, Math.floor(args.height))
-  const channels = args.channels === 1 || args.channels === 3 ? args.channels : 3
-  const colorType = channels === 1 ? 0 : 2
+  const channels = args.channels === 1 || args.channels === 3 || args.channels === 4 ? args.channels : 3
+  const colorType = channels === 1 ? 0 : channels === 4 ? 6 : 2
   const ihdr = Buffer.alloc(13)
   ihdr.writeUInt32BE(w >>> 0, 0)
   ihdr.writeUInt32BE(h >>> 0, 4)
@@ -102,6 +102,116 @@ function coerceColorSpaceToChannels(v: PdfValue | null): number {
   return 3
 }
 
+function decodeImageSampleBytes(args: {
+  objects: Map<number, ParsedIndirectObject>
+  ref: PdfRef
+  dict: PdfDict
+  width: number
+  height: number
+  fallbackChannels: number
+  streamDecodeCache?: PdfStreamDecodeCache | null
+  imageStreamMaxDecodeBytes?: number
+}): { bytes: Buffer; channels: number } | null {
+  const maxImageDecodeBytes = (() => {
+    if (typeof args.imageStreamMaxDecodeBytes === 'number' && args.imageStreamMaxDecodeBytes > 0) {
+      return Math.floor(args.imageStreamMaxDecodeBytes)
+    }
+    const raw = String(process.env.AGENTIC_OS_PDF_IMAGE_STREAM_MAX_DECODE_BYTES || '').trim()
+    const n = raw ? Number(raw) : NaN
+    if (Number.isFinite(n) && n > 0) return Math.floor(n)
+    return 32 * 1024 * 1024
+  })()
+  const st = readStream(args.objects, args.ref, args.streamDecodeCache, { maxOutputLength: maxImageDecodeBytes, onError: 'null' })
+  const decoded = st.bytes
+  if (!decoded || decoded.length < 1) return null
+
+  const decodeParmsVal = getDictValue(args.dict, 'DecodeParms')
+  const dp = (() => {
+    const v = deref(args.objects, decodeParmsVal)
+    return isDict(v) ? v : null
+  })()
+  const predictor = (() => {
+    const p = dp ? getDictValue(dp, 'Predictor') : null
+    return isNumber(p) ? Math.floor(p.value) : 1
+  })()
+  const columns = (() => {
+    const c = dp ? getDictValue(dp, 'Columns') : null
+    return isNumber(c) ? Math.floor(c.value) : args.width
+  })()
+  const colors = (() => {
+    const c = dp ? getDictValue(dp, 'Colors') : null
+    return isNumber(c) ? Math.floor(c.value) : args.fallbackChannels
+  })()
+  const preferredChannels = colors === 1 || colors === 3 || colors === 4 ? colors : args.fallbackChannels
+  const candidates = [...new Set([preferredChannels, args.fallbackChannels, 1, 3, 4].filter(value => value === 1 || value === 3 || value === 4))]
+
+  for (const candidateChannels of candidates) {
+    const bytes = (() => {
+      if (predictor >= 10 && predictor <= 15) {
+        return applyPngPredictor({
+          data: decoded,
+          width: columns || args.width,
+          height: args.height,
+          channels: candidateChannels,
+        })
+      }
+      return decoded.length >= args.width * args.height * candidateChannels ? decoded : null
+    })()
+    if (!bytes) continue
+    if (bytes.length < args.width * args.height * candidateChannels) continue
+    return { bytes, channels: candidateChannels }
+  }
+  return null
+}
+
+function readSoftMaskAlphaBytes(args: {
+  objects: Map<number, ParsedIndirectObject>
+  dict: PdfDict
+  width: number
+  height: number
+  streamDecodeCache?: PdfStreamDecodeCache | null
+  imageStreamMaxDecodeBytes?: number
+}): Buffer | null {
+  const sMaskVal = getDictValue(args.dict, 'SMask')
+  if (!sMaskVal || !('obj' in sMaskVal) || !('gen' in sMaskVal)) return null
+  const sMaskRef = sMaskVal as PdfRef
+  const sMaskObj = args.objects.get(sMaskRef.obj)
+  const sMaskDict = sMaskObj?.dict || null
+  if (!sMaskDict) return null
+  const subtype = getDictValue(sMaskDict, 'Subtype')
+  if (!isName(subtype) || subtype.name !== 'Image') return null
+  const widthVal = getDictValue(sMaskDict, 'Width')
+  const heightVal = getDictValue(sMaskDict, 'Height')
+  const bpcVal = getDictValue(sMaskDict, 'BitsPerComponent')
+  const width = isNumber(widthVal) ? Math.floor(widthVal.value) : 0
+  const height = isNumber(heightVal) ? Math.floor(heightVal.value) : 0
+  const bpc = isNumber(bpcVal) ? Math.floor(bpcVal.value) : 8
+  if (width !== args.width || height !== args.height || bpc !== 8) return null
+
+  const decoded = decodeImageSampleBytes({
+    objects: args.objects,
+    ref: sMaskRef,
+    dict: sMaskDict,
+    width,
+    height,
+    fallbackChannels: 1,
+    streamDecodeCache: args.streamDecodeCache,
+    imageStreamMaxDecodeBytes: args.imageStreamMaxDecodeBytes,
+  })
+  if (!decoded || decoded.channels !== 1) return null
+  if (decoded.bytes.length < width * height) return null
+  return decoded.bytes.subarray(0, width * height)
+}
+
+function isNearlyTransparentAlphaMask(alphaBytes: Buffer): boolean {
+  let max = 0
+  for (let i = 0; i < alphaBytes.length; i += 1) {
+    if (alphaBytes[i] > max) max = alphaBytes[i]
+    if (max > 8) return false
+  }
+  return true
+}
+
 function extractImageAsset(args: {
   objects: Map<number, ParsedIndirectObject>
   ref: PdfRef
@@ -139,49 +249,24 @@ function extractImageAsset(args: {
   }
 
   if (filter !== 'FlateDecode') return null
-  const maxImageDecodeBytes = (() => {
-    if (typeof args.imageStreamMaxDecodeBytes === 'number' && args.imageStreamMaxDecodeBytes > 0) {
-      return Math.floor(args.imageStreamMaxDecodeBytes)
-    }
-    const raw = String(process.env.AGENTIC_OS_PDF_IMAGE_STREAM_MAX_DECODE_BYTES || '').trim()
-    const n = raw ? Number(raw) : NaN
-    if (Number.isFinite(n) && n > 0) return Math.floor(n)
-    return 32 * 1024 * 1024
-  })()
-  const st = readStream(args.objects, args.ref, args.streamDecodeCache, { maxOutputLength: maxImageDecodeBytes, onError: 'null' })
-  const decoded = st.bytes
-  if (!decoded || decoded.length < 32) return null
 
   const colorspaceVal = getDictValue(dict, 'ColorSpace')
   const channels = coerceColorSpaceToChannels(deref(args.objects, colorspaceVal))
   if (channels !== 1 && channels !== 3 && channels !== 4) return null
 
-  const decodeParmsVal = getDictValue(dict, 'DecodeParms')
-  const dp = (() => {
-    const v = deref(args.objects, decodeParmsVal)
-    return isDict(v) ? v : null
-  })()
-  const predictor = (() => {
-    const p = dp ? getDictValue(dp, 'Predictor') : null
-    return isNumber(p) ? Math.floor(p.value) : 1
-  })()
-  const columns = (() => {
-    const c = dp ? getDictValue(dp, 'Columns') : null
-    return isNumber(c) ? Math.floor(c.value) : width
-  })()
-  const colors = (() => {
-    const c = dp ? getDictValue(dp, 'Colors') : null
-    return isNumber(c) ? Math.floor(c.value) : channels
-  })()
-  const effChannels = colors === 1 || colors === 3 || colors === 4 ? colors : channels
-
-  const pixelBytes = (() => {
-    if (predictor >= 10 && predictor <= 15) {
-      return applyPngPredictor({ data: decoded, width: columns || width, height, channels: effChannels })
-    }
-    return decoded
-  })()
-  if (!pixelBytes) return null
+  const decodedImage = decodeImageSampleBytes({
+    objects: args.objects,
+    ref: args.ref,
+    dict,
+    width,
+    height,
+    fallbackChannels: channels,
+    streamDecodeCache: args.streamDecodeCache,
+    imageStreamMaxDecodeBytes: args.imageStreamMaxDecodeBytes,
+  })
+  if (!decodedImage) return null
+  const pixelBytes = decodedImage.bytes
+  const effChannels = decodedImage.channels
 
   const rgbBytes = (() => {
     if (effChannels === 1) return pixelBytes
@@ -201,11 +286,42 @@ function extractImageAsset(args: {
     }
     return pixelBytes
   })()
+  const alphaBytes = readSoftMaskAlphaBytes({
+    objects: args.objects,
+    dict,
+    width,
+    height,
+    streamDecodeCache: args.streamDecodeCache,
+    imageStreamMaxDecodeBytes: args.imageStreamMaxDecodeBytes,
+  })
+  if (alphaBytes && isNearlyTransparentAlphaMask(alphaBytes)) return null
 
-  const png = encodePng({ width, height, channels: effChannels === 1 ? 1 : 3, bytes: rgbBytes })
+  const pngBytes = (() => {
+    if (!alphaBytes) {
+      return encodePng({ width, height, channels: effChannels === 1 ? 1 : 3, bytes: rgbBytes })
+    }
+    const rgba = Buffer.alloc(width * height * 4)
+    if (effChannels === 1) {
+      for (let i = 0, j = 0; i < width * height && j + 3 < rgba.length; i += 1, j += 4) {
+        const gray = pixelBytes[i] || 0
+        rgba[j] = gray
+        rgba[j + 1] = gray
+        rgba[j + 2] = gray
+        rgba[j + 3] = alphaBytes[i] || 0xff
+      }
+      return encodePng({ width, height, channels: 4, bytes: rgba })
+    }
+    for (let i = 0, j = 0, k = 0; i + 2 < rgbBytes.length && j + 3 < rgba.length && k < alphaBytes.length; i += 3, j += 4, k += 1) {
+      rgba[j] = rgbBytes[i]
+      rgba[j + 1] = rgbBytes[i + 1]
+      rgba[j + 2] = rgbBytes[i + 2]
+      rgba[j + 3] = alphaBytes[k]
+    }
+    return encodePng({ width, height, channels: 4, bytes: rgba })
+  })()
   return {
     filename: `page-${String(args.pageIndex + 1).padStart(4, '0')}-${safeKey}.png`,
-    bytes: png,
+    bytes: pngBytes,
     contentType: 'image/png',
   }
 }

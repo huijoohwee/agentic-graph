@@ -1,4 +1,5 @@
 import type { IncomingMessage } from 'node:http'
+import { decodePdfImportFilenameHeader } from '../pdfFilenameHeader'
 
 export type PdfConvertOverrides = {
   includeImages?: boolean
@@ -128,7 +129,8 @@ export function parsePdfConvertRequest(args: {
   const provider = readString(sp, 'provider')
   const doclingEndpoint = readString(sp, 'doclingEndpoint')
 
-  const nameHintHeader = typeof args.req.headers['x-import-filename'] === 'string' ? args.req.headers['x-import-filename'] : undefined
+  const nameHintHeaderRaw = typeof args.req.headers['x-import-filename'] === 'string' ? args.req.headers['x-import-filename'] : undefined
+  const nameHintHeader = nameHintHeaderRaw ? decodePdfImportFilenameHeader(nameHintHeaderRaw) : undefined
   const contentType = typeof args.req.headers['content-type'] === 'string' ? args.req.headers['content-type'] : ''
 
   return {

@@ -10,6 +10,7 @@ export type WorkspaceLaunchOptionId =
   | 'spotlight:open'
   | 'workflowManager:open'
   | 'importLocalFiles:choose'
+  | 'importPdf:choose'
   | 'importImage:choose'
   | 'fetchApiDataSource:open'
   | 'importFolder:choose'

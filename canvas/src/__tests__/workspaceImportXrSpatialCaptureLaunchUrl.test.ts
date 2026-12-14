@@ -238,6 +238,62 @@ export async function testLaunchImportUrlFallbackActivatesXrModeForStandalonePly
   }
 }
 
+export async function testLaunchImportUrlFallbackOpensEditorWorkspaceForPdfUrl() {
+  const { restore } = initJsdomHarness()
+  const originalFetch = globalThis.fetch
+  try {
+    await resetLaunchImportTestState()
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.startsWith('/__pdf_workspace/import?')) {
+        return new Response(JSON.stringify({
+          ok: true,
+          docId: 'doc-url',
+          name: 'NAIS_update.md',
+          artifacts: {
+            mdRelPath: '.agentic-graph-workspace/pdf-md/doc-url/output.md',
+            anchorMapRelPath: '.agentic-graph-workspace/pdf-md/doc-url/anchor-map.json',
+            reportRelPath: '.agentic-graph-workspace/pdf-md/doc-url/conversion-report.json',
+          },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+      if (url.startsWith('/__pdf_workspace/doc/doc-url?')) {
+        return new Response(JSON.stringify({
+          ok: true,
+          docId: 'doc-url',
+          meta: { docId: 'doc-url', title: 'NAIS_update.pdf', sourceName: 'NAIS_update.pdf', createdAtMs: 1, updatedAtMs: 2 },
+          markdown: '# NAIS Update\n\nImported through Launch fallback.',
+          anchorMap: { docId: 'doc-url', nodes: [], domIdByAnchorId: {} },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+      throw new Error(`Unexpected fetch url: ${url}`)
+    }) as typeof fetch
+
+    await importUrlFallback({
+      urlRaw: 'https://isomer-user-content.by.gov.sg/39/cb52d9a0-0d6c-484d-96fe-571031b37eb7/NAIS_update.pdf',
+      pushUiToast: () => void 0,
+    })
+
+    const next = useGraphStore.getState()
+    const activePath = String(useMarkdownExplorerStore.getState().activePath || '')
+    if (next.workspaceViewMode !== 'editor') {
+      throw new Error(`expected PDF Launch Import URL fallback to open editor workspace, got ${String(next.workspaceViewMode)}`)
+    }
+    if (activePath !== '/notes/NAIS_update/NAIS_update.md') {
+      throw new Error(`expected PDF Launch Import URL fallback to focus the bundled note, got ${activePath}`)
+    }
+    const fs = await getWorkspaceFs()
+    const text = String((await fs.readFileText(activePath)) || '')
+    if (!text.includes('Imported through Launch fallback.')) {
+      throw new Error('expected PDF Launch Import URL fallback to persist the imported markdown note')
+    }
+  } finally {
+    globalThis.fetch = originalFetch
+    await resetLaunchImportTestState()
+    restore()
+  }
+}
+
 export async function testLaunchImportLocalFilesFallbackActivatesXrModeForStandalonePlyFile() {
   const { restore } = initJsdomHarness()
   try {

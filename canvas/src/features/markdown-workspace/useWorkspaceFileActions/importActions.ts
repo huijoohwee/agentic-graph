@@ -6,6 +6,7 @@ import { runWorkspaceFsChangedBatch, suppressNextWorkspaceFsChangedEvent } from 
 import type { WorkspaceFs, WorkspacePath } from '@/features/workspace-fs/types'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { activateDesignEditorSurface } from '@/features/design/designEditorLaunchState'
+import { isPdfUrlImportCandidate, PDF_URL_IMPORT_PROGRESS_MESSAGE } from '@/lib/pdf/pdfUrlImportStatus'
 import { bulkSetWorkspaceEntrySources, importContentDigest, loadWorkspaceSourceIndex, setWorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
 import { writeWorkspaceFileAndSync } from '@/lib/markdown-workspace-runtime/markdownWorkspaceRuntime.io'
 import { normalizeWorkspaceImportUrlInput } from '@/lib/url'
@@ -312,13 +313,21 @@ export function useWorkspaceImportActions(args: {
       const selectedCanvas2dRenderer = isWorkspaceUrlImportCanvasRendererId(opts?.canvas2dRenderer) ? opts?.canvas2dRenderer : null
       const selectedDocumentSemanticMode = selectedCanvas2dRenderer ? normalizeWorkspaceUrlImportDocumentMode(opts?.documentSemanticMode) : null
       const isRepositoryImport = isWorkspaceRepositoryImportUrl(url)
+      const isPdfUrl = isPdfUrlImportCandidate(url)
       const importKindLabel = selectedCanvas2dRenderer
         ? `Importing URL (${getWorkspaceUrlImportCanvasRendererLabel(selectedCanvas2dRenderer)})`
         : 'Importing URL'
       const jobId = (importJobRef.current += 1)
       let bridgeResult: WorkspaceBridgeImportResult = { handled: true }
-      status.setStatusProgress(importKindLabel, null, null, null, null, { busy: true })
+      status.setStatusProgress(isPdfUrl ? PDF_URL_IMPORT_PROGRESS_MESSAGE : importKindLabel, null, null, null, null, { busy: true })
       useGraphStore.getState().pushUiLog({ kind: 'neutral', message: `Import URL started: ${url}`, source: 'workspace:importUrl' })
+      if (isPdfUrl) {
+        useGraphStore.getState().pushUiLog({
+          kind: 'neutral',
+          message: PDF_URL_IMPORT_PROGRESS_MESSAGE,
+          source: 'workspace:importUrl',
+        })
+      }
       try {
         const fs = await getFs()
         await fs.ensureSeed()
@@ -345,6 +354,10 @@ export function useWorkspaceImportActions(args: {
                 logCount += 1
                 useGraphStore.getState().pushUiLog({ kind: 'neutral', message: label, source: 'workspace:importUrl' })
               }
+              if (isPdfUrl) {
+                status.setStatusProgress(label, null, null, null, null, { busy: true })
+                return
+              }
               if (p.phase === 'listing') {
                 status.setStatusProgress(p.label ? String(p.label) : 'Listing', null, null, null, null, { busy: true })
                 return
@@ -366,9 +379,9 @@ export function useWorkspaceImportActions(args: {
                 return
               }
               if (p.total && p.total > 0) {
-                const label = p.label || 'Writing'
-                if (p.current && p.current > 0) status.setStatusProgress(label, p.current, p.total)
-                else status.setStatusProgress(label, null, null, null, null, { busy: true })
+                const progressLabel = p.label || 'Writing'
+                if (p.current && p.current > 0) status.setStatusProgress(progressLabel, p.current, p.total)
+                else status.setStatusProgress(progressLabel, null, null, null, null, { busy: true })
                 return
               }
               status.setStatusProgress('Writing', null, null, null, null, { busy: true })

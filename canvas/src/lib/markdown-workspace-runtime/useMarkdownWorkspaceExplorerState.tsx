@@ -8,6 +8,7 @@ import type { WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/type
 import { normalizeWorkspacePath } from '@/features/workspace-fs/path'
 import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
 import { useSavedFrameEntries } from '@/features/source-files/useSavedFrameEntries'
+import { usePdfWorkspaceAssetEntries } from '@/features/source-files/usePdfWorkspaceAssetEntries'
 import { useWebsiteAssetEntries } from '@/features/source-files/useWebsiteAssetEntries'
 import { resolveWorkspaceSourceIndexSnapshot } from '@/features/workspace-fs/sourceIndex'
 import type { WorkspaceSourceIndex } from '@/features/workspace-fs/sourceIndex'
@@ -98,6 +99,8 @@ export function useMarkdownWorkspaceExplorerState(args: MarkdownWorkspaceRuntime
   const [workspaceSyncSettingsRev, setWorkspaceSyncSettingsRev] = React.useState(0)
   const chatLocalStorageRootPath = useGraphStore(state => state.chatLocalStorageRootPath)
   const entriesIndex = React.useMemo(() => buildWorkspaceEntriesIndex(args.entries), [args.entries])
+  const activePathSnapshot = args.activePathRef.current
+  const activeTextSnapshot = args.activeTextRef.current
 
   React.useEffect(() => {
     return subscribeWorkspaceStoreSyncSettingsChanged(() => {
@@ -541,9 +544,23 @@ export function useMarkdownWorkspaceExplorerState(args: MarkdownWorkspaceRuntime
 
   const documentEntries = React.useMemo(() => projectWorkspaceEntriesToSourceFilesExplorer(args.entries,
     resolveWorkspaceSourceRootPaths({ chatLocalStorageRootPath })), [args.entries, chatLocalStorageRootPath, workspaceSyncSettingsRev])
-  const websiteAssetEntries = useWebsiteAssetEntries(documentEntries, args.expandedPaths,
+  const explorerEntries = React.useMemo(() => {
+    const activePath = activePathSnapshot
+    const activeText = activeTextSnapshot
+    if (!activePath || !activeText) return documentEntries
+    let changed = false
+    const next = documentEntries.map(entry => {
+      if (entry.kind !== 'file' || entry.path !== activePath) return entry
+      if (entry.text === activeText) return entry
+      changed = true
+      return { ...entry, text: activeText }
+    })
+    return changed ? next : documentEntries
+  }, [activePathSnapshot, activeTextSnapshot, documentEntries])
+  const websiteAssetEntries = useWebsiteAssetEntries(explorerEntries, args.expandedPaths,
     args.active && args.explorerOpen && !args.sourceFilesCollapsed, args.search)
-  const sourceFilesExplorerEntries = useSavedFrameEntries(websiteAssetEntries, args.expandedPaths,
+  const pdfWorkspaceAssetEntries = usePdfWorkspaceAssetEntries(websiteAssetEntries)
+  const sourceFilesExplorerEntries = useSavedFrameEntries(pdfWorkspaceAssetEntries, args.expandedPaths,
     args.active && args.explorerOpen && !args.sourceFilesCollapsed, args.search)
 
   const filteredEntries = React.useMemo(() => {

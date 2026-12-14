@@ -30,6 +30,7 @@ import {
   hasExactCanonicalWorkspaceSeedInventory,
 } from './workspaceCanonicalSeedBundle'
 import { isAgenticGraphWorkspaceSeedsPath } from 'grph-shared/collaboration/documentRepositoryAuthority'
+import { prunePdfOnlyWebsiteInventoryEntries } from './pdfUrlWebsiteInventoryCleanup'
 
 export function createMemoryWorkspaceFs(args?: { initialEntries?: WorkspaceEntry[] }): WorkspaceFs {
   const entriesByPath = new Map<string, WorkspaceEntry>()
@@ -210,6 +211,7 @@ export function createMemoryWorkspaceFs(args?: { initialEntries?: WorkspaceEntry
     if (removeLegacyWorkspaceSourceEntries()) changed = true
     if (migrateLegacyAuthoredMarkdownNotes()) changed = true
     if (upgradeAuthoredMarkdownNoteInitialDocuments()) changed = true
+    if (prunePdfOnlyWebsiteInventoryEntries(entriesByPath)) changed = true
     if (await syncCanonicalWorkspaceSeedEntries()) changed = true
 
     const canonicalSeedInventoryMaterialized = CANONICAL_WORKSPACE_SEED_BASENAMES.every(basename => (

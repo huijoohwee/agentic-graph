@@ -524,6 +524,7 @@ export const TEST_CASES_POST_PARSER_4: TestCaseTuple[] = [
   ["markdown.preview.layout.ownsVerticalOverflow","@/__tests__/markdownWorkspaceTheme.test","testMarkdownPanelLayoutLetsPreviewOwnVerticalOverflow"],
   ["markdown.preview.missingDocumentPathMessage","@/__tests__/markdownMissingDocumentPathMessage.test","testMarkdownViewerShowsMissingDocumentPathMessage"],
   ["markdown.workspace.folderDoesNotClearMarkdown","@/__tests__/workspaceImportFolderDoesNotClearMarkdownDocument.test","testWorkspaceFolderSelectionDoesNotClearMarkdownDocument"],
+  ["markdown.workspace.importFocus.opensSourceFiles","@/__tests__/workspaceImportFolderDoesNotClearMarkdownDocument.test","testWorkspaceImportFocusOpensSourceFilesExplorer"],
   ["markdown.workspace.folderModeContract.opensDocs","@/__tests__/markdownWorkspaceFolderModeContract.test","testMarkdownWorkspaceFolderModeContractOpensDocs"],
   ["markdown.workspace.regularFolderTarget.preservesActiveDocument","@/__tests__/workspaceFolderContractTarget.test","testRegularWorkspaceFolderTargetDoesNotMaterializeFirstDescendant"],
   ["markdown.workspace.folderTarget.keepsExplicitContractFallback","@/__tests__/workspaceFolderContractTarget.test","testWorkspaceFolderTargetKeepsExplicitContractFallback"],

@@ -2,6 +2,7 @@ import type { WorkspaceEntry, WorkspaceFs } from './types'
 import { createWorkspaceFolderTreeEnsurer } from './ensureFolderTreeIfMissing'
 import { importContentDigest, loadWorkspaceSourceIndex, setWorkspaceEntrySource } from './sourceIndex'
 import { parseWebpageFrontmatterMeta } from '@/lib/markdown/frontmatter'
+import { parsePdfWorkspaceFrontmatter } from '@/lib/pdf/pdfWorkspaceFrontmatter'
 import { extractMarkdownLinks } from '@/lib/websites/webpageMarkdownArtifactUtils'
 import { websiteSourceBundlePath } from '@/lib/websites/websitePathUtils'
 import { isLegacyVideoImportFolder } from './videoImportDuplicates'
@@ -52,6 +53,7 @@ export function persistImportInventory(fs: WorkspaceFs, known: ImportInventoryIt
       let normalized: string
       try { normalized = importInventorySource(identity) } catch { continue }
       const text = entry.text ?? await fs.readFileText(entry.path) ?? ''
+      if (parsePdfWorkspaceFrontmatter(text)) continue
       add({ source: normalized, status: pendingText(text) ? 'pending' : 'imported', outputs: [{ path: entry.path,
         ...(source?.importState ? { receipt: source.importState } : {}) }] })
       if (url) {
@@ -100,6 +102,10 @@ export function persistImportInventory(fs: WorkspaceFs, known: ImportInventoryIt
           }
         }
         const present = item.outputs.filter(output => files.has(output.path))
+        if (!key.startsWith('local:') && /\.pdf(?:[?#]|$)/i.test(key) && present.length === 0) {
+          rows.delete(key)
+          continue
+        }
         const status = present.length !== item.outputs.length ? 'missing' : present.some(output => pendingText(files.get(output.path)?.text || '')) ? 'pending' : 'imported'
         rows.set(key, { ...item, status })
         for (const output of present) {
@@ -108,6 +114,13 @@ export function persistImportInventory(fs: WorkspaceFs, known: ImportInventoryIt
             importState: output.receipt,
           }, { persist: 'sync' })
         }
+      }
+      if (rows.size === 0) {
+        if (current !== null) {
+          await fs.deleteEntry(path, { expectedText: current })
+          changed = true
+        }
+        continue
       }
       const next = replaceImportInventory(current, [...rows.values()])
       if (next !== current) {

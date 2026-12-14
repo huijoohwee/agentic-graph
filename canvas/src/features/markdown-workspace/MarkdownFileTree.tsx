@@ -1,5 +1,5 @@
 import React from 'react'
-import { Link as LinkIcon, ShieldCheck, Share2, CodeXml, FolderOpen, Copy, TextSelect, FilePlus, Eraser, Pencil, Trash2 } from 'lucide-react'
+import { Link as LinkIcon, ShieldCheck, Share2, CodeXml, FolderOpen, Copy, TextSelect, FilePlus, Eraser, Pencil, Trash2, MoreHorizontal } from 'lucide-react'
 import type { WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { WORKSPACE_ROOT_PATH } from '@/features/workspace-fs/path'
 import { sortWorkspaceEntriesForExplorer } from '@/features/workspace-fs/workspaceFs'
@@ -264,6 +264,17 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
                 className={`${UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME} opacity-80`} />
             ) : null}
           </MarkdownFileTreeRowButton>
+          <button
+            type="button"
+            aria-label={`More actions for ${entry.name}`}
+            title={`More actions for ${entry.name}`}
+            className={`inline-flex ${UI_RESPONSIVE_DATA_VIEW_ICON_ACTION_SMALL_CLASSNAME} shrink-0 items-center justify-center rounded ${UI_THEME_TOKENS.focus.primaryRing} ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
+            onClick={openContextMenu}
+            onContextMenu={openContextMenu}
+            onMouseDown={event => event.stopPropagation()}
+          >
+            <MoreHorizontal className={UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME} aria-hidden="true" />
+          </button>
           {fileRight ? <span className="shrink-0" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>{fileRight}</span> : null}
         </DirectoryTreeRow>
         {isFolder && isExpanded && entry.savedAsset && 'status' in entry.savedAsset && entry.savedAsset.status &&

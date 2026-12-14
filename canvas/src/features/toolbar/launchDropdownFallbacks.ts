@@ -4,6 +4,11 @@ import type { WorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
 import type { WorkspaceFs } from '@/features/workspace-fs/types'
 import type { VideoDownloadOptions } from '@/lib/video-download/types'
 import { activateDesignEditorSurface } from '@/features/design/designEditorLaunchState'
+import { useMarkdownExplorerStore } from '@/features/markdown-explorer/store'
+import { requestMarkdownExplorerSourceFilesOpen } from '@/features/markdown/ui/useMarkdownExplorerSectionCollapseState'
+import { openMarkdownWorkspaceEditorPane } from '@/features/workspace-table/workspaceTableSsot'
+import { useGraphStore } from '@/hooks/useGraphStore'
+import { isPdfUrlImportCandidate, PDF_URL_IMPORT_PROGRESS_MESSAGE } from '@/lib/pdf/pdfUrlImportStatus'
 import { UI_TOAST_TTL_MS } from '@/lib/ui/toastTiming'
 import { normalizeImportUrlInput, normalizeWorkspaceImportUrlInput } from '@/lib/url'
 import {
@@ -15,6 +20,48 @@ import {
 } from '@/features/markdown-workspace/workspaceImport/canvasPresets'
 type PushUiToast = (toast: UiToastInput) => void
 
+function pickLaunchImportedWorkspaceFocusPath(createdPaths: string[]): string | null {
+  const normalized = Array.isArray(createdPaths)
+    ? createdPaths.map(path => String(path || '').trim()).filter(Boolean)
+    : []
+  if (normalized.length === 0) return null
+  return normalized.find(path => /\/[^/]+\.[^/]+$/.test(path)) || normalized[0] || null
+}
+
+export function summarizeLaunchImportResultMessage(result: Pick<WorkspaceBridgeImportResult, 'createdPaths' | 'removedPaths'> & {
+  skipped?: Array<unknown>
+  failed?: Array<unknown>
+}): string {
+  const imported = Array.isArray(result.createdPaths) ? result.createdPaths.length : 0
+  const skipped = Array.isArray(result.skipped) ? result.skipped.length : 0
+  const failed = Array.isArray(result.failed) ? result.failed.length : 0
+  const firstFailure = Array.isArray(result.failed) ? result.failed[0] as { name?: unknown; error?: unknown } | undefined : undefined
+  const details: string[] = []
+  if (skipped > 0) details.push(`skipped ${skipped}`)
+  if (failed > 0) details.push(`failed ${failed}`)
+  const suffix = details.length > 0 ? ` (${details.join(', ')})` : ''
+  if (imported > 0) return `Imported ${imported} file(s)${suffix}`
+  if (failed > 0) {
+    const name = String(firstFailure?.name || '').trim()
+    const error = String(firstFailure?.error || '').trim()
+    const detail = error ? `${name ? `${name} — ` : ''}${error}` : ''
+    return detail ? `Import failed: ${detail}${failed > 1 || skipped > 0 ? suffix : ''}` : `Import failed${suffix}`
+  }
+  return `Import completed${suffix}`
+}
+
+export function readLaunchImportResultToastKind(result: Pick<WorkspaceBridgeImportResult, 'createdPaths' | 'removedPaths'> & {
+  skipped?: Array<unknown>
+  failed?: Array<unknown>
+}): UiToastInput['kind'] {
+  const imported = Array.isArray(result.createdPaths) ? result.createdPaths.length : 0
+  const failed = Array.isArray(result.failed) ? result.failed.length : 0
+  const skipped = Array.isArray(result.skipped) ? result.skipped.length : 0
+  if (imported === 0 && failed > 0) return 'error'
+  if (imported === 0 && skipped > 0) return 'warning'
+  return 'success'
+}
+
 async function focusFirstImportedWorkspaceFile(args: {
   fs: WorkspaceFs
   createdPaths: string[]
@@ -22,10 +69,12 @@ async function focusFirstImportedWorkspaceFile(args: {
   jsonSourceDocuments?: Array<{ path: string; text: string }>
 }): Promise<void> {
   try {
-    const { activateFirstImportedWorkspaceFile } = (await import(
-      '@/features/markdown-workspace/useWorkspaceFileActions/importRuntimeActions'
-    )) as typeof import('@/features/markdown-workspace/useWorkspaceFileActions/importRuntimeActions')
-    await activateFirstImportedWorkspaceFile(args)
+    const focusPath = pickLaunchImportedWorkspaceFocusPath(args.createdPaths)
+    if (!focusPath) return
+    openMarkdownWorkspaceEditorPane(useGraphStore.getState())
+    requestMarkdownExplorerSourceFilesOpen(focusPath)
+    if (typeof window !== 'undefined') window.setTimeout(() => requestMarkdownExplorerSourceFilesOpen(focusPath), 0)
+    useMarkdownExplorerStore.getState().setActivePath(focusPath as never, { syncUrl: true })
   } catch {
     void 0
   }
@@ -90,8 +139,8 @@ export async function importLocalFilesFallback(args: {
     await focusFirstImportedWorkspaceFile({ fs, createdPaths: res.createdPaths, applyToGraph, jsonSourceDocuments: res.jsonSourceDocuments })
     args.pushUiToast({
       id: 'launch:import:localFiles',
-      kind: 'success',
-      message: `Imported ${res.createdPaths.length} file(s)`,
+      kind: readLaunchImportResultToastKind(res),
+      message: summarizeLaunchImportResultMessage(res),
       ttlMs: UI_TOAST_TTL_MS.actionFeedback,
       dismissible: false,
     })
@@ -152,8 +201,8 @@ export async function importLocalFolderFallback(args: {
     await focusFirstImportedWorkspaceFile({ fs, createdPaths: res.createdPaths, applyToGraph, jsonSourceDocuments: res.jsonSourceDocuments })
     args.pushUiToast({
       id: 'launch:import:folder',
-      kind: 'success',
-      message: `Imported ${res.createdPaths.length} file(s)`,
+      kind: readLaunchImportResultToastKind(res),
+      message: summarizeLaunchImportResultMessage(res),
       ttlMs: UI_TOAST_TTL_MS.actionFeedback,
       dismissible: false,
     })
@@ -189,8 +238,18 @@ export async function importUrlFallback(args: {
   const canvas2dRenderer = isWorkspaceUrlImportCanvasRendererId(args.canvas2dRenderer) ? args.canvas2dRenderer : null
   const documentSemanticMode = canvas2dRenderer ? normalizeWorkspaceUrlImportDocumentMode(args.documentSemanticMode) : null
   const rendererLabel = canvas2dRenderer ? getWorkspaceUrlImportCanvasRendererLabel(canvas2dRenderer) : ''
+  const isPdfUrl = isPdfUrlImportCandidate(url)
   const toastId = 'launch:import:url'
-  args.pushUiToast({ id: toastId, kind: 'neutral', message: rendererLabel ? `Importing URL (${rendererLabel})…` : 'Importing URL…', ttlMs: null, dismissible: false, busy: true })
+  args.pushUiToast({
+    id: toastId,
+    kind: 'neutral',
+    message: isPdfUrl
+      ? PDF_URL_IMPORT_PROGRESS_MESSAGE
+      : rendererLabel ? `Importing URL (${rendererLabel})…` : 'Importing URL…',
+    ttlMs: null,
+    dismissible: false,
+    busy: true,
+  })
   try {
     const [
       { getWorkspaceFs },
@@ -214,34 +273,37 @@ export async function importUrlFallback(args: {
       ])
     const fs = await getWorkspaceFs()
     await fs.ensureSeed()
-    const res = normalizeWorkspaceImportResult(await runWorkspaceFsChangedBatch(() =>
-      importWorkspaceUrl({
+    const importUrlTask = () => importWorkspaceUrl({
         fs,
         urlRaw: url,
         parentPath: WORKSPACE_ROOT_PATH,
         canvas2dRenderer,
         documentSemanticMode,
         viewHint: canvas2dRenderer ? 'html' : undefined,
-        onProgress: p => {
-          const label = String((p as { label?: unknown }).label || '').trim() || 'Importing URL…'
+        onProgress: (p: { label?: unknown }) => {
+          const label = String(p.label || '').trim() || 'Importing URL…'
           args.pushUiToast({ id: toastId, kind: 'neutral', message: label, ttlMs: null, dismissible: false, busy: true })
         },
-      }),
-    ))
+      })
+    const res = normalizeWorkspaceImportResult(await (isPdfUrl
+      ? importUrlTask()
+      : runWorkspaceFsChangedBatch(importUrlTask)))
     bulkSetWorkspaceEntrySources(res.sources as Array<{ path: string; source: WorkspaceEntrySource }>)
     const applyToGraph = typeof res.applyToGraph === 'boolean'
       ? res.applyToGraph
       : await resolveImportedCanvasDocumentApplyToGraph({ fs, createdPaths: res.createdPaths })
-    await applyWorkspaceImportToCanvasBestEffort({
-      fs,
-      createdPaths: res.createdPaths,
-      opts: { applyToGraph },
-    })
-    await focusFirstImportedWorkspaceFile({ fs, createdPaths: res.createdPaths, applyToGraph })
+    if (!(isPdfUrl && applyToGraph === false)) {
+      await applyWorkspaceImportToCanvasBestEffort({
+        fs,
+        createdPaths: res.createdPaths,
+        opts: { applyToGraph },
+      })
+    }
+    void focusFirstImportedWorkspaceFile({ fs, createdPaths: res.createdPaths, applyToGraph })
     args.pushUiToast({
       id: toastId,
-      kind: 'success',
-      message: `Imported ${res.createdPaths.length} file(s)`,
+      kind: readLaunchImportResultToastKind(res),
+      message: summarizeLaunchImportResultMessage(res),
       ttlMs: UI_TOAST_TTL_MS.actionFeedback,
       dismissible: false,
     })

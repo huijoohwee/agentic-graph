@@ -10,6 +10,10 @@ import { useMarkdownExplorerStore } from '@/features/markdown-explorer/store'
 import { useWorkspaceImportActions } from '@/features/markdown-workspace/useWorkspaceFileActions/importActions'
 import { useWorkspaceFileActionsCore } from '@/features/markdown-workspace/useWorkspaceFileActions/core'
 import type { UseWorkspaceFileActionsArgs } from '@/features/markdown-workspace/useWorkspaceFileActions/types'
+import {
+  MARKDOWN_EXPLORER_OPEN_SOURCE_FILES_EVENT,
+  readMarkdownExplorerSectionCollapseState,
+} from '@/features/markdown/ui/useMarkdownExplorerSectionCollapseState'
 import { createMemoryWorkspaceFs } from '@/features/workspace-fs/workspaceFsMemory'
 import { loadWorkspaceSourceIndex } from '@/features/workspace-fs/sourceIndex'
 
@@ -152,5 +156,69 @@ flow:
       useGraphStore.setState(previousGraph); useMarkdownExplorerStore.setState(previousExplorer)
       host.remove(); restoreDom(); restoreWindow()
     }
+  }
+}
+
+export async function testWorkspaceImportFocusOpensSourceFilesExplorer() {
+  const storage = new MemoryStorage()
+  const { restore: restoreWindow } = initWindowHarness({ storage })
+  const { restore: restoreDom } = initJsdomHarness()
+  const previousGraph = useGraphStore.getState()
+  const previousExplorer = useMarkdownExplorerStore.getState()
+  const host = document.createElement('section')
+  document.body.append(host)
+  const root = createRoot(host)
+  const importedPath = '/notes/demo/demo.md'
+  const fs = createMemoryWorkspaceFs({
+    initialEntries: [
+      { path: '/notes', parentPath: '/', kind: 'folder', name: 'notes', updatedAtMs: 1 },
+      { path: '/notes/demo', parentPath: '/notes', kind: 'folder', name: 'demo', updatedAtMs: 1 },
+      { path: importedPath, parentPath: '/notes/demo', kind: 'file', name: 'demo.md', text: '# Demo', updatedAtMs: 1 },
+    ],
+  })
+  let actions: ReturnType<typeof useWorkspaceFileActionsCore> | undefined
+  const openedPaths: string[] = []
+  const onOpenSourceFiles = (event: Event) => {
+    const path = (event as CustomEvent<{ path?: string }>).detail?.path
+    openedPaths.push(String(path || ''))
+  }
+  function Harness() {
+    actions = useWorkspaceFileActionsCore({
+      getFs: async () => fs,
+      refresh: async () => ({ entries: await fs.listEntries(), sourcesByPath: loadWorkspaceSourceIndex() }),
+      openedPath: null,
+      selectionPath: null,
+      selectionEntryKind: null,
+      activeDocumentKey: '',
+      activeDocumentSourceUrl: null,
+      setActiveText: () => {},
+      setEntries: () => {},
+      lastLoadedRef: { current: null },
+      setExpandedPaths: () => {},
+      setSelectionPathSafe: () => {},
+      setActivePathSafe: path => { useMarkdownExplorerStore.getState().setActivePath(path) },
+      setActiveMarkdownDocument: async () => true,
+      applyMarkdownDocumentToGraph: async () => true,
+    })
+    return null
+  }
+  try {
+    window.addEventListener(MARKDOWN_EXPLORER_OPEN_SOURCE_FILES_EVENT, onOpenSourceFiles)
+    await act(async () => { root.render(<Harness />) })
+    await act(async () => { await actions!.focusAfterImport(importedPath, { applyToGraph: false }) })
+    if (openedPaths.length !== 1 || openedPaths[0] !== importedPath) {
+      throw new Error(`expected import focus to request Source Files open for ${importedPath}, got ${JSON.stringify(openedPaths)}`)
+    }
+    if (readMarkdownExplorerSectionCollapseState(window.localStorage).sourceFilesCollapsed !== false) {
+      throw new Error('expected import focus to persist Source Files expanded state')
+    }
+  } finally {
+    window.removeEventListener(MARKDOWN_EXPLORER_OPEN_SOURCE_FILES_EVENT, onOpenSourceFiles)
+    await act(async () => { root.unmount() })
+    useGraphStore.setState(previousGraph)
+    useMarkdownExplorerStore.setState(previousExplorer)
+    host.remove()
+    restoreDom()
+    restoreWindow()
   }
 }

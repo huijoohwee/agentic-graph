@@ -1,4 +1,5 @@
 import React from 'react'
+import { LoaderCircle, RefreshCcw } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import type { WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { ancestorPathsForWorkspacePath } from '@/features/workspace-fs/path'
@@ -9,16 +10,23 @@ import type { WorkspaceBacklink } from '@/features/workspace-fs/types'
 import type { TokenWithLines } from '@/features/markdown/ui/markdownPreviewLex'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import { WorkspaceHeaderRow } from '@/components/ui/WorkspaceHeader'
-import { UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_CONTENT_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
+import { UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME, UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_CONTENT_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
 import { MarkdownWorkspaceBacklinksList } from './MarkdownWorkspaceBacklinksList'
 import { MarkdownWorkspaceTocList } from './MarkdownWorkspaceTocList'
 import { MarkdownWorkspaceExplorerHeaderActions } from './MarkdownWorkspaceExplorerHeaderActions'
+import { ExplorerToolbarIconButton } from './ExplorerToolbarIconButton'
 import { MarkdownWorkspaceSourceFilesList } from './MarkdownWorkspaceSourceFilesList'
 import { matchesAgentMissionSource } from '@/features/agent-ready/agentMissionSourceFiles'
 import { useAgentRunInspection } from '@/features/agent-ready/agentRunInspectionStore'
 import { MarkdownWorkspaceTocTree } from './MarkdownWorkspaceTocTree'
 import { MarkdownExplorerSectionResizeHandle } from './MarkdownExplorerSectionResizeHandle'
+import {
+  formatPdfUrlImportHeaderLabel,
+  formatPdfUrlImportProgress,
+  getPdfUrlImportStatusSnapshot,
+  subscribePdfUrlImportStatus,
+} from '@/lib/pdf/pdfUrlImportStatus'
 import {
   MARKDOWN_EXPLORER_SECTION_MIN_HEIGHT_PX,
   readMarkdownExplorerSectionHeightsPx,
@@ -26,6 +34,7 @@ import {
   type MarkdownExplorerSectionId,
 } from './markdownExplorerSectionResize'
 import { useMarkdownTocModelState } from '@/features/markdown/ui/useMarkdownTocModelState'
+import { parsePdfWorkspaceFrontmatter } from '@/lib/pdf/pdfWorkspaceFrontmatter'
 
 export type MarkdownWorkspaceExplorerProps = {
   uiPanelTextFontClass: string
@@ -121,6 +130,11 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
     renderSourceFileRight,
   } = props
   const panelTypography = usePanelTypography()
+  const pdfUrlImportStatus = React.useSyncExternalStore(
+    subscribePdfUrlImportStatus,
+    getPdfUrlImportStatusSnapshot,
+    () => null,
+  )
   const missionInspection = useAgentRunInspection()
   const sourceFilesSectionRef = React.useRef<HTMLElement | null>(null)
   const tocSectionRef = React.useRef<HTMLElement | null>(null)
@@ -184,8 +198,10 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
     const path = activePath
     if (!path) return false
     const source = sourcesByPath?.[path] || loadWorkspaceSourceIndex()[path]
-    return !!(source && source.kind === 'url' && String(source.url || '').trim())
-  }, [activePath, sourcesByPath])
+    if (source && source.kind === 'url' && String(source.url || '').trim()) return true
+    const activeEntry = entries.find(entry => entry.path === path)
+    return !!parsePdfWorkspaceFrontmatter(activeEntry?.text || '')
+  }, [activePath, entries, sourcesByPath])
 
   const handleRefresh = React.useCallback(() => {
     if (canRefreshActiveFromSource || canRefreshActivePathFromSource()) {
@@ -245,7 +261,25 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
           sectionStyle={resolveSectionStyle('sourceFiles', sourceFilesCollapsed)}
           scrollMode="primary"
           resizeAfter={!sourceFilesCollapsed && !tocCollapsed}
-          right={<span className={`${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}>{sourceFileCount + (matchesAgentMissionSource(search) ? 1 + Number(!!missionInspection) : 0)}</span>}
+          right={<>
+            {pdfUrlImportStatus ? (
+              <span
+                role="status"
+                aria-label={formatPdfUrlImportProgress(pdfUrlImportStatus)}
+                aria-live="polite"
+                title={formatPdfUrlImportProgress(pdfUrlImportStatus)}
+                data-testid="pdf-url-import-status"
+                className={`flex min-w-0 max-w-36 items-center gap-1 ${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}
+              >
+                <LoaderCircle className={`${UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME} shrink-0 animate-spin`} aria-hidden="true" />
+                <span className={`${UI_TEXT_TRUNCATE} normal-case`}>{formatPdfUrlImportHeaderLabel(pdfUrlImportStatus)}</span>
+              </span>
+            ) : null}
+            <span className={`${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}>{sourceFileCount + (matchesAgentMissionSource(search) ? 1 + Number(!!missionInspection) : 0)}</span>
+            <ExplorerToolbarIconButton ariaLabel="Refresh Source Files" title="Refresh Source Files" onClick={handleRefresh}>
+              <RefreshCcw className={`${UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME} shrink-0`} />
+            </ExplorerToolbarIconButton>
+          </>}
         >
           <MarkdownWorkspaceSourceFilesList
             search={search}
