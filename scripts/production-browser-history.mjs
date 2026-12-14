@@ -55,10 +55,10 @@ export function assertPreDeploymentStop(run, jobs) {
   stepResult(preflight, stoppedAtAuthorization || stoppedAtRollbackIdentity || stoppedAtDev ? 'skipped' : 'failure')
   const stopStep = stoppedAtAuthorization ? authorization
     : stoppedAtRollbackIdentity ? rollbackIdentity : stoppedAtDev ? devPromotion : preflight
-  for (const name of ['Deploy verified artifact', 'Capture authoritative candidate deployment',
+  for (const name of ['Publish exact mirror through protected Git PR', 'Deploy exact mirror via Wrangler and record Pages attempt', 'Capture authoritative candidate deployment',
     'Record exact Pages deployment receipt', 'Upload and activate exact-candidate travel mesh versions',
     'Reconcile canonical docs into D1', 'Publish exact canonical documents through the storage owner',
-    'Publish verified production mirror', 'Restore exact prior travel mesh versions',
+    'Restore exact prior travel mesh versions',
     'Roll back Pages to exact last-known-good deployment', 'Restore and reconcile last-known-good D1 state']) {
     stepResult(name, 'skipped')
   }
