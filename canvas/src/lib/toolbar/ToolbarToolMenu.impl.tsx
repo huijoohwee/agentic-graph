@@ -53,6 +53,7 @@ type FloatingHeaderActions = {
 }
 
 const FloatingPanelChatLazy = React.lazy(() => import('@/features/chat/FloatingPanelChat'))
+const AppBuilderFloatingPanelViewLazy = React.lazy(() => import('@/features/app-building/AppBuilderFloatingPanelView').then(mod => ({ default: mod.AppBuilderFloatingPanelView })))
 const AgentMissionConsolePanelLazy = React.lazy(() => import('@/features/agent-ready/AgentMissionConsolePanel'))
 const FloatingPanelBlockLibraryLazy = React.lazy(() => import('@/features/toolbar/FloatingPanelBlockLibraryView').then(mod => ({ default: mod.FloatingPanelBlockLibraryView })))
 const StoryboardWidgetFloatingPanelViewLazy = React.lazy(() => import('@/features/storyboard-widget-manager/StoryboardWidgetFloatingPanelView').then(mod => ({ default: mod.StoryboardWidgetFloatingPanelView })))
@@ -79,6 +80,7 @@ export function ToolbarToolMenu({
 }: ToolbarToolMenuProps) {
   const { pinned: floatingPanelPinned, togglePinned: toggleFloatingPanelPinned } = usePinnedLs(LS_KEYS.floatingPanelPinned, true)
   const [floatingPanelMinimized, setFloatingPanelMinimized] = React.useState(false)
+  const [appBuilderTabMounted, setAppBuilderTabMounted] = React.useState(false)
   const floatingPanelView = useGraphStore(s => (s.floatingPanelView || 'propsPanel') as FloatingPanelView)
   const setFloatingPanelView = useGraphStore(s => s.setFloatingPanelView)
   const panelFormDensity = useWorkspaceDataViewFloatingDensity()
@@ -180,6 +182,15 @@ export function ToolbarToolMenu({
     setFloatingPanelMinimized(false)
     if (view === 'geo') void ensureGeospatialEnabled()
   }, [canvas3dMode, canvasRenderMode, ensureGeospatialEnabled, floatingPanelView, setFloatingPanelView])
+  const handleSelectPanelView = React.useCallback((view: RequestedFloatingPanelView, preserveMediaMode = false) => {
+    if (view === 'appBuilder') {
+      setAppBuilderTabMounted(true)
+      setFloatingPanelView('appBuilder')
+      setFloatingPanelMinimized(false)
+      return
+    }
+    handleSelectView(view, preserveMediaMode)
+  }, [handleSelectView, setFloatingPanelView])
   const handleClose = React.useCallback(() => {
     if (floatingPanelView === 'skillsCommands') clearSkillsCommandsMcpTarget()
     onClose()
@@ -247,8 +258,8 @@ export function ToolbarToolMenu({
     // A remounted panel must not replay a request superseded by a newer surface action.
     if (useGraphStore.getState().floatingPanelView !== requestedFloatingPanelView) return
     setFloatingPanelMinimized(false)
-    handleSelectView(requestedFloatingPanelView, true)
-  }, [handleSelectView, requestedFloatingPanelView, requestedFloatingPanelViewSeq])
+    handleSelectPanelView(requestedFloatingPanelView, true)
+  }, [handleSelectPanelView, requestedFloatingPanelView, requestedFloatingPanelViewSeq])
 
   React.useEffect(() => {
     if (floatingPanelView === 'renderer') return
@@ -289,7 +300,7 @@ export function ToolbarToolMenu({
       header={<>
             <FloatingPanelViewTabs
               view={floatingPanelView}
-              onSelect={handleSelectView}
+              onSelect={handleSelectPanelView}
               minimized={floatingPanelMinimized}
             >
               <FloatingPanelHeaderStatus
@@ -314,6 +325,14 @@ export function ToolbarToolMenu({
           {!floatingPanelMinimized && <section className={floatingPanelBodyClassName} aria-label={UI_LABELS.floatingPanel}>
             <SharedPanelTypographyContext.Provider value>
             <PanelFormDensityProvider value={panelFormDensity}>
+            {(appBuilderTabMounted || floatingPanelView === 'appBuilder') && (
+              <div hidden={floatingPanelView !== 'appBuilder'}>
+              <React.Suspense fallback={<p role="status">Opening app builder…</p>}>
+                <AppBuilderFloatingPanelViewLazy />
+              </React.Suspense>
+              </div>
+            )}
+            {floatingPanelView !== 'appBuilder' && <>
             {floatingPanelView === 'propsPanel' && <FloatingPropsPanel />}
             {floatingPanelView === 'sequence' && <React.Suspense fallback={<p>Opening sequence…</p>}><SequenceInspectorLazy /></React.Suspense>}
             {floatingPanelView === 'skillsCommands' && <FloatingPanelSkillsCommandsView />}
@@ -414,6 +433,7 @@ export function ToolbarToolMenu({
                 </div>
               </section>
             )}
+            </>}
             </PanelFormDensityProvider>
             </SharedPanelTypographyContext.Provider>
           </section>}

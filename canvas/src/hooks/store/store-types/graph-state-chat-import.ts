@@ -64,6 +64,7 @@ export type FloatingPanelView =
   | 'camera'
   | 'design'
   | 'chat'
+  | 'appBuilder'
   | 'console'
   | 'geo'
   | 'renderer'

@@ -6,7 +6,7 @@ import { runWorkspaceFsChangedBatch, suppressNextWorkspaceFsChangedEvent } from 
 import type { WorkspaceFs, WorkspacePath } from '@/features/workspace-fs/types'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { activateDesignEditorSurface } from '@/features/design/designEditorLaunchState'
-import { bulkSetWorkspaceEntrySources, setWorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
+import { bulkSetWorkspaceEntrySources, importContentDigest, loadWorkspaceSourceIndex, setWorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
 import { writeWorkspaceFileAndSync } from '@/lib/markdown-workspace-runtime/markdownWorkspaceRuntime.io'
 import { normalizeWorkspaceImportUrlInput } from '@/lib/url'
 import type { Canvas2dRendererId } from '@/lib/config.render'
@@ -22,6 +22,7 @@ import {
   importWorkspaceUrl,
   isWorkspaceRepositoryImportUrl,
 } from '../workspaceImport'
+import { recordUrlImport } from '../workspaceImport/incrementalImport'
 import type { WorkspaceImportResult } from '../workspaceImport/types'
 import type { WorkspaceBridgeImportResult, WorkspaceFileSelection, WorkspaceImportActionsCtx } from './types'
 import { isRemoteRateLimitFailureMessage } from '@/lib/net/fetchRemoteTextFailure'
@@ -32,6 +33,25 @@ import { registerVideoSequenceSourceFiles } from '@/components/timeline/videoSeq
 import { activateStrybldrImportSurface } from '@/features/strybldr/strybldrImportSurface'
 
 const loadWorkspaceImportRuntimeActions = (): Promise<typeof import('./importRuntimeActions')> => import('./importRuntimeActions')
+
+async function recordMissingUrlImportReceipts(fs: WorkspaceFs, result: WorkspaceImportResult): Promise<void> {
+  const created = new Set(result.createdPaths.map(path => normalizeWorkspacePath(path)))
+  for (const row of result.sources) {
+    const path = normalizeWorkspacePath(row.path)
+    if (!created.has(path) || row.source.kind !== 'url') continue
+    const url = new URL(row.source.url)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error(`Imported URL has unsupported protocol: ${url.protocol}`)
+    url.hash = ''
+    const text = await fs.readFileText(path)
+    if (text === null) continue
+    const outputDigest = await importContentDigest(text)
+    const indexed = loadWorkspaceSourceIndex()[path]
+    const state = indexed?.kind === 'url' ? indexed.importState : undefined
+    if (indexed?.kind === 'url' && indexed.url === url.href && state?.identity === `url:${url.href}`
+      && state.outputDigest === outputDigest && Number.isSafeInteger(state.checkedAt) && state.checkedAt > 0) continue
+    await recordUrlImport(fs, path, url.href)
+  }
+}
 
 export function useWorkspaceImportActions(args: {
   core: {
@@ -114,6 +134,7 @@ export function useWorkspaceImportActions(args: {
       if (args.hydratePending) {
         await hydratePendingImportedPaths(fs, result.createdPaths)
       }
+      await recordMissingUrlImportReceipts(fs, result)
       const createdPath = await pickFirstCreatedFilePathForImportFocus(fs, result.createdPaths)
       const refreshed = await refresh()
       await applyWorkspaceImportToCanvasBestEffort({
