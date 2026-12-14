@@ -25,6 +25,8 @@ const isManagedRoute = line => {
   if (/^\/(?:content\/)?MiaoXYZ(?:\/|$)/u.test(source)) return true
   if (source === '/agentic-base' || source.startsWith('/agentic-base/')
     || source === '/content/agentic-base' || source.startsWith('/content/agentic-base/')) return true
+  if (source === '/agentic-gateway' || source.startsWith('/agentic-gateway/')
+    || source === '/content/agentic-gateway' || source.startsWith('/content/agentic-gateway/')) return true
   return [CANONICAL_MIRROR_NAMESPACE, ...LEGACY_PRODUCT_NAMESPACES].some(namespace =>
     [ `/${namespace}`, `/content/${namespace}` ].some(prefix =>
       source === prefix || source.startsWith(`${prefix}/`)))
@@ -64,6 +66,12 @@ export const buildAgenticGraphRedirects = ({ existing, rootFiles }) => {
     '/content/agentic-base /agentic-base/ 301',
     '/content/agentic-base/ /agentic-base/ 301',
     '/content/agentic-base/* /agentic-base/:splat 301',
+    '/agentic-gateway /agentic-gateway/ 301',
+    '/agentic-gateway/ /content/agentic-gateway/index.html 200',
+    '/agentic-gateway/* /content/agentic-gateway/:splat 200',
+    '/content/agentic-gateway /agentic-gateway/ 301',
+    '/content/agentic-gateway/ /agentic-gateway/ 301',
+    '/content/agentic-gateway/* /agentic-gateway/:splat 301',
     GENERATED_NAMESPACE_END,
   ]
   const generatedLines = [
