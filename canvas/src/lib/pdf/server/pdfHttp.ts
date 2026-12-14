@@ -121,7 +121,7 @@ export async function fetchBytesWithLimits(args: {
             const contentType = String(upstream.headers['content-type'] || '').trim() || null
             const location = String(upstream.headers.location || '').trim() || null
             if (status >= 300 && status < 400 && location) {
-              upstream.resume()
+              upstream.destroy()
               resolve({ bytes: Buffer.alloc(0), contentType, location, status })
               return
             }

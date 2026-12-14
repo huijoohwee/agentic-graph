@@ -9,6 +9,7 @@ import { convertPdfToMarkdown } from '@/lib/pdf/server/pdfConvertServer'
 function mockHttpsResponse(args: { status: number; headers?: Record<string, string>; body?: string }) {
   const originalGet = https.get
   let calls = 0
+  let responseBodyWasRead = false
   https.get = ((url: string | URL, options: RequestOptions, callback?: (response: IncomingMessage) => void) => {
     void url
     void options
@@ -16,16 +17,18 @@ function mockHttpsResponse(args: { status: number; headers?: Record<string, stri
     const request = new EventEmitter() as unknown as ClientRequest
     queueMicrotask(() => {
       const responseStream = new PassThrough()
+      responseStream.on('data', () => { responseBodyWasRead = true })
       const response = responseStream as unknown as IncomingMessage
       response.statusCode = args.status
       response.headers = { ...args.headers }
       callback?.(response)
-      responseStream.end(args.body || '')
+      if (!responseStream.destroyed) responseStream.end(args.body || '')
     })
     return request
   }) as typeof https.get
   return {
     calls: () => calls,
+    responseBodyWasRead: () => responseBodyWasRead,
     restore: () => { https.get = originalGet },
   }
 }
@@ -73,11 +76,13 @@ export async function testConvertPdfToMarkdownRejectsRedirectsToPrivateAddresses
   const transport = mockHttpsResponse({
     status: 302,
     headers: { location: 'http://127.0.0.1/private.pdf' },
+    body: 'redirect response body',
   })
   try {
     const result = await convertPdfToMarkdown({ url: 'https://93.184.216.34/redirect.pdf' })
     assert.deepEqual(result, { ok: false, error: 'Crawler target is not a public HTTP(S) URL' })
     assert.equal(transport.calls(), 1, 'private redirect target must be rejected before a second request')
+    assert.equal(transport.responseBodyWasRead(), false, 'redirect response body must not be drained')
   } finally {
     transport.restore()
   }
