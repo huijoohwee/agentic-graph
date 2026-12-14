@@ -1,4 +1,4 @@
-import type { AppBuilderDraft } from './appBuilderTypes'
+import type { AppBuilderDraft, AppBuilderDraftFile } from './appBuilderTypes'
 
 export function buildAppBuilderFullDiff(draft: AppBuilderDraft): string {
   return draft.files.map(file => {
@@ -7,7 +7,12 @@ export function buildAppBuilderFullDiff(draft: AppBuilderDraft): string {
   }).join('\n\n')
 }
 
-export function buildAppBuilderPreviewSrcDoc(html: string): string {
+export function buildAppBuilderPreviewSrcDoc(files: readonly AppBuilderDraftFile[]): string {
+  const entry = files.find(file => file.path === 'index.html')?.text || ''
+  const script = files.find(file => file.path === 'app.js')?.text || ''
+  const style = files.find(file => file.path === 'app.css')?.text || ''
   const policy = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'\">"
-  return html.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*">/, policy)
+  return entry.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*">/, policy)
+    .replace('<link rel="stylesheet" href="./app.css">', `<style>${style}</style>`)
+    .replace('<script type="module" src="./app.js"></script>', `<script type="module">${script}</script>`)
 }

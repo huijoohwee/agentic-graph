@@ -17,6 +17,9 @@ import { authorCanvasTool } from '@/features/graph-editor/authorCanvasTool'
 import { isWorkspaceGraphMutationBlocked } from '@/features/workspace-table/workspaceTableSsot'
 import { registerWorkspaceSceneMetadataEditor } from '@/features/workspace-table/workspaceSceneMetadataAuthoring'
 import { listGatewayPresets, selectGatewayPreset } from '@/features/chat/gatewayPresetCatalog'
+import { buildAppBuilderDraft } from '@/features/app-building/appBuilderDraft'
+import { buildAppBuilderPreviewSrcDoc } from '@/features/app-building/appBuilderReview'
+import { parseAppBuilderSpec } from '@/features/app-building/appBuilderSpec'
 import { readSubgraphs } from '@/lib/graph/subgraphs'
 import { canvasTools } from 'agentic-design-system/react/panels'
 
@@ -33,6 +36,49 @@ export async function testGraphAuthoringMvp() {
     markdownWorkspaceIndexingInFlight: false, workspaceGraphMutationLayoutLockActive: false })
   try {
     reset()
+    const brief = `Field ledger app\n\n\`\`\`app-spec\nschema: agentic-graph/app-builder-spec/v1\ntitle: Field Ledger\nauthentication: device-local\ndatabase: indexeddb\nbackend: local-worker\nentity:\n  name: Entry\n  fields:\n    - {key: name, label: Name, type: text, required: true}\n    - {key: category, label: Category, type: choice, options: [Draft, Active, Archived]}\n    - {key: duedate, label: Due date, type: date}\n    - {key: confirmed, label: Confirmed, type: boolean}\n\`\`\``
+    const diagramText = 'flow:\n  nodes:\n    - {id: auth, label: Sign in}\n    - {id: edit, label: Edit entry}\n    - {id: review, label: Review changes}\n  edges:\n    - {id: next, source: auth, target: edit}\n    - {id: review, source: edit, target: review}\n'
+    const parsedSpec = parseAppBuilderSpec(brief)
+    assert.equal(parsedSpec.entityName, 'Entry')
+    assert.deepEqual(parsedSpec.fields.map(field => field.type), ['text', 'choice', 'date', 'boolean'])
+    assert.throws(() => parseAppBuilderSpec(brief.replace('device-local', 'hosted-oauth')), /Only device-local/)
+    assert.throws(() => parseAppBuilderSpec(brief.replace('label: Name', 'label: *shared')), /contains aliases/u)
+    const fullStack = await buildAppBuilderDraft({ brief, diagramRef: { workspacePath: '/local/flow.md', digest: sourceHash(diagramText) }, diagramText })
+    if (fullStack.ok === false) throw new Error(fullStack.failure.message)
+    const hostileBrief = brief.replace('title: Field Ledger', 'title: "<img src=x onerror=alert(1)>"')
+      .replace('label: Name', 'label: "<img src=x onerror=alert(1)>"')
+      .replace('options: [Draft, Active, Archived]', 'options: ["<svg onload=alert(1)>", Active, Archived]')
+    const escapedDraft = await buildAppBuilderDraft({ brief: hostileBrief, diagramRef: { workspacePath: '/local/flow.md', digest: sourceHash(diagramText) }, diagramText })
+    if (escapedDraft.ok === false) throw new Error(escapedDraft.failure.message)
+    const escapedHtml = escapedDraft.value.files.find(file => file.path === 'index.html')!.text
+    const escapedClient = escapedDraft.value.files.find(file => file.path === 'app.js')!.text
+    assert.match(escapedHtml, /<title>&lt;img src=x onerror=alert\(1\)&gt;<\/title>/u)
+    assert.match(escapedClient, /&lt;img src=x onerror=alert\(1\)&gt;/u)
+    assert.match(escapedClient, /&lt;svg onload=alert\(1\)&gt;/u)
+    assert.doesNotMatch(escapedClient, /<img src=x onerror=|<svg onload=/u)
+    assert.equal(fullStack.value.moduleCount, 8)
+    assert.ok(fullStack.value.bytes <= 80_000)
+    assert.deepEqual(fullStack.value.files.map(file => file.path), ['index.html', 'app.css', 'app.js', 'sw.js', 'manifest.webmanifest', 'icon.svg', '_headers', 'source-manifest.json'])
+    const generatedClient = fullStack.value.files.find(file => file.path === 'app.js')!.text
+    const generatedBackend = fullStack.value.files.find(file => file.path === 'sw.js')!.text
+    const generatedHeaders = fullStack.value.files.find(file => file.path === '_headers')!.text
+    assert.match(generatedClient, /new MessageChannel\(\)/)
+    for (const operation of ['create', 'list', 'update', 'delete']) assert.match(generatedClient, new RegExp(`op==='${operation}'`))
+    assert.match(generatedBackend, /indexedDB\.open/)
+    assert.match(generatedBackend, /PBKDF2/)
+    assert.match(generatedBackend, /cached&&cached\.expiresAt>Date\.now\(\)/)
+    assert.match(generatedBackend, /sessions\.delete\(token\)/)
+    assert.match(generatedBackend, /event\.source\.url/)
+    assert.match(generatedHeaders, /\/sw\.js[\s\S]*connect-src 'self'/)
+    for (const source of [generatedClient, generatedBackend]) {
+      assert.doesNotMatch(source, /\beval\s*\(|new\s+Function\s*\(|\bimport\s*\(/)
+      assert.doesNotMatch(source, /https?:\/\//)
+    }
+    const preview = buildAppBuilderPreviewSrcDoc(fullStack.value.files)
+    assert.match(preview, /Sandbox preview/)
+    assert.match(preview, /worker-src 'none'/)
+    assert.match(preview, /\.workflow/)
+    assert.match(preview, /const SPEC=/)
     const catalog = await listGatewayPresets()
     assert.ok(catalog.ok)
     const initialSketch = { ...store.getState(), documentStructureBaselineLock: false }

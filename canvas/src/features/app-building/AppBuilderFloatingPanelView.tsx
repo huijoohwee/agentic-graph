@@ -272,9 +272,9 @@ export function AppBuilderFloatingPanelView() {
   const draftLocked = !brief.trim() || briefBytes > APP_BUILDER_MAX_BRIEF_BYTES || !diagramRef || busy
   return (
     <section aria-label="Build app" className={floatingPanelCatalogSurfaceClassName()}>
-      <FloatingPanelCatalogHeader title="Build app" subtitle="Local static PWA · provider off · no deployment" actionsLabel="App builder controls" />
+      <FloatingPanelCatalogHeader title="Build app" subtitle="Local full-stack PWA · provider off · no deployment" actionsLabel="App builder controls" />
       <div className={floatingPanelCatalogBodyClassName()}>
-        <p className="text-xs text-muted-foreground">Use the existing Canvas map, review a bounded draft, then explicitly apply or export it. Imported content stays untrusted reference text.</p>
+        <p className="text-xs text-muted-foreground">Use the existing Canvas map and optional typed app spec. Drafts include device-local profile auth, an IndexedDB database, and a fixed local backend. Imported content stays untrusted reference text.</p>
         <label className="mt-3 block text-sm font-medium" htmlFor="app-builder-brief">App brief</label>
         <textarea id="app-builder-brief" value={brief} onChange={event => changeBrief(event.target.value)} maxLength={APP_BUILDER_MAX_BRIEF_BYTES}
           className="mt-1 min-h-24 w-full rounded border bg-background p-2 text-sm" placeholder="What should the app help someone do?" />
@@ -308,7 +308,7 @@ export function AppBuilderFloatingPanelView() {
         </section>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button type="button" className="rounded bg-emerald-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={() => void buildDraft()} disabled={draftLocked}>{busy ? 'Working…' : 'Build local draft'}</button>
+          <button type="button" className="rounded bg-emerald-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={() => void buildDraft()} disabled={draftLocked}>{busy ? 'Working…' : 'Build local app'}</button>
           {requestActive && <button type="button" className="rounded border px-3 py-2 text-sm" onClick={cancelRequest}>Cancel request</button>}
           <span className="text-xs text-muted-foreground">0 tokens · $0 · ≤8 app modules · ≤80,000 bytes</span>
         </div>
@@ -325,7 +325,7 @@ export function AppBuilderFloatingPanelView() {
               <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void applyDraft()} disabled={busy || draft.lifecycleState !== 'reviewed' || reviewedDraftDigest !== draft.digest}>Apply to local workspace</button>
             </div>
           </header>
-          <p className="mt-2 text-xs text-muted-foreground">Every output file is shown below as an addition. Preview runs in a sandboxed opaque-origin frame with network, forms, workers and storage disabled.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Every output file is shown below as an addition. The opaque preview exercises the UI with temporary in-memory data; the exported app uses its local worker backend and IndexedDB on localhost or HTTPS. No hosted account or service is created.</p>
           <nav className="mt-3 flex gap-2" aria-label="App source review">
             <button type="button" className="rounded border px-3 py-1.5 text-sm" aria-pressed={reviewTab === 'preview'} onClick={() => { setReviewTab('preview'); setVisitedReviewTabs(previous => new Set([...previous, 'preview'])) }}>360 px preview</button>
             <button type="button" className="rounded border px-3 py-1.5 text-sm" aria-pressed={reviewTab === 'diff'} onClick={() => { setReviewTab('diff'); setVisitedReviewTabs(previous => new Set([...previous, 'diff'])) }}>Full source diff</button>
@@ -337,7 +337,7 @@ export function AppBuilderFloatingPanelView() {
           {previewReceipt?.requestKey === draft.requestKey && previewReceipt.draftDigest === draft.digest && <p role="status" className="mt-2 text-xs text-muted-foreground">Preview receipt · {previewReceipt.viewportWidthCssPx} CSS px · opaque origin · network denied · {previewReceipt.renderedAt}</p>}
           {reviewTab === 'preview' ? <div className="mx-auto mt-3 max-w-full overflow-x-auto rounded-xl border bg-white">
             <iframe title="Sandboxed local app preview" sandbox="allow-scripts" referrerPolicy="no-referrer"
-              srcDoc={buildAppBuilderPreviewSrcDoc(draft.files.find(file => file.path === 'index.html')?.text || '')}
+              srcDoc={buildAppBuilderPreviewSrcDoc(draft.files)}
               onLoad={() => { if (activeDraftRequestKey.current === draft.requestKey) setPreviewReceipt({ requestKey: draft.requestKey, draftDigest: draft.digest, viewportWidthCssPx: 360, origin: 'opaque', networkPolicy: 'deny-all', renderedAt: new Date().toISOString() }) }}
               className="block h-[620px] w-[360px] border-0" />
           </div> : <pre className="mt-3 max-h-[28rem] overflow-auto rounded bg-slate-950 p-3 text-xs leading-5 text-slate-100" aria-label="Complete generated source diff">{buildAppBuilderFullDiff(draft)}</pre>}

@@ -131,7 +131,7 @@ export async function digestText(value: string): Promise<string> {
 
 export async function appBuilderRequestKey(input: Pick<AppBuilderInputSnapshot, 'brief' | 'diagramRef' | 'sourceRef'>): Promise<string> {
   return digestText(JSON.stringify({
-    target: 'static-pwa',
+    target: 'local-full-stack-pwa/v1',
     brief: input.brief,
     diagram: input.diagramRef,
     source: input.sourceRef || null,
