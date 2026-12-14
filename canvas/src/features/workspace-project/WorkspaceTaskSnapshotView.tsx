@@ -87,14 +87,20 @@ export default function WorkspaceTaskSnapshotView() {
   const update = async (task: Task, patch: TaskPatch) => {
     if (!writable || !token || busyTask) return
     setBusyTask(task.id); setError(''); setMessage('')
+    let saved = false
     try {
       await jsonRequest(`${ENDPOINT}/api/kanban/task`, token, { operation: 'update', id: task.id,
         expectedSourceRevision: snapshot.sourceRevision, expectedRowRevision: task.rowRevision,
         patch, idempotencyKey: crypto.randomUUID() })
+      saved = true
       setSnapshot(await readSnapshot(token)); setLive(true); setMessage('Task update saved locally.')
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Task update failed.')
-      try { setSnapshot(await readSnapshot(token)); setLive(true) } catch { setLive(false) }
+      if (saved) {
+        setLive(false); setMessage('Update saved locally; refresh to load the latest snapshot.')
+      } else {
+        setError(caught instanceof Error ? caught.message : 'Task update failed.')
+        try { setSnapshot(await readSnapshot(token)); setLive(true) } catch { setLive(false) }
+      }
     } finally { setBusyTask('') }
   }
   const load = async (event: React.FormEvent) => {
