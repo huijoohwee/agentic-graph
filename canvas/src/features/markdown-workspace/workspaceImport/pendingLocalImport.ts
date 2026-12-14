@@ -2,7 +2,7 @@ import { importContentDigest, loadWorkspaceSourceIndex, setWorkspaceEntrySource 
 import type { WorkspaceFs, WorkspacePath } from '@/features/workspace-fs/types'
 import { normalizeWorkspacePath } from '@/features/workspace-fs/path'
 import { readPdfWorkspaceOutputDirRel } from '@/lib/pdf/pdfWorkspacePreferences'
-import { fetchPdfWorkspaceDoc, importPdfToWorkspace } from '@/lib/pdf/pdfWorkspaceClient'
+import { importPdfWorkspaceMarkdown } from '@/lib/pdf/pdfWorkspaceImportedMarkdown'
 import { buildModelAssetMarkdownFromFile } from './glbAsset'
 import { clearPendingGlbAsset, setPendingGlbAsset } from '@/lib/assets/glbAssetRuntime'
 import { clearPendingSpatialCaptureAsset, setPendingSpatialCaptureAsset } from '@/lib/assets/spatialCaptureAssetRuntime'
@@ -18,43 +18,6 @@ type PendingLocalImportItem =
 const pendingLocalImportsByPath = new Map<string, PendingLocalImportItem>()
 
 const PENDING_LOCAL_IMPORT_MARKER = 'kg:pending-local-import'
-
-function buildPdfWorkspaceFrontmatter(args: { docId: string; outputDirRel: string }): string {
-  return `---\nkgPdfWorkspaceDocId: "${String(args.docId || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"\nkgPdfWorkspaceOutputDirRel: "${String(args.outputDirRel || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"\n---\n\n`
-}
-
-function stripEmbeddedBase64ImageSrc(raw: string): { text: string; changed: boolean } {
-  const s = String(raw || '')
-  const needle = 'data:image/'
-  const base64Needle = ';base64,'
-  let index = 0
-  let changed = false
-  let out = ''
-  while (index < s.length) {
-    const start = s.indexOf(needle, index)
-    if (start < 0) {
-      out += s.slice(index)
-      break
-    }
-    const base64Pos = s.indexOf(base64Needle, start)
-    if (base64Pos < 0) {
-      out += s.slice(index)
-      break
-    }
-    out += s.slice(index, start)
-    const afterBase64 = base64Pos + base64Needle.length
-    const maxScan = Math.min(s.length, afterBase64 + 2_000_000)
-    let end = afterBase64
-    for (; end < maxScan; end += 1) {
-      const ch = s.charCodeAt(end)
-      if (ch === 41 || ch === 34 || ch === 39 || ch === 32 || ch === 10 || ch === 13 || ch === 9) break
-    }
-    changed = true
-    out += 'data:image/omitted;base64,'
-    index = end
-  }
-  return { text: out, changed }
-}
 
 export function buildPendingLocalImportStub(args: {
   kind: PendingLocalImportItem['kind']
@@ -139,17 +102,11 @@ export async function hydrateWorkspaceFileFromPendingLocalImport(args: {
   if (!pending) return null
   try {
     if (pending.kind === 'pdf') {
-      const outputDirRel = readPdfWorkspaceOutputDirRel()
-      const imported = await importPdfToWorkspace({ file: pending.file, outputDirRel })
-      if (!imported) throw new Error('PDF import failed')
-      if (imported.ok !== true) throw new Error(imported.error || 'PDF import failed')
-      const fetched = await fetchPdfWorkspaceDoc({ docId: imported.docId, outputDirRel })
-      if (!fetched) throw new Error('PDF import failed')
-      if (fetched.ok !== true) throw new Error(fetched.error || 'PDF import failed')
-      const markdownRaw = String(fetched.markdown || '')
-      const stripped = stripEmbeddedBase64ImageSrc(markdownRaw)
-      const notice = stripped.changed ? `> Embedded base64 image data omitted for editor readability.\n\n` : ''
-      const text = `${buildPdfWorkspaceFrontmatter({ docId: imported.docId, outputDirRel })}${notice}${stripped.text}`
+      const imported = await importPdfWorkspaceMarkdown({
+        file: pending.file,
+        outputDirRel: readPdfWorkspaceOutputDirRel(),
+      })
+      const text = imported.text
       await args.fs.writeFileText(key, text)
       await updateHydratedImportReceipt(key, text)
       pendingLocalImportsByPath.delete(key)

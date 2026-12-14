@@ -21,6 +21,10 @@ import { writeWorkspaceFileTextEnsuringFile } from '@/features/chat/chatWorkspac
 import { ensureWorkspaceFolderTreeIfMissing } from '@/features/workspace-fs/ensureFolderTreeIfMissing'
 import { ensureWorkspaceDocsMirrorFolder, upsertWorkspaceDocsMirrorText } from '@/features/workspace-fs/workspaceSeedProvider'
 import { saveWorkspaceWebsiteLocalCopy } from '@/features/workspace-fs/workspaceRevealInFileManager'
+import {
+  isPdfUrlImportCandidate,
+} from '@/lib/pdf/pdfUrlImportStatus'
+import { importWorkspacePdfUrl } from './pdfUrlImport'
 import { buildCorpusImportManifest, buildCorpusSourceUnit } from '@/features/queryable-corpus/sourceFilesCorpusManifest'
 import {
   buildStrybldrStoryboardDocument,
@@ -205,6 +209,7 @@ export async function importWorkspaceUrl(args: {
   const rawUrl = String(args.urlRaw || '').trim()
   if (!rawUrl) return { createdPaths: [], sources: [], skipped: [], failed: [] }
   const parentPath = args.parentPath || WORKSPACE_ROOT_PATH
+  const isPdfUrl = isPdfUrlImportCandidate(rawUrl)
 
   const writesFrames = args.mirrorToHost !== false && typeof (args.fetchVideoFrames ?? globalThis.window?.fetch) === 'function'
   const persistFrames = async (sourceUrl: string, content: Pick<WorkspaceUrlContent, 'text' | 'transcriptJsonText'>) => {
@@ -213,7 +218,7 @@ export async function importWorkspaceUrl(args: {
   }
 
   let legacySource: WorkspaceUrlContent | null = null
-  if (/^https?:\/\//i.test(rawUrl) && !args.destinationPath && args.canvas2dRenderer !== 'storyboard'
+  if (!isPdfUrl && /^https?:\/\//i.test(rawUrl) && !args.destinationPath && args.canvas2dRenderer !== 'storyboard'
     && (!args.documentSemanticMode || args.canvas2dRenderer)
     && (!args.viewHint || (args.viewHint === 'html' && args.canvas2dRenderer))) {
     const expectedFolder = websiteSourceBundlePath(rawUrl, normalizeWorkspacePath(parentPath))
@@ -315,6 +320,18 @@ export async function importWorkspaceUrl(args: {
     }
   }
 
+  if (isPdfUrl) {
+    return importWorkspacePdfUrl({
+      fs: args.fs,
+      urlRaw: rawUrl,
+      parentPath,
+      destinationPath: args.destinationPath,
+      canvas2dRenderer: args.canvas2dRenderer,
+      documentSemanticMode: args.documentSemanticMode,
+      onProgress: args.onProgress,
+    })
+  }
+
   try {
     args.onProgress?.({ phase: 'fetching', current: 0, label: 'Fetching' })
   } catch {
@@ -373,7 +390,7 @@ export async function importWorkspaceUrl(args: {
     const { persistVideoSourceBundle } = await import('./videoSourceBundle')
     const folder = websiteSourceBundlePath(sourceUrl, normalizeWorkspacePath(parentPath))
     const path = folder + '/' + buildVideoSequenceWorkspaceDocumentName([asset])
-    await persistVideoSourceBundle(args.fs, folder, [{ path, text: buildVideoSequenceTimelineImportMarkdown([asset], args.canvas2dRenderer ? videoCanvasLines : undefined) }], args.mirrorToHost)
+    await persistVideoSourceBundle(args.fs, folder, [{ path, text: buildVideoSequenceTimelineImportMarkdown([asset], videoCanvasLines) }], args.mirrorToHost)
     return path
   }
   const exactDestinationPath = args.destinationPath ? normalizeWorkspacePath(args.destinationPath) : ''

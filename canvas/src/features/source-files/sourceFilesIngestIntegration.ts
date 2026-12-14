@@ -7,11 +7,13 @@ import { describeFetchRemoteTextFailure } from '@/lib/net/fetchRemoteTextFailure
 import { downloadBlob } from '@/lib/graph/save'
 import { exportAsCombinedCsvBlob, exportAsJsonLdBlob, exportAsRawJsonBlob } from '@/lib/graph/io/adapter'
 import { exportAsGeoJsonBlob } from '@/lib/graph/io/geojson'
+import { readPdfWorkspaceOutputDirRel } from '@/lib/pdf/pdfWorkspacePreferences'
+import { importPdfWorkspaceMarkdown } from '@/lib/pdf/pdfWorkspaceImportedMarkdown'
 import { scheduleApplyComposedGraphFromSourceFiles } from '@/features/source-files/applyComposedGraphFromSourceFiles'
 import { writeLocalMarkdownFileText } from '@/features/source-files/localMarkdownFolder'
 import { getMostRecentCachedMarkdownFolderId, writeCachedMarkdownText } from '@/features/source-files/markdownFsCache'
 import type { MarkdownSourceFilesIngestIntegration } from '@/features/markdown/ui/MarkdownSourceFilesIngestIntegration'
-import { convertPdfFileToMarkdown, convertPdfUrlToMarkdown, fetchYouTubeTranscriptMarkdown, fetchWebpageMarkdown } from '@/lib/net/remoteMarkdownConversions'
+import { convertPdfUrlToMarkdown, fetchYouTubeTranscriptMarkdown, fetchWebpageMarkdown } from '@/lib/net/remoteMarkdownConversions'
 import { sanitizeImportedMarkdownText } from '@/lib/markdown/sanitizeImportedMarkdown'
 import { buildGrabMapsProxyRequestHeaders } from 'grph-shared/geospatial/grabMapsAuth'
 import { toGrabMapsProxyUrl } from 'grph-shared/geospatial/grabMapsProxy'
@@ -225,35 +227,14 @@ async function importLocalIntoActive(args: { fileId: string | null }): Promise<v
   })
 
   if (/\.(pdf)(\?|#|$)/i.test(lower)) {
-    const converted = await convertPdfFileToMarkdown(picked)
-    if (!converted) {
-      store.updateSourceFile(
-        id,
-        buildSourceFileLifecycleState({
-          status: 'error',
-          error: 'Request failed',
-          previousState: previous,
-          preserveParsedState: true,
-        }),
-      )
-      return
-    }
-    if (converted.ok === false) {
-      store.updateSourceFile(
-        id,
-        buildSourceFileLifecycleState({
-          status: 'error',
-          error: converted.error,
-          previousState: previous,
-          preserveParsedState: true,
-        }),
-      )
-      return
-    }
+    const converted = await importPdfWorkspaceMarkdown({
+      file: picked,
+      outputDirRel: readPdfWorkspaceOutputDirRel(),
+    })
     await applyImportedTextToSourceFile({
       id,
       name: converted.name,
-      text: converted.markdown,
+      text: converted.text,
       source: { kind: 'local', path: picked.name },
     })
     return

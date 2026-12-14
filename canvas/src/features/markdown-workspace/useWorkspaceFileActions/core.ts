@@ -18,6 +18,7 @@ import { applyCanvasFrontmatterPreset, resolveCanvasFrontmatterPreset } from '@/
 import {
   requestCanvasFrontmatterGeospatialSurface,
 } from '@/features/parsers/canvasFrontmatterSurfaceTransition'
+import { requestMarkdownExplorerSourceFilesOpen } from '@/features/markdown/ui/useMarkdownExplorerSectionCollapseState'
 import type { StatusHelpers, UseWorkspaceFileActionsArgs } from './types'
 import type { MarkdownWorkspaceStatus } from '../markdownWorkspaceTypes'
 import { formatMarkdownWorkspaceStatusLabel } from '../markdownWorkspaceStatusUi'
@@ -352,6 +353,7 @@ export function useWorkspaceFileActionsCore(args: UseWorkspaceFileActionsArgs): 
     async (createdPath: WorkspacePath, opts?: { sourceUrl?: string | null; jsonSourceText?: string | null; applyToGraph?: boolean; jobId?: number }) => {
       if (opts?.jobId != null && importJobRef.current !== opts.jobId) return
       try {
+        requestMarkdownExplorerSourceFilesOpen(createdPath)
         await revealWorkspacePath(createdPath, { activate: false })
         await syncFocusedWorkspacePath(createdPath, opts)
         setActivePathSafe(createdPath)

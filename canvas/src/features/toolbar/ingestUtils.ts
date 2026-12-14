@@ -41,7 +41,7 @@ export function deriveMarkdownNameFromUrl(rawUrl: string): string {
 export function deriveMarkdownNameFromPdfFilename(name: string): string {
   const raw = String(name || '').trim()
   if (!raw) return 'document.md'
-  const base = raw.replace(/\.pdf$/i, '') || 'document'
+  const base = raw.replace(/(?:\.pdf|(?:\.md)+)$/iu, '') || 'document'
   return `${base}.md`
 }
 

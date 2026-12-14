@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { convertPdfToMarkdown } from './pdfConvertServer'
+import { decodePdfImportFilenameHeader } from '../pdfFilenameHeader'
 import {
   PDF_WORKSPACE_INDEX_VERSION,
   type PdfWorkspaceDocumentMeta,
@@ -49,6 +50,17 @@ const titleFromName = (nameHint: string): string => {
   const raw = String(nameHint || '').trim()
   if (!raw) return 'document.pdf'
   return raw
+}
+
+const titleFromPdfUrl = (rawUrl: string): string => {
+  try {
+    const url = new URL(String(rawUrl || '').trim())
+    const parts = url.pathname.split('/').filter(Boolean)
+    const last = parts[parts.length - 1] || ''
+    return last || 'document.pdf'
+  } catch {
+    return 'document.pdf'
+  }
 }
 
 const readBodyAsPdf = async (req: import('http').IncomingMessage): Promise<Buffer | null> => {
@@ -173,27 +185,31 @@ export function createPdfWorkspaceHandler(args: { repoRoot: string }): import('v
 
     if (req.method === 'POST' && pathname === '/__pdf_workspace/import') {
       const docId = String(parsed.searchParams.get('docId') || '').trim() || randomUUID()
-      const nameHint = typeof req.headers['x-import-filename'] === 'string' ? req.headers['x-import-filename'] : ''
-      const pdfBytes = await readBodyAsPdf(req)
-      if (!pdfBytes) {
+      const sourceUrl = String(parsed.searchParams.get('url') || '').trim()
+      const nameHintHeader = typeof req.headers['x-import-filename'] === 'string' ? req.headers['x-import-filename'] : ''
+      const nameHint = decodePdfImportFilenameHeader(nameHintHeader)
+      const pdfBytes = sourceUrl ? null : await readBodyAsPdf(req)
+      if (!pdfBytes && !sourceUrl) {
         res.statusCode = 400
         res.setHeader('Content-Type', 'application/json')
-        res.end(JSON.stringify({ ok: false, error: 'Expected application/pdf body' }))
+        res.end(JSON.stringify({ ok: false, error: 'Expected application/pdf body or ?url=... query' }))
         return
       }
 
       const docDirAbs = path.join(workspaceAbs, docId)
       await fs.mkdir(docDirAbs, { recursive: true })
-      try {
-        await fs.writeFile(path.join(docDirAbs, SOURCE_PDF_FILENAME), pdfBytes)
-      } catch {
-        void 0
+      if (pdfBytes) {
+        try {
+          await fs.writeFile(path.join(docDirAbs, SOURCE_PDF_FILENAME), pdfBytes)
+        } catch {
+          void 0
+        }
       }
 
       const assetsDirAbs = path.join(docDirAbs, 'assets')
       await fs.rm(assetsDirAbs, { recursive: true, force: true }).catch(() => void 0)
       const converted = await convertPdfToMarkdown({
-        body: pdfBytes,
+        ...(pdfBytes ? { body: pdfBytes } : { url: sourceUrl }),
         nameHint,
         assetStore: {
           assetsDirAbs,
@@ -227,8 +243,9 @@ export function createPdfWorkspaceHandler(args: { repoRoot: string }): import('v
       const createdAtMs = prevMeta?.createdAtMs && Number.isFinite(prevMeta.createdAtMs) ? prevMeta.createdAtMs : nowMs()
       const meta: PdfWorkspaceDocumentMeta = {
         docId,
-        title: titleFromName(nameHint || converted.name),
-        sourceName: String(nameHint || converted.name || 'document.pdf').trim() || 'document.pdf',
+        title: titleFromName(nameHint || (sourceUrl ? titleFromPdfUrl(sourceUrl) : converted.name)),
+        sourceName: String(nameHint || (sourceUrl ? titleFromPdfUrl(sourceUrl) : converted.name) || 'document.pdf').trim() || 'document.pdf',
+        ...(sourceUrl ? { sourceUrl } : {}),
         createdAtMs,
         updatedAtMs: nowMs(),
       }
@@ -259,6 +276,7 @@ export function createPdfWorkspaceHandler(args: { repoRoot: string }): import('v
     if (req.method === 'GET' && pathname.startsWith('/__pdf_workspace/doc/')) {
       const parts = pathname.split('/').filter(Boolean)
       const docId = parts.length >= 3 ? decodeURIComponent(parts[2] || '') : ''
+      const forceRefresh = parsed.searchParams.get('refresh') === '1'
       if (!docId) {
         res.statusCode = 404
         res.setHeader('Content-Type', 'application/json')
@@ -266,7 +284,7 @@ export function createPdfWorkspaceHandler(args: { repoRoot: string }): import('v
         return
       }
       const docDirAbs = path.join(workspaceAbs, docId)
-      const meta = await readJsonFile<PdfWorkspaceDocumentMeta>(path.join(docDirAbs, 'document.json'))
+      let meta = await readJsonFile<PdfWorkspaceDocumentMeta>(path.join(docDirAbs, 'document.json'))
 
       let markdown = await fs
         .readFile(path.join(docDirAbs, 'output.md'), 'utf8')
@@ -274,15 +292,16 @@ export function createPdfWorkspaceHandler(args: { repoRoot: string }): import('v
         .catch(() => '')
       let anchorMap = (await readJsonFile(path.join(docDirAbs, 'anchor-map.json'))) as unknown
 
-      if (!markdown || !anchorMap) {
+      if (forceRefresh || !markdown || !anchorMap) {
         const sourcePdfAbs = path.join(docDirAbs, SOURCE_PDF_FILENAME)
         const pdfBytes = await fs.readFile(sourcePdfAbs).catch(() => null)
-        if (pdfBytes) {
+        const sourceUrl = String(meta?.sourceUrl || '').trim()
+        if (pdfBytes || sourceUrl) {
           const nameHint = meta?.sourceName || meta?.title || ''
           const assetsDirAbs = path.join(docDirAbs, 'assets')
           await fs.rm(assetsDirAbs, { recursive: true, force: true }).catch(() => void 0)
           const converted = await convertPdfToMarkdown({
-            body: pdfBytes,
+            ...(pdfBytes ? { body: pdfBytes } : { url: sourceUrl }),
             nameHint,
             assetStore: {
               assetsDirAbs,
@@ -306,6 +325,7 @@ export function createPdfWorkspaceHandler(args: { repoRoot: string }): import('v
               await writeJsonFileAtomic(path.join(docDirAbs, 'document.json'), nextMeta)
               const idx = upsertDocMeta(await readIndex(workspaceAbs), nextMeta)
               await writeIndex(workspaceAbs, idx)
+              meta = nextMeta
             }
           }
         }

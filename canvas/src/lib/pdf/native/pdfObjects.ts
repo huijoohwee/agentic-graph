@@ -71,6 +71,16 @@ export function parseIndirectObjects(buf: Buffer): Map<number, ParsedIndirectObj
     }
     return -1
   }
+  const resolveStreamDataStart = (streamAbs: number): number => {
+    if (s[streamAbs + 6] === '\r' && s[streamAbs + 7] === '\n') return streamAbs + 8
+    if (s[streamAbs + 6] === '\n') return streamAbs + 7
+    if (s[streamAbs + 6] === '\r') return streamAbs + 7
+    const n = s.indexOf('\n', streamAbs + 6)
+    if (n >= 0) return n + 1
+    const r = s.indexOf('\r', streamAbs + 6)
+    if (r >= 0) return r + 1
+    return streamAbs + 6
+  }
   let match: RegExpExecArray | null
   while ((match = re.exec(s)) != null) {
     const obj = Number(match[1])
@@ -83,39 +93,40 @@ export function parseIndirectObjects(buf: Buffer): Map<number, ParsedIndirectObj
     const endobjKeyword = endobjLine + 1
     const streamKeyword = findNextStreamKeyword(afterHeader, endobjKeyword)
     const hasStream = streamKeyword >= 0
-    const endstreamLine = hasStream ? findNextLineKeyword('endstream', streamKeyword + 6) : -1
-    const endstreamKeyword = endstreamLine >= 0 ? endstreamLine + 1 : -1
-    const endobjAfterStreamLine = endstreamKeyword >= 0 ? findNextLineKeyword('endobj', endstreamKeyword + 9) : -1
-    const finalEndobjKeyword = endobjAfterStreamLine >= 0 ? endobjAfterStreamLine + 1 : endobjKeyword
-    const rawStart = start
-    const rawEnd = Math.min(s.length, finalEndobjKeyword + 6)
-    const rawBody = s.slice(afterHeader, finalEndobjKeyword)
     const dict = (() => {
-      const dictStart = rawBody.indexOf('<<')
-      if (dictStart < 0) return null
-      const dictAbsStart = afterHeader + dictStart
+      const dictAbsStart = s.indexOf('<<', afterHeader)
+      const dictEndBoundary = hasStream ? streamKeyword : endobjKeyword
+      if (dictAbsStart < 0 || dictAbsStart >= dictEndBoundary) return null
       const p = parseValue(s, dictAbsStart)
       return isDict(p.value) ? p.value : null
     })()
-    const stream = (() => {
-      if (!hasStream) return null
-      const streamAbs = streamKeyword
-      const eol = (() => {
-        if (s[streamAbs + 6] === '\r' && s[streamAbs + 7] === '\n') return streamAbs + 8
-        if (s[streamAbs + 6] === '\n') return streamAbs + 7
-        if (s[streamAbs + 6] === '\r') return streamAbs + 7
-        const n = s.indexOf('\n', streamAbs + 6)
-        if (n >= 0) return n + 1
-        const r = s.indexOf('\r', streamAbs + 6)
-        if (r >= 0) return r + 1
-        return streamAbs + 6
+    const streamInfo = (() => {
+      if (!hasStream) return { stream: null as Buffer | null, finalEndobjKeyword: endobjKeyword }
+      const eol = resolveStreamDataStart(streamKeyword)
+      const declaredLength = (() => {
+        const v = getDictValue(dict, 'Length')
+        return isNumber(v) && Number.isFinite(v.value) && v.value >= 0 ? Math.floor(v.value) : null
       })()
-      if (endstreamLine < 0) return null
-      const endstreamAbs = endstreamLine
-      if (endstreamAbs < eol) return null
-      return buf.slice(eol, endstreamAbs)
+      if (declaredLength != null) {
+        const streamEnd = eol + declaredLength
+        const endstreamAbs = s.indexOf('endstream', streamEnd)
+        if (streamEnd <= buf.length && endstreamAbs >= streamEnd && endstreamAbs <= streamEnd + 16) {
+          const endobjAfterStreamLine = findNextLineKeyword('endobj', endstreamAbs + 9)
+          const finalEndobjKeyword = endobjAfterStreamLine >= 0 ? endobjAfterStreamLine + 1 : endobjKeyword
+          return { stream: buf.slice(eol, streamEnd), finalEndobjKeyword }
+        }
+      }
+      const endstreamAbs = s.indexOf('endstream', eol)
+      if (endstreamAbs >= eol && endstreamAbs < endobjKeyword) {
+        const endobjAfterStreamLine = findNextLineKeyword('endobj', endstreamAbs + 9)
+        const finalEndobjKeyword = endobjAfterStreamLine >= 0 ? endobjAfterStreamLine + 1 : endobjKeyword
+        return { stream: buf.slice(eol, endstreamAbs), finalEndobjKeyword }
+      }
+      return { stream: null as Buffer | null, finalEndobjKeyword: endobjKeyword }
     })()
-    out.set(obj, { obj, gen, dict, stream, rawStart, rawEnd })
+    const rawStart = start
+    const rawEnd = Math.min(s.length, streamInfo.finalEndobjKeyword + 6)
+    out.set(obj, { obj, gen, dict, stream: streamInfo.stream, rawStart, rawEnd })
     re.lastIndex = rawEnd
   }
   return out

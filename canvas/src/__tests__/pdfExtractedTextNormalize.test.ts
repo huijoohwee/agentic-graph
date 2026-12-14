@@ -55,3 +55,27 @@ export async function testNormalizePdfExtractedMarkdownDoesNotMergeNormalShortWo
   }
   await Promise.resolve()
 }
+
+export async function testNormalizePdfExtractedMarkdownSuppressesCorruptedCipherLikeLines() {
+  const input = [
+    '## Page 39',
+    '',
+    `%PMB8PSL•-BSL`,
+    `5VSO1BHFTl33FQMBZl''VMM4DSFFOl4XJQFPO5PVDITDSFFOT`,
+    'Normal line should stay intact.',
+    '',
+  ].join('\n')
+
+  const out = normalizePdfExtractedMarkdown(input)
+  if (out.includes('%PMB8PSL') || out.includes('5VSO1BHFT')) {
+    throw new Error(`expected corrupted cipher-like lines to be suppressed; got: ${JSON.stringify(out)}`)
+  }
+  if (!out.includes('## Page 39')) {
+    throw new Error('expected page heading to remain intact')
+  }
+  if (!out.includes('Normal line should stay intact.')) {
+    throw new Error('expected neighboring normal text to remain intact')
+  }
+
+  await Promise.resolve()
+}

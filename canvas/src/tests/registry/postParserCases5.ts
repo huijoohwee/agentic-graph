@@ -383,4 +383,8 @@ export const TEST_CASES_POST_PARSER_5: TestCaseTuple[] = [
   ["geospatial.googleMapsMcp.toolValidationAndSkuGating","@/__tests__/googleMapsMcpPipeline.test","testGoogleMapsMcpToolValidationAndSkuGating"],
   ["geospatial.googleMapsMcp.gatewayZeroCostReservation","@/__tests__/googleMapsMcpPipeline.test","testGoogleMapsMcpGatewayZeroCostReservationAndFailClosed"],
   ["geospatial.googleMapsMcp.geometryAndGraphDataProjections","@/__tests__/googleMapsMcpPipeline.test","testGoogleMapsMcpGeometryAndGraphDataProjections"],
+  ["launchDropdown.importResult.zeroFileSummary","@/__tests__/launchDropdownImportResult.test","testLaunchDropdownImportFallbackSummaryAvoidsZeroFileSuccessText"],
+  ["pdf.convertServer.rejectsLoopbackPdfUrls","@/__tests__/pdfConvertServerUrlValidation.test","testConvertPdfToMarkdownRejectsLoopbackPdfUrlsBeforeConnecting"],
+  ["pdf.convertServer.rejectsRedirectsToPrivateAddresses","@/__tests__/pdfConvertServerUrlValidation.test","testConvertPdfToMarkdownRejectsRedirectsToPrivateAddresses"],
+  ["pdf.http.fetchBytes.enforcesStreamByteCap","@/__tests__/pdfConvertServerUrlValidation.test","testFetchBytesWithLimitsEnforcesStreamByteCapWithoutContentLength"],
 ]

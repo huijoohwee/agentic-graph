@@ -8,6 +8,7 @@ export const WORKSPACE_LAUNCH_OPTION_IDS = Object.freeze([
   'spotlight:open',
   'workflowManager:open',
   'importLocalFiles:choose',
+  'importPdf:choose',
   'importImage:choose',
   'fetchApiDataSource:open',
   'importFolder:choose',

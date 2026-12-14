@@ -281,6 +281,7 @@ export const runSchemaTests = async (results: TestResult[]) => {
   await execTest(results, 'workspace.import.url.launchBridgeHandled', async () => (await modWorkspaceImportXrSpatialCaptureLaunchUrl()).testLaunchImportUrlSkipsFallbackWhenBridgeHandledWithoutWorkspacePath())
   await execTest(results, 'workspace.import.xrSpatialCapture.launchLocalFilesBridgeFallback', async () => (await modWorkspaceImportXrSpatialCaptureLaunchUrl()).testLaunchImportLocalFilesFallsBackWhenBridgeRejects())
   await execTest(results, 'workspace.import.xrSpatialCapture.launchUrlFallbackXrMode', async () => (await modWorkspaceImportXrSpatialCaptureLaunchUrl()).testLaunchImportUrlFallbackActivatesXrModeForStandalonePlyUrl())
+  await execTest(results, 'workspace.import.launchUrlFallback.pdfOpensEditor', async () => (await modWorkspaceImportXrSpatialCaptureLaunchUrl()).testLaunchImportUrlFallbackOpensEditorWorkspaceForPdfUrl())
   await execTest(results, 'workspace.import.xrSpatialCapture.launchLocalFilesFallbackXrMode', async () => (await modWorkspaceImportXrSpatialCaptureLaunchUrl()).testLaunchImportLocalFilesFallbackActivatesXrModeForStandalonePlyFile())
   await execTest(results, 'workspace.import.xrSpatialCapture.launchFormats', async () => (await modWorkspaceImportXrSpatialCaptureLaunchUrl()).testWorkspaceImportXrStandalonePlyLaunchImportFormatsStayAdvertised())
   await execTest(results, 'workspace.import.agentGraph.handledSuppressesFallback', async () => (await modAgentGraphLaunchIntegration()).testAgentGraphHandledResultSuppressesLegacyFallbackWithoutCreatedPaths())
