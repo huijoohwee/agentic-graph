@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
@@ -234,10 +235,52 @@ test('content, index, metadata and registered worktree movement invalidate captu
   }
 })
 
+test('canonical root binds bounded untracked planning Markdown into the native frontier', async t => {
+  const f = fixture(t), drafts = new Map([
+    ['planning.md', Buffer.from('# Local plan\n')],
+    ['.agentic-native-plan.md', Buffer.from('---\ndoc_type: PRD-TAD-ADR-MVP-GTM\n---\n')],
+    ['.agentic-plan-follow-up-20261215.md', Buffer.from('Follow-up plan\n')],
+  ])
+  for (const [name, bytes] of drafts) fs.writeFileSync(path.join(f.root, name), bytes)
+
+  const { frontier, evidence } = await materializeNativeFrontierReleaseEvidence({ ...f.options, rollbackBytes })
+  const canonical = frontier.lanes.find(lane => lane.path === f.root)
+  assert.equal(canonical.dirty, true)
+  assert.equal(canonical.contentScope, 'tracked-and-visible-untracked')
+  for (const [name, bytes] of drafts) {
+    const entry = canonical.content.find(file => file.path === name)
+    assert.deepEqual(entry, { path: name, kind: 'file', executable: false, bytes: bytes.length,
+      digest: createHash('sha256').update(bytes).digest('hex') })
+  }
+  assert.equal(evidence.sourceEvidenceRefs.find(ref => ref.kind === NATIVE_FRONTIER_ADAPTER)?.digest,
+    digest(frontier))
+  assert.equal(evidence.entries.length, 2)
+  assert.deepEqual(normalizeReleaseEvidence(evidence), evidence)
+})
+
+test('canonical residue rejects unrecognized paths, symlinks, and exceeded planning limits', t => {
+  const cases = [
+    [f => fs.writeFileSync(path.join(f.root, 'notes.md'), 'not a declared plan'), /unrecognized untracked path/],
+    [f => { fs.mkdirSync(path.join(f.root, 'drafts')); fs.writeFileSync(path.join(f.root, 'drafts', 'planning.md'), 'nested') }, /unrecognized untracked path/],
+    [f => fs.symlinkSync('source.txt', path.join(f.root, 'planning.md')), /regular file/],
+    [f => fs.writeFileSync(path.join(f.root, 'planning.md'), Buffer.alloc(128_001)), /exceeds byte limit/],
+    [f => { for (let index = 0; index < 33; index += 1) fs.writeFileSync(path.join(f.root, `.agentic-plan-${index}.md`), 'x') }, /exceeds file limit/],
+  ]
+  for (const [change, expected] of cases) {
+    const f = fixture(t)
+    change(f)
+    assert.throws(() => collectNativeReleaseFrontier(f.options), expected)
+  }
+  const staged = fixture(t)
+  fs.writeFileSync(path.join(staged.root, 'planning.md'), 'staged plan')
+  command(staged.root, 'add', 'planning.md')
+  assert.throws(() => collectNativeReleaseFrontier(staged.options), /canonical tracked source must be clean/)
+})
+
 test('dirty canonical source, hidden tracked state and symlink parents are rejected', t => {
   const f = fixture(t)
   fs.writeFileSync(path.join(f.root, 'source.txt'), 'dirty canonical')
-  assert.throws(() => collectNativeReleaseFrontier(f.options), /canonical source must be clean/)
+  assert.throws(() => collectNativeReleaseFrontier(f.options), /canonical tracked source must be clean/)
   command(f.root, 'restore', 'source.txt')
   command(f.attached, 'update-index', '--assume-unchanged', 'source.txt')
   assert.throws(() => collectNativeReleaseFrontier(f.options), /hidden or unsupported/)
