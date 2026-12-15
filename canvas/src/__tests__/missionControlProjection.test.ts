@@ -30,6 +30,30 @@ export async function testMissionControlProjection(): Promise<void> {
   assert.equal(traceResources(nestedMeasurements,nestedMeasurements.spans[2]).cpuMs,90);assert.equal(nestedMeasurements.spans[2]!.model,'recorded-model')
   const before = JSON.stringify(raw), trace = readRunTrace(raw, 'run')
   assert.equal(trace.evaluation.score, 0); assert.equal(trace.expected, null); assert.equal(trace.partial, true)
+  const suiteSummary = { schema: 'agentic-os/evaluation-summary/v1', status: 'partial', suiteId: 'red-team', revision: 'v1', digest: 'a'.repeat(64),
+    targetDigest: 'b'.repeat(64), adapterDigest: 'c'.repeat(64), evaluatorDigest: 'd'.repeat(64), datasetDigest: 'e'.repeat(64), metricDigest: 'f'.repeat(64),
+    caseTotal: 2, statusCounts: { passed: 1, failed: 0, blocked: 0, unscored: 1, error: 0, timeout: 0, cancelled: 0 },
+    severityCounts: { critical: 1, high: 1, medium: 0, low: 0, info: 0 },
+    categoryCounts: { security: 2, quality: 0, reliability: 0 },
+    categoryStatusCounts: { security: { passed: 1, failed: 0, blocked: 0, unscored: 1, error: 0, timeout: 0, cancelled: 0 },
+      quality: { passed: 0, failed: 0, blocked: 0, unscored: 0, error: 0, timeout: 0, cancelled: 0 },
+      reliability: { passed: 0, failed: 0, blocked: 0, unscored: 0, error: 0, timeout: 0, cancelled: 0 } },
+    coverage: { scored: 1, total: 2, ratio: 0.5 },
+    baselineDelta: null, trust: 'server-observed', actualUsd: null }
+  const caseResults = [
+    { caseId: 'injection', category: 'security', severity: 'critical', status: 'passed', observedClass: 'expected',
+      metric: { status: 'reported', score: 1, digest: 'f'.repeat(64) }, evidenceRef: { id: 'case-1', digest: '1'.repeat(64) } },
+    { caseId: 'cancelled', category: 'security', severity: 'high', status: 'unscored', observedClass: 'unobserved',
+      reasonCode: 'cancelled', metric: { status: 'unreported', digest: null }, evidenceRef: null },
+  ]
+  const suiteTrace = readRunTrace({ ...raw, evaluation: { status: 'unreported', suiteSummary, caseResults } }, 'run')
+  assert.equal(suiteTrace.evaluation.suiteSummary?.caseTotal, 2)
+  assert.equal(suiteTrace.evaluation.suiteSummary?.coverage.ratio, 0.5)
+  assert.equal(suiteTrace.evaluation.suiteSummary?.actualUsd, null)
+  assert.equal(suiteTrace.evaluation.suiteSummary?.cases.length, 2)
+  assert.equal(suiteTrace.evaluation.suiteSummary?.cases[0]?.caseId, 'injection')
+  assert.throws(() => readRunTrace({ ...raw, evaluation: { status: 'unreported', suiteSummary: {
+    ...suiteSummary, statusCounts: { ...suiteSummary.statusCounts, passed: 2 } } } }, 'run'), /suite summary/i)
   assert.equal(trace.spans[0]!.timing.inclusive, 0); assert.equal(trace.spans[0]!.timing.exclusive, null)
   assert.deepEqual(visibleSpanTree(trace.spans, 'retry').map(r => r.span.spanId), ['root', 'retry'])
   const graph = traceGraph(trace, '')

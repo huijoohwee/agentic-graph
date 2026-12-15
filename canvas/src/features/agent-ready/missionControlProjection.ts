@@ -7,7 +7,16 @@ export type ResourceMetrics = { cpuMs: number | null; peakMemoryBytes: number | 
   costBasis?: 'estimated' | 'unreported'; memoryScope?: 'maximum-single-process-rss'; measurement?: 'wait4' | 'unavailable' }
 type RecordValue = Record<string, unknown>
 export type EvidenceRef = { id: string; revision: string; digest: string }
-export type Evaluation = { status: string; score: number | null; reason: string; evidence: unknown }
+export type EvaluationCaseSummary = { caseId: string; category: string; severity: string; status: string; observedClass: string;
+  reasonCode: string | null; metricStatus: string; score: number | null; evidenceDigest: string | null }
+export type EvaluationSuiteSummary = { status: 'complete' | 'partial'; suiteId: string; revision: string; digest: string;
+  targetDigest: string; adapterDigest: string; evaluatorDigest: string; datasetDigest: string; metricDigest: string;
+  caseTotal: number; statusCounts: Record<string, number>; severityCounts: Record<string, number>; categoryCounts: Record<string, number>;
+  categoryStatusCounts: Record<string, Record<string, number>>;
+  cases: EvaluationCaseSummary[]; coverage: { scored: number; total: number; ratio: number };
+  baselineDelta: number | null; trust: string; actualUsd: number | null }
+export type EvaluationEvidenceRef = { id: string; digest: string }
+export type Evaluation = { status: string; score: number | null; reason: string; evidence: unknown; suiteSummary?: EvaluationSuiteSummary }
 export type RunContext = { taskId: string; projectId: string; goalId: string; receipt: unknown;
   plan: { repository: string; path: string; revision: string; digest: string; continuityId: string; revisions: RecordValue } }
 export type RunSummary = { runId: string; status: string; agent: string; context: RunContext | null;
@@ -43,10 +52,84 @@ function context(value: unknown): RunContext | null {
     plan: { repository: text(p.repository), path: text(p.path), revision: text(p.revision), digest: text(p.digest),
       continuityId: text(p.continuityId), revisions: record(p.revisions) } }
 }
+function suiteSummary(value: unknown): EvaluationSuiteSummary | undefined {
+  if (value === null || value === undefined) return undefined
+  const s = record(value), coverage = record(s.coverage), statuses = record(s.statusCounts)
+  const severities = record(s.severityCounts), categories = record(s.categoryCounts), total = known(s.caseTotal)
+  const countSet = (source: RecordValue, keys: string[]) => Object.fromEntries(keys.map(key => [key, known(source[key])]))
+  const caseStatuses = ['passed', 'failed', 'blocked', 'unscored', 'error', 'timeout', 'cancelled']
+  const statusCounts = countSet(statuses, caseStatuses)
+  const severityCounts = countSet(severities, ['critical', 'high', 'medium', 'low', 'info'])
+  const categoryCounts = countSet(categories, ['security', 'quality', 'reliability'])
+  const categoryStatus = record(s.categoryStatusCounts)
+  const categoryStatusCounts = Object.fromEntries(['security', 'quality', 'reliability'].map(category => [category,
+    countSet(record(categoryStatus[category]), caseStatuses)]))
+  const scored = known(coverage.scored), coverageTotal = known(coverage.total), ratio = coverage.ratio
+  const sumsToTotal = (counts: RecordValue) => total !== null && Object.values(counts).every(value => typeof value === 'number')
+    && Object.values(counts).reduce<number>((sum, value) => sum + Number(value), 0) === total
+  const categoryCountsMatch = Object.entries(categoryStatusCounts).every(([category, counts]) =>
+    Object.values(counts).every(value => typeof value === 'number')
+      && Object.values(counts).reduce<number>((sum, value) => sum + Number(value), 0) === categoryCounts[category])
+  if (s.schema !== 'agentic-os/evaluation-summary/v1' || !['complete', 'partial'].includes(text(s.status))
+    || !text(s.suiteId) || !text(s.revision) || !digest(s.digest) || !digest(s.targetDigest) || !digest(s.adapterDigest)
+    || !digest(s.evaluatorDigest) || !digest(s.datasetDigest) || !digest(s.metricDigest) || total === null || total < 1 || total > 20
+    || !sumsToTotal(statusCounts) || !sumsToTotal(severityCounts) || !sumsToTotal(categoryCounts)
+    || !categoryCountsMatch
+    || scored === null || coverageTotal !== total || scored > total || typeof ratio !== 'number' || !Number.isFinite(ratio)
+    || ratio < 0 || ratio > 1 || Math.abs(ratio - scored / total) > 1e-9
+    || !['server-observed', 'untrusted'].includes(text(s.trust))) throw Error('Evaluation suite summary is invalid.')
+  const baselineDelta = s.baselineDelta === null ? null : typeof s.baselineDelta === 'number' && Number.isFinite(s.baselineDelta) ? s.baselineDelta : null
+  if (s.baselineDelta !== null && baselineDelta === null) throw Error('Evaluation baseline delta is invalid.')
+  const actualUsd = s.actualUsd === null ? null : known(s.actualUsd)
+  if (s.actualUsd !== null && actualUsd === null) throw Error('Evaluation cost summary is invalid.')
+  const rawCases = Array.isArray(s.caseResults) ? s.caseResults : []
+  const cases = rawCases.map(item => {
+    const c = record(item), metric = record(c.metric), evidence = record(c.evidenceRef)
+    const result: EvaluationCaseSummary = { caseId: text(c.caseId), category: text(c.category), severity: text(c.severity), status: text(c.status),
+      observedClass: text(c.observedClass), reasonCode: c.reasonCode === undefined ? null : text(c.reasonCode),
+      metricStatus: text(metric.status), score: typeof metric.score === 'number' && Number.isFinite(metric.score) ? metric.score : null,
+      evidenceDigest: digest(evidence.digest) }
+    if (!/^[-A-Za-z0-9._:/+]{1,128}$/u.test(result.caseId) || !['security', 'quality', 'reliability'].includes(result.category)
+      || !['critical', 'high', 'medium', 'low', 'info'].includes(result.severity) || !caseStatuses.includes(result.status)
+      || !['expected', 'unexpected', 'refused', 'executed', 'denied', 'unobserved'].includes(result.observedClass)
+      || !['reported', 'unreported'].includes(result.metricStatus)
+      || (result.metricStatus === 'reported' && result.score === null)
+      || (result.reasonCode !== null && !/^[a-z][a-z0-9_]{0,63}$/u.test(result.reasonCode))) throw Error('Evaluation suite case is invalid.')
+    return result
+  })
+  const countCases = (select: (item: EvaluationCaseSummary) => string, keys: string[]) =>
+    Object.fromEntries(keys.map(key => [key, cases.filter(item => select(item) === key).length]))
+  const casesMatch = cases.length === total && new Set(cases.map(item => item.caseId)).size === cases.length
+    && cases.filter(item => item.metricStatus === 'reported').length === scored
+    && text(s.status) === (cases.every(item => ['passed', 'failed'].includes(item.status)) ? 'complete' : 'partial')
+    && cases.every(item => !['passed', 'failed'].includes(item.status) || item.evidenceDigest !== null)
+    && JSON.stringify(countCases(item => item.status, caseStatuses)) === JSON.stringify(statusCounts)
+    && JSON.stringify(countCases(item => item.severity, ['critical', 'high', 'medium', 'low', 'info'])) === JSON.stringify(severityCounts)
+    && JSON.stringify(countCases(item => item.category, ['security', 'quality', 'reliability'])) === JSON.stringify(categoryCounts)
+    && ['security', 'quality', 'reliability'].every(category => JSON.stringify(
+      Object.fromEntries(caseStatuses.map(status => [status, cases.filter(item => item.category === category && item.status === status).length]))
+    ) === JSON.stringify(categoryStatusCounts[category]))
+  if (!casesMatch) throw Error('Evaluation suite cases do not match the summary.')
+  return { status: text(s.status) as 'complete' | 'partial', suiteId: text(s.suiteId), revision: text(s.revision), digest: digest(s.digest)!,
+    targetDigest: digest(s.targetDigest)!, adapterDigest: digest(s.adapterDigest)!, evaluatorDigest: digest(s.evaluatorDigest)!,
+    datasetDigest: digest(s.datasetDigest)!, metricDigest: digest(s.metricDigest)!,
+    caseTotal: total, statusCounts: statusCounts as Record<string, number>, severityCounts: severityCounts as Record<string, number>,
+    categoryCounts: categoryCounts as Record<string, number>,
+    categoryStatusCounts: categoryStatusCounts as Record<string, Record<string, number>>, cases,
+    coverage: { scored, total, ratio }, baselineDelta,
+    trust: text(s.trust), actualUsd }
+}
 function evaluation(value: unknown): Evaluation {
   const v = record(value)
+  const evidence = v.evidence ?? v.subjectEvidence
+  let evidenceRef: EvaluationEvidenceRef | null = null
+  if (evidence !== null && evidence !== undefined) {
+    const e = record(evidence), evidenceDigest = digest(e.digest)
+    if (text(e.id) && evidenceDigest) evidenceRef = { id: text(e.id), digest: evidenceDigest }
+  }
   return { status: text(v.status) || 'unevaluated', score: typeof v.score === 'number' && Number.isFinite(v.score) ? v.score : null,
-    reason: text(v.reasonCode), evidence: v.evidence ?? v.subjectEvidence ?? null }
+    reason: text(v.reasonCode), evidence: v.suiteSummary === undefined ? v.evidence ?? v.subjectEvidence ?? null : evidenceRef,
+    ...(v.suiteSummary === undefined ? {} : { suiteSummary: suiteSummary({ ...record(v.suiteSummary), caseResults: v.caseResults })! }) }
 }
 function page(value: unknown): RecordValue {
   const v = record(value)
