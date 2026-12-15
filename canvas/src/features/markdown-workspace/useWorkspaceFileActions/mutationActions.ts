@@ -356,7 +356,7 @@ export function useWorkspaceMutationActions(args: {
         workspaceEntryDeleted = true
         removeWorkspaceEntrySourcesForPrefix(normalized)
         await refresh()
-        status.setStatusInfo(mode === 'repository' ? 'Repo-backed seed deleted' : 'Removed from browser workspace')
+        status.setStatusInfo(mode === 'repository' ? 'Repo-backed seed deleted' : 'Deleted')
       } catch (e) {
         if (seedRemovalAttempted && !repositorySeedDeleted && !workspaceEntryDeleted) clearWorkspaceSeedRemoval(normalized)
         status.setStatusError(`Delete failed: ${String((e as { message?: unknown })?.message ?? e)}`)
