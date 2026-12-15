@@ -9,7 +9,7 @@ type RecordValue = Record<string, unknown>
 export type EvidenceRef = { id: string; revision: string; digest: string }
 export type EvaluationCaseSummary = { caseId: string; category: string; severity: string; status: string; observedClass: string;
   reasonCode: string | null; metricStatus: string; score: number | null; evidenceDigest: string | null }
-export type EvaluationSuiteSummary = { status: 'complete' | 'partial'; suiteId: string; revision: string; digest: string;
+export type EvaluationSuiteSummary = { schema: 'agentic-os/evaluation-summary/v1'; status: 'complete' | 'partial'; suiteId: string; revision: string; digest: string;
   targetDigest: string; adapterDigest: string; evaluatorDigest: string; datasetDigest: string; metricDigest: string;
   caseTotal: number; statusCounts: Record<string, number>; severityCounts: Record<string, number>; categoryCounts: Record<string, number>;
   categoryStatusCounts: Record<string, Record<string, number>>;
@@ -82,13 +82,17 @@ function suiteSummary(value: unknown): EvaluationSuiteSummary | undefined {
   if (s.baselineDelta !== null && baselineDelta === null) throw Error('Evaluation baseline delta is invalid.')
   const actualUsd = s.actualUsd === null ? null : known(s.actualUsd)
   if (s.actualUsd !== null && actualUsd === null) throw Error('Evaluation cost summary is invalid.')
-  const rawCases = Array.isArray(s.caseResults) ? s.caseResults : []
-  const cases = rawCases.map(item => {
+  const rawCases = Array.isArray(s.caseResults) ? s.caseResults : null
+  const projectedCases = rawCases === null && Array.isArray(s.cases) ? s.cases : null
+  const cases = (rawCases ?? projectedCases ?? []).map(item => {
     const c = record(item), metric = record(c.metric), evidence = record(c.evidenceRef)
+    const projected = rawCases === null
+    const score = projected ? c.score : metric.score
     const result: EvaluationCaseSummary = { caseId: text(c.caseId), category: text(c.category), severity: text(c.severity), status: text(c.status),
-      observedClass: text(c.observedClass), reasonCode: c.reasonCode === undefined ? null : text(c.reasonCode),
-      metricStatus: text(metric.status), score: typeof metric.score === 'number' && Number.isFinite(metric.score) ? metric.score : null,
-      evidenceDigest: digest(evidence.digest) }
+      observedClass: text(c.observedClass), reasonCode: c.reasonCode === undefined || c.reasonCode === null ? null : text(c.reasonCode),
+      metricStatus: text(projected ? c.metricStatus : metric.status),
+      score: typeof score === 'number' && Number.isFinite(score) ? score : null,
+      evidenceDigest: digest(projected ? c.evidenceDigest : evidence.digest) }
     if (!/^[-A-Za-z0-9._:/+]{1,128}$/u.test(result.caseId) || !['security', 'quality', 'reliability'].includes(result.category)
       || !['critical', 'high', 'medium', 'low', 'info'].includes(result.severity) || !caseStatuses.includes(result.status)
       || !['expected', 'unexpected', 'refused', 'executed', 'denied', 'unobserved'].includes(result.observedClass)
@@ -110,7 +114,8 @@ function suiteSummary(value: unknown): EvaluationSuiteSummary | undefined {
       Object.fromEntries(caseStatuses.map(status => [status, cases.filter(item => item.category === category && item.status === status).length]))
     ) === JSON.stringify(categoryStatusCounts[category]))
   if (!casesMatch) throw Error('Evaluation suite cases do not match the summary.')
-  return { status: text(s.status) as 'complete' | 'partial', suiteId: text(s.suiteId), revision: text(s.revision), digest: digest(s.digest)!,
+  return { schema: 'agentic-os/evaluation-summary/v1', status: text(s.status) as 'complete' | 'partial',
+    suiteId: text(s.suiteId), revision: text(s.revision), digest: digest(s.digest)!,
     targetDigest: digest(s.targetDigest)!, adapterDigest: digest(s.adapterDigest)!, evaluatorDigest: digest(s.evaluatorDigest)!,
     datasetDigest: digest(s.datasetDigest)!, metricDigest: digest(s.metricDigest)!,
     caseTotal: total, statusCounts: statusCounts as Record<string, number>, severityCounts: severityCounts as Record<string, number>,

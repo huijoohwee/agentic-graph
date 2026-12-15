@@ -52,6 +52,11 @@ export async function testMissionControlProjection(): Promise<void> {
   assert.equal(suiteTrace.evaluation.suiteSummary?.actualUsd, null)
   assert.equal(suiteTrace.evaluation.suiteSummary?.cases.length, 2)
   assert.equal(suiteTrace.evaluation.suiteSummary?.cases[0]?.caseId, 'injection')
+  const suiteImport = readAgentRunImport(agentRunInspectionJson(suiteTrace, null, 1500), 'suite.json', 2000000)!
+  assert.equal(suiteImport.trace.evaluation.suiteSummary?.schema, 'agentic-os/evaluation-summary/v1')
+  assert.equal(suiteImport.trace.evaluation.suiteSummary?.cases.length, 2)
+  assert.equal(suiteImport.trace.evaluation.suiteSummary?.cases[0]?.caseId, 'injection')
+  assert.equal(suiteImport.trace.evaluation.suiteSummary?.coverage.ratio, 0.5)
   assert.throws(() => readRunTrace({ ...raw, evaluation: { status: 'unreported', suiteSummary: {
     ...suiteSummary, statusCounts: { ...suiteSummary.statusCounts, passed: 2 } } } }, 'run'), /suite summary/i)
   assert.equal(trace.spans[0]!.timing.inclusive, 0); assert.equal(trace.spans[0]!.timing.exclusive, null)
