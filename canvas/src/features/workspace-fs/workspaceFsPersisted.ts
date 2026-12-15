@@ -27,8 +27,8 @@ import {
   upsertWorkspaceDocsMirrorText,
   upsertWorkspaceInitializationSeedText,
 } from './workspaceSeedProvider'
-import { deleteWorkspaceDocsMirrorEntry } from './workspaceSeedLocalMirrorAuthority'
 import { notifyWorkspaceFsChanged } from './workspaceFsEvents'
+import { getWorkspaceSeedRemovalPaths } from './workspaceSeedRemovalState'
 import {
   buildDocsMirrorBasenameSet,
   clearStaleXrPhysicsSourcesIfCanonicalMaterialized,
@@ -179,20 +179,22 @@ export function createWorkspacePersistedFs(resolveDb = getDb): WorkspaceFs {
     if (await removeLegacyWorkspaceSourceEntries(collections)) changed = true
     if (await migrateLegacyAuthoredMarkdownNotes(collections)) changed = true
     if (await upgradeAuthoredMarkdownNoteInitialDocuments(collections)) changed = true
+    const removedSeedPaths = new Set(getWorkspaceSeedRemovalPaths())
     const docsOnlyMode = readWorkspaceSourceFilesDocsOnlySetting()
-    const sourceDocsMirrorEntries = !docsOnlyMode
+    const sourceDocsMirrorEntries = (!docsOnlyMode
       ? []
       : isWorkspaceRepoLocalRunReadyBootstrap() && !isExplicitRepoLocalDocsProjectionConfigured()
         ? await readCanonicalWorkspaceSeedMirrorEntries()
-        : await readWorkspaceInitializationDocsMirrorEntries({ preferCompleteDataset: true })
-    const docsMirrorEntries = docsOnlyMode
+        : await readWorkspaceInitializationDocsMirrorEntries({ preferCompleteDataset: true }))
+      .filter(entry => !removedSeedPaths.has(toWorkspaceDocsMirrorPath(entry.relPath)))
+    const docsMirrorEntries = (docsOnlyMode
       ? sourceDocsMirrorEntries.every(entry => entry.authority === 'agentic-canvas-os-storage')
         ? sourceDocsMirrorEntries
         : await mergeCanonicalXrPhysicsWorkspaceSeedIntoDocsMirror(sourceDocsMirrorEntries)
-      : []
-    const canonicalWorkspaceSeedEntries = !docsOnlyMode && isWorkspaceRepoLocalRunReadyBootstrap()
+      : []).filter(entry => !removedSeedPaths.has(toWorkspaceDocsMirrorPath(entry.relPath)))
+    const canonicalWorkspaceSeedEntries = (!docsOnlyMode && isWorkspaceRepoLocalRunReadyBootstrap()
       ? await readCanonicalWorkspaceSeedMirrorEntries()
-      : []
+      : []).filter(entry => !removedSeedPaths.has(toWorkspaceDocsMirrorPath(entry.relPath)))
     const hasDocsMirrorFiles = sourceDocsMirrorEntries.length > 0
     const hasAnyFilesNow = await collections.entries.find({ selector: { kind: 'file' } }).exec().then(rows => rows.length > 0)
     const canonicalXrDocsMirrorEnabled = CANONICAL_XR_PHYSICS_WORKSPACE_SEED_ENABLED && docsMirrorEntries.some(entry => (
@@ -540,19 +542,23 @@ export function createWorkspacePersistedFs(resolveDb = getDb): WorkspaceFs {
     const db = await resolveDb()
     const { collections } = db
     const p = normalizeWorkspacePath(path)
-    if (p === WORKSPACE_ROOT_PATH || isInitializationWorkspacePath(p)) return
+    const allowInitializationSeedDelete = options?.allowInitializationSeedDelete === true
+      && isAgenticGraphWorkspaceSeedsPath(p)
+      && p.toLowerCase().endsWith('.md')
+    if (options?.allowInitializationSeedDelete && !allowInitializationSeedDelete) {
+      throw new Error('Only canonical Markdown seed files can bypass initialization protection')
+    }
+    if (p === WORKSPACE_ROOT_PATH || (isInitializationWorkspacePath(p) && !allowInitializationSeedDelete)) return
     const row = await collections.entries.findOne(p).exec()
     if (!row) return
     const conditional = !!options && Object.hasOwn(options, 'expectedText')
     if (conditional && (row.get('kind') !== 'file' || row.get('text') !== options.expectedText)) throw new WorkspaceSourceTextConflictError()
-    const shouldMirrorCanonicalSeedDelete = options?.mirrorToHost !== false && isAgenticGraphWorkspaceSeedsPath(p)
-    if (shouldMirrorCanonicalSeedDelete) cancelWorkspaceDocsMirrorMutationsUnderPath(p)
+    if (isAgenticGraphWorkspaceSeedsPath(p)) cancelWorkspaceDocsMirrorMutationsUnderPath(p)
     if (row.get('kind') === 'file') {
       if (conditional) {
         if (!await db.compareAndWrite([{ kind: 'remove', collectionName: 'entries', id: p }],
           [{ collectionName: 'entries', selector: { path: p }, records: [row.toJSON()] }])) throw new WorkspaceSourceTextConflictError()
       } else await row.remove()
-      if (shouldMirrorCanonicalSeedDelete) void deleteWorkspaceDocsMirrorEntry({ workspacePath: p })
       const remaining = await collections.entries.find({ selector: { kind: 'file' } }).exec().then(rows => rows.length)
       if (remaining === 0) lsSetBool(LS_KEYS.markdownWorkspaceUserClearedAllFiles, true)
       notifyWorkspaceFsChanged({ op: 'deleteEntry', path: p })
@@ -564,7 +570,6 @@ export function createWorkspacePersistedFs(resolveDb = getDb): WorkspaceFs {
       const key = doc.get('path')
       if (key === p || key.startsWith(prefix)) await doc.remove()
     }
-    if (shouldMirrorCanonicalSeedDelete) void deleteWorkspaceDocsMirrorEntry({ workspacePath: p })
     const remaining = await collections.entries.find({ selector: { kind: 'file' } }).exec().then(rows => rows.length)
     if (remaining === 0) lsSetBool(LS_KEYS.markdownWorkspaceUserClearedAllFiles, true)
     notifyWorkspaceFsChanged({ op: 'deleteEntry', path: p })
