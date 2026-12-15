@@ -17,6 +17,7 @@ import {
 } from './xrPhysicsDemoSeedSource'
 export { CANONICAL_XR_PHYSICS_WORKSPACE_SEED_ENABLED, mergeCanonicalXrPhysicsWorkspaceSeedIntoDocsMirror } from './xrPhysicsDemoSeedSource'
 import { notifyWorkspaceFsChanged } from './workspaceFsEvents'
+import { clearWorkspaceSeedRemoval, isWorkspaceSeedRemovalSuppressed } from './workspaceSeedRemovalState'
 import {
   buildShadowFileEntry,
   deleteShadowEntry,
@@ -119,8 +120,10 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
       }),
     writeFileText: (path: WorkspacePath, text: string, options) => {
       const write = async (fs: WorkspaceFs) => {
-        await fs.writeFileText(path, text, options)
         const p = normalizeWorkspacePath(path)
+        const hasRemovedSeed = isWorkspaceSeedRemovalSuppressed(p)
+        await fs.writeFileText(path, text, options)
+        if (hasRemovedSeed && await fs.readFileText(p) !== null) clearWorkspaceSeedRemoval(p)
         upsertShadowEntry({
           path: p,
           parentPath: p === WORKSPACE_ROOT_PATH ? null : normalizeWorkspacePath(p.slice(0, p.lastIndexOf('/')) || WORKSPACE_ROOT_PATH),
@@ -136,6 +139,7 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
       const create = async (fs: WorkspaceFs) => {
         const path = await fs.createFile(args)
         const p = normalizeWorkspacePath(path)
+        clearWorkspaceSeedRemoval(p)
         upsertShadowEntry({
           path: p,
           parentPath: normalizeWorkspacePath(args.parentPath),
@@ -473,7 +477,7 @@ export async function getWorkspaceSeedFiles(options?: { includeSupplyChainOvervi
     : await readWorkspaceInitializationDocsMirrorEntries({ preferCompleteDataset: true })
   const seedSpecs = WORKSPACE_SEED_SPECS.filter(seed => (
     seed.path !== SUPPLY_CHAIN_OVERVIEW_WORKSPACE_PATH || options?.includeSupplyChainOverview === true
-  ))
+  ) && !isWorkspaceSeedRemovalSuppressed(seed.path))
   const loaded = await Promise.all(
     seedSpecs.map(async seed => {
       if (seed.sourceLoader) {

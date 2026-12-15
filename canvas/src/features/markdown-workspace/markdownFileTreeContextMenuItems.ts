@@ -1,7 +1,8 @@
 import { buildCanvasEmbedIframeMarkup } from '@/features/canvas/canvasEmbedIframeMarkup'
-import type { WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
+import type { WorkspaceDeleteMode, WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { isInitializationWorkspacePath } from '@/features/workspace-fs/workspaceFs'
 import { WORKSPACE_ROOT_PATH } from '@/features/workspace-fs/path'
+import { isAgenticGraphWorkspaceSeedsPath } from 'grph-shared/collaboration/documentRepositoryAuthority'
 import { AgenticGraphStorageSignInRequiredError, beginAgenticGraphStorageBrowserSignIn } from '@/lib/storage/agentic-graph-storage-browser-session'
 
 export type MarkdownFileTreeContextMenuItem = {
@@ -29,10 +30,10 @@ type BuildMarkdownFileTreeContextMenuItemsArgs = {
   onRevealInFinder?: (path: WorkspacePath) => void
   onClearFile?: (path: WorkspacePath) => void
   onRenameEntry?: (path: WorkspacePath, nextName: string) => void
-  onDeleteEntry?: (path: WorkspacePath) => void
+  onDeleteEntry?: (path: WorkspacePath, mode?: WorkspaceDeleteMode) => void | Promise<void>
   closeContextMenu: () => void
   promptRename?: (currentName: string) => string | null
-  confirmDelete?: (entryPath: string) => boolean | Promise<boolean>
+  confirmDelete?: (entryPath: string, canDeleteRepositorySeed: boolean) => boolean | WorkspaceDeleteMode | null | Promise<boolean | WorkspaceDeleteMode | null>
 }
 
 export function buildMarkdownFileTreeContextMenuItems(
@@ -42,6 +43,10 @@ export function buildMarkdownFileTreeContextMenuItems(
   const confirmDelete = args.confirmDelete || (entryPath => window.confirm(`Delete ${entryPath}?`))
   const entryPath = args.entry.path
   const isInitializationEntry = isInitializationWorkspacePath(entryPath)
+  const canDeleteRepositorySeed = args.entry.kind === 'file'
+    && isAgenticGraphWorkspaceSeedsPath(entryPath)
+    && entryPath.toLowerCase().endsWith('.md')
+  const canonicalSeedDirectory = args.entry.kind === 'folder' && isAgenticGraphWorkspaceSeedsPath(entryPath)
 
   const items: MarkdownFileTreeContextMenuItem[] = [
     {
@@ -163,16 +168,21 @@ export function buildMarkdownFileTreeContextMenuItems(
     label: 'Delete',
     tone: 'danger',
     onSelect: async () => {
-      if (!await confirmDelete(entryPath)) {
+      const result = await confirmDelete(entryPath, canDeleteRepositorySeed)
+      const mode = typeof result === 'boolean' ? (result ? 'workspace' : null) : result
+      if (!mode) {
         args.closeContextMenu()
         return
       }
-      args.onDeleteEntry?.(entryPath)
+      await args.onDeleteEntry?.(entryPath, mode)
       args.closeContextMenu()
     },
   })
   const fileRequired = args.entry.kind === 'file' ? undefined : 'Requires a file'
-  const protectedReason = isInitializationEntry ? 'Protected workspace entry' : undefined
+  const protectedReason = isInitializationEntry || canonicalSeedDirectory ? 'Protected workspace entry' : undefined
+  const deleteProtectedReason = canonicalSeedDirectory
+    ? 'Remove canonical seed files individually'
+    : isInitializationEntry && !canDeleteRepositorySeed ? 'Protected workspace entry' : undefined
   const capabilityReasons: Partial<Record<MarkdownFileTreeContextMenuItem['key'], string | undefined>> = {
     shareUrl: fileRequired || (!args.buildShareUrl ? 'Sharing is unavailable' : undefined),
     shareCanvasEmbed: fileRequired || (!args.buildCanvasEmbedUrl ? 'Canvas sharing is unavailable' : undefined),
@@ -180,7 +190,7 @@ export function buildMarkdownFileTreeContextMenuItems(
     newFile: !args.onCreateNewFile ? 'File creation is unavailable' : undefined,
     clear: fileRequired || (!args.onClearFile ? 'Clearing is unavailable' : undefined),
     rename: protectedReason || (!args.onRenameEntry ? 'Renaming is unavailable' : undefined),
-    delete: protectedReason || (!args.onDeleteEntry ? 'Deletion is unavailable' : undefined),
+    delete: deleteProtectedReason || (!args.onDeleteEntry ? 'Deletion is unavailable' : undefined),
   }
   return items.map(item => {
     const readOnlyAllowed = item.key === 'copyPath' || item.key === 'copyRelativePath'

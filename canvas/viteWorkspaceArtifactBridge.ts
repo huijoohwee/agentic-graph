@@ -231,10 +231,24 @@ export async function enforceCanonicalWorkspaceMutation(args: {
   if (!canonicalWorkspacePath || normalizedWorkspacePath === '/docs/workspace-seeds' || normalizedWorkspacePath === 'docs/workspace-seeds') {
     return { status: 403, error: 'Only nested canonical workspace seed entries can be deleted' }
   }
+  if (path.resolve(args.requestedAbsPath) !== path.resolve(canonicalWorkspacePath)
+    || path.extname(canonicalWorkspacePath).toLowerCase() !== '.md') {
+    return { status: 403, error: 'Only exact canonical Markdown seed files can be deleted' }
+  }
+  if (!/^[a-f0-9]{64}$/.test(args.expectedSha256 || '')) {
+    return { status: 400, error: 'A current workspace seed digest is required for deletion' }
+  }
   try {
-    await fs.rm(args.requestedAbsPath, { recursive: true, force: true })
+    const stat = await fs.lstat(args.requestedAbsPath)
+    if (!stat.isFile() || stat.isSymbolicLink()) return { status: 409, error: 'Workspace seed is not a regular file' }
+    const bytes = await fs.readFile(args.requestedAbsPath)
+    if (createHash('sha256').update(bytes).digest('hex') !== args.expectedSha256) {
+      return { status: 409, error: 'Workspace seed changed since it was opened; it was preserved' }
+    }
+    await fs.unlink(args.requestedAbsPath)
     return { status: 200 }
   } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { status: 404, error: 'Workspace seed no longer exists' }
     const message = error instanceof Error ? error.message : ''
     return { status: 500, error: message || 'Delete failed' }
   }

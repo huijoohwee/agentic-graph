@@ -1,7 +1,9 @@
 import React from 'react'
-import type { WorkspacePath } from '@/features/workspace-fs/types'
+import type { WorkspaceDeleteMode, WorkspacePath } from '@/features/workspace-fs/types'
 import { WORKSPACE_ROOT_PATH, normalizeWorkspacePath, workspaceBasename, workspaceDocumentKey } from '@/features/workspace-fs/path'
 import { isInitializationWorkspacePath } from '@/features/workspace-fs/workspaceFs'
+import { deleteWorkspaceDocsMirrorEntry } from '@/features/workspace-fs/workspaceSeedLocalMirrorAuthority'
+import { clearWorkspaceSeedRemoval, recordWorkspaceSeedRemoval } from '@/features/workspace-fs/workspaceSeedRemovalState'
 import {
   extractYamlFrontmatterBlock,
   normalizeWebpageFrontmatterView,
@@ -12,6 +14,7 @@ import {
 import { fetchWorkspaceUrlContent } from '../workspaceImport'
 import { looksLikeIncompleteWebpageMarkdown } from '../workspaceImport/webpageMarkdownFidelity'
 import { loadWorkspaceSourceIndex, removeWorkspaceEntrySourcesForPrefix, setWorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
+import { isAgenticGraphWorkspaceSeedsPath } from 'grph-shared/collaboration/documentRepositoryAuthority'
 import { runWorkspaceFsChangedBatch, suppressNextWorkspaceFsChangedEvent } from '@/features/workspace-fs/workspaceFsEvents'
 import type { WorkspaceMutationActionsCtx, WorkspaceRefreshOptions } from './types'
 import { syncWorkspaceTextState, writeWorkspaceFileAndSync } from '@/lib/markdown-workspace-runtime/markdownWorkspaceRuntime.io'
@@ -22,6 +25,13 @@ import { assertWorkspaceRefreshBaseline, recordWorkspaceRefreshReceipt } from '.
 import { fetchPdfWorkspaceDoc } from '@/lib/pdf/pdfWorkspaceClient'
 import { buildPdfWorkspaceMarkdownText } from '@/lib/pdf/pdfWorkspaceImportedMarkdown'
 import { parsePdfWorkspaceFrontmatter } from '@/lib/pdf/pdfWorkspaceFrontmatter'
+
+const sha256Text = async (text: string): Promise<string> => {
+  const subtle = globalThis.crypto?.subtle
+  if (!subtle) throw new Error('This browser cannot verify repo-backed seed content')
+  const digest = await subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+}
 
 export function useWorkspaceMutationActions(args: {
   core: { status: ReturnType<typeof import('./core').useWorkspaceStatusHelpers> }
@@ -286,15 +296,45 @@ export function useWorkspaceMutationActions(args: {
   )
 
   const deleteEntry = React.useCallback(
-    async (path: WorkspacePath) => {
+    async (path: WorkspacePath, mode: WorkspaceDeleteMode = 'workspace') => {
       const normalized = normalizeWorkspacePath(path)
-      if (isInitializationWorkspacePath(normalized)) {
+      const repositorySeedPath = isAgenticGraphWorkspaceSeedsPath(normalized)
+        && normalized.toLowerCase().endsWith('.md')
+      if (isInitializationWorkspacePath(normalized) && !repositorySeedPath) {
         status.setStatusError('Delete disabled for initialization file')
         return
       }
+      if (mode === 'repository' && !repositorySeedPath) {
+        status.setStatusError('Only canonical Markdown seed files can be deleted from the repository')
+        return
+      }
       status.setStatusProgress('Deleting')
+      let repositorySeedDeleted = false
+      let seedRemovalAttempted = false
+      let workspaceEntryDeleted = false
       try {
         const fs = await getFs()
+        await settleWorkspaceSourceTextTransactions()
+        const target = (await fs.listEntries()).find(entry => normalizeWorkspacePath(entry.path) === normalized)
+        if (!target) throw new Error('Workspace entry no longer exists')
+        const repositorySeed = repositorySeedPath && target.kind === 'file'
+        if (mode === 'repository' && !repositorySeed) {
+          throw new Error('Only canonical Markdown seed files can be deleted from the repository')
+        }
+        const expectedText = target.kind === 'file' ? await fs.readFileText(normalized) : null
+        if (target.kind === 'file' && expectedText === null) throw new Error('Workspace file could not be read; it was preserved')
+
+        if (repositorySeed) {
+          seedRemovalAttempted = true
+          recordWorkspaceSeedRemoval(normalized)
+        }
+        if (mode === 'repository') {
+          const digest = await sha256Text(expectedText || '')
+          repositorySeedDeleted = await deleteWorkspaceDocsMirrorEntry({ workspacePath: normalized, expectedSha256: digest })
+          if (!repositorySeedDeleted) {
+            throw new Error('Repo-backed seed could not be verified or removed; the browser copy was retained')
+          }
+        }
         if (openedPath === normalized || openedPath?.startsWith(`${normalized}/`)) {
           cancelMarkdownWorkspaceAutosaveSync(openedPath)
           lastLoadedRef.current = null
@@ -302,15 +342,23 @@ export function useWorkspaceMutationActions(args: {
           setSelectionPathSafe(WORKSPACE_ROOT_PATH)
           setActiveText('')
         }
-        await settleWorkspaceSourceTextTransactions()
         await runWorkspaceFsChangedBatch(async () => {
           suppressNextWorkspaceFsChangedEvent()
-          await fs.deleteEntry(normalized)
+          await fs.deleteEntry(normalized, {
+            mirrorToHost: false,
+            ...(target.kind === 'file' ? { expectedText: expectedText || '' } : {}),
+            ...(repositorySeed ? { allowInitializationSeedDelete: true } : {}),
+          })
         })
+        if ((await fs.listEntries()).some(entry => normalizeWorkspacePath(entry.path) === normalized)) {
+          throw new Error('Workspace entry was preserved because the delete did not complete')
+        }
+        workspaceEntryDeleted = true
         removeWorkspaceEntrySourcesForPrefix(normalized)
         await refresh()
-        status.setStatusInfo('Deleted')
+        status.setStatusInfo(mode === 'repository' ? 'Repo-backed seed deleted' : 'Removed from browser workspace')
       } catch (e) {
+        if (seedRemovalAttempted && !repositorySeedDeleted && !workspaceEntryDeleted) clearWorkspaceSeedRemoval(normalized)
         status.setStatusError(`Delete failed: ${String((e as { message?: unknown })?.message ?? e)}`)
       }
     },
@@ -444,8 +492,8 @@ export function useWorkspaceMutationActions(args: {
     [status, writeMutationWorkspaceText],
   )
 
-  const onDeleteEntry = React.useCallback((path: WorkspacePath) => {
-    void deleteEntry(path)
+  const onDeleteEntry = React.useCallback((path: WorkspacePath, mode?: WorkspaceDeleteMode) => {
+    void deleteEntry(path, mode)
   }, [deleteEntry])
 
   const onRenameEntry = React.useCallback((path: WorkspacePath, nextName: string) => {
