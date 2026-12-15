@@ -34,9 +34,14 @@ function taskRows(content) {
     const id = fields.find(([name]) => name === 'id')?.[1]
     if (!id) fail('task-id')
     if (ids.has(id)) fail('duplicate-task-id')
-    ids.add(id); tasks.push({ id, fields })
+    ids.add(id); tasks.push({ id, fields, rowLine: line })
   }
   return tasks
+}
+
+async function sha256(value) {
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
 export async function parseWorkspaceTaskSnapshot(input) {
@@ -60,6 +65,8 @@ export async function parseWorkspaceTaskSnapshot(input) {
   const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes)
   const actual = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('')
   if (actual !== snapshot.contentSha256) fail('digest')
-  return { sourceRevision: snapshot.sourceRevision, freshness: snapshot.freshness.status, sourcePath: snapshot.sourcePath,
-    contentSha256: actual, tasks: taskRows(snapshot.content) }
+  const tasks = await Promise.all(taskRows(snapshot.content).map(async task => ({ id: task.id, fields: task.fields,
+    rowRevision: await sha256(task.rowLine) })))
+  return { schema: snapshot.schema, sourceRevision: snapshot.sourceRevision, baseRevision: snapshot.baseRevision,
+    freshness: snapshot.freshness.status, sourcePath: snapshot.sourcePath, contentSha256: actual, tasks }
 }

@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createWorkspaceArtifactRuntime } from "./workspace-artifact-runtime.js";
 import { WORKSPACE_ARTIFACT_TOOL_DEFINITIONS, WORKSPACE_PROJECT_OPERATIONS } from "./workspace-artifact-contract.js";
+import { readWorkspaceKanban, updateWorkspaceKanbanTask } from "./workspace-kanban-owner.mjs";
 
 const ECONOMICS = Object.freeze({ networkCalls: 0, modelCalls: 0, inputTokens: 0, outputTokens: 0, estimatedCostUsd: 0 });
 const MAX_BODY = 3 * 1024 * 1024;
@@ -13,7 +14,9 @@ const fail = (code, message) => Object.assign(new Error(message), { code });
 const failure = (error) => ({ ok: false, error: { code: error.code || "STORAGE_UNAVAILABLE", message: error.message }, economics: ECONOMICS });
 const statusFor = (code) => ({ HOST_DENIED: 403, ORIGIN_DENIED: 403, TOKEN_REQUIRED: 403, QUOTA_EXCEEDED: 413,
   VERSION_CONFLICT: 409, RESOURCE_BUSY: 409, PLAN_STALE: 409, NOT_FOUND: 404, RUNTIME_LIMIT_EXCEEDED: 408,
-  INVALID_INPUT: 400, UNSUPPORTED: 404, AUTHORIZATION_REQUIRED: 403, FORBIDDEN: 403 })[code] || 500;
+  INVALID_INPUT: 400, TASK_INVALID: 400, TASK_SOURCE_CONFLICT: 409, TASK_ROW_CONFLICT: 409,
+  TASK_IDEMPOTENCY_CONFLICT: 409, TASK_BUSY: 409, TASK_OWNER_UNAVAILABLE: 503,
+  UNSUPPORTED: 404, AUTHORIZATION_REQUIRED: 403, FORBIDDEN: 403 })[code] || 500;
 
 // The confined adapter uses the existing artifact owner; it never admits legacy file effects.
 const execute = async (runtime, mode, args, rootDir) => {
@@ -102,11 +105,18 @@ export const createWorkspaceProjectHandler = async ({ rootDir, getOrigin, cookie
         throw fail("UNSUPPORTED", "Route is unavailable; no remote fallback exists.");
       }
       if (request.method !== "POST") return await write(response, 405, failure(fail("UNSUPPORTED", "Method is unavailable.")));
-      if (!["/api/plan", "/api/apply"].includes(route)) throw fail("UNSUPPORTED", "Route is unavailable; no remote fallback exists.");
+      if (!["/api/plan", "/api/apply", "/api/kanban/read", "/api/kanban/task"].includes(route)) throw fail("UNSUPPORTED", "Route is unavailable; no remote fallback exists.");
       if (request.headers["x-workspace-token"] !== token) throw fail("TOKEN_REQUIRED", "This local session token is required.");
       if (!String(request.headers["content-type"] || "").startsWith("application/json")) throw fail("INVALID_INPUT", "Content-Type application/json required.");
       if (Number(request.headers["content-length"] || 0) > MAX_BODY) throw fail("QUOTA_EXCEEDED", "Encoded request exceeds 3 MiB.");
       const args = await readBody(request);
+      if (route === "/api/kanban/read") {
+        if (!args || typeof args !== "object" || Array.isArray(args) || Object.keys(args).length)
+          throw fail("INVALID_INPUT", "Task reads do not accept caller-selected sources.");
+        return await write(response, 200, { ok: true, data: await readWorkspaceKanban(), economics: ECONOMICS });
+      }
+      if (route === "/api/kanban/task")
+        return await write(response, 200, { ok: true, data: await updateWorkspaceKanbanTask(args), economics: ECONOMICS });
       return await write(response, 200, await execute(runtime, route.slice(5), args, rootDir));
     } catch (error) {
       if (!response.headersSent) await write(response, statusFor(error.code), failure(error));

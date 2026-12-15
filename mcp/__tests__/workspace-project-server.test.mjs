@@ -262,7 +262,7 @@ test("project dependency closure stays inside the licensed MCP owner and stdio S
   }
   assert.deepEqual([...seen].map(filename => path.basename(filename)).sort(), [
     "repository-pack-error.js", "repository-pack-git.js", "workspace-artifact-contract.js",
-    "workspace-artifact-runtime.js", "workspace-project-runtime.js", "workspace-project-server.js",
+    "workspace-artifact-runtime.js", "workspace-kanban-owner.mjs", "workspace-project-runtime.js", "workspace-project-server.js",
   ], "one project owner; additions require an explicit dependency-boundary review");
   for (const retired of ["workspace-project-client.js", "workspace-project.html"]) {
     await assert.rejects(fs.stat(path.join(directory, retired)), { code: "ENOENT" });
