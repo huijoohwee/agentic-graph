@@ -23,7 +23,10 @@ export async function deleteWorkspaceDocsMirrorEntry(args: { workspacePath: stri
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ workspacePath: args.workspacePath, deleteOnly: true, expectedSha256: args.expectedSha256 }),
       })
-      return response.ok
+      if (response.ok) return true
+      if (response.status !== 404) return false
+      const result = await response.json() as { error?: unknown }
+      return result.error === 'Workspace seed no longer exists'
     } catch {
       return false
     }

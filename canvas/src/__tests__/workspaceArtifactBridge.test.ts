@@ -12,6 +12,7 @@ import {
   pauseWorkspaceDocsMirrorTextUpsertsUnderPath,
   scheduleWorkspaceDocsMirrorTextUpsert,
 } from '../features/workspace-fs/workspaceDocsMirrorTextUpsertQueue'
+import { deleteWorkspaceDocsMirrorEntry } from '../features/workspace-fs/workspaceSeedLocalMirrorAuthority'
 
 export function testWorkspaceArtifactBridgeAcceptsOnlyVerifiedXlsxPayloads() {
   const valid = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00]).toString('base64')
@@ -122,8 +123,24 @@ export async function testWorkspaceArtifactBridgeEnforcesCanonicalWorkspaceSeedO
     setTimeout: () => { const id = ++nextTimer; scheduledTimers.add(id); return id },
     clearTimeout: (id: number) => { scheduledTimers.delete(id) },
   }
+  const originalFetch = globalThis.fetch
+  let deletionError = 'Workspace seed no longer exists'
   Object.defineProperty(globalThis, 'window', { configurable: true, value: fakeWindow })
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 404,
+    json: async () => ({ error: deletionError }),
+  } as Response)
   try {
+    const digest = 'a'.repeat(64)
+    if (!await deleteWorkspaceDocsMirrorEntry({ workspacePath, expectedSha256: digest })) {
+      throw new Error('expected an already-absent canonical seed to count as removed')
+    }
+    deletionError = 'Not Found'
+    if (await deleteWorkspaceDocsMirrorEntry({ workspacePath, expectedSha256: digest })) {
+      throw new Error('expected an unrelated 404 response to remain a failure')
+    }
+
     const releaseDelete = await pauseWorkspaceDocsMirrorTextUpsertsUnderPath(workspacePath)
     scheduleWorkspaceDocsMirrorTextUpsert(workspacePath, 'queued seed update')
     if (scheduledTimerCount() !== 0) throw new Error('expected mirror writes to pause while a seed delete is active')
@@ -136,6 +153,7 @@ export async function testWorkspaceArtifactBridgeEnforcesCanonicalWorkspaceSeedO
     if (scheduledTimerCount() !== 1) throw new Error('expected a failed seed delete to resume its queued mirror write')
     cancelWorkspaceDocsMirrorTextUpsertsUnderPath(workspacePath)
   } finally {
+    globalThis.fetch = originalFetch
     if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow)
     else Reflect.deleteProperty(globalThis, 'window')
   }
