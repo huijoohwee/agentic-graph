@@ -35,19 +35,13 @@ let fsInitialization: Promise<WorkspaceFs> | null = null
 
 const isRxConflictError = (err: unknown): boolean => {
   if (!err || typeof err !== 'object') return false
-  const rec = err as Record<string, unknown>
-  if (rec.code === 'CONFLICT') return true
-  const name = typeof rec.name === 'string' ? rec.name : ''
-  if (name === 'RxError' && typeof rec.message === 'string' && rec.message.includes('CONFLICT')) return true
-  return false
+  const { code, name, message } = err as Record<string, unknown>
+  return code === 'CONFLICT' || (name === 'RxError' && typeof message === 'string' && message.includes('CONFLICT'))
 }
 
-const waitConflictRetryTick = async (attemptIndex: number): Promise<void> => {
-  const delayMs = Math.min(40, 8 * Math.max(1, attemptIndex))
-  await new Promise<void>(resolve => {
-    setTimeout(resolve, delayMs)
-  })
-}
+const waitConflictRetryTick = (attemptIndex: number): Promise<void> => new Promise<void>(resolve => {
+  setTimeout(resolve, Math.min(40, 8 * Math.max(1, attemptIndex)))
+})
 const MAX_RX_CONFLICT_RETRIES = 3
 export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGeneration): WorkspaceFs => {
   const run = async <T>(op: keyof WorkspaceFs, fn: (fs: WorkspaceFs) => Promise<T>): Promise<T> => {
