@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isClientSideRouteHash, websiteImportNodeTreePathFromUrl } from '../websitePathUtils'
 
 export const safeJsonParse = <T,>(raw: string): T | null => {
   try {
@@ -41,7 +42,7 @@ export const normalizeUrl = (raw: string): string | null => {
   try {
     const u = new URL(String(raw || '').trim())
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
-    u.hash = ''
+    if (!isClientSideRouteHash(u.hash)) u.hash = ''
     return u.toString()
   } catch {
     return null
@@ -196,11 +197,11 @@ const resolveCrawlCandidate = (raw: string, baseUrl: string, rootUrl: string): s
   const cleaned = decodeUrlToken(raw)
     .replace(/^[\s"'`]+/, '')
     .replace(/[\s"'`,.;)]+$/, '')
-  if (!cleaned || cleaned.startsWith('#')) return null
+  if (!cleaned || (cleaned.startsWith('#') && !isClientSideRouteHash(cleaned))) return null
   if (/^(javascript|data|mailto|tel|blob):/i.test(cleaned)) return null
   try {
     const u = new URL(cleaned, baseUrl)
-    u.hash = ''
+    if (!isClientSideRouteHash(u.hash)) u.hash = ''
     const normalized = normalizeUrl(u.toString())
     if (!normalized || !isCrawlableInternalUrl(normalized, rootUrl)) return null
     return normalized
@@ -237,14 +238,7 @@ export const extractInternalUrlCandidatesFromHtml = (html: string, baseUrl: stri
 }
 
 export const urlToTreePath = (urlRaw: string): string => {
-  try {
-    const u = new URL(urlRaw)
-    const p = u.pathname || '/'
-    if (p === '/' || p.trim() === '') return '/'
-    return p
-  } catch {
-    return '/'
-  }
+  return websiteImportNodeTreePathFromUrl(urlRaw)
 }
 
 export { fetchCrawlerTextWithLimit as fetchTextWithLimit } from './crawlerNetworkPolicy'
