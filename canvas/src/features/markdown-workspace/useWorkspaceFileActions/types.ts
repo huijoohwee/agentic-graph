@@ -6,7 +6,7 @@ import type {
   WorkspaceImportUrlOpts,
   WorkspaceImportWebsiteOpts,
 } from '@/features/markdown-explorer/workspaceActionBridge'
-import type { WorkspaceEntry, WorkspaceFs, WorkspacePath } from '@/features/workspace-fs/types'
+import type { WorkspaceDeleteMode, WorkspaceEntry, WorkspaceFs, WorkspacePath } from '@/features/workspace-fs/types'
 import type { CanvasWorkspaceFrontmatterPreset } from '@/lib/markdown/frontmatter'
 
 export type { WorkspaceBridgeImportResult, WorkspaceFileSelection } from '@/features/markdown-explorer/workspaceActionBridge'
@@ -95,7 +95,7 @@ export type WorkspaceFileActions = {
   handleImportLocalFolder: (files: WorkspaceFileSelection) => Promise<void | WorkspaceBridgeImportResult>
   handleImportUrl: (urlRaw: string, opts?: WorkspaceImportUrlOpts) => Promise<void | WorkspaceBridgeImportResult>
   handleImportWebsite: (urlRaw: string, opts?: WorkspaceImportWebsiteOpts) => Promise<void | WorkspaceBridgeImportResult>
-  onDeleteEntry: (path: WorkspacePath) => void
+  onDeleteEntry: (path: WorkspacePath, mode?: WorkspaceDeleteMode) => void
   onRenameEntry: (path: WorkspacePath, nextName: string) => void
   onClearFile: (path: WorkspacePath) => void
   refreshFileFromSource: (path: WorkspacePath, renderedPageRequestUrl?: string, options?: WorkspaceRefreshOptions) => Promise<boolean>

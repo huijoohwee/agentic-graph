@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link as LinkIcon, ShieldCheck, Share2, CodeXml, FolderOpen, Copy, TextSelect, FilePlus, Eraser, Pencil, Trash2, MoreHorizontal } from 'lucide-react'
-import type { WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
+import type { WorkspaceDeleteMode, WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { WORKSPACE_ROOT_PATH } from '@/features/workspace-fs/path'
 import { sortWorkspaceEntriesForExplorer } from '@/features/workspace-fs/workspaceFs'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
@@ -70,7 +70,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
   onRevealInFinder?: (path: WorkspacePath) => void
   onClearFile?: (path: WorkspacePath) => void
   onRenameEntry?: (path: WorkspacePath, nextName: string) => void
-  onDeleteEntry?: (path: WorkspacePath) => void
+  onDeleteEntry?: (path: WorkspacePath, mode?: WorkspaceDeleteMode) => void | Promise<void>
   buildShareUrl?: (entry: WorkspaceEntry) => string | null | Promise<string | null>
   buildCanvasEmbedUrl?: (entry: WorkspaceEntry) => string | null | Promise<string | null>
   onCanvasEmbedStart?: (entry: WorkspaceEntry) => void
@@ -112,17 +112,17 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
   const [contextMenu, setContextMenu] = React.useState<{ x: number; y: number; entry: WorkspaceEntry; detailsOpen?: boolean } | null>(null)
   const contextPanelRef = React.useRef<HTMLElement | null>(null)
   const contextOverlayGroup = React.useId()
-  const [deleteTarget, setDeleteTarget] = React.useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = React.useState<{ path: string; canDeleteRepositorySeed: boolean } | null>(null)
   const deleteDialog = React.useRef<HTMLDialogElement | null>(null)
-  const deleteAnswer = React.useRef<((confirmed: boolean) => void) | null>(null)
-  const answerDelete = React.useCallback((confirmed: boolean) => {
-    deleteAnswer.current?.(confirmed); deleteAnswer.current = null; setDeleteTarget(null)
+  const deleteAnswer = React.useRef<((mode: WorkspaceDeleteMode | null) => void) | null>(null)
+  const answerDelete = React.useCallback((mode: WorkspaceDeleteMode | null) => {
+    deleteAnswer.current?.(mode); deleteAnswer.current = null; setDeleteTarget(null)
   }, [])
-  const confirmDelete = React.useCallback((path: string) => new Promise<boolean>(resolve => {
-    deleteAnswer.current?.(false); deleteAnswer.current = resolve; setDeleteTarget(path)
+  const confirmDelete = React.useCallback((path: string, canDeleteRepositorySeed: boolean) => new Promise<WorkspaceDeleteMode | null>(resolve => {
+    deleteAnswer.current?.(null); deleteAnswer.current = resolve; setDeleteTarget({ path, canDeleteRepositorySeed })
   }), [])
   React.useEffect(() => { if (deleteTarget) deleteDialog.current?.showModal?.() }, [deleteTarget])
-  React.useEffect(() => () => { deleteAnswer.current?.(false) }, [])
+  React.useEffect(() => () => { deleteAnswer.current?.(null) }, [])
 
   const closeContextMenu = React.useCallback(() => {
     setContextMenu(null)
@@ -301,14 +301,19 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
         alt={preview.name} title={preview.path} onClose={() => setPreview(null)} /></React.Suspense>}
       {deleteTarget && <dialog ref={deleteDialog} aria-labelledby="workspace-delete-title"
         className={`w-[min(90vw,28rem)] rounded border p-4 shadow-[var(--kg-shadow-overlay)] backdrop:bg-black/60 ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.panel.border}`}
-        onCancel={event => { event.preventDefault(); answerDelete(false) }} onPointerDown={event => event.stopPropagation()}>
-        <h2 id="workspace-delete-title">Delete source file?</h2>
-        <p className="break-words">{deleteTarget}</p>
-        <p>This removes the workspace entry. The original imported file on your device is unchanged.</p>
-        <footer className="flex justify-end gap-2">
-          <button type="button" autoFocus className="min-h-11 rounded border px-3" onClick={() => answerDelete(false)}>Cancel</button>
-          <button type="button" disabled={props.readOnly} className={`min-h-11 rounded border px-3 ${UI_THEME_TOKENS.status.error}`}
-            onClick={() => answerDelete(true)}>Delete from workspace</button>
+        onCancel={event => { event.preventDefault(); answerDelete(null) }} onPointerDown={event => event.stopPropagation()}>
+        <h2 id="workspace-delete-title">Remove source file?</h2>
+        <p className="break-words">{deleteTarget.path}</p>
+        <p>{deleteTarget.canDeleteRepositorySeed
+          ? 'Remove from browser workspace leaves the repo-backed seed intact.'
+          : 'This removes only the browser workspace entry.'}</p>
+        <footer className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="min-h-11 rounded border px-3" onClick={() => answerDelete(null)}>Cancel</button>
+          <button type="button" autoFocus disabled={props.readOnly} className="min-h-11 rounded border px-3"
+            onClick={() => answerDelete('workspace')}>Remove from browser workspace</button>
+          {deleteTarget.canDeleteRepositorySeed && <button type="button" disabled={props.readOnly}
+            className={`min-h-11 rounded border px-3 ${UI_THEME_TOKENS.status.error}`}
+            onClick={() => answerDelete('repository')}>Delete repo-backed seed</button>}
         </footer>
       </dialog>}
       {contextMenu ? <>

@@ -30,6 +30,7 @@ import {
   hasExactCanonicalWorkspaceSeedInventory,
 } from './workspaceCanonicalSeedBundle'
 import { isAgenticGraphWorkspaceSeedsPath } from 'grph-shared/collaboration/documentRepositoryAuthority'
+import { getWorkspaceSeedRemovalPaths } from './workspaceSeedRemovalState'
 import { prunePdfOnlyWebsiteInventoryEntries } from './pdfUrlWebsiteInventoryCleanup'
 
 export function createMemoryWorkspaceFs(args?: { initialEntries?: WorkspaceEntry[] }): WorkspaceFs {
@@ -183,6 +184,10 @@ export function createMemoryWorkspaceFs(args?: { initialEntries?: WorkspaceEntry
     const canonicalEntries = await readCanonicalWorkspaceSeedMirrorEntries()
     if (!hasExactCanonicalWorkspaceSeedInventory(canonicalEntries)) return false
     const desiredEntriesByPath = buildWorkspaceDocsMirrorDesiredEntries(canonicalEntries)
+    const removedSeedPaths = new Set(getWorkspaceSeedRemovalPaths())
+    for (const path of desiredEntriesByPath.keys()) {
+      if (removedSeedPaths.has(path)) desiredEntriesByPath.delete(path)
+    }
     if (![...desiredEntriesByPath.keys()].some(isAgenticGraphWorkspaceSeedsPath)) return false
     let changed = false
     for (const [path, desired] of desiredEntriesByPath) {
@@ -406,7 +411,13 @@ export function createMemoryWorkspaceFs(args?: { initialEntries?: WorkspaceEntry
       const entry = entriesByPath.get(p)
       if (entry && (entry.kind !== 'file' || entry.text !== options.expectedText)) throw new WorkspaceSourceTextConflictError()
     }
-    if (p === WORKSPACE_ROOT_PATH || isInitializationWorkspacePath(p)) return
+    const allowInitializationSeedDelete = options?.allowInitializationSeedDelete === true
+      && isAgenticGraphWorkspaceSeedsPath(p)
+      && p.toLowerCase().endsWith('.md')
+    if (options?.allowInitializationSeedDelete && !allowInitializationSeedDelete) {
+      throw new Error('Only canonical Markdown seed files can bypass initialization protection')
+    }
+    if (p === WORKSPACE_ROOT_PATH || (isInitializationWorkspacePath(p) && !allowInitializationSeedDelete)) return
     const target = entriesByPath.get(p)
     if (!target) return
     if (target.kind === 'file') {

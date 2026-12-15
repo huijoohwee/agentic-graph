@@ -17,6 +17,7 @@ import {
 } from './xrPhysicsDemoSeedSource'
 export { CANONICAL_XR_PHYSICS_WORKSPACE_SEED_ENABLED, mergeCanonicalXrPhysicsWorkspaceSeedIntoDocsMirror } from './xrPhysicsDemoSeedSource'
 import { notifyWorkspaceFsChanged } from './workspaceFsEvents'
+import { clearWorkspaceSeedRemoval, isWorkspaceSeedRemovalSuppressed } from './workspaceSeedRemovalState'
 import {
   buildShadowFileEntry,
   deleteShadowEntry,
@@ -34,19 +35,13 @@ let fsInitialization: Promise<WorkspaceFs> | null = null
 
 const isRxConflictError = (err: unknown): boolean => {
   if (!err || typeof err !== 'object') return false
-  const rec = err as Record<string, unknown>
-  if (rec.code === 'CONFLICT') return true
-  const name = typeof rec.name === 'string' ? rec.name : ''
-  if (name === 'RxError' && typeof rec.message === 'string' && rec.message.includes('CONFLICT')) return true
-  return false
+  const { code, name, message } = err as Record<string, unknown>
+  return code === 'CONFLICT' || (name === 'RxError' && typeof message === 'string' && message.includes('CONFLICT'))
 }
 
-const waitConflictRetryTick = async (attemptIndex: number): Promise<void> => {
-  const delayMs = Math.min(40, 8 * Math.max(1, attemptIndex))
-  await new Promise<void>(resolve => {
-    setTimeout(resolve, delayMs)
-  })
-}
+const waitConflictRetryTick = (attemptIndex: number): Promise<void> => new Promise<void>(resolve => {
+  setTimeout(resolve, Math.min(40, 8 * Math.max(1, attemptIndex)))
+})
 const MAX_RX_CONFLICT_RETRIES = 3
 export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGeneration): WorkspaceFs => {
   const run = async <T>(op: keyof WorkspaceFs, fn: (fs: WorkspaceFs) => Promise<T>): Promise<T> => {
@@ -119,8 +114,10 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
       }),
     writeFileText: (path: WorkspacePath, text: string, options) => {
       const write = async (fs: WorkspaceFs) => {
-        await fs.writeFileText(path, text, options)
         const p = normalizeWorkspacePath(path)
+        const hasRemovedSeed = isWorkspaceSeedRemovalSuppressed(p)
+        await fs.writeFileText(path, text, options)
+        if (hasRemovedSeed && await fs.readFileText(p) !== null) clearWorkspaceSeedRemoval(p)
         upsertShadowEntry({
           path: p,
           parentPath: p === WORKSPACE_ROOT_PATH ? null : normalizeWorkspacePath(p.slice(0, p.lastIndexOf('/')) || WORKSPACE_ROOT_PATH),
@@ -136,6 +133,7 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
       const create = async (fs: WorkspaceFs) => {
         const path = await fs.createFile(args)
         const p = normalizeWorkspacePath(path)
+        clearWorkspaceSeedRemoval(p)
         upsertShadowEntry({
           path: p,
           parentPath: normalizeWorkspacePath(args.parentPath),
@@ -473,7 +471,7 @@ export async function getWorkspaceSeedFiles(options?: { includeSupplyChainOvervi
     : await readWorkspaceInitializationDocsMirrorEntries({ preferCompleteDataset: true })
   const seedSpecs = WORKSPACE_SEED_SPECS.filter(seed => (
     seed.path !== SUPPLY_CHAIN_OVERVIEW_WORKSPACE_PATH || options?.includeSupplyChainOverview === true
-  ))
+  ) && !isWorkspaceSeedRemovalSuppressed(seed.path))
   const loaded = await Promise.all(
     seedSpecs.map(async seed => {
       if (seed.sourceLoader) {

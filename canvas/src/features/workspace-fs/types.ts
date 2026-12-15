@@ -1,6 +1,7 @@
 export type WorkspaceEntryKind = 'file' | 'folder'
 
 export type WorkspacePath = string
+export type WorkspaceDeleteMode = 'workspace' | 'repository'
 
 export type WorkspaceEntry = {
   path: WorkspacePath
@@ -17,6 +18,7 @@ export type WorkspaceEntry = {
 
 export type WorkspaceFsMutationOptions = {
   mirrorToHost?: boolean
+  allowInitializationSeedDelete?: boolean
 }
 
 export type WorkspaceFsWriteOptions = WorkspaceFsMutationOptions & { expectedText?: string | null }
