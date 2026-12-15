@@ -189,6 +189,7 @@ export const LS_KEY_OWNERS: Partial<Record<LsKeyId, LsKeyOwner>> = {
   markdownWorkspaceSourcesByPath: 'ui.bottomSurface',
   markdownWorkspaceSeeded: 'ui.bottomSurface',
   markdownWorkspaceUserClearedAllFiles: 'ui.bottomSurface',
+  markdownWorkspaceDeletedSeedPaths: 'ui.bottomSurface',
   documentVersions: 'ui.workspace',
   workspaceImportDefaultSourceUrl: 'ui.workspace',
   workspaceImportVideoFrameFormat: 'ui.workspace',

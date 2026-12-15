@@ -21,7 +21,7 @@ export async function testMarkdownFileTreeContextMenuItemsReuseSharedDefinitions
     onRevealInFinder: path => calls.push(`reveal:${path}`),
     onClearFile: path => calls.push(`clear:${path}`),
     onRenameEntry: (path, nextName) => calls.push(`rename:${path}:${nextName}`),
-    onDeleteEntry: path => calls.push(`delete:${path}`),
+    onDeleteEntry: path => { calls.push(`delete:${path}`) },
     closeContextMenu: () => calls.push('close'),
     promptRename: currentName => {
       calls.push(`prompt:${currentName}`)
@@ -56,7 +56,7 @@ export async function testMarkdownFileTreeContextMenuItemsReuseSharedDefinitions
   const pendingItems = buildMarkdownFileTreeContextMenuItems({
     entry: { path: '/temporary.md', parentPath: '/', kind: 'file', name: 'temporary.md', updatedAtMs: 0 },
     copyToClipboard: async () => true,
-    onDeleteEntry: path => pendingCalls.push(path), closeContextMenu: () => pendingCalls.push('close'),
+    onDeleteEntry: path => { pendingCalls.push(path) }, closeContextMenu: () => pendingCalls.push('close'),
     confirmDelete: () => new Promise<boolean>(resolve => { answer = resolve }),
   })
   const remove = pendingItems.find(item => item.label === 'Delete')!

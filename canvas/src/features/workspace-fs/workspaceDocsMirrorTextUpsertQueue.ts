@@ -7,11 +7,31 @@ export const WORKSPACE_DOCS_MIRROR_FLUSH_DEBOUNCE_MS = 150
 const flushTimers = new Map<WorkspacePath, number>()
 const pendingTextByPath = new Map<WorkspacePath, string>()
 const upsertTailByPath = new Map<WorkspacePath, Promise<boolean>>()
+const pausedPathCounts = new Map<WorkspacePath, number>()
+const deferredTextByPath = new Map<WorkspacePath, string>()
+
+const isUnderPath = (candidate: WorkspacePath, root: WorkspacePath): boolean =>
+  candidate === root || candidate.startsWith(`${root}/`)
+
+const isPaused = (workspacePath: WorkspacePath): boolean =>
+  [...pausedPathCounts.keys()].some(root => isUnderPath(workspacePath, root))
+
+const clearScheduledUpsertsUnderPath = (workspacePath: WorkspacePath): void => {
+  for (const [candidate, timer] of flushTimers) {
+    if (!isUnderPath(candidate, workspacePath)) continue
+    if (typeof window !== 'undefined') window.clearTimeout(timer)
+    flushTimers.delete(candidate)
+    const pendingText = pendingTextByPath.get(candidate)
+    if (typeof pendingText === 'string') deferredTextByPath.set(candidate, pendingText)
+    pendingTextByPath.delete(candidate)
+  }
+}
 
 const startWorkspaceDocsMirrorTextUpsert = (
   workspacePath: WorkspacePath,
   text: string,
 ): Promise<boolean> => {
+  if (isPaused(workspacePath)) return Promise.resolve(false)
   const previous = upsertTailByPath.get(workspacePath) || Promise.resolve(true)
   const next = previous
     .catch(() => false)
@@ -27,6 +47,13 @@ const startWorkspaceDocsMirrorTextUpsert = (
 const flushScheduledWorkspaceDocsMirrorTextUpsert = (
   workspacePath: WorkspacePath,
 ): Promise<boolean> | null => {
+  if (isPaused(workspacePath)) {
+    const deferredText = pendingTextByPath.get(workspacePath)
+    if (typeof deferredText === 'string') deferredTextByPath.set(workspacePath, deferredText)
+    pendingTextByPath.delete(workspacePath)
+    flushTimers.delete(workspacePath)
+    return null
+  }
   const timer = flushTimers.get(workspacePath)
   if (timer !== undefined && typeof window !== 'undefined') window.clearTimeout(timer)
   flushTimers.delete(workspacePath)
@@ -40,6 +67,10 @@ export function scheduleWorkspaceDocsMirrorTextUpsert(
   workspacePath: WorkspacePath,
   text: string,
 ): void {
+  if (isPaused(workspacePath)) {
+    deferredTextByPath.set(workspacePath, String(text ?? ''))
+    return
+  }
   if (typeof window === 'undefined') {
     void startWorkspaceDocsMirrorTextUpsert(workspacePath, text)
     return
@@ -67,13 +98,49 @@ export function cancelWorkspaceDocsMirrorTextUpsertsUnderPath(
   workspacePath: WorkspacePath,
 ): void {
   const path = normalizeWorkspacePath(workspacePath)
-  const matches = (candidate: WorkspacePath): boolean => (
-    candidate === path || candidate.startsWith(`${path}/`)
-  )
   for (const [candidate, timer] of flushTimers) {
-    if (!matches(candidate)) continue
+    if (!isUnderPath(candidate, path)) continue
     if (typeof window !== 'undefined') window.clearTimeout(timer)
     flushTimers.delete(candidate)
     pendingTextByPath.delete(candidate)
+  }
+  if (!isPaused(path)) {
+    for (const candidate of deferredTextByPath.keys()) {
+      if (isUnderPath(candidate, path)) deferredTextByPath.delete(candidate)
+    }
+  }
+}
+
+export async function pauseWorkspaceDocsMirrorTextUpsertsUnderPath(
+  workspacePath: WorkspacePath,
+): Promise<(discardDeferredWrites: boolean) => void> {
+  const path = normalizeWorkspacePath(workspacePath)
+  pausedPathCounts.set(path, (pausedPathCounts.get(path) || 0) + 1)
+  clearScheduledUpsertsUnderPath(path)
+  while (true) {
+    const pending = [...upsertTailByPath.entries()]
+      .filter(([candidate]) => isUnderPath(candidate, path))
+      .map(([, task]) => task)
+    if (pending.length === 0) break
+    await Promise.allSettled(pending)
+    await Promise.resolve()
+  }
+
+  let released = false
+  return discardDeferredWrites => {
+    if (released) return
+    released = true
+    const count = pausedPathCounts.get(path) || 0
+    if (count <= 1) pausedPathCounts.delete(path)
+    else pausedPathCounts.set(path, count - 1)
+    for (const [candidate, text] of deferredTextByPath) {
+      if (!isUnderPath(candidate, path)) continue
+      if (discardDeferredWrites) {
+        deferredTextByPath.delete(candidate)
+      } else if (!isPaused(candidate)) {
+        deferredTextByPath.delete(candidate)
+        scheduleWorkspaceDocsMirrorTextUpsert(candidate, text)
+      }
+    }
   }
 }

@@ -26,7 +26,7 @@ import { serializeMarkdownPipeTable } from './src/features/markdown/ui/markdownD
 import { createWebpageMetaHandler } from './src/lib/websites/webpageMetaServer'
 import { createLocalFileRangeHandler } from './src/lib/assets/server/localFileRangeServer'
 import { createRemoteVideoFrameHandler, createRemoteVideoFramePublicAssetHandler, REMOTE_VIDEO_FRAME_PUBLIC_PREFIX } from './src/lib/rich-media/server/videoFrameServer'
-import { assertSafeWebsiteWorkspaceTarget, createKgFsPathPolicy, createWorkspaceArtifactBridgePlugin, decodeStrictBase64, decodeXlsxArtifactBase64, enforceCanonicalWorkspaceMutation, parseKgFsMutationRequest, resolveKgFsMutationTarget } from './viteWorkspaceArtifactBridge'; import { buildVersionedAssetFileNames } from './viteBuildAssetNamespace.mjs'
+import { assertSafeWebsiteWorkspaceTarget, createKgFsPathPolicy, createWorkspaceArtifactBridgePlugin, decodeStrictBase64, decodeXlsxArtifactBase64, enforceCanonicalWorkspaceMutation, parseKgFsMutationRequest, resolveKgFsMutationTarget, withKgFsMutationPathLock } from './viteWorkspaceArtifactBridge'; import { buildVersionedAssetFileNames } from './viteBuildAssetNamespace.mjs'
 import { isWorkspaceMirrorReadPathAllowed, resolveWorkspaceMirrorReadRoots, readNativeWorkspaceDocs, readWorkspaceWebsiteAssetInventory, resolveWorkspaceWebsiteOutputRoot, WORKSPACE_WEBSITE_ASSET_MAX_ENTRIES } from './viteWorkspaceMirrorReadRoots'
 import { buildWebpageProxyRuntimePlan } from './src/lib/websites/webpageProxyRuntimePolicy'; import { createServiceWorkerRevisionAuthorityPlugin } from './viteServiceWorkerRevisionAuthority.mjs'
 import { buildWebpageSandboxCsp, stripWebpageInlineEventHandlers, stripWebpageRefreshMeta, stripWebpageScriptTags } from './src/lib/websites/webpageSandboxDoc'
@@ -4481,120 +4481,120 @@ function createKgFsWriteHandler(): import('vite').Connect.NextHandleFunction {
       res.end(JSON.stringify({ ok: false, error: target.error }))
       return
     }
-    const requestedAbsPath = target.requestedAbsPath
-    const workspaceMutation = await enforceCanonicalWorkspaceMutation({ policy: pathPolicy, requestedAbsPath, workspacePath, deleteOnly, expectedSha256 })
-    if (workspaceMutation) { res.statusCode = workspaceMutation.status; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify({ ok: workspaceMutation.status === 200, ...(workspaceMutation.error ? { error: workspaceMutation.error } : {}) })); return }
-    const canonicalWorkspaceTarget = pathPolicy.resolveCanonicalWorkspacePath(workspacePath)
-    if (canonicalWorkspaceTarget && !mkdirOnly && !deleteOnly) {
-      let existingText: string | null = null
-      try {
-        existingText = await fs.readFile(requestedAbsPath, 'utf8')
-      } catch {
-        existingText = null
-      }
-      if (!allowBlankText && !String(text || '').trim() && String(existingText || '').trim()) {
-        res.statusCode = 409
-        res.setHeader('Content-Type', 'application/json; charset=utf-8')
-        res.end(JSON.stringify({ ok: false, error: 'Blank canonical seed overwrite rejected' }))
-        return
-      }
-      const normalizeText = (value: string): string => String(value ?? '')
-        .replace(/\r\n/g, '\n')
-        .replace(/\r/g, '\n')
-        .replace(/\n$/, '')
-      if (existingText !== null && normalizeText(existingText) === normalizeText(text)) {
-        res.statusCode = 200
-        res.setHeader('Content-Type', 'application/json; charset=utf-8')
-        res.end(JSON.stringify({ ok: true, changed: false }))
-        return
-      }
-    }
-    if (mkdirOnly) { if (!pathPolicy.isAllowed(requestedAbsPath)) { res.statusCode = 403; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify({ ok: false, error: 'Forbidden' })); return } try { await fs.mkdir(requestedAbsPath, { recursive: true }); res.statusCode = 200; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify({ ok: true })) } catch (e: unknown) { const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message?: unknown }).message || '') : ''; res.statusCode = 500; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify({ ok: false, error: msg || 'Mkdir failed' })) } return }
-    const agenticOsPathInfo = parseAgenticOsPathInfo(requestedAbsPath)
-    const absPath = agenticOsPathInfo.tracePath || agenticOsPathInfo.canonicalPath
-    const ext = String(path.extname(absPath) || '').toLowerCase()
-    const base = path.basename(absPath)
-    const isAgenticOsOutputCompanion = /^agentic-os-output_\d{14}(?:-[a-z0-9-]+)?\.(md|html|svg|png|pdf|jpg|jpeg|webp|gif|mp4|webm|mov|glb)$/i.test(base)
-    const isImageModelArtifact = /(?:^|[\\/])image(?:[\\/]|$)/i.test(absPath) && (ext === '.glb' || ext === '.gltf')
-    const websiteWorkspaceTarget = pathPolicy.resolveWebsiteWorkspacePath(workspacePath)
-    const isWebsiteRasterAsset = !!websiteWorkspaceTarget && path.resolve(requestedAbsPath) === websiteWorkspaceTarget
-      && /^\.(?:avif|bmp|gif|jpe?g|png|webp)$/.test(ext)
-    if (expectedAbsent && !isWebsiteRasterAsset) {
-      res.statusCode = 400
-      res.setHeader('Content-Type', 'application/json; charset=utf-8')
-      res.end(JSON.stringify({ ok: false, error: 'Create-only writes are limited to exact website raster assets' }))
-      return
-    }
-    if (isWebsiteRasterAsset && !(base64 && encoding === 'base64')) {
-      res.statusCode = 400
-      res.setHeader('Content-Type', 'application/json; charset=utf-8')
-      res.end(JSON.stringify({ ok: false, error: 'Website raster assets require base64 bytes' }))
-      return
-    }
-    const mimeType = typeof parsed?.mimeType === 'string' ? parsed.mimeType.trim().toLowerCase() : ''
-    const decodedBase64 = base64 && encoding === 'base64' ? decodeStrictBase64(base64) : null
-    const decodedXlsx = ext === '.xlsx' ? decodeXlsxArtifactBase64({ base64, encoding, mimeType }) : null
-    const isXlsxArtifact = Boolean(decodedXlsx)
-    if (!(ext === '.md' || isAgenticOsOutputCompanion || isImageModelArtifact || isXlsxArtifact || isWebsiteRasterAsset)) {
-      res.statusCode = 400
-      res.setHeader('Content-Type', 'application/json; charset=utf-8')
-      res.end(JSON.stringify({ ok: false, error: 'Only .md, exact-MIME base64 .xlsx, image .glb/.gltf, website raster assets, and supported agentic-os-output companion files are allowed' }))
-      return
-    }
-    if (!pathPolicy.isAllowed(absPath)) {
-      res.statusCode = 403
-      res.setHeader('Content-Type', 'application/json; charset=utf-8')
-      res.end(JSON.stringify({ ok: false, error: 'Forbidden' }))
-      return
-    }
-    try {
-      if (isWebsiteRasterAsset) {
-        const safeTarget = await assertSafeWebsiteWorkspaceTarget(pathPolicy, workspacePath)
-        if (!safeTarget || path.resolve(absPath) !== safeTarget) throw new Error('Website raster target is not safe')
-      }
-      await fs.mkdir(path.dirname(absPath), { recursive: true })
-      if (isWebsiteRasterAsset) {
-        const safeTarget = await assertSafeWebsiteWorkspaceTarget(pathPolicy, workspacePath)
-        if (!safeTarget || path.resolve(absPath) !== safeTarget) throw new Error('Website raster target is not safe')
-      }
-      if (base64 && encoding === 'base64') {
-        if (!decodedBase64) throw new Error('Invalid base64 content')
-        await fs.writeFile(absPath, decodedBase64, expectedAbsent ? { flag: 'wx' } : undefined)
-      } else if (typeof text === 'string') {
-        await fs.writeFile(absPath, text, 'utf8')
-      } else {
-        res.statusCode = 400
-        res.setHeader('Content-Type', 'application/json; charset=utf-8')
-        res.end(JSON.stringify({ ok: false, error: 'Missing content' }))
-        return
-      }
-      if (agenticOsPathInfo.stem) {
-        const stem = agenticOsPathInfo.stem
-        const dir = path.dirname(agenticOsPathInfo.canonicalPath)
-        const variantPaths = [
-          path.resolve(dir, `${stem}-we.md`),
-          path.resolve(dir, `${stem}-wemd.md`),
-          path.resolve(dir, `${stem}-weme.md`),
-          path.resolve(dir, `${stem}-workspace-editor.md`),
-        ]
-        for (const variantPath of variantPaths) {
-          if (!pathPolicy.isAllowed(variantPath)) continue
-          try {
-            await fs.unlink(variantPath)
-          } catch {
-            void 0
-          }
+    const requestedAbsPath = target.requestedAbsPath; await withKgFsMutationPathLock(requestedAbsPath, async () => {
+      const workspaceMutation = await enforceCanonicalWorkspaceMutation({ policy: pathPolicy, requestedAbsPath, workspacePath, deleteOnly, expectedSha256 })
+      if (workspaceMutation) { res.statusCode = workspaceMutation.status; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify({ ok: workspaceMutation.status === 200, ...(workspaceMutation.error ? { error: workspaceMutation.error } : {}) })); return }
+      if (pathPolicy.resolveCanonicalWorkspacePath(workspacePath) && !mkdirOnly && !deleteOnly) {
+        let existingText: string | null = null
+        try {
+          existingText = await fs.readFile(requestedAbsPath, 'utf8')
+        } catch {
+          existingText = null
+        }
+        if (!allowBlankText && !String(text || '').trim() && String(existingText || '').trim()) {
+          res.statusCode = 409
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ ok: false, error: 'Blank canonical seed overwrite rejected' }))
+          return
+        }
+        const normalizeText = (value: string): string => String(value ?? '')
+          .replace(/\r\n/g, '\n')
+          .replace(/\r/g, '\n')
+          .replace(/\n$/, '')
+        if (existingText !== null && normalizeText(existingText) === normalizeText(text)) {
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ ok: true, changed: false }))
+          return
         }
       }
-      res.statusCode = 200
-      res.setHeader('Content-Type', 'application/json; charset=utf-8')
-      res.end(JSON.stringify({ ok: true }))
-    } catch (e: unknown) {
-      const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message?: unknown }).message || '') : ''
-      res.statusCode = expectedAbsent && (e as NodeJS.ErrnoException)?.code === 'EEXIST' ? 409 : 500
-      res.setHeader('Content-Type', 'application/json; charset=utf-8')
-      res.end(JSON.stringify({ ok: false, error: msg || 'Write failed' }))
-    }
+      if (mkdirOnly) { if (!pathPolicy.isAllowed(requestedAbsPath)) { res.statusCode = 403; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify({ ok: false, error: 'Forbidden' })); return } try { await fs.mkdir(requestedAbsPath, { recursive: true }); res.statusCode = 200; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify({ ok: true })) } catch (e: unknown) { const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message?: unknown }).message || '') : ''; res.statusCode = 500; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify({ ok: false, error: msg || 'Mkdir failed' })) } return }
+      const agenticOsPathInfo = parseAgenticOsPathInfo(requestedAbsPath)
+      const absPath = agenticOsPathInfo.tracePath || agenticOsPathInfo.canonicalPath
+      const ext = String(path.extname(absPath) || '').toLowerCase()
+      const base = path.basename(absPath)
+      const isAgenticOsOutputCompanion = /^agentic-os-output_\d{14}(?:-[a-z0-9-]+)?\.(md|html|svg|png|pdf|jpg|jpeg|webp|gif|mp4|webm|mov|glb)$/i.test(base)
+      const isImageModelArtifact = /(?:^|[\\/])image(?:[\\/]|$)/i.test(absPath) && (ext === '.glb' || ext === '.gltf')
+      const websiteWorkspaceTarget = pathPolicy.resolveWebsiteWorkspacePath(workspacePath)
+      const isWebsiteRasterAsset = !!websiteWorkspaceTarget && path.resolve(requestedAbsPath) === websiteWorkspaceTarget
+        && /^\.(?:avif|bmp|gif|jpe?g|png|webp)$/.test(ext)
+      if (expectedAbsent && !isWebsiteRasterAsset) {
+        res.statusCode = 400
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.end(JSON.stringify({ ok: false, error: 'Create-only writes are limited to exact website raster assets' }))
+        return
+      }
+      if (isWebsiteRasterAsset && !(base64 && encoding === 'base64')) {
+        res.statusCode = 400
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.end(JSON.stringify({ ok: false, error: 'Website raster assets require base64 bytes' }))
+        return
+      }
+      const mimeType = typeof parsed?.mimeType === 'string' ? parsed.mimeType.trim().toLowerCase() : ''
+      const decodedBase64 = base64 && encoding === 'base64' ? decodeStrictBase64(base64) : null
+      const decodedXlsx = ext === '.xlsx' ? decodeXlsxArtifactBase64({ base64, encoding, mimeType }) : null
+      const isXlsxArtifact = Boolean(decodedXlsx)
+      if (!(ext === '.md' || isAgenticOsOutputCompanion || isImageModelArtifact || isXlsxArtifact || isWebsiteRasterAsset)) {
+        res.statusCode = 400
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.end(JSON.stringify({ ok: false, error: 'Only .md, exact-MIME base64 .xlsx, image .glb/.gltf, website raster assets, and supported agentic-os-output companion files are allowed' }))
+        return
+      }
+      if (!pathPolicy.isAllowed(absPath)) {
+        res.statusCode = 403
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.end(JSON.stringify({ ok: false, error: 'Forbidden' }))
+        return
+      }
+      try {
+        if (isWebsiteRasterAsset) {
+          const safeTarget = await assertSafeWebsiteWorkspaceTarget(pathPolicy, workspacePath)
+          if (!safeTarget || path.resolve(absPath) !== safeTarget) throw new Error('Website raster target is not safe')
+        }
+        await fs.mkdir(path.dirname(absPath), { recursive: true })
+        if (isWebsiteRasterAsset) {
+          const safeTarget = await assertSafeWebsiteWorkspaceTarget(pathPolicy, workspacePath)
+          if (!safeTarget || path.resolve(absPath) !== safeTarget) throw new Error('Website raster target is not safe')
+        }
+        if (base64 && encoding === 'base64') {
+          if (!decodedBase64) throw new Error('Invalid base64 content')
+          await fs.writeFile(absPath, decodedBase64, expectedAbsent ? { flag: 'wx' } : undefined)
+        } else if (typeof text === 'string') {
+          await fs.writeFile(absPath, text, 'utf8')
+        } else {
+          res.statusCode = 400
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ ok: false, error: 'Missing content' }))
+          return
+        }
+        if (agenticOsPathInfo.stem) {
+          const stem = agenticOsPathInfo.stem
+          const dir = path.dirname(agenticOsPathInfo.canonicalPath)
+          const variantPaths = [
+            path.resolve(dir, `${stem}-we.md`),
+            path.resolve(dir, `${stem}-wemd.md`),
+            path.resolve(dir, `${stem}-weme.md`),
+            path.resolve(dir, `${stem}-workspace-editor.md`),
+          ]
+          for (const variantPath of variantPaths) {
+            if (!pathPolicy.isAllowed(variantPath)) continue
+            try {
+              await fs.unlink(variantPath)
+            } catch {
+              void 0
+            }
+          }
+        }
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.end(JSON.stringify({ ok: true }))
+      } catch (e: unknown) {
+        const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message?: unknown }).message || '') : ''
+        res.statusCode = expectedAbsent && (e as NodeJS.ErrnoException)?.code === 'EEXIST' ? 409 : 500
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.end(JSON.stringify({ ok: false, error: msg || 'Write failed' }))
+      }
+    })
   }
 }
 
