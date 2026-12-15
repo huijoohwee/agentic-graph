@@ -7,6 +7,10 @@ import path from "node:path";
 
 import { parseRegisteredWorktrees as parseWorktreeRecords } from "./worktree-policy.mjs";
 import { resolveRuntimeDocsDependencyFromSource } from "./runtime-readiness-contract.mjs";
+import {
+  createPinnedAgenticOsDocsArchive,
+  verifyPinnedAgenticOsDocsCache,
+} from "../mcp/agentic-canvas-os-docs-runtime.js";
 
 export const SHA_PATTERN = /^[0-9a-f]{40}$/;
 export const CANONICAL_RUNTIME_STATUS_ARGS = Object.freeze(["status", "--porcelain=v1", "-z", "--untracked-files=all"]);
@@ -141,30 +145,22 @@ export function resolvePinnedDocsDependency(agenticGraphRoot, agenticCanvasOsRoo
   if (lock.packages?.["node_modules/agentic-os"]?.resolved !== expected) {
     throw new Error("local runtime docs package lock does not match the exact runtime docs dependency");
   }
-  const archive = execFileSync("git", ["archive", "--format=tar", dependency.ref, "catalog/dictionaries"], {
-    cwd: agenticCanvasOsRoot,
-    maxBuffer: 64 * 1024 * 1024,
+  const archiveInfo = createPinnedAgenticOsDocsArchive({
+    repositoryRoot: agenticCanvasOsRoot,
+    revision: dependency.ref,
   });
-  const archiveEntries = execFileSync("tar", ["-tf", "-"], { input: archive, encoding: "utf8" })
-    .split("\n").filter(Boolean);
-  if (archiveEntries.length === 0 || archiveEntries.some(entry =>
-    (!entry.startsWith("catalog/dictionaries/") && entry !== "catalog/dictionaries" && entry !== "catalog/")
-    || entry.split("/").includes("..") || entry.startsWith("/"))) {
-    throw new Error("the exact pinned Agentic OS docs archive has an invalid path inventory");
-  }
-  const archiveDigest = createHash("sha256").update(archive).digest("hex");
+  const { archive, archiveDigest, marker } = archiveInfo;
   const cacheRoot = path.join(workspaceRoot, ".runtime-state", "agentic-canvas-os", "agentic-graph-local-runtime", "pinned-docs");
   mkdirSync(cacheRoot, { recursive: true, mode: 0o700 });
   chmodSync(cacheRoot, 0o700);
-  const marker = JSON.stringify({ schema: "agentic-graph/pinned-agentic-os-docs-cache/v1", ref: dependency.ref, archiveDigest });
   let target = path.join(cacheRoot, `${dependency.ref}-${archiveDigest}`);
   const validCache = directory => {
-    try {
-      return readFileSync(path.join(directory, ".agentic-os-docs-cache.json"), "utf8") === `${marker}\n`
-        && existsSync(path.join(directory, "catalog", "dictionaries"));
-    } catch {
-      return false;
-    }
+    return verifyPinnedAgenticOsDocsCache({
+      docsRoot: path.join(directory, "catalog", "dictionaries"),
+      expectedRevision: dependency.ref,
+      repositoryRoot: agenticCanvasOsRoot,
+      archiveInfo,
+    });
   };
   if (existsSync(target) && !validCache(target)) target = `${target}-${process.pid}-${randomUUID()}`;
   if (!validCache(target)) {
