@@ -10,6 +10,24 @@ import { createWorkspaceProjectMiddleware, WORKSPACE_PROJECT_PATH } from './vite
 export const AG_FS_ARTIFACT_PATH = '/__agentic_os_fs_artifact' as const
 export const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' as const
 
+const mutationLockByPath = new Map<string, Promise<void>>()
+
+export async function acquireKgFsMutationPathLock(candidate: string): Promise<() => void> {
+  const key = path.resolve(candidate)
+  const previous = mutationLockByPath.get(key)
+  let unlock = (): void => undefined
+  const current = new Promise<void>(resolve => { unlock = resolve })
+  mutationLockByPath.set(key, current)
+  if (previous) await previous
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    unlock()
+    if (mutationLockByPath.get(key) === current) mutationLockByPath.delete(key)
+  }
+}
+
 export type KgFsPathPolicy = {
   isAllowed: (candidate: string) => boolean
   resolveHostPath: (candidate: string) => string

@@ -3,6 +3,7 @@ import {
   XLSX_MIME_TYPE,
   createKgFsPathPolicy,
   decodeXlsxArtifactBase64,
+  acquireKgFsMutationPathLock,
   enforceCanonicalWorkspaceMutation,
   resolveKgFsMutationTarget,
 } from '../../viteWorkspaceArtifactBridge'
@@ -89,4 +90,22 @@ export async function testWorkspaceArtifactBridgeEnforcesCanonicalWorkspaceSeedO
     deleteOnly: true,
   })
   if (rootDelete?.status !== 403) throw new Error('expected the bridge operation to reject seed-root deletion')
+
+  const releaseFirst = await acquireKgFsMutationPathLock(canonicalPath)
+  let samePathAcquired = false
+  const samePathWaiter = acquireKgFsMutationPathLock(canonicalPath).then(release => {
+    samePathAcquired = true
+    release()
+  })
+  let differentPathAcquired = false
+  const releaseDifferentPath = await acquireKgFsMutationPathLock(`${canonicalPath}.other`)
+  differentPathAcquired = true
+  releaseDifferentPath()
+  await Promise.resolve()
+  const samePathWaited = !samePathAcquired
+  releaseFirst()
+  await samePathWaiter
+  if (!differentPathAcquired || !samePathWaited) {
+    throw new Error('expected same-path mutations to serialize while different paths proceed independently')
+  }
 }
