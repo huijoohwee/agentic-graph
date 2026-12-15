@@ -70,10 +70,14 @@ export async function handleWebsiteDiscovery(req: IncomingMessage, res: ServerRe
       maxUrls: WEBSITE_DISCOVERY_LIMIT, signal: controller.signal,
       readText: (target, options) => discoveryCache.read(target, options, metrics),
     })
+    const sitemapFailed = 'error' in sitemap
+    const sitemapUrls = 'urls' in sitemap ? sitemap.urls : []
+    const sitemapLimited = 'limited' in sitemap ? sitemap.limited : true
+    const sitemapFailure = 'error' in sitemap ? sitemap.error : ''
     controller.signal.throwIfAborted()
     let capture = cached?.capture
     let captureFailure: unknown
-    if (!capture && (!sitemap.ok || sitemap.urls.length === 0)) {
+    if (!capture && (sitemapFailed || sitemapUrls.length === 0)) {
       try {
         crawler = new NativeWebsiteCrawler({ concurrency: 1, proxyRotation: false, downloadAssets: false,
           maxDownloads: 0, maxDownloadBytes: 0, navigationTimeoutMs: 15_000 })
@@ -88,14 +92,18 @@ export async function handleWebsiteDiscovery(req: IncomingMessage, res: ServerRe
     crawler = undefined
     controller.signal.throwIfAborted()
     if (capture) validateSelectedWebsiteUrls(rootUrl, [capture.finalUrl])
-    if (!capture && (!sitemap.ok || sitemap.urls.length === 0)) {
+    if (!capture && sitemapFailed) {
       const message = captureFailure instanceof Error ? captureFailure.message : ''
-      throw new Error(message || (sitemap.ok ? 'No website page or sitemap URLs were found' : sitemap.error))
+      throw new Error(message || sitemapFailure)
+    }
+    if (!capture && sitemapUrls.length === 0) {
+      const message = captureFailure instanceof Error ? captureFailure.message : ''
+      throw new Error(message || 'No website page or sitemap URLs were found')
     }
     if (capture && !cached) discoveryCache.setRendered(url, capture)
     const seedUrls = [
       ...(capture ? [capture.finalUrl, ...capture.links] : url !== rootUrl ? [url] : []),
-      ...(sitemap.ok ? sitemap.urls : []),
+      ...sitemapUrls,
     ]
     const indexed = await indexInternalUrls({
       rootUrl, seedUrls, maxPages: WEBSITE_DISCOVERY_LIMIT, timeoutMs: 4_000,
@@ -116,7 +124,7 @@ export async function handleWebsiteDiscovery(req: IncomingMessage, res: ServerRe
       ok: true,
       rootUrl,
       pages,
-      limited: capture?.linksLimited === true || !sitemap.ok || sitemap.limited || indexed.limited,
+      limited: capture?.linksLimited === true || sitemapFailed || sitemapLimited || indexed.limited,
       limit: WEBSITE_DISCOVERY_LIMIT,
       metrics,
     }))

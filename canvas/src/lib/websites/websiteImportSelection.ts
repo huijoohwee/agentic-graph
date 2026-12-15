@@ -3,6 +3,12 @@ import { discoverAuthenticatedWebsitePages } from '@/features/markdown-workspace
 export type WebsiteDiscoveredPage = { url: string; path: string; title?: string }
 export type WebsiteSelectionFolder = { name: string; path: string; folders: WebsiteSelectionFolder[]; pages: WebsiteDiscoveredPage[] }
 
+type WebsiteAuthenticatedDiscovery = Awaited<ReturnType<typeof discoverAuthenticatedWebsitePages>>
+type WebsiteDiscoveryDependencies = {
+  fetch: typeof fetch
+  discoverAuthenticated: typeof discoverAuthenticatedWebsitePages
+}
+
 export const DEFAULT_WEBSITE_PAGE_SELECTION_LIMIT = 10
 const MAIN_PAGE_NAMES = ['about', 'products', 'services', 'solutions', 'pricing', 'features', 'contact', 'faq', 'help', 'docs', 'company']
 
@@ -60,21 +66,36 @@ export function websiteFolderUrls(folder: WebsiteSelectionFolder): string[] {
   return [...folder.pages.map(page => page.url), ...folder.folders.flatMap(websiteFolderUrls)]
 }
 
-export async function discoverWebsitePages(rootUrl: string, url: string, signal: AbortSignal): Promise<{
+export async function discoverWebsitePages(rootUrl: string, url: string, signal: AbortSignal,
+  dependencies: Partial<WebsiteDiscoveryDependencies> = {}): Promise<{
   pages: WebsiteDiscoveredPage[]
   limited: boolean
   authenticatedBrowserSession?: boolean
   browserSessionId?: string
 }> {
-  const authenticated = await discoverAuthenticatedWebsitePages({ rootUrl, url, signal })
+  const request = dependencies.fetch ?? fetch
+  const discoverAuthenticated = dependencies.discoverAuthenticated ?? discoverAuthenticatedWebsitePages
+  let serverError: Error
+  try {
+    const response = await request('/__website_import/discover', {
+      method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rootUrl, url }),
+    })
+    const result = await response.json()
+    if (!response.ok || result.ok !== true || !Array.isArray(result.pages)) {
+      throw new Error(result.error || `Discovery failed (HTTP ${response.status})`)
+    }
+    if (result.pages.length > 0) return { pages: result.pages, limited: result.limited === true }
+    serverError = new Error('No website page or sitemap URLs were found')
+  } catch (error) {
+    if (signal.aborted) throw error
+    serverError = error instanceof Error ? error : new Error(String(error))
+  }
+
+  signal.throwIfAborted()
+  const authenticated: WebsiteAuthenticatedDiscovery = await discoverAuthenticated({ rootUrl, url, signal })
   if (authenticated) {
     return { pages: authenticated.pages, limited: authenticated.limited, authenticatedBrowserSession: true,
       browserSessionId: authenticated.browserSessionId }
   }
-  const response = await fetch('/__website_import/discover', {
-    method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rootUrl, url }),
-  })
-  const result = await response.json()
-  if (!response.ok || result.ok !== true || !Array.isArray(result.pages)) throw new Error(result.error || `Discovery failed (HTTP ${response.status})`)
-  return { pages: result.pages, limited: result.limited === true }
+  throw serverError
 }
