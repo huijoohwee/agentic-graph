@@ -26,7 +26,7 @@ import { serializeMarkdownPipeTable } from './src/features/markdown/ui/markdownD
 import { createWebpageMetaHandler } from './src/lib/websites/webpageMetaServer'
 import { createLocalFileRangeHandler } from './src/lib/assets/server/localFileRangeServer'
 import { createRemoteVideoFrameHandler, createRemoteVideoFramePublicAssetHandler, REMOTE_VIDEO_FRAME_PUBLIC_PREFIX } from './src/lib/rich-media/server/videoFrameServer'
-import { acquireKgFsMutationPathLock, assertSafeWebsiteWorkspaceTarget, createKgFsPathPolicy, createWorkspaceArtifactBridgePlugin, decodeStrictBase64, decodeXlsxArtifactBase64, enforceCanonicalWorkspaceMutation, parseKgFsMutationRequest, resolveKgFsMutationTarget } from './viteWorkspaceArtifactBridge'; import { buildVersionedAssetFileNames } from './viteBuildAssetNamespace.mjs'
+import { assertSafeWebsiteWorkspaceTarget, createKgFsPathPolicy, createWorkspaceArtifactBridgePlugin, decodeStrictBase64, decodeXlsxArtifactBase64, enforceCanonicalWorkspaceMutation, parseKgFsMutationRequest, resolveKgFsMutationTarget, withKgFsMutationPathLock } from './viteWorkspaceArtifactBridge'; import { buildVersionedAssetFileNames } from './viteBuildAssetNamespace.mjs'
 import { isWorkspaceMirrorReadPathAllowed, resolveWorkspaceMirrorReadRoots, readNativeWorkspaceDocs, readWorkspaceWebsiteAssetInventory, resolveWorkspaceWebsiteOutputRoot, WORKSPACE_WEBSITE_ASSET_MAX_ENTRIES } from './viteWorkspaceMirrorReadRoots'
 import { buildWebpageProxyRuntimePlan } from './src/lib/websites/webpageProxyRuntimePolicy'; import { createServiceWorkerRevisionAuthorityPlugin } from './viteServiceWorkerRevisionAuthority.mjs'
 import { buildWebpageSandboxCsp, stripWebpageInlineEventHandlers, stripWebpageRefreshMeta, stripWebpageScriptTags } from './src/lib/websites/webpageSandboxDoc'
@@ -4481,13 +4481,10 @@ function createKgFsWriteHandler(): import('vite').Connect.NextHandleFunction {
       res.end(JSON.stringify({ ok: false, error: target.error }))
       return
     }
-    const requestedAbsPath = target.requestedAbsPath
-    const releaseMutationPath = await acquireKgFsMutationPathLock(requestedAbsPath)
-    try {
+    const requestedAbsPath = target.requestedAbsPath; await withKgFsMutationPathLock(requestedAbsPath, async () => {
       const workspaceMutation = await enforceCanonicalWorkspaceMutation({ policy: pathPolicy, requestedAbsPath, workspacePath, deleteOnly, expectedSha256 })
       if (workspaceMutation) { res.statusCode = workspaceMutation.status; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify({ ok: workspaceMutation.status === 200, ...(workspaceMutation.error ? { error: workspaceMutation.error } : {}) })); return }
-      const canonicalWorkspaceTarget = pathPolicy.resolveCanonicalWorkspacePath(workspacePath)
-      if (canonicalWorkspaceTarget && !mkdirOnly && !deleteOnly) {
+      if (pathPolicy.resolveCanonicalWorkspacePath(workspacePath) && !mkdirOnly && !deleteOnly) {
         let existingText: string | null = null
         try {
           existingText = await fs.readFile(requestedAbsPath, 'utf8')
@@ -4597,9 +4594,7 @@ function createKgFsWriteHandler(): import('vite').Connect.NextHandleFunction {
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         res.end(JSON.stringify({ ok: false, error: msg || 'Write failed' }))
       }
-    } finally {
-      releaseMutationPath()
-    }
+    })
   }
 }
 

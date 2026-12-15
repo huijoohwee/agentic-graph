@@ -28,6 +28,11 @@ export async function acquireKgFsMutationPathLock(candidate: string): Promise<()
   }
 }
 
+export async function withKgFsMutationPathLock<T>(candidate: string, mutate: () => Promise<T>): Promise<T> {
+  const release = await acquireKgFsMutationPathLock(candidate)
+  try { return await mutate() } finally { release() }
+}
+
 export type KgFsPathPolicy = {
   isAllowed: (candidate: string) => boolean
   resolveHostPath: (candidate: string) => string
