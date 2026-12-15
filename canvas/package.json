@@ -110,7 +110,7 @@
     "@types/d3": "^7.4.3",
     "@vladmandic/human": "^3.3.6",
     "agentic-design-system": "https://codeload.github.com/huijoohwee/agentic-design-system/tar.gz/ac00a39a8016bc9be4abfa95d10f865d344be730",
-    "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/a38af5528a064c45cf0eb87c04a44239437ac4f1",
+    "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/9e1415ef16ad495bbd9347f774af1ab717b57222",
     "agentic-geo": "https://codeload.github.com/huijoohwee/agentic-geo/tar.gz/0c4dd24cff59ad2dc27833896d0a7b58868ad4f8",
     "agentic-trading-platform": "https://codeload.github.com/huijoohwee/agentic-trading-platform/tar.gz/6570aff0de298a1a7c3bd3d63147cbb02b2159fb",
     "clsx": "^2.1.1",
