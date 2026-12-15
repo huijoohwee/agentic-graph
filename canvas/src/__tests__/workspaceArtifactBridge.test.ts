@@ -7,6 +7,11 @@ import {
   enforceCanonicalWorkspaceMutation,
   resolveKgFsMutationTarget,
 } from '../../viteWorkspaceArtifactBridge'
+import {
+  cancelWorkspaceDocsMirrorTextUpsertsUnderPath,
+  pauseWorkspaceDocsMirrorTextUpsertsUnderPath,
+  scheduleWorkspaceDocsMirrorTextUpsert,
+} from '../features/workspace-fs/workspaceDocsMirrorTextUpsertQueue'
 
 export function testWorkspaceArtifactBridgeAcceptsOnlyVerifiedXlsxPayloads() {
   const valid = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00]).toString('base64')
@@ -107,5 +112,31 @@ export async function testWorkspaceArtifactBridgeEnforcesCanonicalWorkspaceSeedO
   await samePathWaiter
   if (!differentPathAcquired || !samePathWaited) {
     throw new Error('expected same-path mutations to serialize while different paths proceed independently')
+  }
+
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const scheduledTimers = new Set<number>()
+  const scheduledTimerCount = (): number => scheduledTimers.size
+  let nextTimer = 0
+  const fakeWindow = {
+    setTimeout: () => { const id = ++nextTimer; scheduledTimers.add(id); return id },
+    clearTimeout: (id: number) => { scheduledTimers.delete(id) },
+  }
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: fakeWindow })
+  try {
+    const releaseDelete = await pauseWorkspaceDocsMirrorTextUpsertsUnderPath(workspacePath)
+    scheduleWorkspaceDocsMirrorTextUpsert(workspacePath, 'queued seed update')
+    if (scheduledTimerCount() !== 0) throw new Error('expected mirror writes to pause while a seed delete is active')
+    releaseDelete(true)
+    if (scheduledTimerCount() !== 0) throw new Error('expected a completed seed delete to discard queued mirror writes')
+
+    const releaseFailedDelete = await pauseWorkspaceDocsMirrorTextUpsertsUnderPath(workspacePath)
+    scheduleWorkspaceDocsMirrorTextUpsert(workspacePath, 'preserved seed update')
+    releaseFailedDelete(false)
+    if (scheduledTimerCount() !== 1) throw new Error('expected a failed seed delete to resume its queued mirror write')
+    cancelWorkspaceDocsMirrorTextUpsertsUnderPath(workspacePath)
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow)
+    else Reflect.deleteProperty(globalThis, 'window')
   }
 }

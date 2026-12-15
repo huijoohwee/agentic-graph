@@ -20,6 +20,7 @@ import type { WorkspaceMutationActionsCtx, WorkspaceRefreshOptions } from './typ
 import { syncWorkspaceTextState, writeWorkspaceFileAndSync } from '@/lib/markdown-workspace-runtime/markdownWorkspaceRuntime.io'
 import { cancelMarkdownWorkspaceAutosaveSync } from '@/lib/markdown-workspace-runtime/markdownWorkspaceRuntime.stateSync'
 import { captureWorkspaceSourceTextRevision, settleWorkspaceSourceTextTransactions } from '@/features/workspace-fs/workspaceSourceTextTransaction'
+import { pauseWorkspaceDocsMirrorTextUpsertsUnderPath } from '@/features/workspace-fs/workspaceDocsMirrorTextUpsertQueue'
 import { resolveWorkspaceImportSourceUrl, workspaceImportSourceUrlsMatch } from '../workspaceImport/sourceUrlIdentity'
 import { assertWorkspaceRefreshBaseline, recordWorkspaceRefreshReceipt } from '../workspaceImport/refreshReceipt'
 import { fetchPdfWorkspaceDoc } from '@/lib/pdf/pdfWorkspaceClient'
@@ -309,12 +310,15 @@ export function useWorkspaceMutationActions(args: {
         return
       }
       status.setStatusProgress('Deleting')
-      let repositorySeedDeleted = false
       let seedRemovalAttempted = false
       let workspaceEntryDeleted = false
+      let releaseMirrorUpserts: ((discardDeferredWrites: boolean) => void) | null = null
       try {
         const fs = await getFs()
         await settleWorkspaceSourceTextTransactions()
+        if (mode === 'repository') {
+          releaseMirrorUpserts = await pauseWorkspaceDocsMirrorTextUpsertsUnderPath(normalized)
+        }
         const target = (await fs.listEntries()).find(entry => normalizeWorkspacePath(entry.path) === normalized)
         if (!target) throw new Error('Workspace entry no longer exists')
         const repositorySeed = repositorySeedPath && target.kind === 'file'
@@ -330,8 +334,7 @@ export function useWorkspaceMutationActions(args: {
         }
         if (mode === 'repository') {
           const digest = await sha256Text(expectedText || '')
-          repositorySeedDeleted = await deleteWorkspaceDocsMirrorEntry({ workspacePath: normalized, expectedSha256: digest })
-          if (!repositorySeedDeleted) {
+          if (!await deleteWorkspaceDocsMirrorEntry({ workspacePath: normalized, expectedSha256: digest })) {
             throw new Error('Repo-backed seed could not be verified or removed; the browser copy was retained')
           }
         }
@@ -358,8 +361,10 @@ export function useWorkspaceMutationActions(args: {
         await refresh()
         status.setStatusInfo(mode === 'repository' ? 'Repo-backed seed deleted' : 'Deleted')
       } catch (e) {
-        if (seedRemovalAttempted && !repositorySeedDeleted && !workspaceEntryDeleted) clearWorkspaceSeedRemoval(normalized)
+        if (seedRemovalAttempted && !workspaceEntryDeleted) clearWorkspaceSeedRemoval(normalized)
         status.setStatusError(`Delete failed: ${String((e as { message?: unknown })?.message ?? e)}`)
+      } finally {
+        releaseMirrorUpserts?.(workspaceEntryDeleted)
       }
     },
     [getFs, refresh, status, openedPath, lastLoadedRef, setActivePathSafe, setSelectionPathSafe, setActiveText],
