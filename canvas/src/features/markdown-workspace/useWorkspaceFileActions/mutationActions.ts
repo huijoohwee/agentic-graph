@@ -34,6 +34,8 @@ const sha256Text = async (text: string): Promise<string> => {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
+const pendingWorkspaceDeletePaths = new Set<WorkspacePath>()
+
 export function useWorkspaceMutationActions(args: {
   core: { status: ReturnType<typeof import('./core').useWorkspaceStatusHelpers> }
   ctx: WorkspaceMutationActionsCtx
@@ -309,11 +311,13 @@ export function useWorkspaceMutationActions(args: {
         status.setStatusError('Only canonical Markdown seed files can be deleted from the repository')
         return
       }
-      status.setStatusProgress('Deleting')
+      if (pendingWorkspaceDeletePaths.has(normalized)) return
+      pendingWorkspaceDeletePaths.add(normalized)
       let seedRemovalAttempted = false
       let workspaceEntryDeleted = false
       let releaseMirrorUpserts: ((discardDeferredWrites: boolean) => void) | null = null
       try {
+        status.setStatusProgress('Deleting')
         const fs = await getFs()
         await settleWorkspaceSourceTextTransactions()
         if (mode === 'repository') {
@@ -365,6 +369,7 @@ export function useWorkspaceMutationActions(args: {
         status.setStatusError(`Delete failed: ${String((e as { message?: unknown })?.message ?? e)}`)
       } finally {
         releaseMirrorUpserts?.(workspaceEntryDeleted)
+        pendingWorkspaceDeletePaths.delete(normalized)
       }
     },
     [getFs, refresh, status, openedPath, lastLoadedRef, setActivePathSafe, setSelectionPathSafe, setActiveText],
