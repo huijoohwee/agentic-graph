@@ -454,11 +454,12 @@ jobs:
         if: ${{ always() && steps.change_scope.outputs.ledger_only != 'true' && steps.integration.outcome == 'failure' }}
         continue-on-error: true
         working-directory: agentic-graph
+        env:
+          AGENTIC_OS_FAILURE_DIAGNOSTICS_DIR: ${{ runner.temp }}/validation-failure-diagnostics
         run: >-
           node --input-type=module -e
           'import { exportFailureDiagnostics } from "./node_modules/agentic-os/bin/agentic-os-validation-stages.mjs";
-          exportFailureDiagnostics(process.cwd(), process.argv[1]);'
-          "$RUNNER_TEMP/validation-failure-diagnostics"
+          exportFailureDiagnostics(process.cwd(), process.env.AGENTIC_OS_FAILURE_DIAGNOSTICS_DIR);'
 
       - name: Retain failed-stage diagnostics
         if: ${{ always() && steps.failure_diagnostics.outcome == 'success' }}
