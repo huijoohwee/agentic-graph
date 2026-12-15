@@ -24,6 +24,10 @@ import { readRunIndex, readRunTrace, runRows, RUN_COLUMNS, visibleSpanTree, trac
 
 const GraphCanvasInspection = React.lazy(() => import('@/components/GraphCanvas/GraphCanvasInspection'))
 const views = Object.entries<string>(AGENT_RUN_CANVAS_VIEWS).map(([key, label]) => ({ key, label }))
+export const evaluationScopeNotice = 'Results apply only to this suite, cohort, and recorded revisions. They are not a general safety certification or release approval.'
+export function shouldRenderSubjectEvaluationPanel(retainedSnapshot: boolean, workspace: boolean, view: string): boolean {
+  return !retainedSnapshot && (!workspace || view === 'evidence' || view === 'comparison')
+}
 const button = `${UI_THEME_TOKENS.control.singleLine} inline-block rounded border text-sm disabled:opacity-50 ${UI_THEME_TOKENS.button.neutralMuted}`
 const inputStyle = { minWidth: 0, maxWidth: '100%', border: '1px solid var(--kg-border)', borderRadius: 6,
   background: 'var(--kg-panel-bg)', color: 'var(--kg-text-primary)' } as const
@@ -367,6 +371,7 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
         {view === 'evidence' && <><p>Candidate: {trace.candidate.id} @ {trace.candidate.revision}</p>
           {evaluated?.suiteSummary && <section aria-label="Evaluation suite summary" className="my-2 rounded border p-3">
             <h4 className="font-semibold">Suite {evaluated.suiteSummary.suiteId} · {evaluated.suiteSummary.status}</h4>
+            <p role="note" className="text-xs">{evaluationScopeNotice}</p>
             <p className="text-xs">Snapshot {trace.expiresAt <= Date.now() ? 'stale' : 'within retention'} · {trace.partial ? 'partial trace' : 'complete trace'}</p>
             <p className="text-xs">{evaluated.suiteSummary.coverage.scored}/{evaluated.suiteSummary.caseTotal} cases scored · {evaluated.suiteSummary.trust} · evidence digest {evaluated.suiteSummary.digest}</p>
             <p className="break-all text-xs">Target {evaluated.suiteSummary.targetDigest} · adapter {evaluated.suiteSummary.adapterDigest} · evaluator {evaluated.suiteSummary.evaluatorDigest}</p>
@@ -408,7 +413,7 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
         <button className={button} onClick={exportMetadata}>Export metadata</button>
         {!workspace && !retained && <button className={button} disabled={expiry <= Date.now()} onClick={openWorkspace}>Open in Editor Workspace</button>}
       </div>
-      {((!workspace && !retained) || view === "evidence" || view === "comparison") && <section aria-label="Subject evaluation" className="rounded border p-3">
+      {shouldRenderSubjectEvaluationPanel(Boolean(retained), workspace, view) && <section aria-label="Subject evaluation" className="rounded border p-3">
         <h4 className="font-semibold">{selection.spanId ? `Span ${selection.spanId}` : 'Whole run'} · {evaluated?.status ?? 'unevaluated'}</h4>
         <p className="text-xs">{selection.spanId && !span ? 'Selected span is outside this page; return to its page to evaluate.' : `Score: ${evaluated?.score ?? 'Unknown'} ${evaluated?.reason ?? ''}`}</p>
         <div className="flex flex-wrap gap-2 py-2">

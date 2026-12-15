@@ -2,12 +2,18 @@ import { testWorkflowImport } from './agentWorkflowImport.test'
 import { testAgentRunSpanMetric } from './agentRunSpanMetric.test'
 import { readAgentRunImport, agentRunInspectionJson } from '@/features/agent-ready/agentRunImport'
 import { readMissionDashboardSnapshot } from '@/features/agent-ready/agentMissionDashboardSnapshot'
+import { evaluationScopeNotice, shouldRenderSubjectEvaluationPanel } from '@/features/agent-ready/AgenticOsMissionControl'
 import assert from 'node:assert/strict'
 import { readValidationObservation, validationTrace } from '@/features/agent-ready/validationObservationProjection'
 import { readRunIndex, readRunTrace, traceGraph, visibleSpanTree, sourceLink, workflowSourceLink, comparable, spanNodeId, spanRows, traceResources, spanResources } from '@/features/agent-ready/missionControlProjection'
 import { durableObservationBinding, readDurableSessionToken } from '@/features/agent-ready/durableRunTransport'
 
 export async function testMissionControlProjection(): Promise<void> {
+  assert.equal(shouldRenderSubjectEvaluationPanel(true, false, 'evidence'), false)
+  assert.equal(shouldRenderSubjectEvaluationPanel(true, false, 'comparison'), false)
+  assert.equal(shouldRenderSubjectEvaluationPanel(false, true, 'evidence'), true)
+  assert.match(evaluationScopeNotice, /only to this suite, cohort, and recorded revisions/u)
+  assert.match(evaluationScopeNotice, /not a general safety certification or release approval/u)
   testAgentRunSpanMetric()
   await testWorkflowImport()
   const ref = { id: 'fixture', revision: 'v1', digest: 'a'.repeat(64) }
