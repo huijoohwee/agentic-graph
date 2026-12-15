@@ -65,24 +65,38 @@ export async function handleWebsiteDiscovery(req: IncomingMessage, res: ServerRe
     // Discovery never serializes the HTML, converts text, downloads assets, or writes files.
     const cached = discoveryCache.getRendered(url)
     if (cached) { metrics.cacheHits += 1; metrics.renderedCacheAgeMs = cached.ageMs }
-    else {
-      crawler = new NativeWebsiteCrawler({ concurrency: 1, proxyRotation: false, downloadAssets: false,
-        maxDownloads: 0, maxDownloadBytes: 0, navigationTimeoutMs: 15_000 })
-      metrics.browserLaunches += 1
-    }
-    const capture = cached?.capture ?? await crawler!.capture({ url, nodeDirAbs: '', sequence: 0, discoveryOnly: true,
-      signal: controller.signal, onTransferBytes: bytes => { metrics.browserTransferBytes += bytes } })
-    await crawler?.close()
-    controller.signal.throwIfAborted()
-    validateSelectedWebsiteUrls(rootUrl, [capture.finalUrl])
     const sitemap = await collectSitemapUrls(rootUrl, new URL('/sitemap.xml', rootUrl).toString(), {
       discover: true, timeoutMs: 4_000, maxBytes: 4 * 1024 * 1024, maxSitemaps: 24,
       maxUrls: WEBSITE_DISCOVERY_LIMIT, signal: controller.signal,
       readText: (target, options) => discoveryCache.read(target, options, metrics),
     })
     controller.signal.throwIfAborted()
-    if (!cached) discoveryCache.setRendered(url, capture)
-    const seedUrls = [capture.finalUrl, ...capture.links, ...(sitemap.ok ? sitemap.urls : [])]
+    let capture = cached?.capture
+    let captureFailure: unknown
+    if (!capture && (!sitemap.ok || sitemap.urls.length === 0)) {
+      try {
+        crawler = new NativeWebsiteCrawler({ concurrency: 1, proxyRotation: false, downloadAssets: false,
+          maxDownloads: 0, maxDownloadBytes: 0, navigationTimeoutMs: 15_000 })
+        metrics.browserLaunches += 1
+        capture = await crawler.capture({ url, nodeDirAbs: '', sequence: 0, discoveryOnly: true,
+          signal: controller.signal, onTransferBytes: bytes => { metrics.browserTransferBytes += bytes } })
+      } catch (error) {
+        captureFailure = error
+      }
+    }
+    try { await crawler?.close() } catch (error) { captureFailure ??= error }
+    crawler = undefined
+    controller.signal.throwIfAborted()
+    if (capture) validateSelectedWebsiteUrls(rootUrl, [capture.finalUrl])
+    if (!capture && (!sitemap.ok || sitemap.urls.length === 0)) {
+      const message = captureFailure instanceof Error ? captureFailure.message : ''
+      throw new Error(message || (sitemap.ok ? 'No website page or sitemap URLs were found' : sitemap.error))
+    }
+    if (capture && !cached) discoveryCache.setRendered(url, capture)
+    const seedUrls = [
+      ...(capture ? [capture.finalUrl, ...capture.links] : url !== rootUrl ? [url] : []),
+      ...(sitemap.ok ? sitemap.urls : []),
+    ]
     const indexed = await indexInternalUrls({
       rootUrl, seedUrls, maxPages: WEBSITE_DISCOVERY_LIMIT, timeoutMs: 4_000,
       maxBytes: 4 * 1024 * 1024, maxTotalBytes: 8 * 1024 * 1024,
@@ -90,10 +104,10 @@ export async function handleWebsiteDiscovery(req: IncomingMessage, res: ServerRe
       readText: (target, options) => discoveryCache.read(target, options, metrics),
     })
     // Only an observed redirect retires the requested spelling.
-    const pages = indexed.urls.filter(link => link !== url || url === capture.finalUrl).map(pageUrl => ({
+    const pages = indexed.urls.filter(link => !capture || link !== url || url === capture.finalUrl).map(pageUrl => ({
       url: pageUrl,
       path: urlToTreePath(pageUrl),
-      ...(pageUrl === capture.finalUrl ? { title: capture.title } : {}),
+      ...(capture && pageUrl === capture.finalUrl ? { title: capture.title } : {}),
     }))
     res.setHeader('Content-Type', 'application/json')
     res.setHeader('Cache-Control', 'no-store')
@@ -102,7 +116,7 @@ export async function handleWebsiteDiscovery(req: IncomingMessage, res: ServerRe
       ok: true,
       rootUrl,
       pages,
-      limited: capture.linksLimited === true || !sitemap.ok || sitemap.limited || indexed.limited,
+      limited: capture?.linksLimited === true || !sitemap.ok || sitemap.limited || indexed.limited,
       limit: WEBSITE_DISCOVERY_LIMIT,
       metrics,
     }))
