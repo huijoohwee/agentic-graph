@@ -7,6 +7,12 @@ export const AGENT_DOC_PATHS = Object.freeze({
   'RUNTIME-PROOF.md': 'guides/DURABLE-WORKFLOWS.md',
   'LIVE-AGENT-PROVIDER-PROOF.md': 'runtime/agents/history/LIVE-AGENT-PROVIDER-PROOF.md',
 });
+export const AGENT_PINNED_RUNTIME_SOURCE_PATHS = Object.freeze([
+  AGENT_DICTIONARY_ROOT,
+  AGENT_HISTORY_MANIFEST,
+  AGENT_DOC_PATHS['LIVE-AGENT-PROVIDER-PROOF.md'],
+  'runtime/agents/docs/PROGRESSIVE-AGENTS.md',
+]);
 export const GRAPH_DOC_PATHS = Object.freeze({
   'REPOSITORY-PACKING.md': 'docs/repository-packing-runtime.md',
   'APPLICATION-COMPOSITION.md': 'docs/agent-application-composition.md',
