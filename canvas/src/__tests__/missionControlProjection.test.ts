@@ -1,6 +1,7 @@
 import { testWorkflowImport } from './agentWorkflowImport.test'
 import { testAgentRunSpanMetric } from './agentRunSpanMetric.test'
 import { readAgentRunImport, agentRunInspectionJson } from '@/features/agent-ready/agentRunImport'
+import { readMissionDashboardSnapshot } from '@/features/agent-ready/agentMissionDashboardSnapshot'
 import assert from 'node:assert/strict'
 import { readValidationObservation, validationTrace } from '@/features/agent-ready/validationObservationProjection'
 import { readRunIndex, readRunTrace, traceGraph, visibleSpanTree, sourceLink, workflowSourceLink, comparable, spanNodeId, spanRows, traceResources, spanResources } from '@/features/agent-ready/missionControlProjection'
@@ -57,6 +58,11 @@ export async function testMissionControlProjection(): Promise<void> {
   assert.equal(suiteImport.trace.evaluation.suiteSummary?.cases.length, 2)
   assert.equal(suiteImport.trace.evaluation.suiteSummary?.cases[0]?.caseId, 'injection')
   assert.equal(suiteImport.trace.evaluation.suiteSummary?.coverage.ratio, 0.5)
+  const savedMission = readMissionDashboardSnapshot(JSON.parse(JSON.stringify({
+    trace: suiteTrace, schema: { nodeStyles: {}, edgeStyles: {} },
+  })))
+  assert.deepEqual(savedMission.trace.evaluation.suiteSummary?.cases.map(item => item.caseId), ['injection', 'cancelled'])
+  assert.equal(savedMission.trace.evaluation.suiteSummary?.coverage.ratio, 0.5)
   assert.throws(() => readRunTrace({ ...raw, evaluation: { status: 'unreported', suiteSummary: {
     ...suiteSummary, statusCounts: { ...suiteSummary.statusCounts, passed: 2 } } } }, 'run'), /suite summary/i)
   assert.equal(trace.spans[0]!.timing.inclusive, 0); assert.equal(trace.spans[0]!.timing.exclusive, null)
