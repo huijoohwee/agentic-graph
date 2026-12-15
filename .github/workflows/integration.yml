@@ -392,6 +392,21 @@ jobs:
           export "$owner_inputs"
           node node_modules/agentic-os/bin/agentic-os-ci-evidence.mjs capture --policy=.agentic-os-ci-source-evidence.json --output="$RUNNER_TEMP/source-before.json"
 
+      - name: Capture runner cgroup baseline
+        id: runner_memory_before
+        continue-on-error: true
+        run: |
+          cgroup_path="$(awk -F: '$1 == "0" { print $3; exit }' /proc/self/cgroup)"
+          cgroup_dir="/sys/fs/cgroup${cgroup_path}"
+          if [[ "$cgroup_path" != /* || "$cgroup_path" == *..* || ! -d "$cgroup_dir" ]]; then cgroup_dir=/sys/fs/cgroup; fi
+          {
+            printf 'phase=before-integration\nrun=%s attempt=%s sha=%s source=%s\ncgroup_path=%s\ncgroup_dir=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$AGENTIC_OS_SOURCE_REVISION" "$cgroup_path" "$cgroup_dir"
+            for entry in memory.current memory.max memory.peak memory.events; do
+              value="$(cat "$cgroup_dir/$entry" 2>/dev/null || printf unavailable)"
+              printf '%s=%s\n' "$entry" "$value"
+            done
+          } | tee "$RUNNER_TEMP/integration-runner-memory-before.txt"
+
       - name: Run canonical integration gate
         id: integration
         working-directory: agentic-graph
@@ -401,6 +416,32 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AGENTIC_OS_CI_SOURCE_EVIDENCE_DIR: ${{ runner.temp }}
         run: npm run ci:integration
+
+      - name: Capture runner cgroup after failed integration
+        id: runner_memory_after
+        if: ${{ always() && steps.integration.outcome == 'failure' }}
+        continue-on-error: true
+        run: |
+          cgroup_path="$(awk -F: '$1 == "0" { print $3; exit }' /proc/self/cgroup)"
+          cgroup_dir="/sys/fs/cgroup${cgroup_path}"
+          if [[ "$cgroup_path" != /* || "$cgroup_path" == *..* || ! -d "$cgroup_dir" ]]; then cgroup_dir=/sys/fs/cgroup; fi
+          {
+            printf 'phase=after-failed-integration\noutcome=%s\nrun=%s attempt=%s sha=%s source=%s\ncgroup_path=%s\ncgroup_dir=%s\n' "${{ steps.integration.outcome }}" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$AGENTIC_OS_SOURCE_REVISION" "$cgroup_path" "$cgroup_dir"
+            for entry in memory.current memory.max memory.peak memory.events; do
+              value="$(cat "$cgroup_dir/$entry" 2>/dev/null || printf unavailable)"
+              printf '%s=%s\n' "$entry" "$value"
+            done
+          } | tee "$RUNNER_TEMP/integration-runner-memory-after.txt"
+
+      - name: Retain runner cgroup diagnostics
+        if: ${{ always() && steps.runner_memory_after.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: integration-runner-memory-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/integration-runner-memory-*.txt
+          if-no-files-found: warn
+          retention-days: 1
 
       - name: Exercise the gateway fixture in the offline video renderer
         if: steps.change_scope.outputs.ledger_only != 'true'
