@@ -90,6 +90,18 @@ export function planPdfWorkspaceCollectionConsolidation(observed: readonly Works
   return { entries: [...next.values()], moved }
 }
 
+export function consolidatePdfWorkspaceEntryMap(entriesByPath: Map<string, WorkspaceEntry>): boolean {
+  const plan = planPdfWorkspaceCollectionConsolidation([...entriesByPath.values()])
+  if (!plan.moved.size) {
+    repairSourceReferences([...entriesByPath.values()])
+    return false
+  }
+  entriesByPath.clear()
+  for (const entry of plan.entries) entriesByPath.set(entry.path, entry)
+  repairSourceReferences(plan.entries)
+  return true
+}
+
 export async function consolidatePdfWorkspaceCollections(db: PersistedCollectionDb<{ entries: WorkspaceEntry }>): Promise<void> {
   try {
     for (let attempt = 0; attempt < 3; attempt += 1) {

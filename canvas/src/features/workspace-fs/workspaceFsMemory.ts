@@ -33,6 +33,7 @@ import { isAgenticGraphWorkspaceSeedsPath } from 'grph-shared/collaboration/docu
 import { getWorkspaceSeedRemovalPaths } from './workspaceSeedRemovalState'
 import { createWorkspaceBrowserRemovalMatcher, getWorkspaceBrowserRemovalPaths } from './workspaceBrowserRemovalState'
 import { prunePdfOnlyWebsiteInventoryEntries } from './pdfUrlWebsiteInventoryCleanup'
+import { consolidatePdfWorkspaceEntryMap } from './pdfWorkspaceCollections'
 
 export function createMemoryWorkspaceFs(args?: { initialEntries?: WorkspaceEntry[] }): WorkspaceFs {
   const entriesByPath = new Map<string, WorkspaceEntry>()
@@ -226,6 +227,7 @@ export function createMemoryWorkspaceFs(args?: { initialEntries?: WorkspaceEntry
     if (removeLegacyWorkspaceSourceEntries()) changed = true
     if (migrateLegacyAuthoredMarkdownNotes()) changed = true
     if (upgradeAuthoredMarkdownNoteInitialDocuments()) changed = true
+    if (consolidatePdfWorkspaceEntryMap(entriesByPath)) changed = true
     if (prunePdfOnlyWebsiteInventoryEntries(entriesByPath)) changed = true
     if (await syncCanonicalWorkspaceSeedEntries()) changed = true
 

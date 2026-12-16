@@ -2,7 +2,11 @@ import React from 'react'
 import { Link as LinkIcon, ShieldCheck, Share2, CodeXml, FolderOpen, Copy, TextSelect, FilePlus, Eraser, Pencil, Trash2, MoreHorizontal } from 'lucide-react'
 import type { WorkspaceDeleteMode, WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { WORKSPACE_ROOT_PATH } from '@/features/workspace-fs/path'
-import { armWorkspaceBrowserRemovalIntent, disarmWorkspaceBrowserRemovalIntent } from '@/features/workspace-fs/workspaceBrowserRemovalState'
+import {
+  armWorkspaceBrowserRemovalIntent,
+  disarmWorkspaceBrowserRemovalIntent,
+  isWorkspaceBrowserRemovalPath,
+} from '@/features/workspace-fs/workspaceBrowserRemovalState'
 import { sortWorkspaceEntriesForExplorer } from '@/features/workspace-fs/workspaceFs'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { DirectoryTreeBranch, DirectoryTreeRow, DirectoryTreeDisclosure, DirectoryTreeFileButton, DirectoryTreeChildren } from '@/lib/ui/DirectoryTreeControls'
@@ -107,7 +111,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
     isEntrySaved,
   } = props
   const handleDeleteEntry = React.useCallback(async (path: WorkspacePath, mode?: WorkspaceDeleteMode) => {
-    const trackBrowserRemoval = mode === 'workspace' && path.startsWith('/websites/') && !!onDeleteEntry
+    const trackBrowserRemoval = mode === 'workspace' && isWorkspaceBrowserRemovalPath(path) && !!onDeleteEntry
     if (trackBrowserRemoval) armWorkspaceBrowserRemovalIntent(path)
     try { await onDeleteEntry?.(path, mode) }
     finally { if (trackBrowserRemoval) disarmWorkspaceBrowserRemovalIntent(path) }

@@ -110,6 +110,8 @@ export const TEST_CASES_POST_PARSER_3_TAIL: TestCaseTuple[] = [
   ["ui.toast.hostPrunesFromNextExpiryWithoutPolling","@/__tests__/uiToastSlice.test","testToastHostSchedulesPruneFromNextExpiryInsteadOfPolling"],
   ["ui.toast.errorBoundarySharedHost","@/__tests__/uiToastSlice.test","testErrorBoundaryUsesSharedToastInsteadOfInlineRedDetails"],
   ["ui.toast.mermaidErrorsSharedHost","@/__tests__/uiToastSlice.test","testMermaidDiagramErrorsUseSharedToastInsteadOfInlineRedDetails"],
+  ["pdf.workspace.bundle.memorySeedMigratesLegacyFlatNotes","@/__tests__/pdfWorkspaceBundleStructure.test","testMemoryWorkspaceEnsureSeedMigratesLegacyFlatPdfNoteIntoBundleFolder"],
+  ["workspace.importUrl.pdf.reimportsAndPrunesLegacyFlatNote","@/__tests__/workspaceImportPdfUrl.test","testImportWorkspaceUrlPdfReimportsAndPrunesLegacyFlatNote"],
   ["workspace.importUrl.sideTask.timeoutAborts","@/__tests__/workspaceImportUrlSideTask.test","testWorkspaceImportSideTaskTimeoutAbortsWithoutBlockingFinalization"],
   ["workspace.importUrl.sideTask.foregroundTimeoutKeepsBackgroundAlive","@/__tests__/workspaceImportUrlSideTask.test","testWorkspaceImportSideTaskTimeoutCanLeaveTaskRunningForBackgroundUpdate"],
   ["workspace.importUrl.sideTask.parentAbort","@/__tests__/workspaceImportUrlSideTask.test","testWorkspaceImportSideTaskParentAbortPropagates"],
