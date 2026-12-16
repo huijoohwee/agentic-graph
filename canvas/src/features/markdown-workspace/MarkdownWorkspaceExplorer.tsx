@@ -1,7 +1,7 @@
 import React from 'react'
 import { LoaderCircle, RefreshCcw } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import type { WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
+import type { WorkspaceDeleteMode, WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { ancestorPathsForWorkspacePath } from '@/features/workspace-fs/path'
 import { MarkdownExplorerSection } from './MarkdownExplorerSection'
 import type { WorkspaceSourceIndex } from '@/features/workspace-fs/sourceIndex'
@@ -81,7 +81,7 @@ export type MarkdownWorkspaceExplorerProps = {
   onRevealInFinder: (path: WorkspacePath) => void
   onClearFile: (path: WorkspacePath) => void
   onRenameEntry: (path: WorkspacePath, nextName: string) => void
-  onDeleteEntry: (path: WorkspacePath) => void
+  onDeleteEntry: (path: WorkspacePath, mode?: WorkspaceDeleteMode) => void
   onRefreshFileFromSource?: (path: WorkspacePath, renderedPageRequestUrl?: string, options?: import('./useWorkspaceFileActions/types').WorkspaceRefreshOptions) => Promise<boolean> | void
 
   renderSourceFileRight?: (args: { entry: WorkspaceEntry; isActive: boolean }) => React.ReactNode

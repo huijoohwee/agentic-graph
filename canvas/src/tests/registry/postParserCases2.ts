@@ -63,6 +63,7 @@ export const TEST_CASES_POST_PARSER_2: TestCaseTuple[] = [
   ["webpage.frontmatter.defaultsToHtmlViewWhenMissingViewKey","@/__tests__/webpageImportDefaults.test","testWebpageFrontmatterDefaultsToHtmlViewWhenMissingViewKey"],
   ["websiteImport.sitemap.extractsLocs","@/__tests__/websiteImportSitemap.test","testWebsiteImportSitemapExtractsLocs"],
   ["websiteImport.sitemap.detectsIndex","@/__tests__/websiteImportSitemap.test","testWebsiteImportSitemapDetectsIndex"],
+  ["websiteImport.sitemap.serverDiscoveryPrecedesAuthenticatedFallback","@/__tests__/websiteImportSitemap.test","testWebsiteImportSitemapDiscoveryRunsBeforeAuthenticatedFallback"],
   ["websiteImport.artifactKindForWebpageView","@/__tests__/websiteImportSitemap.test","testWebsiteImportArtifactKindForWebpageView"],
   ["websiteImport.crawl.extractsSpaRouteLinks","@/__tests__/websiteImportSitemap.test","testWebsiteImportExtractsSpaRouteLinksWithinWebsiteScope"],
   ["websiteImport.launch.explicitWebsiteImportOptions","@/__tests__/websiteImportSitemap.test","testLaunchWebsiteImportButtonUsesEnhancedOptions"],

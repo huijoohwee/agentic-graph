@@ -9,7 +9,7 @@ import { sourceFileWebsiteUrl } from '@/features/source-files/websiteImportTreeP
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME, UI_RESPONSIVE_DATA_VIEW_ICON_ACTION_SMALL_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 import { MarkdownFileTree } from './MarkdownFileTree'
-import type { WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
+import type { WorkspaceDeleteMode, WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import type { WorkspaceSourceIndex } from '@/features/workspace-fs/sourceIndex'
 import type { WorkspaceRefreshOptions } from './useWorkspaceFileActions/types'
 import { workspaceDocumentKey } from '@/features/workspace-fs/path'
@@ -77,7 +77,7 @@ type MarkdownWorkspaceSourceFilesListProps = {
   onRevealInFinder: (path: WorkspacePath) => void
   onClearFile: (path: WorkspacePath) => void
   onRenameEntry: (path: WorkspacePath, nextName: string) => void
-  onDeleteEntry: (path: WorkspacePath) => void
+  onDeleteEntry: (path: WorkspacePath, mode?: WorkspaceDeleteMode) => void
   onRefreshFileFromSource?: (path: WorkspacePath, renderedPageRequestUrl?: string, options?: WorkspaceRefreshOptions) => Promise<boolean> | void
   renderFileRight?: (args: { entry: WorkspaceEntry; isActive: boolean }) => React.ReactNode
 }
