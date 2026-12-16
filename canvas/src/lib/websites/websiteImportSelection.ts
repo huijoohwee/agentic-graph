@@ -76,6 +76,7 @@ export async function discoverWebsitePages(rootUrl: string, url: string, signal:
   const request = dependencies.fetch ?? fetch
   const discoverAuthenticated = dependencies.discoverAuthenticated ?? discoverAuthenticatedWebsitePages
   let serverError: Error
+  let emptyServerResult: { pages: WebsiteDiscoveredPage[]; limited: boolean } | null = null
   try {
     const response = await request('/__website_import/discover', {
       method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rootUrl, url }),
@@ -85,6 +86,7 @@ export async function discoverWebsitePages(rootUrl: string, url: string, signal:
       throw new Error(result.error || `Discovery failed (HTTP ${response.status})`)
     }
     if (result.pages.length > 0) return { pages: result.pages, limited: result.limited === true }
+    emptyServerResult = { pages: result.pages, limited: result.limited === true }
     serverError = new Error('No website page or sitemap URLs were found')
   } catch (error) {
     if (signal.aborted) throw error
@@ -97,5 +99,6 @@ export async function discoverWebsitePages(rootUrl: string, url: string, signal:
     return { pages: authenticated.pages, limited: authenticated.limited, authenticatedBrowserSession: true,
       browserSessionId: authenticated.browserSessionId }
   }
+  if (emptyServerResult) return emptyServerResult
   throw serverError
 }

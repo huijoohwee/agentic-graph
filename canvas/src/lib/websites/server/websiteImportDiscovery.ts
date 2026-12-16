@@ -77,7 +77,7 @@ export async function handleWebsiteDiscovery(req: IncomingMessage, res: ServerRe
     controller.signal.throwIfAborted()
     let capture = cached?.capture
     let captureFailure: unknown
-    if (!capture && (sitemapFailed || sitemapUrls.length === 0)) {
+    if (!capture) {
       try {
         crawler = new NativeWebsiteCrawler({ concurrency: 1, proxyRotation: false, downloadAssets: false,
           maxDownloads: 0, maxDownloadBytes: 0, navigationTimeoutMs: 15_000 })
@@ -102,7 +102,7 @@ export async function handleWebsiteDiscovery(req: IncomingMessage, res: ServerRe
     }
     if (capture && !cached) discoveryCache.setRendered(url, capture)
     const seedUrls = [
-      ...(capture ? [capture.finalUrl, ...capture.links] : url !== rootUrl ? [url] : []),
+      ...(capture ? [capture.finalUrl, ...capture.links] : [url]),
       ...sitemapUrls,
     ]
     const indexed = await indexInternalUrls({
@@ -124,7 +124,7 @@ export async function handleWebsiteDiscovery(req: IncomingMessage, res: ServerRe
       ok: true,
       rootUrl,
       pages,
-      limited: capture?.linksLimited === true || sitemapFailed || sitemapLimited || indexed.limited,
+      limited: capture?.linksLimited === true || Boolean(captureFailure) || sitemapFailed || sitemapLimited || indexed.limited,
       limit: WEBSITE_DISCOVERY_LIMIT,
       metrics,
     }))
