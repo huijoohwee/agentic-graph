@@ -54,6 +54,7 @@ export async function testMissionControlProjection(): Promise<void> {
       reasonCode: 'cancelled', metric: { status: 'unreported', digest: null }, evidenceRef: null },
   ]
   const suiteTrace = readRunTrace({ ...raw, evaluation: { status: 'unreported', suiteSummary, caseResults } }, 'run')
+  assert.equal(suiteTrace.evaluation.suiteSummary?.trust, 'server-observed')
   assert.equal(suiteTrace.evaluation.suiteSummary?.caseTotal, 2)
   assert.equal(suiteTrace.evaluation.suiteSummary?.coverage.ratio, 0.5)
   assert.equal(suiteTrace.evaluation.suiteSummary?.actualUsd, null)
@@ -61,12 +62,15 @@ export async function testMissionControlProjection(): Promise<void> {
   assert.equal(suiteTrace.evaluation.suiteSummary?.cases[0]?.caseId, 'injection')
   const suiteImport = readAgentRunImport(agentRunInspectionJson(suiteTrace, null, 1500), 'suite.json', 2000000)!
   assert.equal(suiteImport.trace.evaluation.suiteSummary?.schema, 'agentic-os/evaluation-summary/v1')
+  assert.equal(suiteImport.trace.evaluation.suiteSummary?.trust, 'untrusted')
+  assert.equal(suiteTrace.evaluation.suiteSummary?.trust, 'server-observed', 'import must not mutate the live projection')
   assert.equal(suiteImport.trace.evaluation.suiteSummary?.cases.length, 2)
   assert.equal(suiteImport.trace.evaluation.suiteSummary?.cases[0]?.caseId, 'injection')
   assert.equal(suiteImport.trace.evaluation.suiteSummary?.coverage.ratio, 0.5)
   const savedMission = readMissionDashboardSnapshot(JSON.parse(JSON.stringify({
     trace: suiteTrace, schema: { nodeStyles: {}, edgeStyles: {} },
   })))
+  assert.equal(savedMission.trace.evaluation.suiteSummary?.trust, 'untrusted')
   assert.deepEqual(savedMission.trace.evaluation.suiteSummary?.cases.map(item => item.caseId), ['injection', 'cancelled'])
   assert.equal(savedMission.trace.evaluation.suiteSummary?.coverage.ratio, 0.5)
   assert.throws(() => readRunTrace({ ...raw, evaluation: { status: 'unreported', suiteSummary: {
