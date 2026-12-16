@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { chromium, type APIResponse, type Browser, type BrowserContext } from 'playwright'
 import { expandWebpageDisclosures } from '../webpageDisclosureExpansion'
+import { CLIENT_SIDE_ROUTE_HASH_PATTERN } from '../websitePathUtils'
 import type { WebsiteImportDownloadArtifact, WebsiteImportRuntime } from './websiteImportTypes'
 
 type ProxyEndpoint = {
@@ -407,18 +408,19 @@ export class NativeWebsiteCrawler {
       const title = String(await page.title().catch(() => '')).trim()
       // Read explicit navigation targets, including scripted cards exposing a URL.
       // Do not serialize large application state or infer routes from titles/slugs.
-      const discovered = await page.evaluate(() => {
+      const discovered = await page.evaluate(routeHashPattern => {
+        const clientRouteHash = new RegExp(routeHashPattern)
         const links = new Set<string>()
         let scanned = 0, limited = false
         for (const element of document.querySelectorAll('a[href],area[href],[data-href],[data-url],[to],[url],[title]')) {
           if (++scanned > 20_000) { limited = true; break }
           for (const attribute of ['href', 'data-href', 'data-url', 'to', 'url', 'title']) {
             const raw = element.getAttribute(attribute)?.trim()
-            if (!raw || raw.length > 4096 || raw.startsWith('#') || (attribute === 'title' && !/^https?:\/\//i.test(raw))) continue
+            if (!raw || raw.length > 4096 || (raw.startsWith('#') && !clientRouteHash.test(raw)) || (attribute === 'title' && !/^https?:\/\//i.test(raw))) continue
             try {
               const url = new URL(raw, document.baseURI)
               if (!['http:', 'https:'].includes(url.protocol)) continue
-              url.hash = ''
+              if (!clientRouteHash.test(url.hash)) url.hash = ''
               links.add(url.href)
               if (links.size > 2_000) { limited = true; break }
             } catch { /* Ignore labels that are not URLs. */ }
@@ -426,7 +428,7 @@ export class NativeWebsiteCrawler {
           if (limited) break
         }
         return { links: [...links].slice(0, 2_000), limited }
-      })
+      }, CLIENT_SIDE_ROUTE_HASH_PATTERN)
       const links = discovered.links
       const downloads: WebsiteImportDownloadArtifact[] = []
 
