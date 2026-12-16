@@ -5,10 +5,20 @@ import type { WorkspaceEntry, WorkspaceFs, WorkspacePath } from './types'
 
 const MAX_REMOVED_BROWSER_PATHS = 512
 const pendingBrowserRemovalIntents = new Map<WorkspacePath, number>()
+// These browser-backed mirrors are rebuilt from local or repository inventories.
+const BROWSER_MIRROR_ROOTS = ['/websites', '/docs', '/docs_', '/agentic-canvas-os/docs'] as const
+
+function browserMirrorRoot(path: WorkspacePath): string | null {
+  return BROWSER_MIRROR_ROOTS.find(root => path.startsWith(`${root}/`)) || null
+}
 
 function normalizeBrowserRemovalPath(value: unknown): WorkspacePath | null {
   const path = normalizeWorkspacePath(value)
-  return path?.startsWith('/websites/') ? path : null
+  return path && browserMirrorRoot(path) ? path : null
+}
+
+export function isWorkspaceBrowserRemovalPath(value: unknown): boolean {
+  return normalizeBrowserRemovalPath(value) !== null
 }
 
 export function getWorkspaceBrowserRemovalPaths(): WorkspacePath[] {
@@ -24,10 +34,12 @@ export function createWorkspaceBrowserRemovalMatcher(
   const removed = new Set(removedPaths)
   return value => {
     let path = normalizeBrowserRemovalPath(value)
-    while (path?.startsWith('/websites/')) {
+    const root = path ? browserMirrorRoot(path) : null
+    while (path && root) {
       if (removed.has(path)) return true
+      if (path === root) break
       const separator = path.lastIndexOf('/')
-      if (separator <= '/websites'.length) break
+      if (separator < root.length) break
       path = normalizeWorkspacePath(path.slice(0, separator))
     }
     return false
@@ -64,7 +76,7 @@ export function disarmWorkspaceBrowserRemovalIntent(value: WorkspacePath): void 
 
 export function recordWorkspaceBrowserRemoval(value: WorkspacePath): void {
   const path = normalizeBrowserRemovalPath(value)
-  if (!path) throw new Error('Only website workspace paths can be removed from the browser workspace')
+  if (!path) throw new Error('Only browser mirror paths can be removed from the browser workspace')
   const current = getWorkspaceBrowserRemovalPaths()
   if (!current.includes(path) && current.length >= MAX_REMOVED_BROWSER_PATHS) {
     throw new Error('Browser workspace removal limit reached; the entry was preserved')
