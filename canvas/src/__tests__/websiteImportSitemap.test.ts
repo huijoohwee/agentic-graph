@@ -1,4 +1,5 @@
 import { __testkit } from '@/lib/websites/server/websiteImportCore'
+import { discoverWebsitePages } from '@/lib/websites/websiteImportSelection'
 import { buildAutoWebsiteImportOptions } from '@/lib/toolbar/importUrlWebsiteMode'
 import { buildWebpageMarkdownArtifactDoc } from '@/lib/websites/webpageMarkdownArtifact'
 import { websiteImportArtifactKindForWebpageView } from '@/lib/websites/websiteImportArtifactKind'
@@ -15,6 +16,32 @@ export const testWebsiteImportSitemapExtractsLocs = () => {
 export const testWebsiteImportSitemapDetectsIndex = () => {
   const xml = ['<?xml version="1.0"?>', '<sitemapindex>', '<sitemap><loc>https://localhost/sitemap-1.xml</loc></sitemap>', '</sitemapindex>'].join('\n')
   if (!__testkit.looksLikeSitemapIndex(xml)) throw new Error('expected sitemapindex detected')
+}
+
+export const testWebsiteImportSitemapDiscoveryRunsBeforeAuthenticatedFallback = async () => {
+  const rootUrl = 'https://example.test/'
+  const sitemapPage = { url: 'https://example.test/from-sitemap', path: '/from-sitemap' }
+  const authenticatedPage = { url: 'https://example.test/from-session', path: '/from-session' }
+  let authenticatedCalls = 0
+  const serverFirst = await discoverWebsitePages(rootUrl, rootUrl, new AbortController().signal, {
+    fetch: async () => new Response(JSON.stringify({ ok: true, pages: [sitemapPage], limited: false }), { status: 200 }),
+    discoverAuthenticated: async () => {
+      authenticatedCalls++
+      return { pages: [authenticatedPage], browserSessionId: 'available-session', limited: false }
+    },
+  })
+  if (authenticatedCalls !== 0 || serverFirst.pages[0]?.url !== sitemapPage.url || serverFirst.authenticatedBrowserSession) {
+    throw new Error('expected sitemap discovery to take precedence over an available authenticated session')
+  }
+
+  const fallback = await discoverWebsitePages(rootUrl, rootUrl, new AbortController().signal, {
+    fetch: async () => new Response(JSON.stringify({ ok: false, error: 'server discovery unavailable' }), { status: 503 }),
+    discoverAuthenticated: async () => ({ pages: [authenticatedPage], browserSessionId: 'fallback-session', limited: true }),
+  })
+  if (fallback.pages[0]?.url !== authenticatedPage.url || fallback.authenticatedBrowserSession !== true
+    || fallback.browserSessionId !== 'fallback-session' || fallback.limited !== true) {
+    throw new Error('expected authenticated discovery to remain available when server sitemap discovery fails')
+  }
 }
 
 export const testWebpageMarkdownArtifactDocIncludesFrontmatter = () => {
