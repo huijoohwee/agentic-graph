@@ -1,7 +1,7 @@
 import { LS_KEYS } from '@/lib/config'
 import { lsJson, lsSetJson } from '@/lib/persistence'
 import { normalizeWorkspacePath } from './path'
-import type { WorkspacePath } from './types'
+import type { WorkspaceEntry, WorkspaceFs, WorkspacePath } from './types'
 
 const MAX_REMOVED_BROWSER_PATHS = 512
 const pendingBrowserRemovalIntents = new Map<WorkspacePath, number>()
@@ -92,4 +92,49 @@ export function clearWorkspaceBrowserRemovalsForRecreation(value: WorkspacePath)
     removed !== path && !removed.startsWith(`${path}/`) && !path.startsWith(`${removed}/`)
   ))
   if (remaining.length !== current.length) lsSetJson(LS_KEYS.markdownWorkspaceRemovedPaths, remaining)
+}
+
+export function filterWorkspaceBrowserEntries(entries: WorkspaceEntry[]): WorkspaceEntry[] {
+  const isRemoved = createWorkspaceBrowserRemovalMatcher()
+  return entries.filter(entry => !isRemoved(entry.path))
+}
+
+export async function deleteWorkspaceEntryWithIntent(
+  value: WorkspacePath,
+  deleteEntry: () => Promise<void>,
+): Promise<void> {
+  const path = normalizeBrowserRemovalPath(value)
+  const tracksRemoval = !!path && consumeWorkspaceBrowserRemovalIntent(path)
+  if (tracksRemoval && path) recordWorkspaceBrowserRemoval(path)
+  try {
+    await deleteEntry()
+  } catch (error) {
+    if (tracksRemoval && path) clearWorkspaceBrowserRemoval(path)
+    throw error
+  }
+}
+
+export function createWorkspaceBrowserRemovalFs(fs: WorkspaceFs): WorkspaceFs {
+  return {
+    ...fs,
+    writeFileText: async (path, text, options) => {
+      const normalized = normalizeWorkspacePath(path)
+      const wasRemoved = isWorkspaceBrowserRemovalSuppressed(normalized)
+      await fs.writeFileText(path, text, options)
+      if (wasRemoved && await fs.readFileText(normalized) !== null) {
+        clearWorkspaceBrowserRemovalsForRecreation(normalized)
+      }
+    },
+    createFile: async args => {
+      const path = await fs.createFile(args)
+      clearWorkspaceBrowserRemovalsForRecreation(path)
+      return path
+    },
+    createFolder: async args => {
+      const path = await fs.createFolder(args)
+      clearWorkspaceBrowserRemovalsForRecreation(path)
+      return path
+    },
+    deleteEntry: (path, options) => deleteWorkspaceEntryWithIntent(path, () => fs.deleteEntry(path, options)),
+  }
 }

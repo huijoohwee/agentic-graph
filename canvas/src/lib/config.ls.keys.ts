@@ -590,7 +590,6 @@ export const LS_KEYS = {
 
 export const LS_KEY_VIEWPORT_LAST = LS_KEYS.viewportLast
 export const LS_KEY_VIEWPORT_PINNED = LS_KEYS.viewportPinned
-
 export const SESSION_KEYS = {
   tabId: 'kg:session:tabId',
 } as const
