@@ -381,7 +381,16 @@ test('integration validates local collaboration proof before retaining one artif
   const browserInstallIndex = workflowSource.indexOf('- name: Install Playwright Chromium')
   assert.ok(browserInstallIndex > workflowSource.indexOf('- name: Install dependencies'))
   assert.ok(browserInstallIndex < workflowSource.indexOf('- name: Resolve Agentic Canvas OS docs dependency'))
-  assert.match(workflowSource, /Install Playwright Chromium[\s\S]*?npx playwright install --with-deps chromium/)
+  const browserInstallStep = workflowSource.match(
+    /- name: Install Playwright Chromium(?<step>[\s\S]*?)(?=\n      - name: )/,
+  )?.groups?.step
+  assert.ok(browserInstallStep, 'Playwright install step must remain present')
+  assert.match(
+    browserInstallStep,
+    /if: steps\.change_scope\.outputs\.ledger_only != 'true' && steps\.playwright_cache\.outputs\.cache-hit != 'true'/,
+  )
+  assert.match(browserInstallStep, /run: npx playwright install chromium/)
+  assert.doesNotMatch(browserInstallStep, /--with-deps/)
 })
 
 test('report schema rejects unknown fields and mutated workflow checks', async () => {

@@ -291,9 +291,9 @@ jobs:
           key: ${{ steps.dependencies.outputs.browser_key }}
 
       - name: Install Playwright Chromium
-        if: steps.change_scope.outputs.ledger_only != 'true'
+        if: steps.change_scope.outputs.ledger_only != 'true' && steps.playwright_cache.outputs.cache-hit != 'true'
         working-directory: agentic-graph
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Save Playwright Chromium cache on protected main
         if: steps.change_scope.outputs.ledger_only != 'true' && github.ref == 'refs/heads/main' && steps.playwright_cache.outputs.cache-hit != 'true'
