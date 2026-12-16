@@ -503,7 +503,7 @@ export function useWorkspaceMutationActions(args: {
   )
 
   const onDeleteEntry = React.useCallback((path: WorkspacePath, mode?: WorkspaceDeleteMode) => {
-    void deleteEntry(path, mode)
+    return deleteEntry(path, mode)
   }, [deleteEntry])
 
   const onRenameEntry = React.useCallback((path: WorkspacePath, nextName: string) => {
