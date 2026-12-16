@@ -19,6 +19,14 @@ export { CANONICAL_XR_PHYSICS_WORKSPACE_SEED_ENABLED, mergeCanonicalXrPhysicsWor
 import { notifyWorkspaceFsChanged } from './workspaceFsEvents'
 import { clearWorkspaceSeedRemoval, isWorkspaceSeedRemovalSuppressed } from './workspaceSeedRemovalState'
 import {
+  clearWorkspaceBrowserRemoval,
+  clearWorkspaceBrowserRemovalsForRecreation,
+  consumeWorkspaceBrowserRemovalIntent,
+  createWorkspaceBrowserRemovalMatcher,
+  isWorkspaceBrowserRemovalSuppressed,
+  recordWorkspaceBrowserRemoval,
+} from './workspaceBrowserRemovalState'
+import {
   buildShadowFileEntry,
   deleteShadowEntry,
   mergeEntriesWithShadow,
@@ -98,9 +106,10 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
       }),
     listEntries: () =>
       run('listEntries', async fs => {
-        const list = await fs.listEntries()
+        const isRemovedBrowserPath = createWorkspaceBrowserRemovalMatcher()
+        const list = (await fs.listEntries()).filter(entry => !isRemovedBrowserPath(entry.path))
         for (const entry of list) upsertShadowEntry(entry)
-        return mergeEntriesWithShadow(list)
+        return mergeEntriesWithShadow(list).filter(entry => !isRemovedBrowserPath(entry.path))
       }),
     readFileText: (path: WorkspacePath) =>
       run('readFileText', async fs => {
@@ -116,8 +125,10 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
       const write = async (fs: WorkspaceFs) => {
         const p = normalizeWorkspacePath(path)
         const hasRemovedSeed = isWorkspaceSeedRemovalSuppressed(p)
+        const hasRemovedBrowserPath = isWorkspaceBrowserRemovalSuppressed(p)
         await fs.writeFileText(path, text, options)
         if (hasRemovedSeed && await fs.readFileText(p) !== null) clearWorkspaceSeedRemoval(p)
+        if (hasRemovedBrowserPath && await fs.readFileText(p) !== null) clearWorkspaceBrowserRemovalsForRecreation(p)
         upsertShadowEntry({
           path: p,
           parentPath: p === WORKSPACE_ROOT_PATH ? null : normalizeWorkspacePath(p.slice(0, p.lastIndexOf('/')) || WORKSPACE_ROOT_PATH),
@@ -134,6 +145,7 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
         const path = await fs.createFile(args)
         const p = normalizeWorkspacePath(path)
         clearWorkspaceSeedRemoval(p)
+        clearWorkspaceBrowserRemovalsForRecreation(p)
         upsertShadowEntry({
           path: p,
           parentPath: normalizeWorkspacePath(args.parentPath),
@@ -150,6 +162,7 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
       const create = async (fs: WorkspaceFs) => {
         const path = await fs.createFolder(args)
         const p = normalizeWorkspacePath(path)
+        clearWorkspaceBrowserRemovalsForRecreation(p)
         upsertShadowEntry({
           path: p,
           parentPath: normalizeWorkspacePath(args.parentPath),
@@ -163,7 +176,15 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
     },
     deleteEntry: (path: WorkspacePath, options) => {
       const remove = async (fs: WorkspaceFs) => {
-        await fs.deleteEntry(path, options)
+        const p = normalizeWorkspacePath(path)
+        const tracksBrowserRemoval = !!p && consumeWorkspaceBrowserRemovalIntent(p)
+        if (tracksBrowserRemoval && p) recordWorkspaceBrowserRemoval(p)
+        try {
+          await fs.deleteEntry(path, options)
+        } catch (error) {
+          if (tracksBrowserRemoval && p) clearWorkspaceBrowserRemoval(p)
+          throw error
+        }
         deleteShadowEntry(path)
       }
       return options && Object.hasOwn(options, 'expectedText') ? remove(inner) : run('deleteEntry', remove)

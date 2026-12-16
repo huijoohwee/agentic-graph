@@ -6,6 +6,7 @@ import { parsePdfWorkspaceFrontmatter } from '@/lib/pdf/pdfWorkspaceFrontmatter'
 import { extractMarkdownLinks } from '@/lib/websites/webpageMarkdownArtifactUtils'
 import { websiteSourceBundlePath } from '@/lib/websites/websitePathUtils'
 import { isLegacyVideoImportFolder } from './videoImportDuplicates'
+import { createWorkspaceBrowserRemovalMatcher, getWorkspaceBrowserRemovalPaths } from './workspaceBrowserRemovalState'
 import { IMPORT_INDEX_NAME, importInventoryPath, importInventorySource, readImportInventory, replaceImportInventory, type ImportInventoryItem } from './importInventory'
 
 const queues = new WeakMap<WorkspaceFs, Promise<unknown>>()
@@ -34,12 +35,15 @@ function mergeItem(previous: ImportInventoryItem | undefined, incoming: ImportIn
 export function persistImportInventory(fs: WorkspaceFs, known: ImportInventoryItem[] = [], entries?: WorkspaceEntry[]): Promise<boolean> {
   const queued = queues.has(fs)
   const run = async () => {
+    const isRemovedBrowserPath = createWorkspaceBrowserRemovalMatcher(getWorkspaceBrowserRemovalPaths())
     const list = entries && !queued ? entries : await fs.listEntries()
     const files = new Map(list.filter(entry => entry.kind === 'file').map(entry => [entry.path, entry]))
     const groups = new Map<string, ImportInventoryItem[]>()
-    for (const entry of list) if (entry.kind === 'file' && entry.name === IMPORT_INDEX_NAME) groups.set(entry.path, [])
+    for (const entry of list) if (entry.kind === 'file' && entry.name === IMPORT_INDEX_NAME
+      && !isRemovedBrowserPath(entry.path)) groups.set(entry.path, [])
     const add = (item: ImportInventoryItem) => {
       const source = importInventorySource(item.source), path = importInventoryPath(source)
+      if (isRemovedBrowserPath(path)) return
       const rows = groups.get(path) || []; rows.push({ ...item, source }); groups.set(path, rows)
     }
     const sources = loadWorkspaceSourceIndex()
@@ -80,6 +84,7 @@ export function persistImportInventory(fs: WorkspaceFs, known: ImportInventoryIt
     const ensureFolder = await createWorkspaceFolderTreeEnsurer({ ...fs, ensureSeed: async () => false }, list)
     let changed = false
     for (const [path, incoming] of groups) {
+      if (isRemovedBrowserPath(path)) continue
       const current = await fs.readFileText(path)
       // Never take ownership of an unrelated file merely because it shares the reserved name.
       let prior: ImportInventoryItem[]

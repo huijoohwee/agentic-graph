@@ -31,6 +31,7 @@ import {
 } from './workspaceCanonicalSeedBundle'
 import { isAgenticGraphWorkspaceSeedsPath } from 'grph-shared/collaboration/documentRepositoryAuthority'
 import { getWorkspaceSeedRemovalPaths } from './workspaceSeedRemovalState'
+import { createWorkspaceBrowserRemovalMatcher, getWorkspaceBrowserRemovalPaths } from './workspaceBrowserRemovalState'
 import { prunePdfOnlyWebsiteInventoryEntries } from './pdfUrlWebsiteInventoryCleanup'
 
 export function createMemoryWorkspaceFs(args?: { initialEntries?: WorkspaceEntry[] }): WorkspaceFs {
@@ -213,6 +214,15 @@ export function createMemoryWorkspaceFs(args?: { initialEntries?: WorkspaceEntry
   const ensureSeed = async (): Promise<boolean> => {
     ensureRoot()
     let changed = false
+    const removedBrowserPaths = getWorkspaceBrowserRemovalPaths()
+    const isRemovedBrowserPath = createWorkspaceBrowserRemovalMatcher(removedBrowserPaths)
+    if (removedBrowserPaths.length > 0) {
+      for (const path of entriesByPath.keys()) {
+        if (!isRemovedBrowserPath(path)) continue
+        entriesByPath.delete(path)
+        changed = true
+      }
+    }
     if (removeLegacyWorkspaceSourceEntries()) changed = true
     if (migrateLegacyAuthoredMarkdownNotes()) changed = true
     if (upgradeAuthoredMarkdownNoteInitialDocuments()) changed = true

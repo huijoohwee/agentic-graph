@@ -2,6 +2,7 @@ import type { WorkspaceEntry } from '@/features/workspace-fs/types'
 import type { WorkspaceEntrySource, WorkspaceSourceIndex } from '@/features/workspace-fs/sourceIndex'
 import { resolveWebsiteImportNodeRelativeDocumentPath, safeWebsitePathSegment } from '@/lib/websites/websitePathUtils'
 import { parseWebpageFrontmatterMeta } from '@/lib/markdown/frontmatter'
+import { createWorkspaceBrowserRemovalMatcher } from '@/features/workspace-fs/workspaceBrowserRemovalState'
 import { visibleWebsiteSelectionPages, type WebsiteSelectionSession } from './websiteImportSelectionSession'
 
 export function sourceFileWebsiteUrl(entry: WorkspaceEntry, source?: WorkspaceEntrySource): string | null {
@@ -23,7 +24,9 @@ export function websiteFolderSources(entries: WorkspaceEntry[], sources: Workspa
 }
 
 /** Ephemeral discovery projection: no workspace or cloud writes until confirmation. */
-export function projectWebsiteImportTree(entries: WorkspaceEntry[], sources: WorkspaceSourceIndex | null, session: WebsiteSelectionSession | null) {
+export function projectWebsiteImportTree(sourceEntries: WorkspaceEntry[], sources: WorkspaceSourceIndex | null, session: WebsiteSelectionSession | null) {
+  const isRemovedBrowserPath = createWorkspaceBrowserRemovalMatcher()
+  const entries = sourceEntries.filter(entry => !isRemovedBrowserPath(entry.path))
   const projected = new Map(entries.map(entry => [entry.path, entry]))
   const pendingPaths = new Set<string>(), expandedPaths = new Set<string>()
   const savedPaths = new Set(entries.filter(entry => sourceFileWebsiteUrl(entry, sources?.[entry.path])).map(entry => entry.path))

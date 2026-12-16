@@ -164,6 +164,7 @@ export const LS_KEYS = {
   markdownWorkspaceSeeded: 'kg:ui:markdown:workspace:seeded',
   markdownWorkspaceUserClearedAllFiles: 'kg:ui:markdown:workspace:userClearedAllFiles',
   markdownWorkspaceDeletedSeedPaths: 'kg:ui:markdown:workspace:deletedSeedPaths',
+  markdownWorkspaceRemovedPaths: 'kg:ui:markdown:workspace:removedPaths',
   documentVersions: 'kg:ui:markdown:documentVersions:v1',
   workspaceImportDefaultSourceUrl: 'kg:workspace:import:defaultSourceUrl',
   workspaceImportVideoFrameFormat: 'kg:workspace:import:videoFrames:format',

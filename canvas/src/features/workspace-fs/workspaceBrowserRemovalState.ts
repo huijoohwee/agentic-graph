@@ -1,0 +1,95 @@
+import { LS_KEYS } from '@/lib/config'
+import { lsJson, lsSetJson } from '@/lib/persistence'
+import { normalizeWorkspacePath } from './path'
+import type { WorkspacePath } from './types'
+
+const MAX_REMOVED_BROWSER_PATHS = 512
+const pendingBrowserRemovalIntents = new Map<WorkspacePath, number>()
+
+function normalizeBrowserRemovalPath(value: unknown): WorkspacePath | null {
+  const path = normalizeWorkspacePath(value)
+  return path?.startsWith('/websites/') ? path : null
+}
+
+export function getWorkspaceBrowserRemovalPaths(): WorkspacePath[] {
+  const raw = lsJson<unknown[]>(LS_KEYS.markdownWorkspaceRemovedPaths, [], value => (
+    Array.isArray(value) ? value : null
+  ))
+  return [...new Set(raw.map(normalizeBrowserRemovalPath).filter((path): path is WorkspacePath => !!path))]
+}
+
+export function createWorkspaceBrowserRemovalMatcher(
+  removedPaths = getWorkspaceBrowserRemovalPaths(),
+): (value: unknown) => boolean {
+  const removed = new Set(removedPaths)
+  return value => {
+    let path = normalizeBrowserRemovalPath(value)
+    while (path?.startsWith('/websites/')) {
+      if (removed.has(path)) return true
+      const separator = path.lastIndexOf('/')
+      if (separator <= '/websites'.length) break
+      path = normalizeWorkspacePath(path.slice(0, separator))
+    }
+    return false
+  }
+}
+
+export function isWorkspaceBrowserRemovalSuppressed(value: unknown): boolean {
+  return createWorkspaceBrowserRemovalMatcher()(value)
+}
+
+export function armWorkspaceBrowserRemovalIntent(value: WorkspacePath): void {
+  const path = normalizeBrowserRemovalPath(value)
+  if (!path) return
+  pendingBrowserRemovalIntents.set(path, (pendingBrowserRemovalIntents.get(path) || 0) + 1)
+}
+
+export function consumeWorkspaceBrowserRemovalIntent(value: unknown): boolean {
+  const path = normalizeBrowserRemovalPath(value)
+  if (!path) return false
+  const pending = pendingBrowserRemovalIntents.get(path) || 0
+  if (pending <= 0) return false
+  if (pending === 1) pendingBrowserRemovalIntents.delete(path)
+  else pendingBrowserRemovalIntents.set(path, pending - 1)
+  return true
+}
+
+export function disarmWorkspaceBrowserRemovalIntent(value: WorkspacePath): void {
+  const path = normalizeBrowserRemovalPath(value)
+  if (!path) return
+  const pending = pendingBrowserRemovalIntents.get(path) || 0
+  if (pending <= 1) pendingBrowserRemovalIntents.delete(path)
+  else pendingBrowserRemovalIntents.set(path, pending - 1)
+}
+
+export function recordWorkspaceBrowserRemoval(value: WorkspacePath): void {
+  const path = normalizeBrowserRemovalPath(value)
+  if (!path) throw new Error('Only website workspace paths can be removed from the browser workspace')
+  const current = getWorkspaceBrowserRemovalPaths()
+  if (!current.includes(path) && current.length >= MAX_REMOVED_BROWSER_PATHS) {
+    throw new Error('Browser workspace removal limit reached; the entry was preserved')
+  }
+  lsSetJson(LS_KEYS.markdownWorkspaceRemovedPaths, [...current.filter(item => item !== path), path])
+  if (!getWorkspaceBrowserRemovalPaths().includes(path)) {
+    throw new Error('Browser workspace removal could not be saved; the entry was preserved')
+  }
+}
+
+export function clearWorkspaceBrowserRemoval(value: WorkspacePath): void {
+  const path = normalizeBrowserRemovalPath(value)
+  if (!path) return
+  const current = getWorkspaceBrowserRemovalPaths()
+  const remaining = current.filter(removed => removed !== path)
+  if (remaining.length !== current.length) lsSetJson(LS_KEYS.markdownWorkspaceRemovedPaths, remaining)
+}
+
+/** Explicit creation inside a removed tree makes that path available again. */
+export function clearWorkspaceBrowserRemovalsForRecreation(value: WorkspacePath): void {
+  const path = normalizeBrowserRemovalPath(value)
+  if (!path) return
+  const current = getWorkspaceBrowserRemovalPaths()
+  const remaining = current.filter(removed => (
+    removed !== path && !removed.startsWith(`${path}/`) && !path.startsWith(`${removed}/`)
+  ))
+  if (remaining.length !== current.length) lsSetJson(LS_KEYS.markdownWorkspaceRemovedPaths, remaining)
+}
