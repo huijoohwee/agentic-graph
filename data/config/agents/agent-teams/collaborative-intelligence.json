@@ -1,10 +1,10 @@
 {
   "schema": "agentic-graph.agent-team.source/v1",
   "teamId": "team.collaborative-intelligence",
-  "teamRevision": "1.0.0",
+  "teamRevision": "1.0.1",
   "source": {
     "uri": "data/config/agents/agent-teams/collaborative-intelligence.json",
-    "digest": "2d545766c70a3d5cd80fba6e476b918fccddb2c19e60c53adbe71e213c8d6ddc"
+    "digest": "229eced6be22c0e7028248b58b47e7d8bd1f417e1b2ab939d007af342a7339aa"
   },
   "manager": {
     "participantId": "manager",
@@ -51,7 +51,7 @@
     "maxRetriesPerTurn": 1,
     "maxStageTimeMs": 60000,
     "maxRunTimeMs": 180000,
-    "maxTokens": 24000,
+    "maxTokens": 8000,
     "maxCostUsd": 0
   }
 }
