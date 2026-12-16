@@ -2,6 +2,7 @@ import React from 'react'
 import { Link as LinkIcon, ShieldCheck, Share2, CodeXml, FolderOpen, Copy, TextSelect, FilePlus, Eraser, Pencil, Trash2, MoreHorizontal } from 'lucide-react'
 import type { WorkspaceDeleteMode, WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { WORKSPACE_ROOT_PATH } from '@/features/workspace-fs/path'
+import { armWorkspaceBrowserRemovalIntent, disarmWorkspaceBrowserRemovalIntent } from '@/features/workspace-fs/workspaceBrowserRemovalState'
 import { sortWorkspaceEntriesForExplorer } from '@/features/workspace-fs/workspaceFs'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { DirectoryTreeBranch, DirectoryTreeRow, DirectoryTreeDisclosure, DirectoryTreeFileButton, DirectoryTreeChildren } from '@/lib/ui/DirectoryTreeControls'
@@ -105,6 +106,12 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
     renderEntryLeading,
     isEntrySaved,
   } = props
+  const handleDeleteEntry = React.useCallback(async (path: WorkspacePath, mode?: WorkspaceDeleteMode) => {
+    const trackBrowserRemoval = mode === 'workspace' && path.startsWith('/websites/') && !!onDeleteEntry
+    if (trackBrowserRemoval) armWorkspaceBrowserRemovalIntent(path)
+    try { await onDeleteEntry?.(path, mode) }
+    finally { if (trackBrowserRemoval) disarmWorkspaceBrowserRemovalIntent(path) }
+  }, [onDeleteEntry])
   const [preview, setPreview] = React.useState<{ name: string; path: string; url: string } | null>(null)
   const [framePages, setFramePages] = React.useState<Record<string, number>>({})
   const panelTypography = usePanelTypography()
@@ -173,12 +180,12 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
             onRevealInFinder,
             onClearFile,
             onRenameEntry,
-            onDeleteEntry,
+            onDeleteEntry: handleDeleteEntry,
             confirmDelete,
             closeContextMenu,
           }).filter(item => !contextMenu.entry.savedAsset || item.key === 'copyPath' || item.key === 'copyRelativePath')
         : [],
-    [props.readOnly, isEntrySaved, buildCanvasEmbedUrl, closeContextMenu, contextMenu, copyToClipboard, defaultBuildShareUrl, onCanvasEmbedReady, onCanvasEmbedStart, onClearFile, onCreateNewFile, onDeleteEntry, onRenameEntry, onRevealInFinder, onShareCodeReady, confirmDelete],
+    [props.readOnly, isEntrySaved, buildCanvasEmbedUrl, closeContextMenu, contextMenu, copyToClipboard, defaultBuildShareUrl, onCanvasEmbedReady, onCanvasEmbedStart, onClearFile, onCreateNewFile, handleDeleteEntry, onRenameEntry, onRevealInFinder, onShareCodeReady, confirmDelete],
   )
 
   const renderNode = (node: Node, depth: number) => {
@@ -302,7 +309,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
       {deleteTarget && <dialog ref={deleteDialog} aria-labelledby="workspace-delete-title"
         className={`w-[min(90vw,28rem)] rounded border p-4 shadow-[var(--kg-shadow-overlay)] backdrop:bg-black/60 ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.panel.border}`}
         onCancel={event => { event.preventDefault(); answerDelete(null) }} onPointerDown={event => event.stopPropagation()}>
-        <h2 id="workspace-delete-title">Remove source file?</h2>
+        <h2 id="workspace-delete-title">Remove workspace entry?</h2>
         <p className="break-words">{deleteTarget.path}</p>
         <p>{deleteTarget.canDeleteRepositorySeed
           ? 'Remove from browser workspace leaves the repo-backed seed intact.'
@@ -310,7 +317,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
         <footer className="flex flex-wrap justify-end gap-2">
           <button type="button" className="min-h-11 rounded border px-3" onClick={() => answerDelete(null)}>Cancel</button>
           <button type="button" autoFocus disabled={props.readOnly} className="min-h-11 rounded border px-3"
-            onClick={() => answerDelete('workspace')}>Remove from browser workspace</button>
+            onClick={() => answerDelete('workspace')}>Remove from browser workspace (Default)</button>
           {deleteTarget.canDeleteRepositorySeed && <button type="button" disabled={props.readOnly}
             className={`min-h-11 rounded border px-3 ${UI_THEME_TOKENS.status.error}`}
             onClick={() => answerDelete('repository')}>Delete repo-backed seed</button>}

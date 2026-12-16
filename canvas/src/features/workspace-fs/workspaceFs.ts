@@ -18,6 +18,7 @@ import {
 export { CANONICAL_XR_PHYSICS_WORKSPACE_SEED_ENABLED, mergeCanonicalXrPhysicsWorkspaceSeedIntoDocsMirror } from './xrPhysicsDemoSeedSource'
 import { notifyWorkspaceFsChanged } from './workspaceFsEvents'
 import { clearWorkspaceSeedRemoval, isWorkspaceSeedRemovalSuppressed } from './workspaceSeedRemovalState'
+import * as workspaceBrowserRemoval from './workspaceBrowserRemovalState'
 import {
   buildShadowFileEntry,
   deleteShadowEntry,
@@ -89,7 +90,7 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
     }
   }
 
-  return {
+  return workspaceBrowserRemoval.createWorkspaceBrowserRemovalFs({
     ensureSeed: () =>
       run('ensureSeed', async fs => {
         const changed = await fs.ensureSeed()
@@ -98,9 +99,9 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
       }),
     listEntries: () =>
       run('listEntries', async fs => {
-        const list = await fs.listEntries()
+        const list = workspaceBrowserRemoval.filterWorkspaceBrowserEntries(await fs.listEntries())
         for (const entry of list) upsertShadowEntry(entry)
-        return mergeEntriesWithShadow(list)
+        return workspaceBrowserRemoval.filterWorkspaceBrowserEntries(mergeEntriesWithShadow(list))
       }),
     readFileText: (path: WorkspacePath) =>
       run('readFileText', async fs => {
@@ -168,7 +169,7 @@ export const createResilientWorkspaceFs = (inner: WorkspaceFs, generation = fsGe
       }
       return options && Object.hasOwn(options, 'expectedText') ? remove(inner) : run('deleteEntry', remove)
     },
-  }
+  })
 }
 
 export function getWorkspaceFs(): Promise<WorkspaceFs> {

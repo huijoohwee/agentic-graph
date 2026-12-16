@@ -29,6 +29,7 @@ import {
 } from './workspaceSeedProvider'
 import { notifyWorkspaceFsChanged } from './workspaceFsEvents'
 import { getWorkspaceSeedRemovalPaths } from './workspaceSeedRemovalState'
+import { createWorkspaceBrowserRemovalMatcher, getWorkspaceBrowserRemovalPaths } from './workspaceBrowserRemovalState'
 import {
   buildDocsMirrorBasenameSet,
   clearStaleXrPhysicsSourcesIfCanonicalMaterialized,
@@ -180,21 +181,26 @@ export function createWorkspacePersistedFs(resolveDb = getDb): WorkspaceFs {
     if (await migrateLegacyAuthoredMarkdownNotes(collections)) changed = true
     if (await upgradeAuthoredMarkdownNoteInitialDocuments(collections)) changed = true
     const removedSeedPaths = new Set(getWorkspaceSeedRemovalPaths())
+    const removedBrowserPaths = getWorkspaceBrowserRemovalPaths()
+    const isRemovedBrowserPath = createWorkspaceBrowserRemovalMatcher(removedBrowserPaths)
     const docsOnlyMode = readWorkspaceSourceFilesDocsOnlySetting()
     const sourceDocsMirrorEntries = (!docsOnlyMode
       ? []
       : isWorkspaceRepoLocalRunReadyBootstrap() && !isExplicitRepoLocalDocsProjectionConfigured()
         ? await readCanonicalWorkspaceSeedMirrorEntries()
         : await readWorkspaceInitializationDocsMirrorEntries({ preferCompleteDataset: true }))
-      .filter(entry => !removedSeedPaths.has(toWorkspaceDocsMirrorPath(entry.relPath)))
+      .filter(entry => !removedSeedPaths.has(toWorkspaceDocsMirrorPath(entry.relPath))
+        && !isRemovedBrowserPath(toWorkspaceDocsMirrorPath(entry.relPath)))
     const docsMirrorEntries = (docsOnlyMode
       ? sourceDocsMirrorEntries.every(entry => entry.authority === 'agentic-canvas-os-storage')
         ? sourceDocsMirrorEntries
         : await mergeCanonicalXrPhysicsWorkspaceSeedIntoDocsMirror(sourceDocsMirrorEntries)
-      : []).filter(entry => !removedSeedPaths.has(toWorkspaceDocsMirrorPath(entry.relPath)))
+      : []).filter(entry => !removedSeedPaths.has(toWorkspaceDocsMirrorPath(entry.relPath))
+        && !isRemovedBrowserPath(toWorkspaceDocsMirrorPath(entry.relPath)))
     const canonicalWorkspaceSeedEntries = (!docsOnlyMode && isWorkspaceRepoLocalRunReadyBootstrap()
       ? await readCanonicalWorkspaceSeedMirrorEntries()
-      : []).filter(entry => !removedSeedPaths.has(toWorkspaceDocsMirrorPath(entry.relPath)))
+      : []).filter(entry => !removedSeedPaths.has(toWorkspaceDocsMirrorPath(entry.relPath))
+        && !isRemovedBrowserPath(toWorkspaceDocsMirrorPath(entry.relPath)))
     const hasDocsMirrorFiles = sourceDocsMirrorEntries.length > 0
     const hasAnyFilesNow = await collections.entries.find({ selector: { kind: 'file' } }).exec().then(rows => rows.length > 0)
     const canonicalXrDocsMirrorEnabled = CANONICAL_XR_PHYSICS_WORKSPACE_SEED_ENABLED && docsMirrorEntries.some(entry => (
