@@ -91,6 +91,7 @@ jobs:
         with:
           path: agentic-graph
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
@@ -211,6 +212,7 @@ jobs:
           repository: huijoohwee/huijoohwee
           ref: main
           path: huijoohwee
+          persist-credentials: false
 
       - name: Checkout schema mirror for drift verification
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -218,6 +220,7 @@ jobs:
           repository: huijoohwee/huijoohwee.github.io
           ref: main
           path: huijoohwee.github.io
+          persist-credentials: false
 
       - name: Enforce shared owner reuse
         uses: huijoohwee/agentic-os/.github/actions/owner-reuse@0a7ce483537396955aaf5e03085417a0be3cf7fb
@@ -316,6 +319,7 @@ jobs:
           ref: ${{ steps.agentic_canvas_os_docs.outputs.ref }}
           path: agentic-os
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Create immutable app docs catalog manifest
         id: immutable_manifest
@@ -354,6 +358,7 @@ jobs:
         run: npm run --silent collaboration:report:check-result -- collaboration-validation-result.json --report collaboration-contract-report.json --source-revision "$AGENTIC_OS_SOURCE_REVISION"
 
       - name: Upload validated collaboration contract proof
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: collaboration-contract-proof
@@ -412,8 +417,6 @@ jobs:
         working-directory: agentic-graph
         env:
           AGENTIC_OS_LEDGER_ONLY: ${{ steps.change_scope.outputs.ledger_only }}
-          AGENTIC_OS_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AGENTIC_OS_CI_SOURCE_EVIDENCE_DIR: ${{ runner.temp }}
         run: npm run ci:integration
 
@@ -454,11 +457,12 @@ jobs:
         if: ${{ always() && steps.change_scope.outputs.ledger_only != 'true' && steps.integration.outcome == 'failure' }}
         continue-on-error: true
         working-directory: agentic-graph
+        env:
+          AGENTIC_OS_FAILURE_DIAGNOSTICS_DIR: ${{ runner.temp }}/validation-failure-diagnostics
         run: >-
           node --input-type=module -e
           'import { exportFailureDiagnostics } from "./node_modules/agentic-os/bin/agentic-os-validation-stages.mjs";
-          exportFailureDiagnostics(process.cwd(), process.argv[1]);'
-          "$RUNNER_TEMP/validation-failure-diagnostics"
+          exportFailureDiagnostics(process.cwd(), process.env.AGENTIC_OS_FAILURE_DIAGNOSTICS_DIR);'
 
       - name: Retain failed-stage diagnostics
         if: ${{ always() && steps.failure_diagnostics.outcome == 'success' }}
