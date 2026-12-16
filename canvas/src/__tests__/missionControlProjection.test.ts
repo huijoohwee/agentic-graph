@@ -75,8 +75,8 @@ export async function testMissionControlProjection(): Promise<void> {
   assert.equal(savedMission.trace.evaluation.suiteSummary?.coverage.ratio, 0.5)
   assert.throws(() => readRunTrace({ ...raw, evaluation: { status: 'unreported', suiteSummary: {
     ...suiteSummary, statusCounts: { ...suiteSummary.statusCounts, passed: 2 } } } }, 'run'), /suite summary/i)
-  const unsupportedScore = caseResults.map(item => ({ ...item }))
-  unsupportedScore[1] = { ...caseResults[1], metric: { ...caseResults[1]!.metric, score: 0.99 } }
+  const unsupportedScore = JSON.parse(JSON.stringify(caseResults)) as unknown[]
+  ;(unsupportedScore[1] as { metric: { score?: number } }).metric.score = 0.99
   assert.throws(() => readRunTrace({ ...raw, evaluation: { status: 'unreported', suiteSummary, caseResults: unsupportedScore } }, 'run'), /suite case/i)
   assert.equal(trace.spans[0]!.timing.inclusive, 0); assert.equal(trace.spans[0]!.timing.exclusive, null)
   assert.deepEqual(visibleSpanTree(trace.spans, 'retry').map(r => r.span.spanId), ['root', 'retry'])
