@@ -24,6 +24,10 @@ import { readRunIndex, readRunTrace, runRows, RUN_COLUMNS, visibleSpanTree, trac
 
 const GraphCanvasInspection = React.lazy(() => import('@/components/GraphCanvas/GraphCanvasInspection'))
 const views = Object.entries<string>(AGENT_RUN_CANVAS_VIEWS).map(([key, label]) => ({ key, label }))
+export const evaluationScopeNotice = 'Results apply only to this suite, cohort, and recorded revisions. They are not a general safety certification or release approval.'
+export function shouldRenderSubjectEvaluationPanel(retainedSnapshot: boolean, workspace: boolean, view: string): boolean {
+  return !retainedSnapshot && (!workspace || view === 'evidence' || view === 'comparison')
+}
 const button = `${UI_THEME_TOKENS.control.singleLine} inline-block rounded border text-sm disabled:opacity-50 ${UI_THEME_TOKENS.button.neutralMuted}`
 const inputStyle = { minWidth: 0, maxWidth: '100%', border: '1px solid var(--kg-border)', borderRadius: 6,
   background: 'var(--kg-panel-bg)', color: 'var(--kg-text-primary)' } as const
@@ -365,6 +369,38 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
           selectedNodeId={selection.spanId ? spanNodeId(trace.runId, selection.spanId) : null}
           onSelect={id => { const item = trace.spans.find(s => spanNodeId(trace.runId, s.spanId) === id); if (item) chooseSpan(item.spanId) }} /></React.Suspense></>}
         {view === 'evidence' && <><p>Candidate: {trace.candidate.id} @ {trace.candidate.revision}</p>
+          {evaluated?.suiteSummary && <section aria-label="Evaluation suite summary" className="my-2 rounded border p-3">
+            <h4 className="font-semibold">Suite {evaluated.suiteSummary.suiteId} · {evaluated.suiteSummary.status}</h4>
+            <p role="note" className="text-xs">{evaluationScopeNotice}</p>
+            <p className="text-xs">Snapshot {trace.expiresAt <= Date.now() ? 'stale' : 'within retention'} · {trace.partial ? 'partial trace' : 'complete trace'}</p>
+            <p className="text-xs">{evaluated.suiteSummary.coverage.scored}/{evaluated.suiteSummary.caseTotal} cases scored · {evaluated.suiteSummary.trust} · evidence digest {evaluated.suiteSummary.digest}</p>
+            <p className="break-all text-xs">Target {evaluated.suiteSummary.targetDigest} · adapter {evaluated.suiteSummary.adapterDigest} · evaluator {evaluated.suiteSummary.evaluatorDigest}</p>
+            <p className="break-all text-xs">Dataset {evaluated.suiteSummary.datasetDigest} · metric {evaluated.suiteSummary.metricDigest}</p>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 py-2 text-xs sm:grid-cols-4">
+              <dt>Passed</dt><dd>{evaluated.suiteSummary.statusCounts.passed}</dd><dt>Failed</dt><dd>{evaluated.suiteSummary.statusCounts.failed}</dd>
+              <dt>Blocked</dt><dd>{evaluated.suiteSummary.statusCounts.blocked}</dd><dt>Unscored</dt><dd>{evaluated.suiteSummary.statusCounts.unscored}</dd>
+              <dt>Error</dt><dd>{evaluated.suiteSummary.statusCounts.error}</dd><dt>Timeout</dt><dd>{evaluated.suiteSummary.statusCounts.timeout}</dd>
+              <dt>Cancelled</dt><dd>{evaluated.suiteSummary.statusCounts.cancelled}</dd>
+              <dt>Critical</dt><dd>{evaluated.suiteSummary.severityCounts.critical}</dd><dt>High</dt><dd>{evaluated.suiteSummary.severityCounts.high}</dd>
+              <dt>Medium</dt><dd>{evaluated.suiteSummary.severityCounts.medium}</dd><dt>Low</dt><dd>{evaluated.suiteSummary.severityCounts.low}</dd>
+              <dt>Info</dt><dd>{evaluated.suiteSummary.severityCounts.info}</dd>
+              <dt>Security</dt><dd>{evaluated.suiteSummary.categoryCounts.security}</dd><dt>Quality</dt><dd>{evaluated.suiteSummary.categoryCounts.quality}</dd>
+              <dt>Reliability</dt><dd>{evaluated.suiteSummary.categoryCounts.reliability}</dd>
+              <dt>Security P/F/B/U/E/T/C</dt><dd>{['passed', 'failed', 'blocked', 'unscored', 'error', 'timeout', 'cancelled'].map(status => evaluated.suiteSummary!.categoryStatusCounts.security[status]).join('/')}</dd>
+              <dt>Quality P/F/B/U/E/T/C</dt><dd>{['passed', 'failed', 'blocked', 'unscored', 'error', 'timeout', 'cancelled'].map(status => evaluated.suiteSummary!.categoryStatusCounts.quality[status]).join('/')}</dd>
+              <dt>Reliability P/F/B/U/E/T/C</dt><dd>{['passed', 'failed', 'blocked', 'unscored', 'error', 'timeout', 'cancelled'].map(status => evaluated.suiteSummary!.categoryStatusCounts.reliability[status]).join('/')}</dd>
+              <dt>Baseline delta</dt><dd>{evaluated.suiteSummary.baselineDelta ?? 'Unknown'}</dd>
+              <dt>Actual USD</dt><dd>{evaluated.suiteSummary.actualUsd ?? 'Unknown'}</dd>
+            </dl>
+            <ol aria-label="Suite case outcomes" className="space-y-2 py-2 text-xs">
+              {evaluated.suiteSummary.cases.map(item => <li key={item.caseId} className="rounded border p-2">
+                <strong>{item.caseId}</strong> · {item.category} · {item.severity} · {item.status} · {item.observedClass}
+                {item.reasonCode && <span> · {item.reasonCode}</span>}
+                <span> · metric {item.metricStatus}{item.metricStatus === 'reported' && item.score !== null ? ` (${item.score})` : ''}</span>
+                {item.evidenceDigest && <span className="break-all"> · evidence {item.evidenceDigest}</span>}
+              </li>)}
+            </ol>
+          </section>}
           <pre className="max-h-72 overflow-auto text-xs">{JSON.stringify({ profile: trace.profile, subjectDigest, evaluation: evaluated, component: span?.component, links: span?.links, timing: span?.timing, usage: span?.cost, resources: span?.resources }, null, 2)}</pre></>}
       </div>
 
@@ -377,7 +413,7 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
         <button className={button} onClick={exportMetadata}>Export metadata</button>
         {!workspace && !retained && <button className={button} disabled={expiry <= Date.now()} onClick={openWorkspace}>Open in Editor Workspace</button>}
       </div>
-      {((!workspace && !retained) || view === "evidence" || view === "comparison") && <section aria-label="Subject evaluation" className="rounded border p-3">
+      {shouldRenderSubjectEvaluationPanel(Boolean(retained), workspace, view) && <section aria-label="Subject evaluation" className="rounded border p-3">
         <h4 className="font-semibold">{selection.spanId ? `Span ${selection.spanId}` : 'Whole run'} · {evaluated?.status ?? 'unevaluated'}</h4>
         <p className="text-xs">{selection.spanId && !span ? 'Selected span is outside this page; return to its page to evaluate.' : `Score: ${evaluated?.score ?? 'Unknown'} ${evaluated?.reason ?? ''}`}</p>
         <div className="flex flex-wrap gap-2 py-2">

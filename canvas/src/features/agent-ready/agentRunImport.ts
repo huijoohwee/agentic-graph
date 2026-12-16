@@ -28,6 +28,14 @@ export function readAgentRunImport(text: string, fileName: string, importedAt = 
   for (let offset=32; offset<rows.length; offset+=32) trace.spans.push(...readRunTrace({ ...normalizedWire, spans: rows.slice(offset,offset+32) }, trace.runId).spans)
   if (new Set(trace.spans.map(s=>s.spanId)).size !== trace.spans.length) throw Error('Duplicate span identity.')
   if (wire.status === 'blocked') trace.status = 'blocked'
+  const downgradeImportedEvaluation = (evaluation: RunTrace['evaluation']) => {
+    evaluation.status = 'untrusted'
+    evaluation.score = null
+    evaluation.reason = 'Imported evaluation is untrusted.'
+    if (evaluation.suiteSummary) evaluation.suiteSummary.trust = 'untrusted'
+  }
+  downgradeImportedEvaluation(trace.evaluation)
+  trace.spans.forEach(span => downgradeImportedEvaluation(span.evaluation))
   trace.localImport = { fileName: fileName.slice(0, 240), importedAt }
   trace.nextCursor = null // A local file cannot carry a capability to fetch further runtime pages.
   const selected = typeof value.selectedSpanId === 'string' && trace.spans.some(span => span.spanId === value.selectedSpanId) ? value.selectedSpanId : null

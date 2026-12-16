@@ -50,7 +50,10 @@ test('Mission v2 retains the complete reference and file associations through co
   const settings = { version: 1 as const, widgets: { 'mission:index-economics': { expanded: false }, 'mission:tree': { aspectRatio: 'custom' as const, width: 612, height: 411 } },
     boards: { mission: [['mission:tree', 'mission:codebase']] } }
   const markdown = projectDashboardMarkdown(referenceTemplate, input, settings, files), snapshot = readDashboardSnapshot(markdown)!
-  assert.deepEqual(snapshot.mission?.trace, mission.trace)
+  const importedTrace = structuredClone(mission.trace)
+  importedTrace.evaluation.status = 'untrusted'; importedTrace.evaluation.score = null
+  importedTrace.spans.forEach(span => { span.evaluation.status = 'untrusted'; span.evaluation.score = null })
+  assert.deepEqual(snapshot.mission?.trace, importedTrace)
   assert.deepEqual(snapshot.mission?.schema, JSON.parse(JSON.stringify(mission.schema)))
   assert.deepEqual(snapshot.files, files)
   assert.deepEqual(snapshot.configuration.boards?.mission, settings.boards.mission)
@@ -190,7 +193,10 @@ export async function testDashboardMarkdownWorkspacePersistence() {
       assert.equal((await readDashboardWidgetConfiguration()).sourcePath, paths.output)
       await controlDashboardWidget({ operation: 'collapse', id: 'mission:index-economics' })
       assert.equal(readDashboardSnapshot((await fs.readFileText(paths.output))!)!.configuration.widgets['mission:index-economics'].expanded, false)
-      assert.deepEqual(readDashboardSnapshot((await fs.readFileText(paths.output))!)!.mission?.trace, mission.trace)
+      const importedTrace = structuredClone(mission.trace)
+      importedTrace.evaluation.status = 'untrusted'; importedTrace.evaluation.score = null
+      importedTrace.spans.forEach(span => { span.evaluation.status = 'untrusted'; span.evaluation.score = null })
+      assert.deepEqual(readDashboardSnapshot((await fs.readFileText(paths.output))!)!.mission?.trace, importedTrace)
     } finally { await fs.deleteEntry(paths.input, { mirrorToHost: false }); await fs.deleteEntry(paths.output, { mirrorToHost: false }); useMarkdownExplorerStore.getState().setActivePath(path); await readDashboardWidgetConfiguration() }
 
     // Source edits between read and write must survive instead of being replaced by stale Props.
