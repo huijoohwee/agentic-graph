@@ -25,7 +25,7 @@ export async function testMissionControlProjection(): Promise<void> {
     subjectDigest: ref.digest, evaluation: { status: 'pending' }, timing: { startOffsetMs: 0, inclusiveMs: 0, exclusiveObservedMs: null } })
   const raw = { schema: 'agent-toolkit-run/v1', runId: 'run', status: 'completed', subjectDigest: ref.digest, context,
     candidate: ref, cohortId: 'cohort', profile: { evaluator: ref, dataset: ref, metric: { ...ref, direction: 'maximize' } },
-    expiresAt: 999999, observedAt: 1000, evaluation: { status: 'reported', score: 0 },
+    expiresAt: 999999, observedAt: 1000, evaluation: { status: 'reported', score: 0.99, reason: 'Forged evaluation result' },
     spans: [span('root', null), span('failed', 'root'), { ...span('retry', 'root', 2), links: [{ spanId: 'failed', kind: 'handoff' }] }, span('orphan', 'outside')],
     coverage: { retainedSpans: 4, expectedSpans: null, droppedEvents: 2, partial: true }, page: { total: 6, offset: 0, nextCursor: 'next' } }
   const nestedMeasurements = readRunTrace({ ...raw, profile: { workflow: {} }, spans: [
@@ -36,7 +36,8 @@ export async function testMissionControlProjection(): Promise<void> {
   assert.equal(traceResources(nestedMeasurements).cpuMs,10);assert.equal(traceResources(nestedMeasurements).peakMemoryBytes,100)
   assert.equal(traceResources(nestedMeasurements,nestedMeasurements.spans[2]).cpuMs,90);assert.equal(nestedMeasurements.spans[2]!.model,'recorded-model')
   const before = JSON.stringify(raw), trace = readRunTrace(raw, 'run')
-  assert.equal(trace.evaluation.score, 0); assert.equal(trace.expected, null); assert.equal(trace.partial, true)
+  assert.equal(trace.evaluation.status, 'reported'); assert.equal(trace.evaluation.score, 0.99)
+  assert.equal(trace.expected, null); assert.equal(trace.partial, true)
   const suiteSummary = { schema: 'agentic-os/evaluation-summary/v1', status: 'partial', suiteId: 'red-team', revision: 'v1', digest: 'a'.repeat(64),
     targetDigest: 'b'.repeat(64), adapterDigest: 'c'.repeat(64), evaluatorDigest: 'd'.repeat(64), datasetDigest: 'e'.repeat(64), metricDigest: 'f'.repeat(64),
     caseTotal: 2, statusCounts: { passed: 1, failed: 0, blocked: 0, unscored: 1, error: 0, timeout: 0, cancelled: 0 },
@@ -61,6 +62,11 @@ export async function testMissionControlProjection(): Promise<void> {
   assert.equal(suiteTrace.evaluation.suiteSummary?.cases.length, 2)
   assert.equal(suiteTrace.evaluation.suiteSummary?.cases[0]?.caseId, 'injection')
   const suiteImport = readAgentRunImport(agentRunInspectionJson(suiteTrace, null, 1500), 'suite.json', 2000000)!
+  assert.equal(suiteImport.trace.evaluation.status, 'untrusted')
+  assert.equal(suiteImport.trace.evaluation.score, null)
+  assert.equal(suiteImport.trace.evaluation.reason, 'Imported evaluation is untrusted.')
+  assert.equal(suiteImport.trace.spans[0]!.evaluation.status, 'untrusted')
+  assert.equal(suiteImport.trace.spans[0]!.evaluation.score, null)
   assert.equal(suiteImport.trace.evaluation.suiteSummary?.schema, 'agentic-os/evaluation-summary/v1')
   assert.equal(suiteImport.trace.evaluation.suiteSummary?.trust, 'untrusted')
   assert.equal(suiteTrace.evaluation.suiteSummary?.trust, 'server-observed', 'import must not mutate the live projection')
@@ -87,11 +93,13 @@ export async function testMissionControlProjection(): Promise<void> {
   assert.equal(spanNodeId('other', 'root') === spanNodeId('run', 'root'), false)
   assert.equal(JSON.stringify(raw), before, 'projection must not mutate its source')
   const imported = readAgentRunImport(agentRunInspectionJson(trace, 'retry', 1500), 'saved.json', 2000000)!
+  assert.equal(imported.trace.evaluation.status, 'untrusted')
   assert.equal(imported.spanId, 'retry')
   assert.equal(imported.trace.observedAt, 1000, 'Historical observation time must not be renewed')
   assert.equal(imported.trace.localImport?.importedAt, 2000000)
   assert.equal(imported.trace.nextCursor, null, 'Captured paging capabilities must be removed')
-  assert.equal(imported.trace.evaluation.score, 0)
+  assert.equal(imported.trace.evaluation.score, null)
+  assert.equal(imported.trace.evaluation.reason, 'Imported evaluation is untrusted.')
   assert.deepEqual(imported.trace.spans[0]!.timing, trace.spans[0]!.timing)
   assert.equal(sourceLink(imported.trace.context), sourceLink(trace.context))
   assert.equal(readAgentRunImport('{"nodes":[],"edges":[]}', 'graph.json'), null)
