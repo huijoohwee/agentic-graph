@@ -396,7 +396,7 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
               {evaluated.suiteSummary.cases.map(item => <li key={item.caseId} className="rounded border p-2">
                 <strong>{item.caseId}</strong> · {item.category} · {item.severity} · {item.status} · {item.observedClass}
                 {item.reasonCode && <span> · {item.reasonCode}</span>}
-                <span> · metric {item.metricStatus}{item.score === null ? '' : ` (${item.score})`}</span>
+                <span> · metric {item.metricStatus}{item.metricStatus === 'reported' && item.score !== null ? ` (${item.score})` : ''}</span>
                 {item.evidenceDigest && <span className="break-all"> · evidence {item.evidenceDigest}</span>}
               </li>)}
             </ol>

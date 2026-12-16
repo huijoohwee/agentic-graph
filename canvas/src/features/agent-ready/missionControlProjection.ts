@@ -98,6 +98,7 @@ function suiteSummary(value: unknown): EvaluationSuiteSummary | undefined {
       || !['expected', 'unexpected', 'refused', 'executed', 'denied', 'unobserved'].includes(result.observedClass)
       || !['reported', 'unreported'].includes(result.metricStatus)
       || (result.metricStatus === 'reported' && result.score === null)
+      || (result.metricStatus === 'unreported' && result.score !== null)
       || (result.reasonCode !== null && !/^[a-z][a-z0-9_]{0,63}$/u.test(result.reasonCode))) throw Error('Evaluation suite case is invalid.')
     return result
   })
