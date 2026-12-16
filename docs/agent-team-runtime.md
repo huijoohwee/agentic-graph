@@ -57,9 +57,11 @@ conversation ownership, or final-answer ownership. The runtime passes
 
 The checked-in runtime-ready source is
 `data/config/agents/agent-teams/collaborative-intelligence.json`. It binds one
-collaboration manager, one evidence scout, and one risk reviewer to the exact
-`workflow.collaborative-intelligence@1.0.0` two-branch workflow and
-`review.local-operator@1.0.0`. The owner registry lives at
+collaboration manager, one evidence scout, and one risk reviewer through
+`team.collaborative-intelligence@1.0.1` with an 8,000-token and `$0` cost cap
+to the exact `workflow.collaborative-intelligence@1.0.0` two-branch workflow
+and `review.local-operator@1.0.0`. Its existing 180,000 ms run-time ceiling
+remains stricter than the product's proposed 15-minute maximum. The owner registry lives at
 `data/config/agents/agent-team-workflows.json`; callers cannot alter or extend
 it through MCP.
 
