@@ -311,3 +311,66 @@ export async function testImportWorkspaceUrlPdfReuseAlsoPrunesLegacyWebsiteHostF
     globalThis.fetch = originalFetch
   }
 }
+
+export async function testImportWorkspaceUrlPdfReimportsAndPrunesLegacyFlatNote() {
+  const originalFetch = globalThis.fetch
+  try {
+    const legacyPdfText = [
+      '---',
+      'kgPdfWorkspaceDocId: "legacy-doc"',
+      'kgPdfWorkspaceOutputDirRel: ".agentic-graph-workspace/pdf-md"',
+      '---',
+      '',
+      '## Legacy flat PDF note',
+    ].join('\n')
+    const fs = createMemoryWorkspaceFs({
+      initialEntries: [
+        { path: '/notes', parentPath: '/', kind: 'folder', name: 'notes', updatedAtMs: 0 },
+        { path: '/notes/NAIS_update.md.md', parentPath: '/notes', kind: 'file', name: 'NAIS_update.md.md', updatedAtMs: 1, text: legacyPdfText },
+      ],
+    })
+    await seedUrlSource(
+      '/notes/NAIS_update.md.md',
+      'https://isomer-user-content.by.gov.sg/39/cb52d9a0-0d6c-484d-96fe-571031b37eb7/NAIS_update.pdf',
+      legacyPdfText,
+    )
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.startsWith('/__pdf_workspace/import?')) {
+        return new Response(JSON.stringify({
+          ok: true,
+          docId: 'doc-url',
+          name: 'NAIS_update.md',
+          artifacts: {
+            mdRelPath: '.agentic-graph-workspace/pdf-md/doc-url/output.md',
+            anchorMapRelPath: '.agentic-graph-workspace/pdf-md/doc-url/anchor-map.json',
+            reportRelPath: '.agentic-graph-workspace/pdf-md/doc-url/conversion-report.json',
+          },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+      if (url.startsWith('/__pdf_workspace/doc/doc-url?')) {
+        return new Response(JSON.stringify({
+          ok: true,
+          docId: 'doc-url',
+          meta: { docId: 'doc-url', title: 'NAIS_update.pdf', sourceName: 'NAIS_update.pdf', createdAtMs: 1, updatedAtMs: 2 },
+          markdown: '## Page 1\n\nFresh PDF import',
+          anchorMap: { docId: 'doc-url', nodes: [], domIdByAnchorId: {} },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+      throw new Error(`unexpected fetch ${url}`)
+    }) as typeof fetch
+
+    const result = await importWorkspaceUrl({
+      fs,
+      urlRaw: 'https://isomer-user-content.by.gov.sg/39/cb52d9a0-0d6c-484d-96fe-571031b37eb7/NAIS_update.pdf',
+      parentPath: '/notes',
+    })
+    assert.deepEqual(result.createdPaths, ['/notes/NAIS_update/NAIS_update.md'])
+    assert.deepEqual(result.removedPaths, ['/notes/NAIS_update.md.md'])
+    assert.equal(await fs.readFileText('/notes/NAIS_update.md.md'), null)
+    assert.ok(await fs.readFileText('/notes/NAIS_update/NAIS_update.md'))
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+}

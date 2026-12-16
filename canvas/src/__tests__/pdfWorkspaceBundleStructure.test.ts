@@ -37,6 +37,28 @@ export async function testPdfWorkspaceCollectionsMigrateLegacyFlatNotesIntoBundl
   assert.ok(migrated?.previousPaths?.includes('/notes/Dola Work × Lark 案例演示｜中英全文.md.md'))
 }
 
+export async function testMemoryWorkspaceEnsureSeedMigratesLegacyFlatPdfNoteIntoBundleFolder() {
+  const fs = createMemoryWorkspaceFs({
+    initialEntries: [
+      { path: '/notes', parentPath: '/', kind: 'folder', name: 'notes', updatedAtMs: 0 },
+      {
+        path: '/notes/Dola Work × Lark 案例演示｜中英全文.md.md',
+        parentPath: '/notes',
+        kind: 'file',
+        name: 'Dola Work × Lark 案例演示｜中英全文.md.md',
+        updatedAtMs: 1,
+        text: PDF_NOTE_TEXT,
+      },
+    ],
+  })
+
+  await fs.ensureSeed()
+  const entries = await fs.listEntries()
+  assert.equal(entries.some(entry => entry.path === '/notes/Dola Work × Lark 案例演示｜中英全文.md.md'), false)
+  assert.ok(entries.some(entry => entry.path === '/notes/Dola Work × Lark 案例演示｜中英全文' && entry.kind === 'folder'))
+  assert.ok(entries.some(entry => entry.path === '/notes/Dola Work × Lark 案例演示｜中英全文/Dola Work × Lark 案例演示｜中英全文.md' && entry.kind === 'file'))
+}
+
 export async function testImportPdfFileCreatesBundleFolderAndSingleMarkdownName() {
   const originalFetch = globalThis.fetch
   globalThis.fetch = (async (input: RequestInfo | URL) => {

@@ -8,6 +8,7 @@ import { persistImportInventory } from '@/features/workspace-fs/importInventoryP
 import { readPdfWorkspaceOutputDirRel } from '@/lib/pdf/pdfWorkspacePreferences'
 import { importPdfWorkspaceMarkdownFromUrl } from '@/lib/pdf/pdfWorkspaceImportedMarkdown'
 import { buildPdfWorkspaceBundleFolderName } from '@/lib/pdf/pdfWorkspacePathUtils'
+import { isPdfWorkspaceDocumentBundled } from '@/lib/pdf/pdfWorkspacePathUtils'
 import {
   beginPdfUrlImport,
   endPdfUrlImport,
@@ -74,6 +75,29 @@ async function removeLegacyWebsiteStylePdfUrlArtifacts(args: {
   return removed
 }
 
+async function removeLegacyFlatPdfUrlArtifacts(args: {
+  fs: WorkspaceFs
+  sourceUrl: string
+  keepPath: WorkspacePath
+}): Promise<WorkspacePath[]> {
+  const keepPath = normalizeWorkspacePath(args.keepPath)
+  const index = loadWorkspaceSourceIndex()
+  const removed: WorkspacePath[] = []
+  for (const entry of await args.fs.listEntries()) {
+    const path = normalizeWorkspacePath(entry.path)
+    if (entry.kind !== 'file' || path === keepPath || isPdfWorkspaceDocumentBundled(path)) continue
+    const source = index[path]
+    if (source?.kind !== 'url' || source.url !== args.sourceUrl || !source.importState) continue
+    const text = await args.fs.readFileText(path)
+    if (!text || !parsePdfWorkspaceFrontmatter(text)) continue
+    if (source.importState.outputDigest !== await importContentDigest(text)) continue
+    await args.fs.deleteEntry(path, { expectedText: text })
+    setWorkspaceEntrySource(path, null, { persist: 'sync' })
+    removed.push(path)
+  }
+  return removed
+}
+
 export async function importWorkspacePdfUrl(args: {
   fs: WorkspaceFs
   urlRaw: string
@@ -97,9 +121,12 @@ export async function importWorkspacePdfUrl(args: {
   }
 
   const saved = await findSavedUrlImport(args.fs, sourceUrl,
-    candidate => !!parsePdfWorkspaceFrontmatter(candidate.text || ''))
+    candidate => !!parsePdfWorkspaceFrontmatter(candidate.text || '') && isPdfWorkspaceDocumentBundled(candidate.path))
   if (saved) {
-    const removedPaths = await removeLegacyWebsiteStylePdfUrlArtifacts({ fs: args.fs, sourceUrl, keepPath: saved.path })
+    const removedPaths = [
+      ...await removeLegacyWebsiteStylePdfUrlArtifacts({ fs: args.fs, sourceUrl, keepPath: saved.path }),
+      ...await removeLegacyFlatPdfUrlArtifacts({ fs: args.fs, sourceUrl, keepPath: saved.path }),
+    ]
     return {
       createdPaths: [saved.path],
       sources: [{ path: saved.path, source: saved.source }],
@@ -151,7 +178,10 @@ export async function importWorkspacePdfUrl(args: {
     const normalized = normalizeWorkspacePath(createdPath)
     const sources: WorkspaceImportResult['sources'] = [{ path: normalized, source: { kind: 'url', url: sourceUrl } }]
     await recordUrlImport(args.fs, normalized, sourceUrl)
-    const removedPaths = await removeLegacyWebsiteStylePdfUrlArtifacts({ fs: args.fs, sourceUrl, keepPath: normalized })
+    const removedPaths = [
+      ...await removeLegacyWebsiteStylePdfUrlArtifacts({ fs: args.fs, sourceUrl, keepPath: normalized }),
+      ...await removeLegacyFlatPdfUrlArtifacts({ fs: args.fs, sourceUrl, keepPath: normalized }),
+    ]
     return {
       createdPaths: [normalized],
       sources,
