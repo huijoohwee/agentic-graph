@@ -1,6 +1,5 @@
 import React from 'react'
 import { Link as LinkIcon, ShieldCheck, Share2, CodeXml, FolderOpen, Copy, TextSelect, FilePlus, Eraser, Pencil, Trash2, MoreHorizontal } from 'lucide-react'
-import { DialogActionButton, DialogShell } from 'agentic-design-system/react/panels'
 import type { WorkspaceDeleteMode, WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { WORKSPACE_ROOT_PATH } from '@/features/workspace-fs/path'
 import {
@@ -10,6 +9,11 @@ import {
 } from '@/features/workspace-fs/workspaceBrowserRemovalState'
 import { sortWorkspaceEntriesForExplorer } from '@/features/workspace-fs/workspaceFs'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
+
+const SharedDeleteDialogShell = React.lazy(() => import('agentic-design-system/react/panels')
+  .then(({ DialogShell }) => ({ default: DialogShell })))
+const SharedDeleteDialogActionButton = React.lazy(() => import('agentic-design-system/react/panels')
+  .then(({ DialogActionButton }) => ({ default: DialogActionButton })))
 import { DirectoryTreeBranch, DirectoryTreeRow, DirectoryTreeDisclosure, DirectoryTreeFileButton, DirectoryTreeChildren } from '@/lib/ui/DirectoryTreeControls'
 import { formatMediaTimestampSeconds } from 'grph-shared/rich-media/providers'
 import { SAVED_FRAME_PAGE_SIZE, VIDEO_FRAME_FILE_RE } from '@/lib/rich-media/videoFrameAssets'
@@ -315,15 +319,15 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
       {renderNode(tree, 0)}
       {preview && <React.Suspense fallback={null}><MediaLightbox open kind="image" src={preview.url}
         alt={preview.name} title={preview.path} onClose={() => setPreview(null)} /></React.Suspense>}
-      {deleteTarget && <DialogShell open title="Remove workspace entry?" onClose={() => answerDelete(null)} footer={<>
-        <DialogActionButton icon="X" onClick={() => answerDelete(null)}>Cancel</DialogActionButton>
-        <DialogActionButton icon="CircleX" tone={deleteRepositorySeed ? 'destructive' : 'default'}
+      {deleteTarget && <React.Suspense fallback={null}><SharedDeleteDialogShell open title="Remove workspace entry?" onClose={() => answerDelete(null)} footer={<>
+        <SharedDeleteDialogActionButton icon="X" onClick={() => answerDelete(null)}>Cancel</SharedDeleteDialogActionButton>
+        <SharedDeleteDialogActionButton icon="CircleX" tone={deleteRepositorySeed ? 'destructive' : 'default'}
           autoFocus disabled={props.readOnly}
           onClick={() => answerDelete(deleteRepositorySeed ? 'repository' : 'workspace')}>
           {deleteRepositorySeed
             ? 'Remove from browser workspace and delete repo-backed seed'
             : 'Remove from browser workspace'}
-        </DialogActionButton>
+        </SharedDeleteDialogActionButton>
       </>}>
         <p className="break-words">{deleteTarget.path}</p>
         <p>{deleteTarget.canDeleteRepositorySeed
@@ -338,7 +342,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
         {!deleteTarget.canDeleteRepositorySeed && <p className={`mb-3 text-xs ${UI_THEME_TOKENS.text.secondary}`}>
           Unavailable: this entry has no supported repo-backed seed deletion path.
         </p>}
-      </DialogShell>}
+      </SharedDeleteDialogShell></React.Suspense>}
       {contextMenu ? <>
         <AnchorOverlay open anchorPoint={{ left: contextMenu.x, top: contextMenu.y }} align="bottom-left"
           dismissalGroup={contextOverlayGroup} panelRef={contextPanelRef}
