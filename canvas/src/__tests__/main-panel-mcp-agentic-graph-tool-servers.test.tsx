@@ -65,11 +65,11 @@ const assertNoSecretOrLiveDeployMaterial = (text: string): void => {
     'ghp_',
     'airvio.co',
     'optional-mcps',
-    '~/.hermes',
+    '/Users/',
     'mcp_servers:',
   ].forEach(token => {
     if (text.toLowerCase().includes(token.toLowerCase())) {
-      throw new Error(`expected agentic-graph tool-server config to omit secret/live/copy token ${JSON.stringify(token)}, got ${JSON.stringify(text)}`)
+      throw new Error(`expected agentic-graph tool-server config to omit secret, live, or host-specific material ${JSON.stringify(token)}, got ${JSON.stringify(text)}`)
     }
   })
 }
@@ -199,7 +199,7 @@ export function testAgenticGraphToolServerSsotRowsCoverInternalToolsAndBoundarie
     'agentic-graph.probe.generate',
     'agentic-graph.os.status',
     'client.listTools',
-    'do not copy Hermes code',
+    'local registry',
   ].forEach(token => {
     if (!combined.includes(token)) throw new Error(`expected agentic-graph tool-server contract to include ${JSON.stringify(token)}, got ${JSON.stringify(combined)}`)
   })

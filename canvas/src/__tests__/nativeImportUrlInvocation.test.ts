@@ -212,10 +212,13 @@ export const testNativeImportUrlCardAndChatDispatchBeforeProvider = () => {
     path.resolve(process.cwd(), 'src/features/chat/FloatingPanelChat.tsx'),
     'utf8',
   )
-  for (const forbidden of ['parseChatIngestUrlCommand', 'importUrlViaDeerFlowAndApply']) {
+  for (const forbidden of ['parseChatIngestUrlCommand']) {
     if (chatSurfaceSource.includes(forbidden)) {
       throw new Error(`expected Chat to have no legacy Import URL bypass through ${forbidden}`)
     }
+  }
+  if (/\bimportUrlVia[A-Z][\w]*/.test(chatSurfaceSource)) {
+    throw new Error('expected Chat to avoid provider-specific Import URL bypasses')
   }
   if (!chatSurfaceSource.includes('!canSubmitChatWithoutModel(input)')) {
     throw new Error('expected model-free Chat submission to remain enabled for typed Import URL errors')

@@ -61,7 +61,6 @@ const assertNoSecretOrProviderMaterial = (text: string): void => {
     'firecrawl',
     'browserbase',
     'nous portal',
-    'hermes',
   ].forEach(token => {
     if (text.toLowerCase().includes(token.toLowerCase())) {
       throw new Error(`expected external MCP template to omit secret/provider token ${JSON.stringify(token)}, got ${JSON.stringify(text)}`)

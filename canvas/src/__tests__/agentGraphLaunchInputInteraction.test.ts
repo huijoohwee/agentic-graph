@@ -431,7 +431,7 @@ export async function testAgentGraphLaunchImportUrlOffersRateLimitedRepositoryRe
     const importControls = container.querySelector('[aria-label="URL import actions"]')
     assert.ok(importControls)
     assert.ok(importControls.querySelector('button[aria-label="Crawl website headlessly"]'))
-    assert.equal(importControls.querySelector('button[aria-label*="DeerFlow"]'), null)
+    assert.equal(importControls.querySelectorAll('button').length, 2)
 
     const input = container.querySelector('input.kg-import-url-input')
     const confirm = container.querySelector('button.kg-import-url-confirm')
