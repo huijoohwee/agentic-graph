@@ -9,6 +9,11 @@ import {
 } from '@/features/workspace-fs/workspaceBrowserRemovalState'
 import { sortWorkspaceEntriesForExplorer } from '@/features/workspace-fs/workspaceFs'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
+
+const SharedDeleteDialogShell = React.lazy(() => import('agentic-design-system/react/panels')
+  .then(({ DialogShell }) => ({ default: DialogShell })))
+const SharedDeleteDialogActionButton = React.lazy(() => import('agentic-design-system/react/panels')
+  .then(({ DialogActionButton }) => ({ default: DialogActionButton })))
 import { DirectoryTreeBranch, DirectoryTreeRow, DirectoryTreeDisclosure, DirectoryTreeFileButton, DirectoryTreeChildren } from '@/lib/ui/DirectoryTreeControls'
 import { formatMediaTimestampSeconds } from 'grph-shared/rich-media/providers'
 import { SAVED_FRAME_PAGE_SIZE, VIDEO_FRAME_FILE_RE } from '@/lib/rich-media/videoFrameAssets'
@@ -125,15 +130,14 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
   const contextPanelRef = React.useRef<HTMLElement | null>(null)
   const contextOverlayGroup = React.useId()
   const [deleteTarget, setDeleteTarget] = React.useState<{ path: string; canDeleteRepositorySeed: boolean } | null>(null)
-  const deleteDialog = React.useRef<HTMLDialogElement | null>(null)
+  const [deleteRepositorySeed, setDeleteRepositorySeed] = React.useState(false)
   const deleteAnswer = React.useRef<((mode: WorkspaceDeleteMode | null) => void) | null>(null)
   const answerDelete = React.useCallback((mode: WorkspaceDeleteMode | null) => {
-    deleteAnswer.current?.(mode); deleteAnswer.current = null; setDeleteTarget(null)
+    deleteAnswer.current?.(mode); deleteAnswer.current = null; setDeleteRepositorySeed(false); setDeleteTarget(null)
   }, [])
   const confirmDelete = React.useCallback((path: string, canDeleteRepositorySeed: boolean) => new Promise<WorkspaceDeleteMode | null>(resolve => {
-    deleteAnswer.current?.(null); deleteAnswer.current = resolve; setDeleteTarget({ path, canDeleteRepositorySeed })
+    deleteAnswer.current?.(null); deleteAnswer.current = resolve; setDeleteRepositorySeed(false); setDeleteTarget({ path, canDeleteRepositorySeed })
   }), [])
-  React.useEffect(() => { if (deleteTarget) deleteDialog.current?.showModal?.() }, [deleteTarget])
   React.useEffect(() => () => { deleteAnswer.current?.(null) }, [])
 
   const closeContextMenu = React.useCallback(() => {
@@ -315,23 +319,30 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
       {renderNode(tree, 0)}
       {preview && <React.Suspense fallback={null}><MediaLightbox open kind="image" src={preview.url}
         alt={preview.name} title={preview.path} onClose={() => setPreview(null)} /></React.Suspense>}
-      {deleteTarget && <dialog ref={deleteDialog} aria-labelledby="workspace-delete-title"
-        className={`w-[min(90vw,28rem)] rounded border p-4 shadow-[var(--kg-shadow-overlay)] backdrop:bg-black/60 ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.panel.border}`}
-        onCancel={event => { event.preventDefault(); answerDelete(null) }} onPointerDown={event => event.stopPropagation()}>
-        <h2 id="workspace-delete-title">Remove workspace entry?</h2>
+      {deleteTarget && <React.Suspense fallback={null}><SharedDeleteDialogShell open title="Remove workspace entry?" onClose={() => answerDelete(null)} footer={<>
+        <SharedDeleteDialogActionButton icon="X" onClick={() => answerDelete(null)}>Cancel</SharedDeleteDialogActionButton>
+        <SharedDeleteDialogActionButton icon="CircleX" tone={deleteRepositorySeed ? 'destructive' : 'default'}
+          autoFocus disabled={props.readOnly}
+          onClick={() => answerDelete(deleteRepositorySeed ? 'repository' : 'workspace')}>
+          {deleteRepositorySeed
+            ? 'Remove from browser workspace and delete repo-backed seed'
+            : 'Remove from browser workspace'}
+        </SharedDeleteDialogActionButton>
+      </>}>
         <p className="break-words">{deleteTarget.path}</p>
         <p>{deleteTarget.canDeleteRepositorySeed
           ? 'Remove from browser workspace leaves the repo-backed seed intact.'
           : 'This removes only the browser workspace entry.'}</p>
-        <footer className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="min-h-11 rounded border px-3" onClick={() => answerDelete(null)}>Cancel</button>
-          <button type="button" autoFocus disabled={props.readOnly} className="min-h-11 rounded border px-3"
-            onClick={() => answerDelete('workspace')}>Remove from browser workspace (Default)</button>
-          {deleteTarget.canDeleteRepositorySeed && <button type="button" disabled={props.readOnly}
-            className={`min-h-11 rounded border px-3 ${UI_THEME_TOKENS.status.error}`}
-            onClick={() => answerDelete('repository')}>Delete repo-backed seed</button>}
-        </footer>
-      </dialog>}
+        <label className={`mb-1 flex min-h-11 items-center gap-2 rounded border px-3 ${UI_THEME_TOKENS.panel.border} ${deleteTarget.canDeleteRepositorySeed && !props.readOnly ? 'cursor-pointer' : 'cursor-not-allowed opacity-55'}`}>
+          <input type="checkbox" checked={deleteRepositorySeed}
+            disabled={props.readOnly || !deleteTarget.canDeleteRepositorySeed}
+            onChange={event => setDeleteRepositorySeed(event.target.checked)} />
+          Delete repo-backed seed
+        </label>
+        {!deleteTarget.canDeleteRepositorySeed && <p className={`mb-3 text-xs ${UI_THEME_TOKENS.text.secondary}`}>
+          Unavailable: this entry has no supported repo-backed seed deletion path.
+        </p>}
+      </SharedDeleteDialogShell></React.Suspense>}
       {contextMenu ? <>
         <AnchorOverlay open anchorPoint={{ left: contextMenu.x, top: contextMenu.y }} align="bottom-left"
           dismissalGroup={contextOverlayGroup} panelRef={contextPanelRef}
