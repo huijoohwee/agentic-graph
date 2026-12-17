@@ -519,6 +519,7 @@ export function MarkdownWorkspaceSourceFilesList(props: MarkdownWorkspaceSourceF
         : loadError ? <p className={`${UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_EMPTY_STATE_CLASSNAME} px-2 py-1 ${textSizeClass} ${UI_THEME_TOKENS.status.error}`}>Failed: {loadError}</p>
         : <MarkdownFileTree
         entries={projection.entries.filter(entry => entry !== demoEntry || !props.search || entry.name.toLowerCase().includes(props.search.toLowerCase()))}
+        readOnly={!!importSession?.importing} canRemoveUnsavedEntry={entry => entry.kind === 'folder' && projection.pendingPaths.has(entry.path)}
         expandedPaths={treeExpandedPaths}
         toggleExpanded={toggleTreeFolder}
         activePath={selectedPath}

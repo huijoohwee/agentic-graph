@@ -3,7 +3,8 @@ import type { WorkspaceDeleteMode, WorkspacePath } from '@/features/workspace-fs
 import { WORKSPACE_ROOT_PATH, normalizeWorkspacePath, workspaceBasename, workspaceDocumentKey } from '@/features/workspace-fs/path'
 import { isInitializationWorkspacePath } from '@/features/workspace-fs/workspaceFs'
 import { deleteWorkspaceDocsMirrorEntry } from '@/features/workspace-fs/workspaceSeedLocalMirrorAuthority'
-import { clearWorkspaceSeedRemoval, recordWorkspaceSeedRemoval } from '@/features/workspace-fs/workspaceSeedRemovalState'
+import { isWorkspaceBrowserRemovalPath, isWorkspaceBrowserRemovalSuppressed } from '@/features/workspace-fs/workspaceBrowserRemovalState'
+import { clearWorkspaceSeedRemoval, isWorkspaceSeedRemovalSuppressed, recordWorkspaceSeedRemoval } from '@/features/workspace-fs/workspaceSeedRemovalState'
 import {
   extractYamlFrontmatterBlock,
   normalizeWebpageFrontmatterView,
@@ -26,6 +27,7 @@ import { assertWorkspaceRefreshBaseline, recordWorkspaceRefreshReceipt } from '.
 import { fetchPdfWorkspaceDoc } from '@/lib/pdf/pdfWorkspaceClient'
 import { buildPdfWorkspaceMarkdownText } from '@/lib/pdf/pdfWorkspaceImportedMarkdown'
 import { parsePdfWorkspaceFrontmatter } from '@/lib/pdf/pdfWorkspaceFrontmatter'
+import { resolveWebsiteImportNodeRelativeDocumentPath, safeWebsitePathSegment } from '@/lib/websites/websitePathUtils'
 
 const sha256Text = async (text: string): Promise<string> => {
   const subtle = globalThis.crypto?.subtle
@@ -35,6 +37,47 @@ const sha256Text = async (text: string): Promise<string> => {
 }
 
 const pendingWorkspaceDeletePaths = new Set<WorkspacePath>()
+
+function isWorkspacePathWithin(path: string, parent: string): boolean {
+  return path === parent || path.startsWith(`${parent}/`)
+}
+
+function websiteImportDocumentPath(urlRaw: string): WorkspacePath | null {
+  try {
+    const url = new URL(urlRaw)
+    if (!['http:', 'https:'].includes(url.protocol)) return null
+    return normalizeWorkspacePath(`/websites/${safeWebsitePathSegment(url.host)}/${resolveWebsiteImportNodeRelativeDocumentPath({ nodeUrl: url.href })}`)
+  } catch { return null }
+}
+
+async function dismissWebsiteImportSessionForPath(args: {
+  path: WorkspacePath; kind: 'file' | 'folder'; text: string; mode: WorkspaceDeleteMode; requireRemovalRecord: boolean
+  persistBrowserRemoval?: () => Promise<void>
+}): Promise<boolean> {
+  const removed = args.mode === 'workspace'
+    ? isWorkspaceBrowserRemovalSuppressed(args.path)
+    : args.mode === 'repository' && isWorkspaceSeedRemovalSuppressed(args.path)
+  if (args.requireRemovalRecord ? !removed : args.mode !== 'workspace' || !isWorkspaceBrowserRemovalPath(args.path)) return false
+  const { finishWebsiteImportSelection, useWebsiteImportSelectionSession } = await import('@/features/source-files/websiteImportSelectionSession')
+  const session = useWebsiteImportSelectionSession.getState().session
+  if (!session || session.importing) return false
+  const sourcePath = session.sourcePath ? normalizeWorkspacePath(session.sourcePath) : null
+  const sessionPath = sourcePath || websiteImportDocumentPath(session.url)
+  const folderCoversSession = args.kind === 'folder' && (
+    (sessionPath !== null && isWorkspacePathWithin(sessionPath, args.path))
+    || session.pages.some(page => isWorkspacePathWithin(normalizeWorkspacePath(page.path), args.path)))
+  const fileUrl = args.kind === 'file'
+    ? resolveWorkspaceImportSourceUrl(loadWorkspaceSourceIndex()[args.path], args.text)
+    : ''
+  const fileMatchesSession = args.kind === 'file' && (sourcePath === args.path
+    || session.pages.some(page => normalizeWorkspacePath(page.path) === args.path)
+    || (!!fileUrl && (workspaceImportSourceUrlsMatch(fileUrl, session.url)
+      || session.pages.some(page => workspaceImportSourceUrlsMatch(fileUrl, page.url)))))
+  if (!folderCoversSession && !fileMatchesSession) return false
+  await args.persistBrowserRemoval?.()
+  finishWebsiteImportSelection(null)
+  return true
+}
 
 export function useWorkspaceMutationActions(args: {
   core: { status: ReturnType<typeof import('./core').useWorkspaceStatusHelpers> }
@@ -324,7 +367,16 @@ export function useWorkspaceMutationActions(args: {
           releaseMirrorUpserts = await pauseWorkspaceDocsMirrorTextUpsertsUnderPath(normalized)
         }
         const target = (await fs.listEntries()).find(entry => normalizeWorkspacePath(entry.path) === normalized)
-        if (!target) throw new Error('Workspace entry no longer exists')
+        if (!target) {
+          const removed = await dismissWebsiteImportSessionForPath({
+            path: normalized, kind: 'folder', text: '', mode, requireRemovalRecord: false,
+            persistBrowserRemoval: () => fs.deleteEntry(normalized, { mirrorToHost: false }),
+          })
+          if (!removed) throw new Error('Workspace entry no longer exists')
+          await refresh()
+          status.setStatusInfo('Removed from browser workspace')
+          return
+        }
         const repositorySeed = repositorySeedPath && target.kind === 'file'
         if (mode === 'repository' && !repositorySeed) {
           throw new Error('Only canonical Markdown seed files can be deleted from the repository')
@@ -361,9 +413,19 @@ export function useWorkspaceMutationActions(args: {
           throw new Error('Workspace entry was preserved because the delete did not complete')
         }
         workspaceEntryDeleted = true
+        let selectionDismissalError = ''
+        try {
+          await dismissWebsiteImportSessionForPath({
+            path: normalized, kind: target.kind, text: expectedText || '', mode, requireRemovalRecord: true,
+          })
+        } catch (failure) {
+          selectionDismissalError = String((failure as { message?: unknown })?.message ?? failure)
+        }
         removeWorkspaceEntrySourcesForPrefix(normalized)
         await refresh()
-        status.setStatusInfo(mode === 'repository' ? 'Repo-backed seed deleted' : 'Deleted')
+        const deletedMessage = mode === 'repository' ? 'Repo-backed seed deleted' : 'Deleted'
+        if (selectionDismissalError) status.setStatusError(`${deletedMessage}, but active website selection cleanup failed: ${selectionDismissalError}`)
+        else status.setStatusInfo(deletedMessage)
       } catch (e) {
         if (seedRemovalAttempted && !workspaceEntryDeleted) clearWorkspaceSeedRemoval(normalized)
         status.setStatusError(`Delete failed: ${String((e as { message?: unknown })?.message ?? e)}`)
