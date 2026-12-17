@@ -592,5 +592,3 @@ This is the author's list, not an Evaluator verdict; alignment has not run.
 | Graph absence claims rest on lexical search | `unproven-claim` if used as proof | System Architect | confirm in the owner lane before removing code |
 | Starter-preset runtime command undecided | `orphan-route` | Gateway | answer open question 1 |
 | Authoring cost for this revision (tokens, time) unmeasured | `adlc-cost-unledgered` | Solo Founder | record at the first task receipt |
-
-Shared-skill disposition: no-change: this lane records Graph-local orchestration, research, and simulation ownership; portable Skills and consumers are unchanged.
