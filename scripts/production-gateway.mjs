@@ -4,7 +4,6 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { normalizeCloudflarePublicHtml } from './cloudflare-public-html.mjs'
-import { AGENTIC_GATEWAY_CSP } from './pages-mirror-headers.mjs'
 import { assertSafeRoot, resolveWithin } from './production-mirror-artifact-paths.mjs'
 
 const scriptRoot = path.dirname(fileURLToPath(import.meta.url))
@@ -15,6 +14,7 @@ const maxFiles = 128
 const gatewayPath = '/agentic-gateway/'
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const exactKeys = (value, keys) => assert.deepEqual(Object.keys(value || {}).sort(), [...keys].sort())
+const loadGatewayCsp = async () => (await import('./pages-mirror-headers.mjs')).AGENTIC_GATEWAY_CSP
 
 function safeRelative(value) {
   assert.equal(typeof value, 'string', 'Gateway artifact path must be text')
@@ -69,6 +69,7 @@ async function collectFiles(root) {
 }
 
 async function verifyArtifact(artifactRoot, { pin, expectedRevision = pin?.revision } = {}) {
+  const gatewayCsp = await loadGatewayCsp()
   const root = await assertPlainDirectory(artifactRoot, 'Gateway artifact')
   const files = await collectFiles(root)
   const releaseBytes = files.get('release.json')
@@ -111,7 +112,7 @@ async function verifyArtifact(artifactRoot, { pin, expectedRevision = pin?.revis
 
   const security = JSON.parse(files.get('gateway-security.json')?.toString('utf8') || 'null')
   assert.equal(security?.schema, 'agentic-gateway/pages-security/v1')
-  assert.equal(security.contentSecurityPolicy, AGENTIC_GATEWAY_CSP, 'Gateway artifact CSP differs from the production header policy')
+  assert.equal(security.contentSecurityPolicy, gatewayCsp, 'Gateway artifact CSP differs from the production header policy')
   return { root, manifest, files, releaseBytes, manifestDigest: digest(releaseBytes) }
 }
 
@@ -132,6 +133,7 @@ function parseHeaderRules(headers) {
 }
 
 async function verifyMirrorRoutes(mirrorRoot) {
+  const gatewayCsp = await loadGatewayCsp()
   const root = await assertPlainDirectory(mirrorRoot, 'Production mirror')
   const headers = await fs.readFile(resolveWithin(root, '_headers'), 'utf8')
   const redirects = await fs.readFile(resolveWithin(root, '_redirects'), 'utf8')
@@ -149,7 +151,7 @@ async function verifyMirrorRoutes(mirrorRoot) {
   const rules = parseHeaderRules(headers)
   const requireHeader = (route, expected) => assert.ok(rules.get(route)?.includes(expected), `Gateway header missing: ${route} ${expected}`)
   for (const route of ['/agentic-gateway/*', '/content/agentic-gateway/*']) {
-    requireHeader(route, `Content-Security-Policy: ${AGENTIC_GATEWAY_CSP}`)
+    requireHeader(route, `Content-Security-Policy: ${gatewayCsp}`)
     requireHeader(route, 'X-Content-Type-Options: nosniff')
   }
   for (const route of ['/agentic-gateway/', '/agentic-gateway/index.html', '/agentic-gateway/manifest.webmanifest', '/agentic-gateway/sw.js']) {
@@ -270,7 +272,8 @@ async function verifyLiveFile({ origin, name, expected, fetchImpl, publicOrigin 
   assert.ok(normalized.body.equals(expected), `Gateway live bytes drifted: ${url} (raw ${digest(actual)}, canonical ${digest(normalized.body)}, expected ${digest(expected)})`)
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff', `Gateway nosniff header missing: ${url}`)
   if (name === 'index.html') {
-    assert.ok((response.headers.get('content-security-policy') || '').includes(AGENTIC_GATEWAY_CSP), `Gateway enforced CSP mismatch: ${url}`)
+    const gatewayCsp = await loadGatewayCsp()
+    assert.ok((response.headers.get('content-security-policy') || '').includes(gatewayCsp), `Gateway enforced CSP mismatch: ${url}`)
     assert.ok((response.headers.get('cache-control') || '').includes('no-store'), `Gateway shell cache policy mismatch: ${url}`)
   }
   if (name === 'manifest.webmanifest' || name === 'sw.js') {
@@ -292,6 +295,7 @@ export async function verifyGatewayRoute({ artifactRoot, origins, publicOrigin =
   assert.equal(new Set(normalizedOrigins).size, normalizedOrigins.length, 'Gateway live origins must be unique')
   publicOrigin = normalizedOrigin(publicOrigin)
   const artifact = await verifyArtifact(artifactRoot, { pin })
+  const gatewayCsp = await loadGatewayCsp()
   const results = []
 
   for (const origin of normalizedOrigins) {
@@ -319,7 +323,7 @@ export async function verifyGatewayRoute({ artifactRoot, origins, publicOrigin =
       : { body: rootBody, normalization: [] }
     assert.ok(rootCanonical.body.equals(artifact.files.get('index.html')), `Gateway directory response drifted at ${origin}`)
     assert.equal(root.headers.get('x-content-type-options'), 'nosniff', `Gateway directory nosniff header missing at ${origin}`)
-    assert.ok((root.headers.get('content-security-policy') || '').includes(AGENTIC_GATEWAY_CSP), `Gateway root CSP mismatch at ${origin}`)
+    assert.ok((root.headers.get('content-security-policy') || '').includes(gatewayCsp), `Gateway root CSP mismatch at ${origin}`)
     assert.ok((root.headers.get('cache-control') || '').includes('no-store'), `Gateway root cache policy mismatch at ${origin}`)
     observations.push({ path: gatewayPath, status: root.status, sha256: digest(rootBody), normalization: rootCanonical.normalization })
 
