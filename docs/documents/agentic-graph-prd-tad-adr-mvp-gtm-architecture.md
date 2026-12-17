@@ -37,6 +37,8 @@ The local rung is `spec-complete`: every component has a VCC, but no satisfying 
 is attached. The delivered rung is `undocumented`: no qualifying Mirror result, Delivery result,
 or operator instruction is attached.
 
+Shared-skill disposition: no-change — this lane updates Graph-local owner documentation and harness assertions; the portable Skills source and consumer are unchanged.
+
 ## Architecture overview
 
 One readable source is ingested, validated, parsed to a renderer-neutral graph, projected into an
