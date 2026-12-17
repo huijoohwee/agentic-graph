@@ -46,7 +46,6 @@ The implemented adjacent surfaces are:
 | Queryable corpus | `docs/documents/agentic-graph-query-prd-tad-adr-mvp-gtm.md` |
 | AGENTIC_OS prompt and canvas apply contract | `docs/documents/agentic-graph-llm-prompt-contract-prd-tad-adr-mvp-gtm.md` |
 | Agent-ready WebMCP/runtime readiness | `docs/documents/agentic-graph-agent-ready-prd-tad-adr-mvp-gtm.md` |
-| Retired gateway integration record | `docs/documents/agentic-graph-deerflow/agentic-graph-deerflow-prd-tad-adr-mvp-gtm.md` |
 | Long-horizon SuperAgent harness | `docs/documents/agentic-graph-superagent-harness.md` |
 | Swarm prediction baseline | `docs/documents/agentic-graph-swarm-prediction-engine-prd-tad-adr-mvp-gtm.md` |
 | Research-thesis harness | `canvas/src/features/research-agent/researchThesisContract.ts` |
@@ -55,11 +54,7 @@ The implemented adjacent surfaces are:
 
 Any future research-agent work must reuse those owners where behavior already exists. It must not introduce a competing graph schema, duplicate source-file ingestion path, local-only patch stack, or second chat-to-canvas application pipeline.
 
-The long-horizon harness may use [bytedance/deer-flow](https://github.com/bytedance/deer-flow)
-as conceptual inspiration for message gateway, memory, tools, skills, subagents,
-sandboxed workspace artifacts, and minutes-to-hours task handling. It must not
-copy Deer Flow code, clone Deer Flow architecture, or move research-agent graph
-mutation outside the review-first AGENTIC_OS apply owner.
+The long-horizon harness uses the local message gateway, run memory, tools, skills, subagent roles, sandboxed workspace artifacts, and bounded execution owners. Research-agent graph mutation stays behind the review-first AGENTIC_OS apply owner.
 
 ## Markdown Demo Artifact Contract
 
@@ -419,8 +414,7 @@ Message gateway -> [Run manifest + scoped agent contracts]
 
 The envelope must stay source-owned, provider-neutral, review-first, and
 bounded. It may call local MCP or optional provider adapters through existing
-tool contracts, but it must not create a DeerFlow-only parser, renderer,
-memory directory, or graph apply path.
+tool contracts, but it must reuse the local parser, renderer, memory, and graph apply owners.
 
 **Bounds**:
 

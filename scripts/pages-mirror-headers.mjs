@@ -26,6 +26,9 @@ const replaceOrAppendBlock = (existing, start, end, block) => {
   const trimmed = existing.endsWith('\n') ? existing.trimEnd() : existing
   return `${trimmed}\n\n${block}\n`
 }
+const removeGeneratedBlock = (existing, start, end) => existing
+  .replace(new RegExp(`${escapedBlock(start)}[\\s\\S]*?${escapedBlock(end)}\\n?`), '')
+  .replace(/\n{3,}/g, '\n\n')
 
 const readMigratedContentPolicyBlocks = existing => {
   let route = ''
@@ -91,29 +94,53 @@ export const buildAgentReadyHeaders = ({
   const isAgentSkillMarkdown = relativePath =>
     relativePath.startsWith('.well-known/agent-skills/') && relativePath.endsWith('.md')
   const artifactEntries = Object.entries(artifacts)
+  const wellKnownEntries = artifactEntries.filter(([relativePath]) => relativePath.startsWith('.well-known/'))
+  const compactWellKnownHeaders = wellKnownEntries.length > 0
   const skillMarkdownEntries = artifactEntries.filter(([relativePath]) => isAgentSkillMarkdown(relativePath))
   const skillMarkdownContentTypes = new Set(skillMarkdownEntries.map(([, artifact]) => artifact.contentType))
   const collapseSkillMarkdown = skillMarkdownEntries.length > 0 && skillMarkdownContentTypes.size === 1
-  const exactArtifactEntries = collapseSkillMarkdown
-    ? artifactEntries.filter(([relativePath]) => !isAgentSkillMarkdown(relativePath))
-    : artifactEntries
+  const exactArtifactEntries = artifactEntries.filter(([relativePath]) =>
+    (!compactWellKnownHeaders || !relativePath.startsWith('.well-known/'))
+    && (!collapseSkillMarkdown || !isAgentSkillMarkdown(relativePath)),
+  )
+  const wellKnownContentTypeOverrides = compactWellKnownHeaders
+    ? wellKnownEntries.filter(([, artifact]) => artifact.contentType !== 'application/json; charset=utf-8')
+    : []
+  const exactWellKnownContentTypeOverrides = collapseSkillMarkdown
+    ? wellKnownContentTypeOverrides.filter(([relativePath]) => !isAgentSkillMarkdown(relativePath))
+    : wellKnownContentTypeOverrides
   const staticArtifactBlock = [
     GENERATED_AGENT_HEADERS_START,
+    ...(compactWellKnownHeaders ? [
+      '/.well-known/*',
+      '  Content-Type: application/json; charset=utf-8',
+      '  Cache-Control: public, max-age=3600',
+      ...exactWellKnownContentTypeOverrides.flatMap(([relativePath, artifact]) => [
+        `/${relativePath}`,
+        '  ! Content-Type',
+        `  Content-Type: ${artifact.contentType}`,
+      ]),
+      ...(collapseSkillMarkdown ? [
+        '/.well-known/agent-skills/*.md',
+        '  ! Content-Type',
+        `  Content-Type: ${[...skillMarkdownContentTypes][0]}`,
+      ] : []),
+    ] : []),
     ...exactArtifactEntries.flatMap(([relativePath, artifact]) => [
       `/${relativePath}`,
       `  Content-Type: ${artifact.contentType}`,
       '  Cache-Control: public, max-age=3600',
     ]),
-    ...(collapseSkillMarkdown ? [
-      '/.well-known/agent-skills/*.md',
-      `  Content-Type: ${[...skillMarkdownContentTypes][0]}`,
-      '  Cache-Control: public, max-age=3600',
-    ] : []),
     GENERATED_AGENT_HEADERS_END,
   ].join('\n')
+  const runtimeReadinessLines = compactWellKnownHeaders
+    ? productionRuntimeReadinessHeaderLines.flatMap(line => line === '/.well-known/runtime-readiness.json'
+      ? [line, '  ! Content-Type', '  ! Cache-Control']
+      : [line])
+    : productionRuntimeReadinessHeaderLines
   const appShellHeaderBlock = [
     GENERATED_APP_SHELL_HEADERS_START,
-    ...productionRuntimeReadinessHeaderLines,
+    ...runtimeReadinessLines,
     ...sheetsHeaders,
     '/pitch/agentic-drone-as-a-service/*',
     '  Cache-Control: public, max-age=0, must-revalidate',
@@ -158,6 +185,7 @@ export const buildAgentReadyHeaders = ({
       route,
       '  Cache-Control: public, max-age=0, must-revalidate',
       '  X-Content-Type-Options: nosniff',
+      formatContentSecurityPolicyHeader('enforce', AGENTIC_GATEWAY_CSP),
     ]),
     ...['/content/agentic-gateway/sw.js', '/agentic-gateway/sw.js'].flatMap(route => [
       route,
@@ -197,15 +225,11 @@ export const buildAgentReadyHeaders = ({
     formatContentSecurityPolicyHeader('enforce', AGENTIC_GRAPH_CSP),
     GENERATED_GRAPH_CSP_HEADERS_END,
   ].join('\n')
-  const gatewayCspHeaderBlock = [
+  let next = removeGeneratedBlock(
+    stripCanonicalGraphCsp(stripLegacyProductNamespaceHeaderBlocks(existing)),
     GENERATED_GATEWAY_CSP_HEADERS_START,
-    '/agentic-gateway/*',
-    formatContentSecurityPolicyHeader('enforce', AGENTIC_GATEWAY_CSP),
-    '/content/agentic-gateway/*',
-    formatContentSecurityPolicyHeader('enforce', AGENTIC_GATEWAY_CSP),
     GENERATED_GATEWAY_CSP_HEADERS_END,
-  ].join('\n')
-  let next = stripCanonicalGraphCsp(stripLegacyProductNamespaceHeaderBlocks(existing)).replace(
+  ).replace(
     /^\/content\/agentic-graph\/index\.html\n  Cache-Control: .*?\n(?:\n)?^\/agentic-graph\n  Cache-Control: .*?\n(?:\n)?^\/agentic-graph\/\n  Cache-Control: .*?\n(?:\n)?^\/agentic-graph\/index\.html\n  Cache-Control: .*?\n(?:\n)?/gm,
     '',
   ).replace(
@@ -216,6 +240,5 @@ export const buildAgentReadyHeaders = ({
   next = replaceOrAppendBlock(next, GENERATED_APP_SHELL_HEADERS_START, GENERATED_APP_SHELL_HEADERS_END, appShellHeaderBlock)
   next = replaceOrAppendBlock(next, GENERATED_XR_RUNTIME_HEADERS_START, GENERATED_XR_RUNTIME_HEADERS_END, xrRuntimeHeaderBlock)
   next = replaceOrAppendBlock(next, GENERATED_GRAPH_CSP_HEADERS_START, GENERATED_GRAPH_CSP_HEADERS_END, graphCspHeaderBlock)
-  next = replaceOrAppendBlock(next, GENERATED_GATEWAY_CSP_HEADERS_START, GENERATED_GATEWAY_CSP_HEADERS_END, gatewayCspHeaderBlock)
   return replaceOrAppendBlock(next, GENERATED_AGENT_HOMEPAGE_HEADERS_START, GENERATED_AGENT_HOMEPAGE_HEADERS_END, homepageHeaderBlock).trimEnd() + '\n'
 }

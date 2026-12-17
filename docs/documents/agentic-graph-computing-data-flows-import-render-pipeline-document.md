@@ -34,7 +34,7 @@ Expected result:
 
 The publish-side computing-flow template may include `superagent_harness_template` metadata to describe a agentic-graph-native long-horizon harness envelope. That metadata is documentation and run-planning context only; it must not create a second parser, renderer, provider dispatcher, graph apply stack, or Storyboard Widget registry owner.
 
-The external [bytedance/deer-flow](https://github.com/bytedance/deer-flow) reference is allowed only as conceptual inspiration for message gateway, memory, tools, skills, subagents, sandbox/workspace execution, and bounded minutes-to-hours task management. agentic-graph must keep implementation ownership in `agentic_graph_parser`, local MCP contracts, shared markdown/frontmatter parsing, GraphData, Storyboard Widget, and Rich Media Panel owners.
+Bounded runs use the local message gateway, run memory, tools, skills, subagents, sandbox/workspace execution, and review contracts. Implementation stays with `agentic_graph_parser`, local MCP contracts, shared markdown/frontmatter parsing, GraphData, Storyboard Widget, and Rich Media Panel owners.
 
 Rich-media outputs from the harness stay ordinary Storyboard Widget fields:
 
@@ -220,6 +220,6 @@ Template `flow:` blocks should include:
 - Edges with explicit `sourceHandle` and `targetHandle` when a concrete field endpoint exists.
 - Declared Storyboard Widget nodes with document-scoped registry entries for interactive generated outputs, and Rich Media Panel endpoint nodes for neutral rendered outputs instead of sidecar preview instructions.
 - Optional `superagent_harness_template` metadata for long-horizon harness planning; it is not graph authoring data.
-- If `superagent_harness_template` is present, it must name native agentic-graph owners and the no-copy DeerFlow inspiration boundary.
+- If `superagent_harness_template` is present, it must name the native agentic-graph capability owners and the local execution boundary.
 
 The publish-side reusable template is `huijoohwee/docs/agentic-graph-storyboard-widget-computing-flow-template.md`; it is intentionally generic and should remain project-agnostic.

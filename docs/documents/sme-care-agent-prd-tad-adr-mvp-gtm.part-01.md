@@ -161,7 +161,7 @@ This feature addresses the **Discover → Engage → Complete** stages of the jo
 | **Must** | Epic A — Source normalize + REG store | Zero-cost gate that everything else depends on; without it nothing downstream is trustworthy |
 | **Must** | Epic B — Probe-tree branching intake | Reuses existing agentic-graph probe-tree runtime at near-zero build hours; high reach (every intake uses it) |
 | **Must** | Epic C — Growth-Stage Trigger Engine | Deterministic rule engine, no model cost; directly produces the "aha" gap-visibility moment |
-| **Should** | Epic D — Broker Copilot nudge | High owner-retention value, moderate build hours (Hermes-pattern reuse keeps this cheap) |
+| **Should** | Epic D — Broker Copilot nudge | High owner-retention value, moderate build hours (reusing the existing probe-tree state-change hooks keeps this cheap) |
 | **Should** | Epic F — Multilingual Adapter | Required for MY/ID/CN reach but can launch English-first for the SG pilot |
 | **Could** | Epic E — Marketplace Matcher | High perceived value but carries regulatory-scope risk (licensed-activity boundary); ships behind an explicit approval gate |
 | **Won't (this increment)** | Live insurer/broker API integration, binding quotes, underwriting | Out of scope until a licensed-broker partnership and compliance review exist |

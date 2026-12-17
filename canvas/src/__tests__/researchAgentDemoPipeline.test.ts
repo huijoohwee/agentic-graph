@@ -177,15 +177,15 @@ export async function testResearchAgentDemoIngestsParsesAndBuildsFlowScene() {
       throw new Error(`expected swarm output ${outputKey} -> ${expectedTarget}, got ${JSON.stringify(swarmDemoOutputs)}`)
     }
   }
-  const externalInspiration = Array.isArray(frontmatterMeta.external_inspiration)
-    ? frontmatterMeta.external_inspiration as Record<string, unknown>[]
-    : []
-  const swarmInspiration = externalInspiration.find(entry => String(entry.name || '') === '666ghj/MiroFish') || null
-  if (!swarmInspiration) throw new Error('expected MiroFish to remain an explicit conceptual-only inspiration boundary')
-  const swarmCopyPolicy = String(swarmInspiration.copy_policy || '')
-  for (const requiredPolicyToken of ['forbid copied code', 'copied prompts', 'copied fixtures', 'copied architecture']) {
-    if (!swarmCopyPolicy.includes(requiredPolicyToken)) {
-      throw new Error(`expected swarm copy policy to include ${requiredPolicyToken}, got ${swarmCopyPolicy}`)
+  const nativeCapabilityOwners = new Set(Array.isArray(frontmatterMeta.native_capability_owners)
+    ? frontmatterMeta.native_capability_owners.map(String)
+    : [])
+  for (const owner of [
+    'agentic_graph_parser/superagent_harness.py',
+    'canvas/src/features/swarm-prediction/swarmPredictionEngine.ts',
+  ]) {
+    if (!nativeCapabilityOwners.has(owner)) {
+      throw new Error(`expected research demo to declare native capability owner ${owner}`)
     }
   }
 

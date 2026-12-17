@@ -3,16 +3,13 @@
 ## Document Purpose
 
 This is the source-side SSOT for agentic-graph's local long-horizon SuperAgent harness.
-It records the runnable `agentic_graph_parser` harness, its local MCP entrypoint, and
-the guardrails for using external SuperAgent references without copying them.
+It records the runnable `agentic_graph_parser` harness, its local MCP entrypoint,
+and the native ownership boundaries for long-running work.
 
-agentic-graph may use [bytedance/deer-flow](https://github.com/bytedance/deer-flow)
-as a conceptual reference for long-horizon harness primitives: message gateway,
-tools, skills, memory, subagents, sandboxed workspaces, and minutes-to-hours
-runs. That reference is inspiration only. agentic-graph must not copy Deer Flow code,
-clone its architecture, add provider-specific renderer branches, or introduce
-downstream alias stacks that bypass the existing Source Files, Storyboard Widget, MCP,
-chat, rich-media, and AGENTIC_OS owners.
+The local harness uses typed gateway, tool, skill, memory, subagent, sandbox, and
+review contracts for bounded runs. Execution belongs to `agentic_graph_parser`;
+Source Files, Storyboard Widget, MCP, chat, rich-media, and AGENTIC_OS retain their
+existing source and apply ownership.
 
 This document describes the Codex-compatible harness implemented by:
 

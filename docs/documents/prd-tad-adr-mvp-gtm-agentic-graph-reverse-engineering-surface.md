@@ -360,3 +360,8 @@ The first viable GTM path is not a mass-market reverse-engineering suite. It is 
 
 - broad repo typecheck rerun completed on `2026-11-11`
 - strict `typecheck:agenticrag` backlog summary captured on `2026-11-11`
+
+### Reference and Skills disposition
+
+Long-horizon and population-simulation guidance stays within Graph's existing agent, research, and simulation owners.
+Shared-skill disposition: no-change: this lane changes local Graph documentation and harness assertions; portable Skills sources and their consumers are unchanged.

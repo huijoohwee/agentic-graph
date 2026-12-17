@@ -151,7 +151,7 @@ def build_harness_proof_manifest(
                 "tools": [str(tool.get("name") or "") for tool in (state.get("tool_registry") or []) if isinstance(tool, dict)],
                 "skills": "registry-backed capability lanes and frontmatter skill hints selected by skill.select",
                 "subagents": [str(agent.get("agent_id") or "") for agent in agents],
-                "copy_policy": "DeerFlow-inspired concepts only; no copied code, prompts, topology, skill packs, memory layout, or renderer ownership.",
+                "copy_policy": "Native contracts own gateway, run memory, tools, skills, sandbox artifacts, and renderer integration.",
             },
             "orchestration": {
                 "agents": agents,

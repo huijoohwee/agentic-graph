@@ -38,7 +38,7 @@ The original min-viable-max-value version finetuned the existing E2E pipeline wi
 
 **Implementation note (2026-05-29)**: The Phase 1 through Phase 3 native slice is implemented through `canvas/src/features/queryable-corpus/`, existing workspace import owners, Source Files composition, and FloatingPanel Chat request construction. The implementation does not add a copied parser generator, a separate graph runtime or database, a duplicate import bridge, or a standalone chat pipeline.
 
-**Long-horizon harness note (2026-06-04)**: The queryable corpus graph is a research/scout input for agentic-graph's native SuperAgent harness, not a separate harness memory store. SuperAgent runs must reuse the same source-unit, GraphData, citation, and chat-pack owners; DeerFlow-style long-horizon concepts are inspiration only and must not introduce copied graph extraction, parser, or query execution paths.
+**Long-horizon harness note (2026-06-04)**: The queryable corpus graph is a research/scout input for agentic-graph's native SuperAgent harness, not a separate harness memory store. SuperAgent runs reuse the same source-unit, GraphData, citation, and chat-pack owners. Harness execution and query behavior remain in those local owners.
 
 **Deterministic local runtime extension (2026-07-22)**: The earlier Phase 1 no-CLI/MCP non-goal is superseded only for the bounded local stdio tools and ACOS aliases defined in the [focused deterministic agent-graph runtime contract](agentic-graph-deterministic-agent-graph-runtime.md); the original browser/chat implementation history remains unchanged.
 

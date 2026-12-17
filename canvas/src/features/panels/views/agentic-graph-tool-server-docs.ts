@@ -148,9 +148,9 @@ const AGENTIC_OS_TOOL_SERVER_DOC_ROWS: ReadonlyArray<AgenticGraphToolServerDocRo
   {
     key: 'copy.boundary',
     typeLabel: 'guard',
-    value: 'Hermes-inspired MCP connection pattern only',
-    responsibility: 'Use the external reference for MCP concepts such as stdio, HTTP, startup discovery, and filtering; do not copy Hermes code, manifests, config paths, provider tables, examples, tests, fixtures, or prose.',
-    searchHints: ['no copy', 'pattern only', 'Hermes-inspired'],
+    value: 'Local MCP connection contract',
+    responsibility: 'Use the shared local registry and transport contracts for stdio, HTTP, startup discovery, and filtering. Keep configuration and provider policy with their source owners.',
+    searchHints: ['local registry', 'transport contract', 'startup discovery'],
   },
 ]
 
