@@ -18,6 +18,7 @@ type BuildMarkdownFileTreeContextMenuItemsArgs = {
   entry: WorkspaceEntry
   readOnly?: boolean
   unavailableReason?: string
+  allowDeleteWhenUnavailable?: boolean
   copyToClipboard: (text: string) => Promise<boolean>
   buildShareUrl?: (entry: WorkspaceEntry) => string | null | Promise<string | null>
   buildCanvasEmbedUrl?: (entry: WorkspaceEntry) => string | null | Promise<string | null>
@@ -195,7 +196,8 @@ export function buildMarkdownFileTreeContextMenuItems(
   return items.map(item => {
     const readOnlyAllowed = item.key === 'copyPath' || item.key === 'copyRelativePath'
       || (item.key === 'shareCanvasEmbed' && !!args.buildCanvasEmbedUrl)
-    const disabledReason = args.unavailableReason
+    const unavailableReason = item.key === 'delete' && args.allowDeleteWhenUnavailable ? undefined : args.unavailableReason
+    const disabledReason = unavailableReason
       || (args.readOnly && !readOnlyAllowed ? 'Read-only observation' : undefined)
       || capabilityReasons[item.key]
     return disabledReason ? { ...item, disabled: true, disabledReason, onSelect: () => {} } : item

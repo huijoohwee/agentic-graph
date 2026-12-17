@@ -86,6 +86,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
   renderContextActions?: (entry: WorkspaceEntry, details: { open: boolean; show: () => void; toggle: () => void }) => React.ReactNode
   renderContextDetails?: (entry: WorkspaceEntry) => React.ReactNode
   isEntrySaved?: (entry: WorkspaceEntry) => boolean
+  canRemoveUnsavedEntry?: (entry: WorkspaceEntry) => boolean
   renderFileRight?: (args: { entry: WorkspaceEntry; isActive: boolean }) => React.ReactNode
 }) {
   const {
@@ -168,12 +169,15 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
   }, [buildShareUrl])
 
   const contextMenuItems = React.useMemo(
-    () =>
-      contextMenu
+    () => {
+      const canRemoveUnsavedEntry = !!contextMenu && isEntrySaved?.(contextMenu.entry) === false
+        && props.canRemoveUnsavedEntry?.(contextMenu.entry) === true
+      return contextMenu
         ? buildMarkdownFileTreeContextMenuItems({
             entry: contextMenu.entry,
             readOnly: props.readOnly,
             unavailableReason: isEntrySaved?.(contextMenu.entry) === false ? 'Not saved — import this item first' : undefined,
+            allowDeleteWhenUnavailable: canRemoveUnsavedEntry,
             copyToClipboard,
             buildShareUrl: defaultBuildShareUrl,
             buildCanvasEmbedUrl,
@@ -188,8 +192,9 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
             confirmDelete,
             closeContextMenu,
           }).filter(item => !contextMenu.entry.savedAsset || item.key === 'copyPath' || item.key === 'copyRelativePath')
-        : [],
-    [props.readOnly, isEntrySaved, buildCanvasEmbedUrl, closeContextMenu, contextMenu, copyToClipboard, defaultBuildShareUrl, onCanvasEmbedReady, onCanvasEmbedStart, onClearFile, onCreateNewFile, handleDeleteEntry, onRenameEntry, onRevealInFinder, onShareCodeReady, confirmDelete],
+        : []
+    },
+    [props.readOnly, props.canRemoveUnsavedEntry, isEntrySaved, buildCanvasEmbedUrl, closeContextMenu, contextMenu, copyToClipboard, defaultBuildShareUrl, onCanvasEmbedReady, onCanvasEmbedStart, onClearFile, onCreateNewFile, handleDeleteEntry, onRenameEntry, onRevealInFinder, onShareCodeReady, confirmDelete],
   )
 
   const renderNode = (node: Node, depth: number) => {
