@@ -22,15 +22,9 @@ demo_status: "dev-source capability demo; no Prod or Cloudflare deploy claim"
 deployed_api_claim: false
 live_route_validation_required_before_claim: true
 
-external_inspiration:
-  - name: "bytedance/deer-flow"
-    source_url: "https://github.com/bytedance/deer-flow"
-    use: "conceptual reference for long-horizon harness patterns only"
-    copy_policy: "forbid copied code, copied architecture, provider-specific renderer forks, or downstream alias stacks"
-  - name: "666ghj/MiroFish"
-    source_url: "https://github.com/666ghj/MiroFish"
-    use: "conceptual reference for multi-agent swarm prediction and world-simulation patterns only"
-    copy_policy: "forbid copied code, copied prompts, copied fixtures, copied architecture, or external-project naming inside runtime owners"
+native_capability_owners:
+  - "agentic_graph_parser/superagent_harness.py"
+  - "canvas/src/features/swarm-prediction/swarmPredictionEngine.ts"
 
 kgCanvasSurfaceMode: "2d"
 kgCanvasRenderMode: "2d"
@@ -104,7 +98,7 @@ superagent_harness_demo:
   source_run_id: "kgra_run_1659477923"
   mode: "offline-mock-long-horizon"
   active_graph_mutated: false
-  inspiration_policy: "deer-flow-inspired concepts only; no copied code, no copied architecture"
+  capability_boundary: "Local harness contracts own execution, state, and integration."
   task_capabilities: ["research", "code", "create"]
   task_levels: ["quick_triage", "bounded_compile", "deep_research", "parallel_build"]
   native_owners:
@@ -147,7 +141,7 @@ swarm_prediction_demo:
   source_node_id: "swarm_prediction_world"
   mode: "offline-deterministic-bounded"
   active_graph_mutated: false
-  copy_policy: "MiroFish-inspired concepts only; no copied code, prompts, fixtures, architecture, or runtime naming"
+  capability_boundary: "The local engine, widget, and Storyboard owners define swarm behavior."
   native_owners:
     - "docs/documents/agentic-graph-swarm-prediction-engine-prd-tad-adr-mvp-gtm.md"
     - "canvas/src/features/swarm-prediction/swarmPredictionEngine.ts"

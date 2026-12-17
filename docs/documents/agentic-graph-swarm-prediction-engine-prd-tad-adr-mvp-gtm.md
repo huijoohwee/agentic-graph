@@ -44,10 +44,7 @@ population records, optional interventions, and a bounded tick count into:
 - a text report, chart image, and HTML `outputSrcDoc` suitable for Rich Media
   Panel rendering
 
-The external [666ghj/MiroFish](https://github.com/666ghj/MiroFish) repository is
-allowed only as high-level conceptual inspiration for swarm simulation and
-prediction-report framing. agentic-graph must not copy MiroFish code, structure,
-phrasing, assets, prompts, fixtures, or repository-specific naming into the app.
+The local swarm engine owns bounded simulation, scenario state, and prediction-report framing. The engine, widget, and Storyboard run-action owners define the schema and output contracts.
 
 ## Implemented Owners
 
@@ -107,7 +104,7 @@ When a normalized fixture needs concise machine-readable node summaries, store t
 
 ## Technical Guardrails
 
-- No code, prompt text, asset, fixture, or structural copy from MiroFish.
+- Simulation behavior and output contracts remain owned by the local engine, widget, and Storyboard run-action modules.
 - No provider-specific renderer branch.
 - No file-name, repo-name, URL, or published-domain hardcoding.
 - No downstream alias/remap stack for Storyboard Widget schema paths.
@@ -156,7 +153,7 @@ cd canvas
 node --preserve-symlinks --preserve-symlinks-main ./node_modules/tsx/dist/cli.cjs src/tests/runExport.ts src/__tests__/swarmPredictionEngine.test.ts testSwarmPredictionEngineProducesDeterministicReplayableReport
 node --preserve-symlinks --preserve-symlinks-main ./node_modules/tsx/dist/cli.cjs src/tests/runExport.ts src/__tests__/swarmPredictionEngine.test.ts testSwarmPredictionEngineBoundsPreventUnboundedRuns
 node --preserve-symlinks --preserve-symlinks-main ./node_modules/tsx/dist/cli.cjs src/tests/runExport.ts src/__tests__/swarmPredictionEngine.test.ts testSwarmPredictionWidgetRegistryExposesRichMediaOutputs
-node --preserve-symlinks --preserve-symlinks-main ./node_modules/tsx/dist/cli.cjs src/tests/runExport.ts src/__tests__/swarmPredictionEngine.test.ts testSwarmPredictionEngineUsesSharedSemanticKeyAndNoCopiedMirofishSurface
+node --preserve-symlinks --preserve-symlinks-main ./node_modules/tsx/dist/cli.cjs src/tests/runExport.ts src/__tests__/swarmPredictionEngine.test.ts testSwarmPredictionEngineUsesSharedSemanticKeyAndNativeOwnerBoundary
 node --preserve-symlinks --preserve-symlinks-main ./node_modules/tsx/dist/cli.cjs src/tests/runExport.ts src/__tests__/swarmPredictionEngine.test.ts testSwarmPredictionWorkflowRunnerUsesSharedConnectedValues
 ```
 
@@ -167,8 +164,7 @@ Pass criteria:
 - widget registry exposes rich-media-compatible output ports
 - Storyboard Widget run action uses shared connected values and the offline widget
   runner
-- source code reuses shared semantic-key helper and contains no copied MiroFish
-  surface tokens
+- source code reuses the shared semantic-key helper and has no remote module imports
 
 ## ADR: retain the offline engine and frontmatter graph authority
 

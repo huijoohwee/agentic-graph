@@ -37,6 +37,8 @@ The local rung is `spec-complete`: every component has a VCC, but no satisfying 
 is attached. The delivered rung is `undocumented`: no qualifying Mirror result, Delivery result,
 or operator instruction is attached.
 
+Shared-skill disposition: no-change — this lane updates Graph-local owner documentation and harness assertions; the portable Skills source and consumer are unchanged.
+
 ## Architecture overview
 
 One readable source is ingested, validated, parsed to a renderer-neutral graph, projected into an
@@ -444,7 +446,7 @@ The current renderer registry owns `d3`, `dashboard`, `gallery`, `media`, `flowc
 `multiDimTable`, `gitGraph`, `gantt`, `flow`, `animatic`, `storyboard`, and `design`.
 
 The repository does not use PostgreSQL, Redis, Elasticsearch, RabbitMQ, Kubernetes, or an S3
-backend as core dependencies. LangGraph and DeerFlow are not core executing runtimes.
+backend as core dependencies. Local parser and harness modules own execution; integrations remain behind typed adapter contracts.
 
 The production release workflow deploys the Pages candidate and documentation seed, verifies the
 surface, and publishes the mirror. Storage, payment, and MCP Worker deploy scripts remain separate

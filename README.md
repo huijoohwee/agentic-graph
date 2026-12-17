@@ -23,35 +23,12 @@ agentic-graph closes that gap with **AGENTIC_OS (Knowledge Graph Canvas) markdow
 
 > If you've used LangGraph, AutoGPT, or a Notion/Obsidian-style knowledge base and wished they were the same system — this is aimed at that gap.
 
-## Where agentic-graph sits
+## Ownership and runtime boundaries
 
-Infinite-canvas and agent tools split roughly into a few tiers today:
-
-- **Drawing surfaces** — Excalidraw, tldraw, FigJam. The canvas stores shapes and strokes; it doesn't understand them.
-- **Collaboration surfaces adding agents** — Miro's 2026 Canvas update is the most direct validation that this space is real: it added Mermaid/Markdown/HTML widget formats specifically so agents can write to the board "natively," plus MCP support to pull Markdown from a codebase onto the canvas and push decisions back. Markdown is still an *import/export format* for a proprietary, cloud-hosted board underneath — not the board's source of truth.
-- **Knowledge surfaces** — Obsidian Canvas and similar. Cards are real notes, but the canvas layout (JSON Canvas) is a sidecar file separate from the notes themselves.
-- **Thinking surfaces** — Storyflow-style tools, where an AI reads the whole board as context. Closer to agentic-graph in spirit, but cloud-hosted with proprietary storage.
-- **Orchestration libraries** — LangGraph. No canvas at all; state lives in a checkpointer, not a plain file.
-- **Self-improving agent runtimes** — Hermes Agent (Nous Research). No canvas at all either, but a genuinely self-evolving skill loop — the real version of a claim easy to overstate elsewhere.
-
-**agentic-graph's difference is structural, not cosmetic**: the `.md` file owns authored node/edge data and provenance. Parsed graph state, renderer layout, browser persistence, hosted indexes, binary objects, and collaboration state have explicit supporting roles. Making Markdown/frontmatter the authored source—rather than a lossy export—is the architectural bet.
-
-| | agentic-graph | Miro Canvas (2026) | Excalidraw / tldraw | Obsidian Canvas | Storyflow-style thinking canvas | LangGraph (raw) | Hermes Agent (Nous Research) |
-|---|---|---|---|---|---|---|---|
-| **Primary category** | Runnable agent-graph canvas | Commercial collaboration whiteboard | Drawing/sketching surface | Personal-knowledge canvas plugin | Cloud "thinking surface" canvas | Agent orchestration library | Self-improving personal agent runtime |
-| **Canvas/graph surface** | ✅ native, typed widget graph | ✅ primary product (agent-generated widgets) | ✅ primary (shapes/strokes only) | ✅ JSON Canvas sidecar | ✅ AI reads board as structured cards | Partial (Studio debug/trace view, not authoring) | ❌ none (chat/messaging + dashboard) |
-| **Markdown/frontmatter is authored graph/program state** | ✅ | ❌ (import/export only) | ❌ (JSON canvas format) | Partial (notes yes; layout is a separate sidecar) | ❌ (cloud/proprietary) | ❌ (checkpointer) | ❌ (its own skills/memory store) |
-| **State is git-diffable** | ✅ | ❌ | ❌ | Partial (notes only) | ❌ | ❌ | ❌ |
-| **Nodes/widgets are runnable** (compute, gate, persist, replay) | ✅ | ❌ | ❌ | ❌ | Partial | ✅ (state only, no canvas) | N/A (task loop, no graph nodes) |
-| **Orchestration model** | Native typed runtimes and bounded harnesses over AGENTIC_OS Markdown | None (human-driven) | None | None | AI reasons over board context | Multi-node `StateGraph` — the library's core value prop | Single agent loop + skill retrieval |
-| **Genuinely self-evolving?** | **No** — scoped; `probe.evolve` evolves one conversation branch, not the agent's own code | No | No | No | No | No | **Yes** — real skill-creation/refinement loop, its core differentiator |
-| **License / openness** | FOSS, provider-neutral, project-agnostic | Proprietary, cloud SaaS | FOSS (Excalidraw MIT; tldraw core FOSS) | Core proprietary; Canvas format is open JSON Canvas spec | Proprietary | MIT/Apache (LangChain org) | MIT, self-hosted |
-| **Deployment model** | Local-first source; local stdio plus separate public-read, browser-local, and control-plane implementations; delivery requires its own evidence | Cloud SaaS | Self-hostable / embeddable SDK | Local-first desktop app | Cloud-only | Embedded library in your own app/infra | Self-hosted, multi-platform messaging gateway |
-| **Best fit** | The document itself should be the agent-runnable, git-versioned program | Your team already collaborates in Miro and wants agents to read/write boards | You want a polished freehand whiteboard/sketching UX | You keep a personal knowledge base and want simple visual note-linking | You want an AI-native thinking board and don't mind cloud lock-in | You're building custom multi-step orchestration and own the state layer yourself | You want a persistent personal agent that improves at repeated tasks over time |
-
-**The honest tradeoff:** Miro, Excalidraw, and tldraw have years of polish on collaboration and drawing UX that agentic-graph doesn't try to compete with. What agentic-graph optimizes for is the layer underneath — a graph an agent can actually own, run, and version for free in a tool already on every machine: git.
-
-**Why Hermes Agent is on this list despite having no canvas:** it makes the boundary concrete. agentic-graph does not claim a self-modifying agent kernel; it focuses on a canvas/graph authored as Markdown. An external agent runtime can integrate through the same typed source and tool boundaries without becoming agentic-graph's core executor.
+agentic-graph owns authored graph state in Markdown and frontmatter. Its parser,
+GraphData contract, Storyboard renderer, local MCP tools, and bounded agent
+harnesses each have local source owners. Runtime integrations call those typed
+boundaries; they do not replace the graph source, renderer, or review gates.
 
 ## What "self-runnable agentic widget canvas" means
 
@@ -107,7 +84,7 @@ flow:
 A few terms get thrown around loosely in this space. Here's what agentic-graph specifically means by each, tied to an actual artifact — not as a headline claim, but as evidence:
 
 - **Harness** — the offline SuperAgent path is dry-run first; blocked live spend halts at the approval gate. Its run artifacts include `harness-proof.json`, `state.json`, and `trace.jsonl`; other harnesses keep their own typed contracts and do not inherit those artifact names.
-- **Orchestration** — native bounded runtimes own probe-tree, SuperAgent, Agent Team, implementation-run, and video-remix behavior. They are distinct harnesses with typed state and limits; no LangGraph or DeerFlow runtime package is the core executor.
+- **Orchestration** — native bounded runtimes own probe-tree, SuperAgent, Agent Team, implementation-run, and video-remix behavior. Each harness has typed state and explicit limits; runtime integrations remain behind local contracts.
 - **SuperAgent** — a specific local CLI/stdio capability, not a claim about the whole system. Any SuperAgent-scoped demo is explicitly labeled as scoped.
 
 What agentic-graph does **not** claim: this is not a self-modifying or self-improving system. `probe.evolve` evolves a conversation branch within probe-tree — it does not rewrite the agent's own code or capabilities. If a claim needs a footnote to walk it back, it doesn't belong here; the scoping above is the whole claim, not a preview of a bigger one.

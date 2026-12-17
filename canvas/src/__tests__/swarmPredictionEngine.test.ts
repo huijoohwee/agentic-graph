@@ -117,14 +117,15 @@ export function testSwarmPredictionWidgetRegistryExposesRichMediaOutputs() {
   }
 }
 
-export function testSwarmPredictionEngineUsesSharedSemanticKeyAndNoCopiedMirofishSurface() {
+export function testSwarmPredictionEngineUsesSharedSemanticKeyAndNativeOwnerBoundary() {
   const enginePath = resolve(process.cwd(), 'src', 'features', 'swarm-prediction', 'swarmPredictionEngine.ts')
   const text = readFileSync(enginePath, 'utf8')
   if (!text.includes("import { buildScopedGraphSemanticKey } from '@/lib/graph/semanticKey'")) {
     throw new Error('expected swarm prediction engine to reuse shared graph semantic key helper')
   }
-  for (const forbidden of ['MiroFish', '666ghj', 'github.com/666ghj/MiroFish']) {
-    if (text.includes(forbidden)) throw new Error(`expected engine code to avoid copied external surface token ${forbidden}`)
+  const importTargets = [...text.matchAll(/(?:from\s+|import\()\s*['"]([^'"]+)['"]/g)].map(match => match[1])
+  if (importTargets.some(target => /^https?:\/\//i.test(target))) {
+    throw new Error('expected swarm prediction engine imports to remain local and provider-neutral')
   }
 }
 

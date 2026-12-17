@@ -76,7 +76,7 @@ API and MCP contracts are owned upstream in Dev. Production mirrors should recei
 - MCP tool: `agentic-graph.superagent.run`
 - Purpose: run the bounded long-horizon research/code/create artifact loop across `quick_triage`, `bounded_compile`, `deep_research`, and `parallel_build` task levels with typed provider contracts, `skill.select`, `research.scout`, `code.write_and_run`, bounded sandbox execution, trace persistence, artifact provenance, run memory, resume, verification, default BytePlus ModelArk placeholder media metadata, deterministic mock mode, and mobile-first responsive workspace metadata.
 - Implementation: [superagent_harness.py](../../agentic_graph_parser/superagent_harness.py), local stdio transport in [server.js](../../mcp/server.js), and local MCP tool-contract ownership in [local-tool-contract.js](../../mcp/local-tool-contract.js)
-- Boundary: DeerFlow is conceptual inspiration only for message gateway, memory, tools, skills, subagents, sandboxed workspace artifacts, and minutes-to-hours runs. The API docs must not copy DeerFlow code, clone its architecture, or describe the local harness as a deployed Pages/WebMCP mutation route.
+- Boundary: the local gateway, run-memory, tool, skill, subagent, sandbox-artifact, and review contracts define bounded runs. The API docs describe those owners accurately and make no deployed Pages/WebMCP mutation claim.
 
 ### Native agent sandbox policy preflight (local MCP)
 
