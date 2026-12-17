@@ -378,7 +378,7 @@
     "@x402/core": "^2.13.0",
     "@x402/evm": "^2.13.0",
     "@x402/hono": "^2.13.0",
-    "agentic-design-system": "https://codeload.github.com/huijoohwee/agentic-design-system/tar.gz/ac00a39a8016bc9be4abfa95d10f865d344be730",
+    "agentic-design-system": "https://codeload.github.com/huijoohwee/agentic-design-system/tar.gz/1b418275eab5bff104c75d2eb9d22a8253f5bac9",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.13.14",
     "js-yaml": "^4.3.2",
