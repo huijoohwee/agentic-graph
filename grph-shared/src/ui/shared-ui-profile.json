@@ -1,7 +1,7 @@
 {
   "schema": "agentic-design-system/shared-ui-profile/v1",
   "id": "shared-ui",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "status": "candidate",
   "scope": {
     "repository": "github.com/huijoohwee/agentic-design-system",
@@ -345,6 +345,36 @@
       "cssVar": "--agentic-dashboard-success",
       "type": "themed-color",
       "value": "light-dark(oklch(45% 0.1 165), oklch(76% 0.16 165))"
+    },
+    {
+      "key": "dashboard.warning",
+      "cssVar": "--agentic-dashboard-warning",
+      "type": "themed-color",
+      "value": "light-dark(oklch(48% 0.09 70), oklch(80% 0.14 80))"
+    },
+    {
+      "key": "dashboard.danger",
+      "cssVar": "--agentic-dashboard-danger",
+      "type": "themed-color",
+      "value": "light-dark(oklch(48% 0.19 20), oklch(78% 0.14 20))"
+    },
+    {
+      "key": "dashboard.neutral",
+      "cssVar": "--agentic-dashboard-neutral",
+      "type": "themed-color",
+      "value": "light-dark(oklch(48% 0.03 255), oklch(78% 0.02 255))"
+    },
+    {
+      "key": "dashboard.orange",
+      "cssVar": "--agentic-dashboard-orange",
+      "type": "themed-color",
+      "value": "light-dark(oklch(50% 0.13 45), oklch(79% 0.14 55))"
+    },
+    {
+      "key": "dashboard.pink",
+      "cssVar": "--agentic-dashboard-pink",
+      "type": "themed-color",
+      "value": "light-dark(oklch(48% 0.19 355), oklch(79% 0.13 355))"
     },
     {
       "key": "hover.panel.background",

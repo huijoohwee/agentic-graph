@@ -1,4 +1,4 @@
-/* Generated from agentic-design-system@2654029c6b930412fd83eac5751ed988feecc37f; profile sha256 f1ff7d4e0c012c7f05b152d6507d10b7f6241a9e246ea0c8f66b767dd10df34c. Do not edit. */
+/* Generated from agentic-design-system@36bc1cd7e39112dedc8fb9c19c6159abc2de9d24; profile sha256 cb818624eed42372c71186bffd3155826fd627dff8f8f495e16edba206bc8553. Do not edit. */
 :where([data-agentic-typography]) {
   font: var(--agentic-font-size-body, 0.875rem)/var(--agentic-line-height-body, 1.25rem) var(--agentic-font-sans, -apple-system, BlinkMacSystemFont, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji);
 }
@@ -69,6 +69,11 @@
   --agentic-dashboard-primary: light-dark(oklch(48% 0.12 237), oklch(77% 0.14 237));
   --agentic-dashboard-secondary: light-dark(oklch(49% 0.22 293), oklch(78% 0.15 293));
   --agentic-dashboard-success: light-dark(oklch(45% 0.1 165), oklch(76% 0.16 165));
+  --agentic-dashboard-warning: light-dark(oklch(48% 0.09 70), oklch(80% 0.14 80));
+  --agentic-dashboard-danger: light-dark(oklch(48% 0.19 20), oklch(78% 0.14 20));
+  --agentic-dashboard-neutral: light-dark(oklch(48% 0.03 255), oklch(78% 0.02 255));
+  --agentic-dashboard-orange: light-dark(oklch(50% 0.13 45), oklch(79% 0.14 55));
+  --agentic-dashboard-pink: light-dark(oklch(48% 0.19 355), oklch(79% 0.13 355));
   --agentic-hover-panel-background: light-dark(#000000, #000000);
   --agentic-hover-text-color: light-dark(#ffffff, #ffffff);
   --agentic-hover-label-color: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.8));
