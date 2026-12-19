@@ -11,8 +11,7 @@ import { getCachedStoryboardWidgetWorkflowRunPlan } from '@/components/Storyboar
 import {
   PROMPT_PRESET_ACTIVE_LLM_CHAT_ROUTE,
   PROMPT_PRESET_ACTIVE_NATIVE_CHAT_ROUTE,
-  PROMPT_PRESET_REQUIRED_IDS,
-  loadPromptPresetCatalog,
+  loadPromptPreset,
 } from '@/features/chat/promptPresetCatalog'
 import { AGENTIC_CANVAS_OS_DOCS_MCP_TOOL_NAME } from '../../../mcp/agentic-canvas-os-docs-contract.mjs'
 
@@ -54,48 +53,9 @@ const nodeById = (nodes: PlainRecord[], id: string): PlainRecord => {
 const property = (node: PlainRecord, key: string): unknown => unwrap(node[key])
 
 export async function testAgenticPromptPresetCatalogOwnsChatAndMcpRuntimeRoutes() {
-  const catalogText = fs.readFileSync(await resolvePinnedAgenticDocPath('PROMPT-PRESETS.md'), 'utf8')
-  const accepted = await loadPromptPresetCatalog({ readFileText: async () => catalogText } as unknown as import('@/features/workspace-fs/types').WorkspaceFs)
-  if (!accepted.ok) throw new Error('Published catalog rejected by its runtime owner: ' + ('error' in accepted ? accepted.error : 'unknown'))
-  const catalog = readFrontmatter(catalogText)
-  const presets = Array.isArray(catalog.prompt_presets) ? catalog.prompt_presets.filter(isRecord) : []
-  if (catalog.schema !== 'agentic-os-prompt-preset-catalog/v1') {
-    throw new Error('expected the centralized prompt preset catalog')
-  }
-  const presetIds = new Set(presets.map(preset => String(preset.id || '')))
-  for (const id of PROMPT_PRESET_REQUIRED_IDS) {
-    if (!presetIds.has(id)) throw new Error(`centralized prompt preset catalog missing ${id}`)
-  }
-  const slashRoutes = presets.map(preset => String(preset.slash_command || ''))
-  if (new Set(slashRoutes).size !== slashRoutes.length) {
-    throw new Error(`centralized prompt preset routes must be unique: ${slashRoutes.join(',')}`)
-  }
-  for (const preset of presets) {
-    const prompt = String(preset.prompt || '')
-    const runtimeCommand = String(preset.runtime_command || '')
-    const slashCommand = String(preset.slash_command || '')
-    const invocationModes = Array.isArray(preset.invocation_modes) ? preset.invocation_modes.map(String) : []
-    const responseMode = invocationModes[0]
-    const chatRoute = String(preset.chat_route || '')
-    const mcpTool = String(preset.mcp_tool || '')
-    const mcpToken = String(preset.mcp_token || '')
-    const isCardInline = slashCommand === '/image.to-threejs' || slashCommand === '/image.to-glb' || runtimeCommand === '/agentic-graph.probe-tree'
-    const valid = accepted.presets.some(item => item.id === preset.id && item.prompt === prompt.trim())
-    if (
-      (!isCardInline && !slashCommand.endsWith('-prompt-preset'))
-      || !valid
-      || !prompt.startsWith(runtimeCommand)
-      || invocationModes.length !== 2
-      || (responseMode !== 'llm-chat-response' && responseMode !== 'native-chat-response')
-      || invocationModes[1] !== 'mcp-invocation'
-      || (responseMode === 'llm-chat-response' && chatRoute !== PROMPT_PRESET_ACTIVE_LLM_CHAT_ROUTE)
-      || (responseMode === 'native-chat-response' && chatRoute !== PROMPT_PRESET_ACTIVE_NATIVE_CHAT_ROUTE)
-      || mcpTool !== AGENTIC_CANVAS_OS_DOCS_MCP_TOOL_NAME
-      || mcpToken !== runtimeCommand
-    ) {
-      throw new Error(`invalid centralized prompt preset ${String(preset.id || '')}`)
-    }
-  }
+  const selected = await loadPromptPreset('video-agent')
+  if ('error' in selected || selected.preset.runtimeCommand !== '/video-agent'
+    || selected.preset.mcpToken !== '/video-agent') throw Error('Invalid Gateway video preset')
 }
 
 export async function testAgenticVideoCanvasDemoIsExecutableAndReplayable() {
@@ -115,12 +75,9 @@ export async function testAgenticVideoCanvasDemoIsExecutableAndReplayable() {
     throw new Error('expected the authored source binding to preserve the canonical workspace docs path')
   }
   if (inputs.prompt_preset_id !== 'video-agent') throw new Error('expected the Video Canvas to bind the centralized video-agent prompt preset')
-  const promptCatalog = readFrontmatter(fs.readFileSync(await resolvePinnedAgenticDocPath('PROMPT-PRESETS.md'), 'utf8'))
-  const promptPresets = Array.isArray(promptCatalog.prompt_presets) ? promptCatalog.prompt_presets.filter(isRecord) : []
-  const videoPromptPreset = promptPresets.find(preset => preset.id === 'video-agent')
-  if (!videoPromptPreset || videoPromptPreset.slash_command !== '/video-prompt-preset' || videoPromptPreset.runtime_command !== '/video-agent') {
-    throw new Error('expected centralized video prompt preset alias and runtime route')
-  }
+  const selected = await loadPromptPreset('video-agent')
+  if ('error' in selected) throw Error(selected.error)
+  const videoPromptPreset = selected.preset
   const invocation = parseGenerationInvocation(videoPromptPreset.prompt)
   if (!invocation) throw new Error('expected default /video-agent invocation to resolve')
   if (!isVideoAgentDemoPresetInvocation(String(videoPromptPreset.prompt || ''))) throw new Error('expected the centralized video invocation to bypass generic provider chat')

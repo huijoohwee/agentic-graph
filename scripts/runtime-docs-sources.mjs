@@ -36,7 +36,9 @@ export async function readRuntimeDocsSources({ docsRoot, graphRoot = path.resolv
   for (const fileName of dictionaryNames) await add(fileName, osRoot, agentDocSourcePath(fileName));
   for (const entry of [...manifest.files, ...manifest.history]) {
     const match = /^docs\/([A-Z][A-Z-]+\.md)$/.exec(entry.source);
-    if (!match || entry.destination !== agentDocSourcePath(match[1]) || !/^[0-9a-f]{64}$/.test(entry.sha256)) throw new Error('Invalid native document mapping');
+    if (!match || !/^[0-9a-f]{64}$/.test(entry.sha256)) throw new Error('Invalid native document mapping');
+    if (match[1] === 'PROMPT-PRESETS.md' && entry.destination === 'runtime/agents/docs/PROMPT-PRESETS.md') continue;
+    if (entry.destination !== agentDocSourcePath(match[1])) throw new Error('Invalid native document mapping');
     if (manifest.history.includes(entry) && (entry.editable !== false || entry.currentRuntimeProof !== false)) throw new Error('Historical documents cannot grant current readiness');
     await add(match[1], osRoot, entry.destination, entry.sha256);
   }

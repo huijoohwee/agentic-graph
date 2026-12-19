@@ -3,7 +3,6 @@ import test from 'node:test';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { createHash } from 'node:crypto';
 import pkg from '../../package.json' with { type: 'json' };
 import { agentDocSourcePath, GRAPH_DOC_PATHS } from '../agentic-os-doc-sources.mjs';
 import { resolveAgenticCanvasOsDocsRoot } from '../agentic-canvas-os-docs-runtime.js';
@@ -25,17 +24,14 @@ async function sourceFetch(url) {
 
 test('logical docs map only to existing native owners and preserve storage identities', async () => {
   const sources = await readRuntimeDocsSources({ docsRoot, graphRoot });
-  assert.equal(sources.length, 31);
+  assert.equal(sources.length, 30);
   assert.equal(new Set(sources.map(row => row.canonicalPath)).size, sources.length);
   assert.deepEqual([...new Set(sources.map(row => row.sourceRepository))].sort(), ['huijoohwee/agentic-graph', 'huijoohwee/agentic-os']);
-  const preset = sources.find(row => row.fileName === 'PROMPT-PRESETS.md');
-  assert.equal(preset.canonicalPath, 'agentic-canvas-os/docs/PROMPT-PRESETS.md');
-  assert.equal(preset.sourcePath, 'runtime/agents/docs/PROMPT-PRESETS.md');
+  assert.equal(sources.some(row => row.fileName === 'PROMPT-PRESETS.md'), false);
+  assert.throws(() => agentDocSourcePath('PROMPT-PRESETS.md'), /Unknown/);
   const admission = sources.find(row => row.fileName === 'UPSTREAM-DEPENDENCY-ADMISSION.md');
   assert.equal(admission.sourceRepository, 'huijoohwee/agentic-os');
   assert.equal(admission.sourcePath, 'runtime/agents/docs/UPSTREAM-DEPENDENCY-ADMISSION.md');
-  const id = value => createHash('sha256').update(value).digest('hex').slice(0, 24);
-  assert.equal(id(preset.canonicalPath), id('agentic-canvas-os/docs/PROMPT-PRESETS.md'));
   assert.equal(sources.find(row => row.fileName.startsWith('workspace-seeds/')).sourceRepository, 'huijoohwee/agentic-graph');
   for (const value of ['../SECRET', '/etc/passwd', 'FACTS.md', 'missing.md']) assert.throws(() => agentDocSourcePath(value), /Unknown/);
 });
@@ -70,8 +66,7 @@ test('rollback publication reads the selected Graph source while preserving docu
     assert.equal(record.bytes.toString(), `prior release: ${record.sourcePath}\n`);
     assert.equal(record.canonicalPath, `agentic-canvas-os/docs/${record.fileName}`);
   }
-  assert.equal(records.find(record => record.fileName === 'PROMPT-PRESETS.md').sourceRepository,
-    'huijoohwee/agentic-os');
+  assert.equal(records.some(record => record.fileName === 'PROMPT-PRESETS.md'), false);
 });
 
 test('edge catalog rejects missing, oversized and manifest-drifted source documents', async () => {

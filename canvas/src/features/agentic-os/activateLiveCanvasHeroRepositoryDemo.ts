@@ -43,7 +43,7 @@ export function buildLiveCanvasHeroRepositoryDemoDocument(
   const meta = { ...parseYaml(receipt.yamlText) as Record<string, unknown>,
     title: `${demo.title} · Codebase demo`, graphId: id, demo_only: true,
     demo_source: LIVE_CANVAS_HERO_DEMO_SOURCE, preset_id: selection.id,
-    prompt_source: 'agentic-canvas-os/docs/PROMPT-PRESETS.md',
+    prompt_source: 'agentic-gateway/catalog/PROMPT-PRESETS.md',
   }
   const text = ['---', dumpYaml(meta, { lineWidth: 100, noRefs: true }).trimEnd(), '---', '',
     `# ${demo.title} · Codebase demo`, '', '## Prompt preset', '', messages[0].content, '',
