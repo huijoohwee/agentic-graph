@@ -41,6 +41,15 @@ function taskRows(content) {
   return tasks
 }
 
+// The owner supplies snapshot.cycle; this only checks its shape (the header is never parsed here).
+const realDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value
+function readCycle(value) {
+  if (value === undefined || value === null) return null
+  const { id, start, end } = value
+  if (typeof id !== 'string' || !id || !realDay(start) || !realDay(end) || start > end) fail('cycle')
+  return { id, start, end }
+}
+
 async function sha256(value) {
   const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
@@ -67,8 +76,10 @@ export async function parseWorkspaceTaskSnapshot(input) {
   const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes)
   const actual = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('')
   if (actual !== snapshot.contentSha256) fail('digest')
+  const cycle = readCycle(snapshot.cycle)
+  if (snapshot.cycleError !== undefined && (typeof snapshot.cycleError !== 'string' || !snapshot.cycleError)) fail('cycle')
   const tasks = await Promise.all(taskRows(snapshot.content).map(async task => ({ id: task.id, fields: task.fields,
     rowRevision: await sha256(task.rowLine) })))
   return { schema: snapshot.schema, sourceRevision: snapshot.sourceRevision, baseRevision: snapshot.baseRevision,
-    freshness: snapshot.freshness.status, sourcePath: snapshot.sourcePath, contentSha256: actual, tasks }
+    freshness: snapshot.freshness.status, sourcePath: snapshot.sourcePath, contentSha256: actual, cycle, cycleError: snapshot.cycleError ?? null, tasks }
 }
