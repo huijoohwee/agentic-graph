@@ -400,6 +400,6 @@
     "x402-xrpl": "0.3.2",
     "xrpl": "4.5.0",
     "zod": "^4.6.7",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/ef289af26fa2ba4ffab466c5572cd2beb025ccef"
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/3ec814d2ea23829e7af7e3714abc5807ed2d7672"
   }
 }
