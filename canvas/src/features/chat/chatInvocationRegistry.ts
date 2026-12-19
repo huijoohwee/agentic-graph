@@ -18,11 +18,9 @@ import {
 import { CHAT_SKILL_OPTIONS } from './chatSkillRegistry'
 import {
   IMAGE_TO_THREEJS_PROMPT_PRESET_ID,
-  buildImageToThreeJsPromptPreset,
 } from '@/features/image-to-threejs/imageToThreeJsPromptPreset'
 import {
   IMAGE_TO_GLB_PROMPT_PRESET_ID,
-  buildImageToGlbPromptPreset,
 } from '@/features/image-to-glb/imageToGlbPromptPreset'
 import {
   IMAGE_TO_THREEJS_BINDING_TOKEN,
@@ -43,7 +41,7 @@ import {
   NATIVE_CRAWLER_INVOCATION_TEMPLATE,
 } from './nativeCrawlerInvocation'
 import { IMPORT_URL_AGENT_READY_MCP_TOOL_NAME } from '@/features/agent-ready/importUrlAgentReadyContract.mjs'
-import type { PromptPreset } from './promptPresetCatalog'
+import type { PromptPreset, PromptPresetSummary } from './promptPresetCatalog'
 
 export type ChatInvocationId =
   | 'memory.search'
@@ -93,10 +91,10 @@ export type ChatInvocationCatalogEntry = {
   bindings?: readonly string[]
 }
 
-const PROMPT_PRESET_CATALOG_SOURCE_PATH = 'agentic-canvas-os/docs/PROMPT-PRESETS.md' as const
+const PROMPT_PRESET_CATALOG_SOURCE_PATH = 'agentic-gateway/catalog/PROMPT-PRESETS.md' as const
 
 export const buildPromptPresetChatInvocationCatalogEntries = (
-  presets: readonly PromptPreset[],
+  presets: readonly PromptPresetSummary[],
 ): readonly ChatInvocationCatalogEntry[] => presets.map(preset => ({
   id: `prompt-preset:${preset.id}`,
   label: preset.label,
@@ -115,25 +113,11 @@ export const buildPromptPresetChatInvocationCatalogEntries = (
     'prompt preset',
   ],
   promptPresetId: preset.id,
-  insertionText: preset.prompt,
   invocationModes: preset.invocationModes,
   chatRoute: preset.chatRoute,
   mcpTool: preset.mcpTool,
   mcpToken: preset.mcpToken,
 }))
-
-const IMAGE_TO_THREEJS_PROMPT_PRESET_COMMAND_ENTRY: ChatInvocationCatalogEntry = {
-  id: `prompt-preset:${IMAGE_TO_THREEJS_PROMPT_PRESET_ID}`,
-  label: 'Image to Three.js',
-  token: IMAGE_TO_THREEJS_COMMAND_TOKEN,
-  summary: 'Load the native image-to-threejs prompt preset into the selected Widget Card.',
-  group: 'Native prompt preset',
-  kind: 'skill',
-  sourcePath: PROMPT_PRESET_CATALOG_SOURCE_PATH,
-  keywords: ['image', 'three.js', 'threejs', 'widget card', 'prompt preset', IMAGE_TO_THREEJS_SEMANTIC_TOKEN, IMAGE_TO_THREEJS_BINDING_TOKEN],
-  promptPresetId: IMAGE_TO_THREEJS_PROMPT_PRESET_ID,
-  insertionText: buildImageToThreeJsPromptPreset(),
-}
 
 const IMAGE_TO_THREEJS_BINDING_CATALOG_ENTRY: ChatInvocationCatalogEntry = {
   id: `binding:${IMAGE_TO_THREEJS_PROMPT_PRESET_ID}`,
@@ -144,19 +128,6 @@ const IMAGE_TO_THREEJS_BINDING_CATALOG_ENTRY: ChatInvocationCatalogEntry = {
   kind: 'binding',
   sourcePath: PROMPT_PRESET_CATALOG_SOURCE_PATH,
   keywords: ['image', 'three.js', 'threejs', 'source', 'widget card', IMAGE_TO_THREEJS_COMMAND_TOKEN, IMAGE_TO_THREEJS_SEMANTIC_TOKEN],
-}
-
-const IMAGE_TO_GLB_PROMPT_PRESET_COMMAND_ENTRY: ChatInvocationCatalogEntry = {
-  id: `prompt-preset:${IMAGE_TO_GLB_PROMPT_PRESET_ID}`,
-  label: 'Image to GLB',
-  token: IMAGE_TO_GLB_COMMAND_TOKEN,
-  summary: 'Load the native procedural image-to-glb prompt preset into the selected Widget Card.',
-  group: 'Native prompt preset',
-  kind: 'skill',
-  sourcePath: PROMPT_PRESET_CATALOG_SOURCE_PATH,
-  keywords: ['image', 'glb', 'gltf', 'three.js', 'threejs', 'procedural', 'widget card', 'prompt preset', IMAGE_TO_GLB_SEMANTIC_TOKEN, IMAGE_TO_GLB_BINDING_TOKEN],
-  promptPresetId: IMAGE_TO_GLB_PROMPT_PRESET_ID,
-  insertionText: buildImageToGlbPromptPreset(),
 }
 
 const IMAGE_TO_GLB_BINDING_CATALOG_ENTRY: ChatInvocationCatalogEntry = {
@@ -328,8 +299,6 @@ export const buildChatInvocationCatalog = (): readonly ChatInvocationCatalogEntr
   })),
   NATIVE_IMPORT_URL_CATALOG_ENTRY,
   NATIVE_CRAWLER_CATALOG_ENTRY,
-  IMAGE_TO_THREEJS_PROMPT_PRESET_COMMAND_ENTRY,
-  IMAGE_TO_GLB_PROMPT_PRESET_COMMAND_ENTRY,
   ...getAgenticOsCommandInvocations().map(invocation => ({
     id: invocation.id,
     label: invocation.label,

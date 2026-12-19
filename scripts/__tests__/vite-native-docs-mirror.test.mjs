@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -69,8 +69,8 @@ export default {
     assert.equal(response.status, 200, body)
     const result = JSON.parse(body)
     assert(result.names.includes('DICTIONARY-COMMAND.md'))
-    assert(result.names.includes('PROMPT-PRESETS.md'))
-    assert.equal(result.preset, await readFile(path.resolve(docsRoot, '../../runtime/agents/docs/PROMPT-PRESETS.md'), 'utf8'))
+    assert(!result.names.includes('PROMPT-PRESETS.md'))
+    assert.equal(result.preset, undefined)
     assert.equal(result.timestampsValid, true)
     const bounded = await fetch(`${base}/bounded`, { signal: AbortSignal.timeout(10_000) })
     assert.equal(bounded.status, 500)

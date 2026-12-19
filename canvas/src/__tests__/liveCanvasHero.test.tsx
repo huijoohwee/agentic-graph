@@ -314,7 +314,7 @@ export function testLiveCanvasHeroUsesInteractiveWorkspaceCanvas(): void {
     'authoredOwnershipReady && !isRootAlias',
     'resolveWorkspaceReadmeTextLiveCanvasHeroSource',
     'WORKSPACE_README_PUBLIC_SOURCE_PATH',
-    '|| (isRootAlias ? PROMPT_PRESET_CATALOG_WORKSPACE_PATH : source?.sourcePath)',
+    "|| (isRootAlias ? 'README.md' : source?.sourcePath)",
     'sourceFilesBootstrapReady: isRootAlias || args.sourceFilesBootstrapReady',
     'workspaceDocumentSwitchPending: isRootAlias ? false : args.workspaceDocumentSwitchPending',
     'hasSearchParams,\n    isEmbeddedPreview:',
@@ -347,7 +347,7 @@ export function testLiveCanvasHeroUsesInteractiveWorkspaceCanvas(): void {
     || !viewportSource.includes('!liveCanvasHeroVisible && paywallOverlayActive')) {
     throw new Error('expected Live Canvas Hero ownership to suppress ancillary viewport overlays')
   }
-  if (!heroHookSource.includes('|| (isRootAlias ? PROMPT_PRESET_CATALOG_WORKSPACE_PATH : source?.sourcePath)')
+  if (!heroHookSource.includes("|| (isRootAlias ? 'README.md' : source?.sourcePath)")
     || !heroHookSource.includes('selectedEmbedSource?.embedUrl')
     || heroHookSource.includes('resolveCanonicalStartupCanvasEmbedRuntimeUrl()')) {
     throw new Error('expected Home to use the catalog and reserve embeds for explicit imports')

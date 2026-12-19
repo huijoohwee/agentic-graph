@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { createServer } from 'node:net'
-import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -161,32 +161,6 @@ async function stopServer(child) {
   }
 }
 
-async function createIsolatedPromptCatalog() {
-  const configured = String(process.env.VITE_WORKSPACE_INITIALIZATION_AGENTIC_CANVAS_OS_DOCS_ABS_ROOT || '').trim()
-  const candidates = [
-    configured && path.resolve(configured, 'PROMPT-PRESETS.md'),
-    path.join(graphRoot, 'node_modules/agentic-os/runtime/agents/docs/PROMPT-PRESETS.md'),
-    path.join(workspaceRoot, 'agentic-canvas-os/docs/PROMPT-PRESETS.md'),
-  ].filter(Boolean)
-  let source
-  for (const candidate of candidates) {
-    try {
-      const contents = await readFile(candidate, 'utf8')
-      if (!/id:\s*["']software-forensics["']/u.test(contents)) continue
-      source = candidate
-      break
-    } catch {
-      // Try the next installed, repository-owned catalog source.
-    }
-  }
-  if (!source) throw new Error('No local shared or installed prompt catalog is available for the demo route.')
-  const docsRoot = path.join(tempRoot, 'canvas-docs')
-  const { mkdir } = await import('node:fs/promises')
-  await mkdir(docsRoot, { recursive: true })
-  await copyFile(source, path.join(docsRoot, 'PROMPT-PRESETS.md'))
-  return { docsRoot, catalogSource: source }
-}
-
 function attachBrowserEvidence(page, origin, journey) {
   page.on('pageerror', error => browserErrors.push({ journey, kind: 'pageerror', message: error.message }))
   page.on('console', message => {
@@ -317,13 +291,12 @@ async function verifyObservabilityJourney() {
   server = undefined
 }
 
-async function verifyReadinessDemoJourney(catalogRoot) {
+async function verifyReadinessDemoJourney() {
   phase = 'readiness-server'
   await assertPortAvailable(readinessPort)
   const origin = `http://127.0.0.1:${readinessPort}`
   const env = {
     ...process.env,
-    VITE_WORKSPACE_INITIALIZATION_AGENTIC_CANVAS_OS_DOCS_ABS_ROOT: catalogRoot,
     npm_config_ignore_scripts: 'true',
   }
   server = spawnServer(process.execPath, [runtimeDemoLauncher, '--host', '127.0.0.1', '--port', String(readinessPort), '--strictPort'], {
@@ -397,13 +370,16 @@ try {
   laneStateBefore = sourceState(graphRoot)
   canonicalStateBefore = sourceState(canonicalRoot)
   tempRoot = await mkdtemp(path.join(os.tmpdir(), 'agentic-graph-runtime-readiness-e2e-'))
-  const { docsRoot, catalogSource } = await createIsolatedPromptCatalog()
+  const { readReviewedGatewayPromptPresets } = await import('../../scripts/production-prompt-catalog.mjs')
+  const presets = await readReviewedGatewayPromptPresets()
+  assert.ok(presets.some(preset => preset.id === 'software-forensics'))
+  const catalogSource = 'agentic-gateway/catalog/PROMPT-PRESETS.md (package pin)'
   const executablePath = findLocalChromiumExecutable(process.env.AG_PRODUCTION_RUNTIME_E2E_CHROMIUM,
     process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE)
   browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}),
     args: ['--no-sandbox', '--disable-dev-shm-usage'] })
   await verifyObservabilityJourney()
-  await verifyReadinessDemoJourney(docsRoot)
+  await verifyReadinessDemoJourney()
   const unexpectedHttpFailures = httpFailures.filter(failure => !(failure.journey === 'readiness-demo'
     && failure.status === 404 && failure.path === '/docs/workspace-readme.md'))
   assert.deepEqual(unexpectedHttpFailures, [], 'no unexpected local HTTP failures occur')

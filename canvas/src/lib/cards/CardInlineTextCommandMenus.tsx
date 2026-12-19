@@ -125,6 +125,9 @@ export function CardInlineTextCommandMenus(props: {
   const [menuFrame, setMenuFrame] = React.useState<CardInlineCommandMenuFrame | null>(null)
   const grammarCatalog = useAgenticOsRemoteGrammarCatalog({ sigils: CARD_INLINE_TEXT_COMMAND_SIGILS })
   const promptPresets = usePromptPresetCatalog()
+  const currentDraft = React.useRef(draft)
+  currentDraft.current = draft
+  const [presetError, setPresetError] = React.useState('')
   const uploadInputRef = React.useRef<HTMLInputElement | null>(null)
   const uploadObjectUrlsRef = React.useRef<Set<string>>(new Set())
   const [inlineUploadItems, setInlineUploadItems] = React.useState<UploadedMediaPanelItem[]>(readStoredUploadedMediaPanelItems)
@@ -208,7 +211,20 @@ export function CardInlineTextCommandMenus(props: {
         description: entry.summary,
         title: buildAgenticOsInvocationSourceTitle(entry),
         keywords: [entry.label, entry.sourcePath || '', ...entry.keywords].filter(Boolean),
-        onSelect: () => replaceCommandSelection(resolveChatInvocationCatalogEntryInsertionText(entry), { closeAfterApply: Boolean(entry.promptPresetId), insertAsBlock: Boolean(entry.promptPresetId) }),
+        onSelect: async () => {
+          if (!entry.promptPresetId) {
+            replaceCommandSelection(resolveChatInvocationCatalogEntryInsertionText(entry))
+            return
+          }
+          const snapshot = currentDraft.current
+          const selection = commandSelectionRef.current
+          const { selectGatewayPreset } = await import('@/features/chat/gatewayPresetCatalog')
+          const result = await selectGatewayPreset(entry.promptPresetId)
+          if (currentDraft.current !== snapshot || commandSelectionRef.current !== selection) return
+          if (!result.ok) { setPresetError(result.error); return }
+          setPresetError('')
+          replaceCommandSelection(result.prompt, { closeAfterApply: true, insertAsBlock: true })
+        },
       }))
     }
     return { slash: buildItems('slash'), variable: buildItems('at'), keyword: buildItems('hash') }
@@ -522,6 +538,8 @@ export function CardInlineTextCommandMenus(props: {
   const commandMenuHost = (menuAnchorRef?.current || inputRef.current)?.ownerDocument?.body || (typeof document !== 'undefined' ? document.body : null)
   return (
     <>
+      {presetError && <p role="alert">{presetError}</p>}
+    <>
       <input
         ref={uploadInputRef}
         type="file"
@@ -553,6 +571,7 @@ export function CardInlineTextCommandMenus(props: {
         </li>
       </menu> : null}
       {commandMenu && commandMenuHost ? createPortal(commandMenu, commandMenuHost) : commandMenu}
+    </>
     </>
   )
 }

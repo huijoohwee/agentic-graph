@@ -1,12 +1,10 @@
 import { buildAgenticOsInvocationSourceTitle } from '@/features/agentic-os/agenticOsDocInvocations'
 import React from 'react'
-import type { PresetSummary } from '../gatewayPresetCatalog'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { collectMarkdownVariableBrowseRows, buildMarkdownVariableToken } from '@/features/markdown/ui/markdownVariableReferences'
 import {
   buildPromptPresetChatInvocationCatalogEntries,
   resolveChatInvocationCatalogEntries,
-  resolveChatInvocationCatalogEntryInsertionText,
   type ChatInvocationCatalogPrefixFilter,
 } from '@/features/chat/chatInvocationRegistry'
 import { usePromptPresetCatalog } from '@/features/chat/usePromptPresetCatalog'
@@ -103,20 +101,7 @@ export function FloatingPanelChatComposer(props: FloatingPanelChatComposerProps)
   const [query, setQuery] = React.useState('')
   const [remoteGrammarEntries, setRemoteGrammarEntries] = React.useState<AgenticOsRemoteGrammarCatalogEntry[]>([])
   const promptPresets = usePromptPresetCatalog()
-  const [canvasPresets, setCanvasPresets] = React.useState<PresetSummary[] | null>(null)
   const [presetError, setPresetError] = React.useState('')
-  const isSlashOpen = trigger?.kind === 'slash'
-  React.useEffect(() => {
-    if (!isSlashOpen || canvasPresets) return
-    let current = true
-    void import('../gatewayPresetCatalog').then(m => m.listGatewayPresets()).then(result => {
-      if (!current) return
-      if (result.ok === false) { setPresetError(result.error); return }
-      setPresetError('')
-      setCanvasPresets(result.presets.filter(p => p.runtimeCommand === '/canvas.project'))
-    }).catch(error => { if (current) setPresetError(String(error)) })
-    return () => { current = false }
-  }, [isSlashOpen, canvasPresets])
   const draftRef = React.useRef({ input: props.input, trigger })
   draftRef.current = { input: props.input, trigger }
   const grammarCatalog = useAgenticOsRemoteGrammarCatalog({
@@ -234,42 +219,37 @@ export function FloatingPanelChatComposer(props: FloatingPanelChatComposerProps)
       description: entry.summary,
       title: buildAgenticOsInvocationSourceTitle(entry),
       keywords: [entry.label, entry.sourcePath || '', ...entry.keywords].filter(Boolean),
-      onSelect: () => applyReplacement(resolveChatInvocationCatalogEntryInsertionText(entry)),
+      onSelect: async () => {
+        const snapshotInput = draftRef.current.input
+        const snapshotTrigger = draftRef.current.trigger
+        const documentName = useGraphStore.getState().markdownDocumentName
+        try {
+          const { selectGatewayPreset } = await import('../gatewayPresetCatalog')
+          const result = await selectGatewayPreset(entry.promptPresetId!)
+          const latest = draftRef.current
+          if (
+            !snapshotTrigger
+            || latest.input !== snapshotInput
+            || latest.trigger?.kind !== snapshotTrigger.kind
+            || latest.trigger?.rangeStart !== snapshotTrigger.rangeStart
+            || latest.trigger?.rangeEnd !== snapshotTrigger.rangeEnd
+            || useGraphStore.getState().markdownDocumentName !== documentName
+          ) return
+          if (result.ok === false) { setPresetError(result.error); return }
+          setPresetError('')
+          applyReplacement(result.prompt, snapshotTrigger)
+        } catch (error) {
+          if (draftRef.current.input === snapshotInput) setPresetError(String(error))
+        }
+      },
     }))
   ), [applyReplacement, promptPresets])
-  const canvasPresetItems = React.useMemo(() => (canvasPresets || []).map(preset => buildInlineCommandMenuItem({
-    id: 'gateway-' + preset.id, label: preset.slashCommand, group: 'Prompt preset',
-    description: preset.description, keywords: [preset.label, preset.runtimeCommand, 'sketch diagram freeform'],
-    onSelect: async () => {
-      const snapshotInput = draftRef.current.input
-      const snapshotTrigger = draftRef.current.trigger
-      const documentName = useGraphStore.getState().markdownDocumentName
-      try {
-        const { selectGatewayPreset } = await import('../gatewayPresetCatalog')
-        const result = await selectGatewayPreset(preset.id)
-        const latest = draftRef.current
-        if (
-          !snapshotTrigger
-          || latest.input !== snapshotInput
-          || latest.trigger?.kind !== snapshotTrigger.kind
-          || latest.trigger?.rangeStart !== snapshotTrigger.rangeStart
-          || latest.trigger?.rangeEnd !== snapshotTrigger.rangeEnd
-          || useGraphStore.getState().markdownDocumentName !== documentName
-        ) return
-        if (result.ok === false) { setPresetError(result.error); return }
-        setPresetError('')
-        applyReplacement(result.prompt, snapshotTrigger)
-      } catch (error) {
-        if (draftRef.current.input === snapshotInput) setPresetError(String(error))
-      }
-    },
-  })), [applyReplacement, canvasPresets])
   const slashItems = React.useMemo(
     () => mergeMenuItems(
-      mergeMenuItems(canvasPresetItems, promptPresetItems),
+      promptPresetItems,
       mergeMenuItems(remoteGrammarItems.filter(item => item.label.startsWith('/')), slashFallbackItems),
     ),
-    [canvasPresetItems, promptPresetItems, remoteGrammarItems, slashFallbackItems],
+    [promptPresetItems, remoteGrammarItems, slashFallbackItems],
   )
   const variableFallbackItems = React.useMemo<MarkdownInlineCommandMenuItem[]>(() => {
     const sourceLines = String(props.markdownText || '').split(/\r?\n/)
