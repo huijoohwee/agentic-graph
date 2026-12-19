@@ -137,7 +137,7 @@ const AgentMissionOverview = React.lazy(() => import('@/features/agent-ready/Age
 
 export function useWorkspaceProjectSurface(missionPath: string | null) {
   const project = useWorkspaceProjectSelection()
-  return { localProject: project && !missionPath ? project : null, showMissionDashboard: missionPath?.endsWith('/project.md') === true }
+  return { localProject: project && !missionPath ? project : null, showMissionDashboard: !!missionPath && (missionPath.endsWith('/project.md') || missionPath.endsWith('/agent-mission.manifest.json')) }
 }
 
 export function useResetWorkspaceProjectOnPathChange(path: string | null) {
