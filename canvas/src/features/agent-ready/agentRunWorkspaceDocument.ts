@@ -25,7 +25,7 @@ export function useAgentRunWorkspaceDocument() {
     const { trace, spanId } = inspection, workflow = record(trace.profile.workflow)
     const plan = trace.context?.plan ?? record(workflow.planning), url = sourceLink(trace.context)
     return [`# Project ${cell(projection.id)}`, '', 'Read-only observation. This snapshot grants no execution, release or payment authority.', '',
-      `State: ${cell(trace.status)} · Selected span: ${cell(spanId || 'Whole run')}`, '',
+      `## Agent run ${cell(trace.runId)}`, '', `State: ${cell(trace.status)} · Selected span: ${cell(spanId || 'Whole run')}`, '',
       `Observed ${new Date(trace.observedAt).toISOString()} · Expires ${new Date(inspection.expiresAt).toISOString()}`, '',
       `Coverage: ${trace.spans.length}/${trace.total} retained spans on this page; expected ${numberLabel(trace.expected)}; dropped ${numberLabel(trace.dropped)}${trace.partial ? '; partial trace' : ''}.`, '',
       ...(trace.workflowManifest ? ['## Workflow workspace', '',
