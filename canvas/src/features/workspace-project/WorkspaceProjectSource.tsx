@@ -131,3 +131,36 @@ export function useWorkspaceProjectSource() {
   return { entries, expanded, toggle, open, owns: (path: string) => targets.has(path) || path.startsWith(root + '/'),
     error, root }
 }
+
+const WorkspaceProjectPanel = React.lazy(() => import('./WorkspaceProjectPanel'))
+const AgentMissionOverview = React.lazy(() => import('@/features/agent-ready/AgentMissionOverview'))
+
+export function useWorkspaceProjectSurface(missionPath: string | null) {
+  const project = useWorkspaceProjectSelection()
+  return { localProject: project && !missionPath ? project : null, showMissionDashboard: missionPath?.endsWith('/project.md') === true }
+}
+
+export function useResetWorkspaceProjectOnPathChange(path: string | null) {
+  const previous = React.useRef(path)
+  React.useEffect(() => {
+    if (previous.current !== path) selectWorkspaceProject(null)
+    previous.current = path
+  }, [path])
+}
+
+export function WorkspaceProjectDocumentSurface({ project, showMissionDashboard, children }: {
+  project: Selection | null; showMissionDashboard: boolean; children: React.ReactNode
+}) {
+  if (project) return <div className="min-w-0 min-h-0 flex-1 overflow-auto">
+    <React.Suspense fallback={<p role="status">Loading workspace project…</p>}>
+      <WorkspaceProjectPanel key={project.path} projectId={project.projectId} filePath={project.filePath} />
+    </React.Suspense>
+  </div>
+  return <div className="flex min-w-0 min-h-0 flex-1 flex-col overflow-hidden">
+    {showMissionDashboard && <details open className="max-h-[45vh] overflow-auto border-b">
+      <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Agent Mission Manifest Dashboard</summary>
+      <React.Suspense fallback={<p role="status">Loading mission dashboard…</p>}><AgentMissionOverview /></React.Suspense>
+    </details>}
+    {children}
+  </div>
+}

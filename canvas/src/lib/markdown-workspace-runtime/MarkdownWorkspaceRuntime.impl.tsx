@@ -1,5 +1,5 @@
 import React from 'react'
-import { selectWorkspaceProject, useWorkspaceProjectSelection } from '@/features/workspace-project/WorkspaceProjectSource'
+import { selectWorkspaceProject, useWorkspaceProjectSurface, useResetWorkspaceProjectOnPathChange, WorkspaceProjectDocumentSurface } from '@/features/workspace-project/WorkspaceProjectSource'
 import { useAgentRunWorkspaceDocument } from '@/features/agent-ready/agentRunWorkspaceDocument'
 import { selectAgentRunSource } from '@/features/agent-ready/agentRunInspectionStore'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -34,14 +34,10 @@ import { resolveWorkspaceExplorerDefaultWidthPx } from '@/features/workspace-tab
 import { useSourceFilesPocketBaseYjsCollaborationRuntime } from '@/features/source-files/useSourceFilesPocketBaseYjsCollaborationRuntime'
 import { useMarkdownWorkspaceCollaborationRuntimeBridge } from './useMarkdownWorkspaceCollaborationRuntimeBridge'
 import { useMarkdownWorkspaceStreamingSelectionLock } from './useMarkdownWorkspaceStreamingSelectionLock'; import { useMarkdownWorkspaceOpenSourceFilesEvent } from './useMarkdownWorkspaceOpenSourceFilesEvent'
-const WorkspaceProjectPanel = React.lazy(() => import('@/features/workspace-project/WorkspaceProjectPanel'))
-const AgentMissionOverview = React.lazy(() => import('@/features/agent-ready/AgentMissionOverview'))
 const EMPTY_STRING_ARRAY: string[] = []
 export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites?: boolean } = {}) {
   const missionDocument = useAgentRunWorkspaceDocument()
-  const project = useWorkspaceProjectSelection()
-  const localProject = project && !missionDocument.sourcePath ? project : null
-  const showMissionDashboard = missionDocument.sourcePath?.endsWith('/project.md') === true
+  const { localProject, showMissionDashboard } = useWorkspaceProjectSurface(missionDocument.sourcePath)
   const active = props.active !== false && !missionDocument.sourcePath && !localProject
   const activeRef = React.useRef(active)
   React.useEffect(() => { activeRef.current = active }, [active])
@@ -86,11 +82,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
   const selectEdge = useGraphStore(s => s.selectEdge)
   const openWidgetNodeIds = useGraphStore(s => s.openWidgetNodeIds ?? EMPTY_STRING_ARRAY)
   const activePath = useMarkdownExplorerStore(s => s.activePath)
-  const previousActivePath = React.useRef(activePath)
-  React.useEffect(() => {
-    if (previousActivePath.current !== activePath) selectWorkspaceProject(null)
-    previousActivePath.current = activePath
-  }, [activePath])
+  useResetWorkspaceProjectOnPathChange(activePath)
   const setActivePath = useMarkdownExplorerStore(s => s.setActivePath)
   const requestedRevealLine = useMarkdownExplorerStore(s => s.requestedRevealLine)
   const requestRevealLine = useMarkdownExplorerStore(s => s.requestRevealLine)
@@ -532,10 +524,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
             onCreateNewFile={parentPath => void fileActions.createNewFile({ parentPath: parentPath || selectionState.createParentPath })}
             onRefresh={() => void explorerState.refresh()}
             canRefreshActiveFromSource={!missionDocument.sourcePath && viewShell.canRefreshActiveFromSource}
-            onRefreshActiveFromSource={() => {
-              const refreshPath = activePath || selectionState.selectionPath
-              if (refreshPath) void fileActions.refreshFileFromSource(refreshPath)
-            }}
+            onRefreshActiveFromSource={() => { const path = activePath || selectionState.selectionPath; if (path) void fileActions.refreshFileFromSource(path) }}
             onRevealInFinder={viewShell.revealInFinder}
             onClearFile={fileActions.onClearFile}
             onRenameEntry={fileActions.onRenameEntry}
@@ -550,15 +539,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
           />
         </>
       ) : null}
-      {localProject ? <div className="min-w-0 min-h-0 flex-1 overflow-auto">
-        <React.Suspense fallback={<p role="status">Loading workspace project…</p>}>
-          <WorkspaceProjectPanel key={localProject.path} projectId={localProject.projectId} filePath={localProject.filePath} />
-        </React.Suspense>
-      </div> : <div className="flex min-w-0 min-h-0 flex-1 flex-col overflow-hidden">
-        {showMissionDashboard && <details open className="max-h-[45vh] overflow-auto border-b">
-          <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Agent Mission Manifest Dashboard</summary>
-          <React.Suspense fallback={<p role="status">Loading mission dashboard…</p>}><AgentMissionOverview /></React.Suspense>
-        </details>}
+      <WorkspaceProjectDocumentSurface project={localProject} showMissionDashboard={showMissionDashboard}>
       <MarkdownWorkspaceMain
         key={missionDocument.sourcePath || 'authored'}
         themeMode={themeMode}
@@ -608,12 +589,10 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
           pocketBaseYjsCollaborationRuntime.onEditorCaretLine(line)
         }}
         widgetModeActive={widgetState.contentMode === 'widget'}
-        onViewerInlineEditStateChange={activeState =>
-          viewShell.handleViewerInlineEditStateChange(activeState, updater => setViewerInlineEditActive(updater))
-        }
+        onViewerInlineEditStateChange={activeState => viewShell.handleViewerInlineEditStateChange(activeState, setViewerInlineEditActive)}
         {...missionDocument.mainProps}
       />
-      </div>}
+      </WorkspaceProjectDocumentSurface>
     </section>
   )
 }
