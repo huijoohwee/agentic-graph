@@ -9,7 +9,7 @@ export const cycleTasks = (cycle: SprintCycle, tasks: readonly SprintTask[]) => 
 
 // Read-only: one row per cycle on the existing CalendarView. canMutate is false and no new-record callback is passed, so rows cannot be added or edited.
 // The cycle comes from snapshot.cycle; the board header is never parsed here.
-export function WorkspaceSprintCalendar({ cycle, tasks }: { cycle: SprintCycle | null | undefined; tasks: readonly SprintTask[] }) {
+export function WorkspaceSprintCalendar({ cycle, tasks, cycleError }: { cycle: SprintCycle | null | undefined; tasks: readonly SprintTask[]; cycleError?: string | null }) {
   const [config, setConfig] = React.useState<CalendarConfig>(() => ({
     startColumnId: 'start', endColumnId: 'end', timeZone: 'UTC', month: cycle?.start.slice(0, 7) ?? '' }))
   const view = React.useMemo(() => cycle && ({
@@ -18,6 +18,7 @@ export function WorkspaceSprintCalendar({ cycle, tasks }: { cycle: SprintCycle |
   const detail = React.useCallback(() => <ul aria-label={`Tasks in ${cycle?.id}`} className="m-0 grid gap-1 p-0 text-sm">
     {cycle && cycleTasks(cycle, tasks).map(task => <li key={task.id} className="list-none">
       {task.id} · {taskValue(task, 'title')} · {taskValue(task, 'status')}</li>)}</ul>, [cycle, tasks])
+  if (cycleError) return <p role="alert">Sprint dates unavailable: {cycleError}. The calendar and timeline are hidden until the board header is fixed.</p>
   if (!cycle || !view) return null
   return <section aria-label="Sprint calendar" className="min-w-0">
     <CalendarView view={view} config={config} canMutate={false} onChangeConfig={setConfig} renderRecordDetail={detail} />

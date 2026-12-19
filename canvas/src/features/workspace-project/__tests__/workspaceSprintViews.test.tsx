@@ -108,6 +108,17 @@ test('gantt text is built from the real board shape: one cycle bar plus one bar 
   assert.ok(!lines.some(line => line.includes('OLD-')))
 })
 
+test('a cycleError shows a visible error in place of the calendar band and gantt', async () => {
+  const snap = await parseWorkspaceTaskSnapshot(snapshotJson(board, null).replace('"grantsAuthority":false', '"cycleError":"blocked-workspace-kanban-task-cycle","grantsAuthority":false'))
+  assert.equal(snap.cycle, null); assert.equal(snap.cycleError, 'blocked-workspace-kanban-task-cycle')
+  const shown = await mount(<><WorkspaceSprintCalendar cycle={snap.cycle} cycleError={snap.cycleError} tasks={snap.tasks} /><WorkspaceSprintGantt cycle={snap.cycle} tasks={snap.tasks} /></>, html => html.includes('role="alert"'))
+  try {
+    assert.match(shown.container.querySelector('[role="alert"]')?.textContent ?? '', /blocked-workspace-kanban-task-cycle/u)
+    assert.equal(shown.container.querySelector('table'), null)
+  } finally { await shown.done() }
+  assert.equal((await parseWorkspaceTaskSnapshot(snapshotJson(board, CYCLE))).cycleError, null)
+})
+
 test('the gantt is read-only: it renders without touching the open document, and imports no writer', async () => {
   const { tasks } = await parseWorkspaceTaskSnapshot(snapshotJson(board, CYCLE))
   const before = useGraphStore.getState().markdownDocumentText

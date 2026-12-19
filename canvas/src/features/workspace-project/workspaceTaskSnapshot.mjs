@@ -77,8 +77,9 @@ export async function parseWorkspaceTaskSnapshot(input) {
   const actual = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('')
   if (actual !== snapshot.contentSha256) fail('digest')
   const cycle = readCycle(snapshot.cycle)
+  if (snapshot.cycleError !== undefined && (typeof snapshot.cycleError !== 'string' || !snapshot.cycleError)) fail('cycle')
   const tasks = await Promise.all(taskRows(snapshot.content).map(async task => ({ id: task.id, fields: task.fields,
     rowRevision: await sha256(task.rowLine) })))
   return { schema: snapshot.schema, sourceRevision: snapshot.sourceRevision, baseRevision: snapshot.baseRevision,
-    freshness: snapshot.freshness.status, sourcePath: snapshot.sourcePath, contentSha256: actual, cycle, tasks }
+    freshness: snapshot.freshness.status, sourcePath: snapshot.sourcePath, contentSha256: actual, cycle, cycleError: snapshot.cycleError ?? null, tasks }
 }
