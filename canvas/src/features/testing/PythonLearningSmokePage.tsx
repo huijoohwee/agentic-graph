@@ -1,7 +1,7 @@
 import React from 'react'
 import { LiveCanvasHeroEditorial } from '@/components/LiveCanvasHero'
 import { buildLiveCanvasHeroModel } from '@/features/agentic-os/liveCanvasHeroModel'
-import { loadPromptPresetCatalog } from '@/features/chat/promptPresetCatalog'
+import { loadPromptPresetSummaries, loadPromptPreset } from '@/features/chat/promptPresetCatalog'
 import { activateLiveCanvasHeroDemo } from '@/features/agentic-os/activateLiveCanvasHeroDemo'
 import type { WorkspaceFs } from '@/features/workspace-fs/types'
 import { MarkdownWorkspaceMain } from '../markdown-workspace/main/MarkdownWorkspaceMain'
@@ -19,14 +19,13 @@ import { completeSourceFilesBootstrap } from '@/features/source-files/sourceFile
 // Imported only by the owned smoke runner's temporary entry. No production route or auto-run.
 export default function PythonLearningSmokePage({ catalogText }: { catalogText?: string } = {}) {
   const [documentPath, setDocumentPath] = React.useState('/learning.py')
-  const catalogRuntime = React.useMemo(() => {
-    const fs = { readFileText: async () => catalogText } as unknown as WorkspaceFs
-    return { loadCatalog: () => loadPromptPresetCatalog(fs), loadPrompt: async (id: string) => {
-      const result = await loadPromptPresetCatalog(fs)
-      const preset = result.ok ? result.presets.find(item => item.id === id) : null
-      return preset ? { ok: true as const, prompt: preset.prompt } : { ok: false as const, error: 'Candidate preset unavailable.' }
-    } }
-  }, [catalogText])
+  const catalogRuntime = React.useMemo(() => ({
+    loadCatalog: loadPromptPresetSummaries,
+    loadPrompt: async (id: string) => {
+      const result = await loadPromptPreset(id)
+      return 'error' in result ? result : { ok: true as const, prompt: result.preset.prompt }
+    },
+  }), [])
   const [source, setSource] = React.useState(''), [loaded, setLoaded] = React.useState(false)
   const [mode, setMode] = React.useState<MarkdownWorkspaceLayoutMode>('editor')
   const view = useGraphStore(s => s.workspaceViewMode)

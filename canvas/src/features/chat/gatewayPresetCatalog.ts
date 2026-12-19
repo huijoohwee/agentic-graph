@@ -54,7 +54,17 @@ export async function listGatewayPresets(): Promise<PresetListResult> {
   }
 }
 
-function readSelectedBody(digest: string): Promise<string> {
+async function readSelectedBody(digest: string): Promise<string> {
+  if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error('Invalid Gateway body digest')
+  // Node consumers resolve the same pinned package export used by the browser bundle.
+  if (typeof process !== 'undefined' && process.versions?.node) {
+    const moduleName = 'node:fs/promises'
+    const fs = await import(/* @vite-ignore */ moduleName)
+    const requireModule = 'node:module'
+    const { createRequire } = await import(/* @vite-ignore */ requireModule)
+    const resolve = createRequire(process.cwd() + '/package.json').resolve
+    return fs.readFile(resolve('agentic-gateway/catalog/bodies/' + digest + '.txt'), 'utf8')
+  }
   const bodies = import.meta.glob<string>([
     '../../../node_modules/agentic-gateway/catalog/bodies/*.txt',
     '../../../../node_modules/agentic-gateway/catalog/bodies/*.txt',

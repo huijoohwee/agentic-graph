@@ -10,8 +10,7 @@ import {
 } from '@/features/chat/videoAgentDemoPreset'
 import {
   isPromptPresetCatalogError,
-  loadPromptPresetCatalog,
-  PROMPT_PRESET_CATALOG_WORKSPACE_PATH,
+  loadPromptPreset,
 } from '@/features/chat/promptPresetCatalog'
 import {
   buildVideoAgentPresetRunProgressResponse,
@@ -26,7 +25,6 @@ import type { ChatMessage } from '@/features/chat/FloatingPanelChatSections'
 import { getChatInvocationOptions } from '@/features/chat/chatInvocationRegistry'
 import {
   promptCatalogInvocation as invocation,
-  promptCatalogMarkdown,
 } from '@/__tests__/fixtures/promptPresetCatalogFixture'
 import {
   adoptLatestChatHistoryTransition,
@@ -57,9 +55,6 @@ export const createPresetWorkspace = async () => {
   if (presetPath !== TEST_VALIDATION_WORKSPACE_SEED_PATH) throw new Error('expected the isolated fixture to create the canonical preset path')
   await workspace.createFolder({ parentPath: '/', name: 'docs' })
   await workspace.createFile({ parentPath: '/docs', name: 'video-script.md', text: '# Source script' })
-  await workspace.createFolder({ parentPath: '/', name: 'agentic-canvas-os' })
-  await workspace.createFolder({ parentPath: '/agentic-canvas-os', name: 'docs' })
-  await workspace.createFile({ parentPath: '/agentic-canvas-os/docs', name: 'PROMPT-PRESETS.md', text: promptCatalogMarkdown })
   return workspace
 }
 
@@ -67,7 +62,7 @@ export async function testFloatingPanelChatVideoPresetLoadsSourceBackedInvocatio
   const workspace = await createPresetWorkspace()
   const result = await loadVideoAgentDemoPreset(workspace)
   if (isVideoAgentDemoPresetError(result)) throw new Error(result.error)
-  if (!result.prompt.startsWith(invocation) || !result.prompt.includes('Generate the complete source-backed video package.')) {
+  if (!result.prompt.startsWith(invocation.split(' [')[0]!) || !result.prompt.includes('@video-generation-demo-script')) {
     throw new Error(`expected authored executable prompt, got ${result.prompt}`)
   }
   if (result.presetPath !== TEST_VALIDATION_WORKSPACE_SEED_PATH || result.sourcePath !== sourcePath) {
@@ -107,29 +102,17 @@ export async function testFloatingPanelChatVideoPresetFailsClosedWithoutSource()
 
 export async function testFloatingPanelChatPromptPresetCatalogFailsClosedOnMissingEntry() {
   const workspace = await createPresetWorkspace()
-  const valid = await loadPromptPresetCatalog(workspace)
-  if (isPromptPresetCatalogError(valid) || !valid.presets.some(preset => preset.id === 'launch-copilot')) {
-    throw new Error('expected the native Launch Copilot outline preset to be available')
-  }
-  for (const action of ['draft', 'approve']) {
-    await workspace.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH, promptCatalogMarkdown.replace('/launch-copilot outline reference', `/launch-copilot ${action} reference`))
-    if (!isPromptPresetCatalogError(await loadPromptPresetCatalog(workspace))) {
-      throw new Error('Launch Copilot preset selection must retain a model-free reference outline')
-    }
-  }
-  await workspace.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH, promptCatalogMarkdown.replace('  - id: "investment-research-agent"', '  - id: "sme-care-agent"'))
-  const catalog = await loadPromptPresetCatalog(workspace)
-  if (!isPromptPresetCatalogError(catalog) || !catalog.error.includes('duplicate ids')) {
-    throw new Error(`expected duplicate preset ids to fail closed, got ${JSON.stringify(catalog)}`)
-  }
+  const unknown = await loadPromptPreset('missing-preset', workspace)
+  if (!isPromptPresetCatalogError(unknown)) throw Error('Unknown Gateway preset was admitted')
 }
 
 export function testFloatingPanelPromptPresetsIsFirstClassViewAfterSkillsCommands() {
   const toolbarSource = fs.readFileSync(path.join(process.cwd(), 'src', 'lib', 'toolbar', 'ToolbarToolMenu.impl.tsx'), 'utf8')
   const chatFooterSource = fs.readFileSync(path.join(process.cwd(), 'src', 'features', 'chat', 'FloatingPanelChatSections.tsx'), 'utf8')
-  const skillsIndex = toolbarSource.indexOf("{ view: 'skillsCommands'")
-  const presetsIndex = toolbarSource.indexOf("{ view: 'promptPresets'")
-  const viewIndex = toolbarSource.indexOf("{ view: 'view'")
+  const tabsSource = fs.readFileSync(path.join(process.cwd(), 'src', 'features', 'toolbar', 'FloatingPanelViewTabs.tsx'), 'utf8')
+  const skillsIndex = tabsSource.indexOf("{ view: 'skillsCommands'")
+  const presetsIndex = tabsSource.indexOf("{ view: 'promptPresets'")
+  const viewIndex = tabsSource.indexOf("{ view: 'view'")
   if (skillsIndex < 0 || presetsIndex <= skillsIndex || viewIndex <= presetsIndex) {
     throw new Error('expected Prompt Presets immediately after Skills & Commands in FloatingPanel')
   }

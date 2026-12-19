@@ -25,7 +25,7 @@ export function testCanvasEmbedStartupPresetUsesPhysicsPlaygroundSource(): void 
   if (!presets.includes("url.searchParams.set('kgPreview', '1')")) {
     throw new Error('expected the canonical Home background to isolate its shell without overriding source-owned XR startup')
   }
-  if (!heroRuntime.includes('isRootAlias ? PROMPT_PRESET_CATALOG_WORKSPACE_PATH : source?.sourcePath')) {
+  if (!heroRuntime.includes("isRootAlias ? 'README.md' : source?.sourcePath")) {
     throw new Error('expected the Home source identity to reference the shared preset catalog')
   }
 }

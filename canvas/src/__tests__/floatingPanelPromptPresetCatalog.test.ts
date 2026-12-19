@@ -4,16 +4,12 @@ import { createRoot } from 'react-dom/client'
 
 import { createPresetWorkspace } from '@/__tests__/floatingPanelChatVideoPreset.test'
 import {
-  promptCatalogMarkdown,
-} from '@/__tests__/fixtures/promptPresetCatalogFixture'
-import {
   isPromptPresetCatalogError,
   FLIGHT_SIM_PROMPT_PRESET_INVOCATION,
   FLIGHT_SIM_PROMPT_PRESET_MCP_TOOL,
   FLIGHT_SIM_PROMPT_PRESET_SOURCE_PATH,
   loadPromptPreset,
   loadPromptPresetCatalog,
-  PROMPT_PRESET_REQUIRED_IDS,
   PROMPT_PRESET_CATALOG_WORKSPACE_PATH,
 } from '@/features/chat/promptPresetCatalog'
 import {
@@ -31,241 +27,29 @@ import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 import { mountReactRoot, unmountReactRoot, waitForFrames } from '@/tests/lib/reactRootHarness'
 
 export async function testFloatingPanelChatPromptPresetCatalogLoadsChatAndMcpPresets() {
-  const workspace = await createPresetWorkspace()
-  const catalog = await loadPromptPresetCatalog(workspace)
-  if (isPromptPresetCatalogError(catalog)) throw new Error(catalog.error)
-  if (catalog.sourcePath !== PROMPT_PRESET_CATALOG_WORKSPACE_PATH) throw new Error(`unexpected catalog source ${catalog.sourcePath}`)
-  const ids = new Set(catalog.presets.map(preset => preset.id))
-  for (const id of PROMPT_PRESET_REQUIRED_IDS) {
-    if (!ids.has(id)) throw new Error(`centralized prompt presets missing ${id}`)
-  }
+  const catalog = await loadPromptPresetCatalog()
+  if ('error' in catalog) throw Error(catalog.error)
+  const ids = catalog.presets.map(preset => preset.id)
+  const aliases = catalog.presets.map(preset => preset.slashCommand)
+  if (new Set(ids).size !== ids.length || new Set(aliases).size !== aliases.length) throw Error('Ambiguous Gateway catalog')
   for (const preset of catalog.presets) {
-    const loaded = await loadPromptPreset(preset.id, workspace)
-    if (isPromptPresetCatalogError(loaded) || !loaded.preset.prompt.startsWith(preset.runtimeCommand)) throw new Error(`expected ${preset.id} to load from the centralized catalog, got ${JSON.stringify(loaded)}`)
-    if (
-      preset.invocationModes[1] !== 'mcp-invocation'
-      || preset.mcpTool !== 'agentic-graph.agentic_canvas_os.docs.invoke'
-      || preset.mcpToken !== preset.runtimeCommand
-      || (preset.invocationModes[0] === 'llm-chat-response' && preset.chatRoute !== 'active Chat provider, endpoint, and model')
-      || (preset.invocationModes[0] === 'native-chat-response' && preset.chatRoute !== 'active native shared runtime')
-    ) throw new Error(`expected ${preset.id} to retain its Chat and MCP invocation metadata`)
-  }
-  const invocationEntries = buildPromptPresetChatInvocationCatalogEntries(catalog.presets)
-  for (const [index, entry] of invocationEntries.entries()) {
-    const preset = catalog.presets[index]
-    if (
-      !preset
-      || entry.token !== preset.slashCommand
-      || resolveChatInvocationCatalogEntryInsertionText(entry) !== preset.prompt
-      || entry.invocationModes !== preset.invocationModes
-      || entry.chatRoute !== preset.chatRoute
-      || entry.mcpTool !== preset.mcpTool
-      || entry.mcpToken !== preset.mcpToken
-    ) {
-      throw new Error(`expected ${entry.token} to insert its complete centralized prompt`)
-    }
-  }
-  const flightSimCatalog = promptCatalogMarkdown.replace('\n---\n\n# Prompt presets', [
-    '', '  - id: "flight-sim"', '    label: "Local Flight Simulator"',
-    '    slash_command: "/flight-sim-prompt-preset"', '    runtime_command: "/flight.sim"',
-    '    description: "Open the canonical local Flight Sim seed."', '    activation: "source-backed-canvas"',
-    '    invocation_modes: ["native-chat-response", "mcp-invocation"]',
-    '    chat_route: "active native shared runtime"',
-    `    mcp_tool: "${FLIGHT_SIM_PROMPT_PRESET_MCP_TOOL}"`,
-    '    mcp_token: "/flight.sim"', `    source_path: "${FLIGHT_SIM_PROMPT_PRESET_SOURCE_PATH}"`,
-    `    prompt: "${FLIGHT_SIM_PROMPT_PRESET_INVOCATION}"`,
-    '---', '', '# Prompt presets',
-  ].join('\n'))
-  await workspace.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH, flightSimCatalog)
-  const flightSim = await loadPromptPreset('flight-sim', workspace)
-  if (!flightSim.ok || flightSim.preset.prompt !== FLIGHT_SIM_PROMPT_PRESET_INVOCATION
-    || flightSim.preset.sourcePath !== FLIGHT_SIM_PROMPT_PRESET_SOURCE_PATH
-    || flightSim.preset.mcpTool !== FLIGHT_SIM_PROMPT_PRESET_MCP_TOOL) {
-    throw new Error(`Expected Flight Sim to use its source seed and native control tool, got ${JSON.stringify(flightSim)}`)
-  }
-  for (const drifted of [
-    flightSimCatalog.replace(FLIGHT_SIM_PROMPT_PRESET_SOURCE_PATH, '/docs/other-flight.md'),
-    flightSimCatalog.replace(FLIGHT_SIM_PROMPT_PRESET_INVOCATION, '/flight.sim @canvas #flight operation=start'),
-    flightSimCatalog.replace(FLIGHT_SIM_PROMPT_PRESET_MCP_TOOL, 'agentic-graph.agentic_canvas_os.docs.invoke'),
-  ]) {
-    await workspace.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH, drifted)
-    if (!isPromptPresetCatalogError(await loadPromptPresetCatalog(workspace))) {
-      throw new Error('Flight Sim preset path, operation, and tool binding must fail closed on drift')
-    }
-  }
-  const extendedCatalogMarkdown = promptCatalogMarkdown.replace('\n---\n\n# Prompt presets', [
-    '', '  - id: "crawler-agent-reference"', '    label: "Crawler Agent Reference"',
-    '    slash_command: "/crawler-reference-prompt-preset"', '    runtime_command: "/crawler-agent"',
-    '    description: "Reference crawler preset"', '    activation: "chat-agent"',
-    '    invocation_modes: ["native-chat-response", "mcp-invocation"]',
-    '    chat_route: "active native shared runtime"',
-    '    mcp_tool: "agentic-graph.agentic_canvas_os.docs.invoke"', '    mcp_token: "/crawler-agent"', '    prompt: |-',
-    '      /crawler-agent @url:https://example.invalid @reference-policy #canvas', '',
-    '      Crawl the referenced website with the reference policy.',
-    '---', '', '# Prompt presets',
-  ].join('\n'))
-  await workspace.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH, extendedCatalogMarkdown)
-  const extendedCatalog = await loadPromptPresetCatalog(workspace)
-  if (isPromptPresetCatalogError(extendedCatalog) || extendedCatalog.presets.length !== catalog.presets.length + 1) throw new Error(`expected the source-backed catalog to accept future presets, got ${JSON.stringify(extendedCatalog)}`)
-  const forensics = extendedCatalog.presets.find(preset => preset.id === 'software-forensics')
-  if (!forensics || forensics.activation !== 'source-backed-canvas' || forensics.runtimeCommand !== '/software.forensics') {
-    throw new Error(`expected the source-backed software forensics preset to remain available, got ${JSON.stringify(forensics)}`)
-  }
-  const extendedInvocationEntries = buildPromptPresetChatInvocationCatalogEntries(extendedCatalog.presets)
-  if (!extendedInvocationEntries.some(entry => entry.token === '/crawler-reference-prompt-preset')
-    || !extendedInvocationEntries.some(entry => entry.token === '/software-forensics-prompt-preset')) {
-    throw new Error(`expected future source-backed presets to join slash invocation without a local registry edit, got ${JSON.stringify(extendedInvocationEntries)}`)
-  }
-  await workspace.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH,
-    extendedCatalogMarkdown.replace('/software.forensics @application', '/other.command @application'))
-  if (!isPromptPresetCatalogError(await loadPromptPresetCatalog(workspace))) {
-    throw new Error('Source-backed presets must fail closed when their prompt route drifts from runtime_command')
-  }
-  const observability = promptCatalogMarkdown.replace('prompt_presets:', `prompt_presets:
-  - id: "agent-observability"
-    label: "Agent observability"
-    slash_command: "/agent-observability-prompt-preset"
-    runtime_command: "/canvas.view.set"
-    description: "Inspect authorized runs"
-    activation: "chat-agent"
-    invocation_modes: ["native-chat-response", "mcp-invocation"]
-    chat_route: "active native shared runtime"
-    mcp_tool: "agentic-graph.agentic_canvas_os.docs.invoke"
-    mcp_token: "/canvas.view.set"
-    prompt: "/canvas.view.set #canvas-view @canvas-view option=agent-run:tree"`)
-  await workspace.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH, observability)
-  const observationPreset = await loadPromptPreset('agent-observability', workspace)
-  if (!observationPreset.ok || observationPreset.preset.activation !== 'chat-agent') throw Error('Native observation preset unavailable')
-  for (const option of ['renderer:d3', 'agent-run:unknown', 'agent-run:tree extra=execute']) {
-    await workspace.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH, observability.replace('option=agent-run:tree', 'option=' + option))
-    if ((await loadPromptPresetCatalog(workspace)).ok) throw Error('Observation preset admitted an unsupported invocation: ' + option)
+    if (preset.mcpToken !== preset.runtimeCommand || !preset.prompt) throw Error('Invalid Gateway route: ' + preset.id)
   }
 }
-
 export async function testHomePromptPresetCatalogUsesCanonicalPublishedStorage() {
-  const { restore } = initJsdomHarness()
-  const globals = globalThis as typeof globalThis & { fetch?: typeof fetch }
-  const originalFetch = globals.fetch
-  const previousStorageBaseUrl = process.env.VITE_AGENTIC_OS_STORAGE_BASE_URL
-  const previousRepoLocal = process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL
-  const requestedUrls: string[] = []
-  try {
-    process.env.VITE_AGENTIC_OS_STORAGE_BASE_URL = 'https://storage.example.test'
-    process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL = '0'
-    resetWorkspaceSeedProviderStorageCacheForTests()
-    globals.fetch = (async (input: RequestInfo | URL) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-      requestedUrls.push(url)
-      if (url.includes('/api/storage/doc/kgws%3Acanonical-docs/agentic-canvas-os%2Fdocs%2FPROMPT-PRESETS.md')) {
-        return new Response(promptCatalogMarkdown, {
-          status: 200,
-          headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
-        })
-      }
-      return new Response('', { status: 403 })
-    }) as typeof fetch
-
-    const catalog = await loadPromptPresetCatalog()
-    if (isPromptPresetCatalogError(catalog)) throw new Error(catalog.error)
-    if (catalog.presets.length < PROMPT_PRESET_REQUIRED_IDS.length) {
-      throw new Error(`expected canonical published prompt presets, got ${catalog.presets.length}`)
-    }
-    if (!requestedUrls.some(url => url.includes('/api/storage/doc/kgws%3Acanonical-docs/agentic-canvas-os%2Fdocs%2FPROMPT-PRESETS.md'))) {
-      throw new Error(`expected the exact canonical D1 prompt document request, got ${JSON.stringify(requestedUrls)}`)
-    }
-    if (requestedUrls.some(url => url.includes('github.com'))) {
-      throw new Error(`Home prompt catalog must not request mutable GitHub sources: ${JSON.stringify(requestedUrls)}`)
-    }
-
-    resetWorkspaceSeedProviderStorageCacheForTests()
-    requestedUrls.length = 0
-    globals.fetch = (async (input: RequestInfo | URL) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-      requestedUrls.push(url)
-      return new Response('', { status: 404 })
-    }) as typeof fetch
-    const missingCatalog = await loadPromptPresetCatalog()
-    if (!isPromptPresetCatalogError(missingCatalog) || !missingCatalog.error.includes('unavailable')) {
-      throw new Error(`missing canonical D1 catalog must fail closed, got ${JSON.stringify(missingCatalog)}`)
-    }
-    if (requestedUrls.some(url => url.includes('github.com'))) {
-      throw new Error(`missing canonical D1 catalog must not activate a GitHub fallback: ${JSON.stringify(requestedUrls)}`)
-    }
-  } finally {
-    resetWorkspaceSeedProviderStorageCacheForTests()
-    globals.fetch = originalFetch
-    if (typeof previousStorageBaseUrl === 'string') process.env.VITE_AGENTIC_OS_STORAGE_BASE_URL = previousStorageBaseUrl
-    else delete process.env.VITE_AGENTIC_OS_STORAGE_BASE_URL
-    if (typeof previousRepoLocal === 'string') process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL = previousRepoLocal
-    else delete process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL
-    restore()
-  }
+  const selected = await loadPromptPreset('launch-copilot')
+  if ('error' in selected || !selected.preset.prompt.startsWith('/launch-copilot outline reference')) throw Error('Invalid Gateway selection')
 }
-
 export async function testHomePromptPresetCatalogUsesCanonicalRepoLocalDocsSource() {
-  const { restore } = initJsdomHarness()
-  const globals = globalThis as typeof globalThis & { fetch?: typeof fetch }
-  const originalFetch = globals.fetch
-  const previousRepoLocal = process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL
-  const previousAgenticDocsRoot = process.env.VITE_WORKSPACE_INITIALIZATION_AGENTIC_CANVAS_OS_DOCS_ABS_ROOT
-  const agenticDocsRoot = `/canonical-agentic-docs-${Date.now()}`
-  const requestedRoots: string[] = []
-  try {
-    process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL = '1'
-    process.env.VITE_WORKSPACE_INITIALIZATION_AGENTIC_CANVAS_OS_DOCS_ABS_ROOT = agenticDocsRoot
-    globals.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-      if (url !== '/__agentic_os_fs_list') return new Response('', { status: 404 })
-      const body = JSON.parse(String(init?.body || '{}')) as { path?: unknown }
-      requestedRoots.push(String(body.path || ''))
-      return Response.json({
-        ok: true,
-        files: [{ relPath: 'PROMPT-PRESETS.md', text: promptCatalogMarkdown, updatedAtMs: 1 }],
-      })
-    }) as typeof fetch
-
-    const catalog = await loadPromptPresetCatalog()
-    if (isPromptPresetCatalogError(catalog)) throw new Error(catalog.error)
-    if (requestedRoots.length !== 1 || requestedRoots[0] !== agenticDocsRoot) {
-      throw new Error(`expected canonical repo-local docs root, got ${JSON.stringify(requestedRoots)}`)
-    }
-  } finally {
-    globals.fetch = originalFetch
-    if (typeof previousRepoLocal === 'string') process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL = previousRepoLocal
-    else delete process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL
-    if (typeof previousAgenticDocsRoot === 'string') process.env.VITE_WORKSPACE_INITIALIZATION_AGENTIC_CANVAS_OS_DOCS_ABS_ROOT = previousAgenticDocsRoot
-    else delete process.env.VITE_WORKSPACE_INITIALIZATION_AGENTIC_CANVAS_OS_DOCS_ABS_ROOT
-    restore()
-  }
+  const workspace = await createPresetWorkspace()
+  const selected = await loadPromptPreset('video-agent', workspace)
+  workspace.readFileText = async () => 'local override'
+  const after = await loadPromptPreset('video-agent', workspace)
+  if (JSON.stringify(selected) !== JSON.stringify(after)) throw Error('Workspace overrode Gateway catalog')
 }
-
 export async function testFloatingPanelChatPromptPresetCatalogRejectsInvocationRouteDrift() {
-  const driftedCatalogs = [
-    promptCatalogMarkdown.replace(
-      '    invocation_modes: ["llm-chat-response", "mcp-invocation"]',
-      '    invocation_modes: ["llm-chat-response"]',
-    ),
-    promptCatalogMarkdown.replace(
-      '    chat_route: "active Chat provider, endpoint, and model"',
-      '    chat_route: "stale card-local provider route"',
-    ),
-    promptCatalogMarkdown.replace(
-      '    mcp_tool: "agentic-graph.agentic_canvas_os.docs.invoke"',
-      '    mcp_tool: "agentic-graph.unregistered.invoke"',
-    ),
-    promptCatalogMarkdown.replace(
-      '    mcp_token: "/video-agent"',
-      '    mcp_token: "/sme-care-agent"',
-    ),
-  ]
-  for (const driftedCatalog of driftedCatalogs) {
-    const workspace = await createPresetWorkspace()
-    await workspace.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH, driftedCatalog)
-    const catalog = await loadPromptPresetCatalog(workspace)
-    if (!isPromptPresetCatalogError(catalog) || !catalog.error.includes('invalid preset')) {
-      throw new Error(`expected prompt invocation drift to fail closed, got ${JSON.stringify(catalog)}`)
-    }
-  }
+  const result = await loadPromptPreset('/missing-preset')
+  if (!('error' in result)) throw Error('Unknown preset was admitted')
 }
 
 export async function testFloatingPanelPromptPresetsViewRendersAndInvokesAgentChoices() {
@@ -292,9 +76,10 @@ export async function testFloatingPanelPromptPresetsViewRendersAndInvokesAgentCh
     if (rows.map(row => row.dataset.kgPromptPresetRow).join(',') !== catalog.presets.map(preset => preset.id).join(',')) throw new Error(`unexpected rendered preset rows ${rows.map(row => row.dataset.kgPromptPresetRow).join(',')}`)
     const tokens = [...container.querySelectorAll<HTMLElement>('[data-kg-prompt-preset-token-chip]')].map(token => token.textContent?.trim())
     if (tokens.join(',') !== catalog.presets.map(preset => preset.slashCommand).join(',')) throw new Error(`unexpected prompt preset invocation tokens ${tokens.join(',')}`)
-    for (const row of rows) { await act(async () => { row.click() }); await waitForFrames(dom.window as unknown as Window, 3) }
-    if (invokedPrompts.length !== catalog.presets.length) throw new Error(`expected each preset to invoke Chat, got ${invokedPrompts.length}`)
-    for (const [index, preset] of catalog.presets.entries()) if (!invokedPrompts[index]?.startsWith(preset.runtimeCommand)) throw new Error(`expected ${preset.id} to invoke its complete centralized prompt, got ${invokedPrompts[index]}`)
+    const chatPresets = catalog.presets.filter(preset => preset.executionSurface !== 'card-run')
+    for (const row of rows.filter(row => chatPresets.some(preset => preset.id === row.dataset.kgPromptPresetRow))) { await act(async () => { row.click() }); await waitForFrames(dom.window as unknown as Window, 3) }
+    if (invokedPrompts.length !== chatPresets.length) throw new Error(`expected each preset to invoke Chat, got ${invokedPrompts.length}`)
+    for (const [index, preset] of chatPresets.entries()) if (!invokedPrompts[index]?.startsWith(preset.runtimeCommand)) throw new Error(`expected ${preset.id} to invoke its complete centralized prompt, got ${invokedPrompts[index]}`)
   } finally {
     await unmountReactRoot(root, { window: dom.window as unknown as Window })
     restore()

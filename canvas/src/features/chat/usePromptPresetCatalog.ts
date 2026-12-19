@@ -1,5 +1,5 @@
 import React from 'react'
-import { loadPromptPresetCatalog, type PromptPreset } from './promptPresetCatalog'
+import { loadPromptPresetSummaries, type PromptPresetSummary } from './promptPresetCatalog'
 
 /** One request per explicit attempt; late responses cannot replace a newer catalog. */
 export function usePromptPresetCatalogState<T>(
@@ -23,6 +23,6 @@ export function usePromptPresetCatalogState<T>(
   }, [load, attempt])
   return { presets, loading, error, retry }
 }
-export function usePromptPresetCatalog(): readonly PromptPreset[] {
-  return usePromptPresetCatalogState(loadPromptPresetCatalog).presets
+export function usePromptPresetCatalog(): readonly PromptPresetSummary[] {
+  return usePromptPresetCatalogState(loadPromptPresetSummaries).presets
 }
