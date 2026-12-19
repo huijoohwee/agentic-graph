@@ -1,3 +1,4 @@
+import { buildWorkspaceProjectSource } from '@/features/workspace-project/WorkspaceProjectSource'
 import assert from 'node:assert/strict'
 import { agentMissionWorkspace, agentMissionSourceDocument, resolveAgentMissionSource } from '@/features/agent-ready/agentMissionWorkspace'
 import { readWorkflowImport } from '@/features/agent-ready/agentWorkflowImport'
@@ -25,6 +26,15 @@ export async function testAgentMissionWorkspaceLifecycle() {
     assert.equal(trace.workflowManifest?.digest, digest)
     return trace
   }
+  const local = buildWorkspaceProjectSource([{ id: 'demo', version: 'a'.repeat(40), loaded: true,
+    files: ['project.md', 'notes/plan draft.md', 'notes/status.md'] }])
+  assert.equal(local.entries.filter(entry => entry.path === '/.workspace').length, 1)
+  assert.equal(local.entries.filter(entry => entry.path === '/.workspace/projects/demo/notes').length, 1)
+  assert.deepEqual(local.targets.get('/.workspace/projects/demo/notes/plan%20draft.md'), {
+    path: '/.workspace/projects/demo/notes/plan%20draft.md', projectId: 'demo', filePath: 'notes/plan draft.md',
+  })
+  assert.equal(local.targets.get('/.workspace/projects/demo/project.md')?.filePath, 'project.md')
+  assert.equal(buildWorkspaceProjectSource(null).entries.length, 0)
   const start = await importBoundary('mission-1', 'start', 1), projection = agentMissionWorkspace(start)
   assert.equal(projection.root, '/.workspace/mission-1')
   assert.equal(projection.manifestPath, '/.workspace/mission-1/agent-mission.manifest.json')
@@ -42,8 +52,9 @@ export async function testAgentMissionWorkspaceLifecycle() {
   assert.equal(JSON.parse(memberDocument!.text).digest, 'b'.repeat(64))
   assert.equal(new Set(projection.entries.map(row => row.path)).size, projection.entries.length)
   assert.equal(resolveMarkdownWorkspaceInitialPaneVisibility({ activeDocumentKey: projection.manifestPath }).json, true)
-  assert.equal(resolveAgentMissionSource(start, undefined), projection.manifestPath)
-  assert.equal(resolveAgentMissionSource(start, '/agent-mission/agent-mission.md'), projection.manifestPath)
+  assert.equal(projection.markdownPath, '/.workspace/mission-1/project.md')
+  assert.equal(resolveAgentMissionSource(start, undefined), projection.markdownPath)
+  assert.equal(resolveAgentMissionSource(start, '/agent-mission/agent-mission.md'), projection.markdownPath)
   assert.equal(resolveAgentMissionSource(start, projection.markdownPath), projection.markdownPath)
   assert.equal(resolveAgentMissionSource(start, null), null)
   for (const path of [null, undefined, '/etc/passwd', projection.markdownPath, `${projection.root}/../agent-mission.manifest.json`])
@@ -55,7 +66,7 @@ export async function testAgentMissionWorkspaceLifecycle() {
   assert.equal(indexed.references.get(`${projection.root}/codebase-index.manifest.json`), codebase.index.value)
   assert.equal(JSON.parse(agentMissionSourceDocument(start, `${projection.root}/codebase-index.manifest.json`, codebase)!.text).snapshotDigest, 'c'.repeat(64))
   assert.equal(resolveAgentMissionSource(start, `${projection.root}/codebase-index.manifest.json`, codebase), `${projection.root}/codebase-index.manifest.json`)
-  assert.equal(resolveAgentMissionSource(start, undefined, codebase), projection.manifestPath)
+  assert.equal(resolveAgentMissionSource(start, undefined, codebase), projection.markdownPath)
   const end = await importBoundary('mission-1', 'end', 2)
   assert.equal(agentMissionWorkspace(end).manifestPath, projection.manifestPath)
   assert.notEqual(end.workflowManifest?.digest, start.workflowManifest?.digest)
@@ -64,8 +75,8 @@ export async function testAgentMissionWorkspaceLifecycle() {
   assert.equal(end.status, 'running'); assert.equal(end.partial, true)
   const next = await importBoundary('mission-2', 'start', 1)
   assert.notEqual(agentMissionWorkspace(next).root, projection.root)
-  assert.equal(resolveAgentMissionSource(next, projection.manifestPath), agentMissionWorkspace(next).manifestPath)
-  assert.equal(resolveAgentMissionSource(next, projection.markdownPath), agentMissionWorkspace(next).manifestPath)
+  assert.equal(resolveAgentMissionSource(next, projection.manifestPath), agentMissionWorkspace(next).markdownPath)
+  assert.equal(resolveAgentMissionSource(next, projection.markdownPath), agentMissionWorkspace(next).markdownPath)
   assert.equal(agentMissionSourceDocument(next, projection.manifestPath), null, 'Never relabel another mission path with current archive bytes')
   assert.equal(agentMissionSourceDocument(null, projection.manifestPath), null)
   assert(agentMissionWorkspace({ ...start, workflowManifest: undefined }).manifestPath.endsWith('inspection.json'))

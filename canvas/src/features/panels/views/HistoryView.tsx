@@ -1,4 +1,6 @@
 import { PanelTabHeader } from 'agentic-design-system/react/panels'
+import { openWorkspaceProjectHome } from '@/features/workspace-project/WorkspaceProjectSource'
+import { selectAgentRunSource } from '@/features/agent-ready/agentRunInspectionStore'
 import React from 'react'
 import { MainPanelIconButton } from '../ui/MainPanelIconButton'
 import { getMainPanelTypeIconComponent } from '../ui/mainPanelHelpIconLibrary'
@@ -26,14 +28,13 @@ import {
   uiToolbarRowScrollClassName,
 } from '@/features/toolbar/ui/toolbarStyles'
 
-const WorkspaceProjectPanel = React.lazy(() => import('@/features/workspace-project/WorkspaceProjectPanel'))
 
 const HistoryIcon = getMainPanelTypeIconComponent('mainPanel.history')
 const MessageCircle = getMainPanelTypeIconComponent('floatingPanel.chat')
 const ListChecks = getMainPanelTypeIconComponent('setting.list')
 const FileText = getMainPanelTypeIconComponent('setting.text')
 
-type HistorySubTab = 'chat' | 'history' | 'log' | 'projects'
+type HistorySubTab = 'chat' | 'history' | 'log'
 type HistorySectionTab = {
   id: HistorySubTab
   title: string
@@ -198,8 +199,13 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
   const [logFilter, setLogFilter] = React.useState<LogFilter>('all')
   React.useEffect(() => {
     if (!requestedHistorySubTab) return
-    const valid = requestedHistorySubTab === 'chat' || requestedHistorySubTab === 'history' || requestedHistorySubTab === 'log' || requestedHistorySubTab === 'projects'
-    if (valid) setTab(requestedHistorySubTab as HistorySubTab)
+    if (requestedHistorySubTab === 'projects') {
+      selectAgentRunSource(null)
+      openWorkspaceProjectHome()
+      useGraphStore.getState().setWorkspaceViewState({ mode: 'editor', paneOpen: !window.matchMedia('(max-width: 768px), (pointer: coarse)').matches })
+    } else if (requestedHistorySubTab === 'chat' || requestedHistorySubTab === 'history' || requestedHistorySubTab === 'log') {
+      setTab(requestedHistorySubTab)
+    }
     requestHistorySubTab(null)
   }, [requestedHistorySubTab, requestHistorySubTab])
   React.useEffect(() => {
@@ -310,7 +316,6 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
       [
         { id: 'chat', title: 'Chat', Icon: MessageCircle },
         { id: 'history', title: UI_LABELS.history, Icon: HistoryIcon },
-        { id: 'projects', title: 'Projects', Icon: FileText },
         { id: 'log', title: UI_LABELS.log, Icon: ListChecks },
       ] satisfies HistorySectionTab[],
     [],
@@ -379,7 +384,6 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
         aria-labelledby={`history-${tab}-tab`}
         className="agentic-panel-tab-body"
       >
-        {tab === 'projects' && <React.Suspense fallback={<p role="status">Loading projects…</p>}><WorkspaceProjectPanel /></React.Suspense>}
         {tab === 'history' && filteredRecent.length > 0 && (
           <section>
             <h3 className="agentic-panel-title">
