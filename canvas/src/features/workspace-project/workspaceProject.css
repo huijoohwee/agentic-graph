@@ -7,7 +7,7 @@
 .workspace-project label { display: grid; gap: 5px; font-size: .9rem; min-width: 0; }
 .workspace-project input, .workspace-project select, .workspace-project textarea, .workspace-project button { font: inherit; color: inherit; border: var(--agentic-control-border); background: var(--agentic-panel-background); border-radius: var(--agentic-control-radius); padding: 10px; min-width: 0; max-width: 100%; }
 .workspace-project button { cursor: pointer; min-height: 44px; }
-.workspace-project button.primary { color: white; background: #215d3b; border-color: #215d3b; }
+.workspace-project button.primary { color: var(--agentic-panel-background); background: var(--agentic-dashboard-success); border-color: var(--agentic-dashboard-success); }
 .workspace-project button:disabled { opacity: .5; cursor: default; }
 .workspace-project .grow { flex: 1; min-width: 120px; }
 .workspace-project .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
