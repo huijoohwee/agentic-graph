@@ -38,7 +38,7 @@ export default function WorkspaceProjectPanel({ projectId, filePath }: { project
         useGraphStore.getState().addHistory('Open project copy')
       },
     })
-    return () => { panel.dispose(); root.replaceChildren(); window.dispatchEvent(new Event('workspace-project:changed')) }
+    return () => { panel.dispose(); root.replaceChildren(); window.dispatchEvent(new window.Event('workspace-project:changed')) }
   }, [projectId, filePath])
   return <div className="workspace-project" aria-label="Project workspace">
     <div ref={host} />

@@ -203,7 +203,7 @@ $("checkpoint").addEventListener("click", guard(async () => {
   const result = await apply("checkpoint", { expectedVersion: state.expectedVersion, files, message: $("message").value });
   state.expectedVersion = result.version; state.dirty = false; persist();
   const saved = await read("inspect", { version: result.version }); state.files = saved.data.files; state.history = saved.data.history || [];
-  versions(state.history); await list(); window.dispatchEvent(new Event("workspace-project:changed")); status(`Checkpoint saved: ${result.version.slice(0, 8)}. Exact bytes verified.`);
+  versions(state.history); await list(); window.dispatchEvent(new window.Event("workspace-project:changed")); status(`Checkpoint saved: ${result.version.slice(0, 8)}. Exact bytes verified.`);
 }));
 $("versions").addEventListener("change", guard(async () => {
   const version = $("versions").value;
