@@ -28,6 +28,11 @@ test('a missing task table still fails loud', async () => {
   await assert.rejects(parseWorkspaceTaskSnapshot(snapshot('## Task Rows\n\n## Ledger Projection\n| id |\n|---|\n')), /snapshot-task-header/u)
 })
 
+test('only blank lines may precede the header; prose before the table fails loud', async () => {
+  await assert.rejects(parseWorkspaceTaskSnapshot(snapshot(board(['', 'see a | b note', '']))), /snapshot-task-header/u)
+  await assert.rejects(parseWorkspaceTaskSnapshot(snapshot(board(['note: edit rows below']))), /snapshot-task-header/u)
+})
+
 test('a malformed table still fails loud', async () => {
   const noSeparator = ['## Task Rows', '', HEADER, row('T-1'), '', '## Ledger Projection', ''].join('\n')
   await assert.rejects(parseWorkspaceTaskSnapshot(snapshot(noSeparator)), /snapshot-task-header/u)

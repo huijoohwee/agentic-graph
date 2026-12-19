@@ -23,7 +23,7 @@ function taskRows(content) {
   const lines = content.split('\n'), start = lines.indexOf('## Task Rows'), end = lines.indexOf('## Ledger Projection', start + 1)
   if (start < 0 || end < 0) fail('task-table')
   const head = lines.findIndex((line, index) => index > start && index < end && line.trim().startsWith('|'))
-  if (head < 0) fail('task-header')
+  if (head < 0 || lines.slice(start + 1, head).some(line => line.trim())) fail('task-header')
   const headers = cells(lines[head]), separator = cells(lines[head + 1] ?? '')
   if (!headers?.length || separator?.length !== headers.length || new Set(headers).size !== headers.length || !headers.includes('id')
     || separator.some(value => !/^:?-{3,}:?$/u.test(value))) fail('task-header')
