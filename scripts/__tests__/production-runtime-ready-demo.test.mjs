@@ -15,9 +15,7 @@ test('runtime-readiness demo has a lean local launcher and keeps optional assets
   const activation = await readFile(new URL('../../canvas/src/features/agentic-os/activateLiveCanvasHeroDemo.ts', import.meta.url), 'utf8')
 
   assert.equal(graph.scripts['demo:runtime-readiness'], 'node ./scripts/run-runtime-readiness-demo.mjs')
-  assert.match(launcher, /agentic-canvas-os', 'docs'/u)
-  assert.match(launcher, /VITE_WORKSPACE_INITIALIZATION_AGENTIC_CANVAS_OS_DOCS_ABS_ROOT: sharedDocsRoot/u)
-  assert.match(launcher, /PROMPT-PRESETS\.md/u)
+  assert.doesNotMatch(launcher, /PROMPT-PRESETS\.md|agentic-canvas-os/u)
   assert.equal(canvas.scripts['dev:docs'], 'vite --configLoader runner')
   assert.match(canvas.scripts['predev:docs'], /prepare:linked-packages/u)
   assert.doesNotMatch(canvas.scripts['predev:docs'], /prepare:(?:litert-assets|xr-v2-depth-assets)/u)

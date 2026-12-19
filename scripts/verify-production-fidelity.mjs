@@ -1,8 +1,6 @@
-import { resolveAgenticCanvasOsDocsRoot, resolveAgenticOsDocPath } from '../mcp/agentic-canvas-os-docs-runtime.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { createHash } from 'node:crypto'
 import { chromium } from 'playwright'
 import {
   encodePublishedDocShareToken,
@@ -342,15 +340,7 @@ assert.match(siblingWorkerResponse.headers.get('content-type') || '', /javascrip
 
 await verifyXrV2DepthConfigRoutes()
 
-const catalogPath = 'agentic-canvas-os/docs/PROMPT-PRESETS.md'
-const catalogResponse = await fetch(`https://airvio.co/api/storage/doc/kgws%3Acanonical-docs/${encodeURIComponent(catalogPath)}`, {
-  signal: AbortSignal.timeout(10_000), cache: 'no-store', headers: { accept: 'text/markdown' },
-})
-assert.equal(catalogResponse.status, 200, 'published prompt catalog must return 200 before browser startup')
-const catalogBytes = Buffer.from(await catalogResponse.arrayBuffer())
-const catalogSource = await fs.readFile(resolveAgenticOsDocPath({ absoluteDocsRoot: resolveAgenticCanvasOsDocsRoot(), fileName: 'PROMPT-PRESETS.md' }))
-assert.equal(createHash('sha256').update(catalogBytes).digest('hex'), createHash('sha256').update(catalogSource).digest('hex'),
-  'published prompt catalog differs from the exact reviewed docs source')
+// The deployed picker is checked against the pinned Gateway inventory below.
 const gatewayPresets = await readReviewedGatewayPromptPresets()
 const demoSource = await fs.readFile(new URL('../docs/workspace-seeds/demo.md', import.meta.url))
 

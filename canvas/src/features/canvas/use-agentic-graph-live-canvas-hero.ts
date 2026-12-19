@@ -20,7 +20,6 @@ import {
 } from './liveCanvasHeroSourceSelection'
 import { resolveLiveCanvasHeroEmbedUrl } from './liveCanvasHeroEmbed'
 import { deriveLiveCanvasHeroCommandRouteGraph } from './liveCanvasHeroProjection'
-import { PROMPT_PRESET_CATALOG_WORKSPACE_PATH } from '@/features/chat/promptPresetCatalog'
 
 export type LiveCanvasHeroWorkspaceSourceState = {
   defaultSeedOnly: boolean
@@ -260,7 +259,7 @@ export function useAgenticGraphLiveCanvasHero(args: {
   const effectiveLiveCanvasHeroSource = React.useMemo(() => {
     const source = liveCanvasHeroSource || rootAliasFallbackSource
     const sourcePath = selectedEmbedSource?.sourcePath
-      || (isRootAlias ? PROMPT_PRESET_CATALOG_WORKSPACE_PATH : source?.sourcePath)
+      || (isRootAlias ? 'README.md' : source?.sourcePath)
       || ''
     const embedUrl = selectedEmbedSource?.embedUrl
       || (isRootAlias ? undefined : resolveLiveCanvasHeroEmbedUrl({

@@ -44,8 +44,8 @@ export function buildLiveCanvasHeroDemoDocument(selection: LiveCanvasHeroPresetS
   ]
   const frontmatter = dumpYaml({
     title: `${title} · Demo`, graphId, demo_only: true,
-    demo_source: demo ? LIVE_CANVAS_HERO_DEMO_SOURCE : 'agentic-canvas-os/docs/PROMPT-PRESETS.md', preset_id: selection.id,
-    prompt_source: demo?.demoOnlyPrompt ? LIVE_CANVAS_HERO_DEMO_SOURCE : 'agentic-canvas-os/docs/PROMPT-PRESETS.md',
+    demo_source: demo ? LIVE_CANVAS_HERO_DEMO_SOURCE : 'agentic-gateway/catalog/PROMPT-PRESETS.md', preset_id: selection.id,
+    prompt_source: demo?.demoOnlyPrompt ? LIVE_CANVAS_HERO_DEMO_SOURCE : 'agentic-gateway/catalog/PROMPT-PRESETS.md',
     kgCanvasSurfaceMode: 'canvas', kgCanvasRenderMode: '2d', kgCanvas2dRenderer: 'storyboard',
     flow: {
       nodes: graph.nodes.map(node => ({ id: node.id, type: node.type, label: node.label,

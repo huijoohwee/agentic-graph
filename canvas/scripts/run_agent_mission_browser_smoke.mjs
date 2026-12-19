@@ -102,9 +102,6 @@ async function run() {
       VITE_AGENTIC_OS_WORKSPACE_SEEDS_READ_ABS_ROOT: 'seeds', VITE_WORKSPACE_INITIALIZATION_CHAT_LOG_ABS_ROOT: 'chat' })) {
       process.env[key] = join(root, suffix); await mkdir(process.env[key])
     }
-    // Use the installed source-owned catalog, never an independently authored test registry.
-    await writeFile(join(process.env.VITE_WORKSPACE_INITIALIZATION_AGENTIC_CANVAS_OS_DOCS_ABS_ROOT, 'PROMPT-PRESETS.md'),
-      await readFile(join(repositoryRoot, 'node_modules/agentic-os/runtime/agents/docs/PROMPT-PRESETS.md')))
     Object.assign(process.env, { VITE_BASE_PATH: '/', VITE_APEX_ROOT_ALIAS: '1', AGENTIC_OS_DURABLE_RUN_HOST_CONFIG: config, AG_MISSION_EXPECTED_HEAD: head,
       VITE_WORKSPACE_DOCS_MIRROR_STORAGE_FALLBACK_ENABLED: '0', VITE_WORKSPACE_SEED_SYNC_ENABLED: '0',
       VITE_AGENTIC_OS_GITHUB_WRITE_ENABLED: '0', VITE_AGENTIC_OS_GITHUB_WRITE_BASE_URL: '',

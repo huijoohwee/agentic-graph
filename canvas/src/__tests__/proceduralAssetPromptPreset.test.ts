@@ -1,8 +1,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createPresetWorkspace } from './floatingPanelChatVideoPreset.test'
-import { promptCatalogMarkdown } from './fixtures/promptPresetCatalogFixture'
-import { loadPromptPreset, loadPromptPresetCatalog, PROMPT_PRESET_CATALOG_WORKSPACE_PATH } from '@/features/chat/promptPresetCatalog'
+import { loadPromptPreset, loadPromptPresetCatalog } from '@/features/chat/promptPresetCatalog'
 import { loadPromptPresetForCommand } from '@/features/chat/promptPresetSelectionRuntime'
 import { PROCEDURAL_ASSET_PRESET_CHAT_ROUTE, PROCEDURAL_ASSET_PROMPT_TOKENS } from '@/features/image-to-glb/proceduralAssetPromptPreset'
 import { resolveProceduralAssetRunInput } from '@/features/image-to-glb/proceduralAssetWorkflowContract'
@@ -12,60 +11,24 @@ import { applyCardInlineCommandReplacement } from '@/lib/cards/CardInlineTextCom
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 import { mountReactRoot, unmountReactRoot } from '@/tests/lib/reactRootHarness'
 
-const preset = `  - id: "procedural-asset"
-    label: "Create editable asset"
-    slash_command: "/asset.create"
-    runtime_command: "/asset.create"
-    description: "Insert into an editable Card; use Card Run for local creation. Chat and tool execution remain pending."
-    activation: "card-inline"
-    invocation_modes: ["native-chat-response", "mcp-invocation"]
-    chat_route: "native Card Run; Chat execution pending"
-    execution_surface: "card-run"
-    pending_surfaces: ["chat-send", "mcp-execution", "webmcp-execution", "xr"]
-    mcp_tool: "agentic-graph.agentic_canvas_os.docs.invoke"
-    mcp_token: "/asset.create"
-    semantic_contract: "PROCEDURAL-ASSET-SKILL.md"
-    prompt: |-
-      /asset.create @text #procedural-asset
-
-      Use a bounded native recipe. Preserve authored intent and editable source.
-`
-const catalogText = (entry = preset) => promptCatalogMarkdown.replace('prompt_presets:\n', `prompt_presets:\n${entry}`)
 function assert(value: unknown, message: string): asserts value { if (!value) throw Error(message) }
 
 export async function testProceduralAssetPresetRequiresCardExecutionGate() {
   const fs = await createPresetWorkspace()
-  await fs.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH, catalogText())
   const loaded = await loadPromptPreset('procedural-asset', fs)
-  assert(loaded.ok, 'The source-authored procedural preset must load')
-  assert(loaded.preset.executionSurface === 'card-run' && loaded.preset.chatRoute === PROCEDURAL_ASSET_PRESET_CHAT_ROUTE, 'Catalog must retain the restricted execution surface')
-  assert(loaded.preset.pendingSurfaces?.join(',') === 'chat-send,mcp-execution,webmcp-execution,xr', 'Unimplemented surfaces must remain pending')
-  assert(loaded.preset.prompt.includes('Preserve authored intent'), 'Loading must retain the authored source prompt')
+  assert(loaded.ok, 'The Gateway procedural preset must load')
+  assert(loaded.preset.executionSurface === 'card-run' && loaded.preset.chatRoute === PROCEDURAL_ASSET_PRESET_CHAT_ROUTE, 'Card Run must remain the execution gate')
+  assert(loaded.preset.prompt.startsWith(PROCEDURAL_ASSET_PROMPT_TOKENS), 'The Gateway prompt must retain its native tokens')
   let chatLoads = 0
   const routed = await loadPromptPresetForCommand('/asset.create', {
     loadCatalog: () => loadPromptPresetCatalog(fs),
     loadPrompt: async () => { chatLoads += 1; return { ok: true, prompt: loaded.preset.prompt } },
   })
   assert(routed === null && chatLoads === 0, 'Card execution cannot be promoted into Chat selection')
-  for (const [label, invalid] of [
-    ['absent gate', preset.replace('    execution_surface: "card-run"\n', '')],
-    ['Chat gate', preset.replace('execution_surface: "card-run"', 'execution_surface: "chat-send"')],
-    ['runtime claim', preset.replace(PROCEDURAL_ASSET_PRESET_CHAT_ROUTE, 'active native shared runtime')],
-    ['missing pending tool', preset.replace('"webmcp-execution", ', '')],
-    ['duplicate pending tool', preset.replace('"webmcp-execution"', '"mcp-execution"')],
-    ['model route', preset.replace('native-chat-response', 'llm-chat-response')],
-    ['alias drift', preset.replace('slash_command: "/asset.create"', 'slash_command: "/asset-prompt-preset"')],
-    ['owner drift', preset.replace('PROCEDURAL-ASSET-SKILL.md', 'IMAGE-TO-GLB-SKILL.md')],
-    ['invocation drift', preset.replace(PROCEDURAL_ASSET_PROMPT_TOKENS, '/asset.create @text')],
-  ]) {
-    await fs.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH, catalogText(invalid))
-    assert(!(await loadPromptPresetCatalog(fs)).ok, `Catalog admitted ${label}`)
-  }
 }
 
 export async function testProceduralAssetPresetInsertsIntoCardWithoutExecution() {
   const fs = await createPresetWorkspace()
-  await fs.writeFileText(PROMPT_PRESET_CATALOG_WORKSPACE_PATH, catalogText())
   const loaded = await loadPromptPreset('procedural-asset', fs)
   assert(loaded.ok, 'Expected the procedural preset')
   const { dom, restore } = initJsdomHarness()
