@@ -130,7 +130,7 @@ test('the gantt is read-only: it renders without touching the open document, and
   const shown = await mount(<WorkspaceSprintGantt cycle={CYCLE} tasks={tasks} />)
   try {
     await new Promise(resolve => setTimeout(resolve, 100))
-    assert.deepEqual(Array.from(shown.container.querySelectorAll('time'), el => el.textContent), [CYCLE.start, CYCLE.end])
+    assert.deepEqual(Array.from(shown.container.querySelectorAll('time'), (el: Element) => el.textContent), [CYCLE.start, CYCLE.end])
     assert.equal(shown.container.querySelectorAll('input,textarea,button,[contenteditable="true"],[draggable="true"]').length, 0)
     assert.equal(useGraphStore.getState().markdownDocumentText, before)
   } finally { await shown.done() }
