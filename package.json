@@ -391,6 +391,7 @@
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.22.0",
     "@cloudflare/workers-types": "5.20261016.1",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/80e8c731f4aac4f3f2a92b27edd57ec2209e19f3",
     "ajv": "8.20.0",
     "fake-indexeddb": "^6.2.5",
     "fast-check": "3.23.2",
@@ -399,7 +400,6 @@
     "wrangler": "4.151.1",
     "x402-xrpl": "0.3.2",
     "xrpl": "4.5.0",
-    "zod": "^4.6.7",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/3ec814d2ea23829e7af7e3714abc5807ed2d7672"
+    "zod": "^4.6.7"
   }
 }
