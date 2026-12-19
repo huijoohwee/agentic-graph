@@ -5,6 +5,7 @@ import test from 'node:test'
 import { load } from 'js-yaml'
 import {
   REQUIRED_CHECKS,
+  replaceIntegrationRuntimeRevision,
   replaceRuntimeDocsRevision,
 } from '../promote-agentic-canvas-os-revision.mjs'
 
@@ -28,6 +29,22 @@ test('docs promotion fails closed when the ref is missing or duplicated', () => 
   assert.throws(() => replaceRuntimeDocsRevision('missing', current, 'b'.repeat(40)), /not uniquely addressable/)
   const line = `  ref: "${current}"`
   assert.throws(() => replaceRuntimeDocsRevision(`${line}\n${line}\n`, current, 'b'.repeat(40)), /more than once/)
+})
+
+test('promotion advances the CI runtime and both reusable actions with the docs pin', () => {
+  const current = 'a'.repeat(40), next = 'b'.repeat(40)
+  const source = [
+    `      DOC_SYNC_OS_REVISION: ${current}`,
+    `        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@${current}`,
+    `        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@${current}`,
+    `        uses: another/action@${current}`,
+  ].join('\n')
+  const updated = replaceIntegrationRuntimeRevision(source, current, next)
+  assert.equal(updated.split(next).length - 1, 3)
+  assert.match(updated, new RegExp(`another/action@${current}`))
+  assert.throws(() => replaceIntegrationRuntimeRevision(source.replace('fleet-reuse', 'missing'), current, next), /runtime pins/)
+  assert.throws(() => replaceIntegrationRuntimeRevision(source + `\n      DOC_SYNC_OS_REVISION: ${current}`, current, next), /runtime pins/)
+  assert.throws(() => replaceIntegrationRuntimeRevision(source.replace(current, next), current, next), /runtime pins/)
 })
 
 test('docs promotion requires the exact protected Agentic Canvas OS checks', () => {
@@ -73,6 +90,7 @@ test('docs promoter binds its branch to the docs and base revisions and coalesce
   assert.match(workflow, /promotion branch exists without one open pull request/)
   assert.doesNotMatch(workflow, /branch="agent\/automation\/agentic-canvas-os-/)
   assert.doesNotMatch(workflow, /branch="agent\/automation\/runtime-readiness"/)
+  assert.match(workflow, /git add docs\/runtime-readiness-contract\.md package\.json package-lock\.json \.github\/workflows\/integration\.yml/)
 })
 
 

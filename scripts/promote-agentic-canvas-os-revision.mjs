@@ -10,6 +10,7 @@ import {
 } from './runtime-readiness-contract.mjs'
 
 export const REQUIRED_CHECKS = Object.freeze(['test', 'budgets'])
+const integrationWorkflowPath = path.join(repoRoot, '.github/workflows/integration.yml')
 
 const run = (command, args) => execFileSync(command, args, {
   cwd: repoRoot,
@@ -25,6 +26,22 @@ export const replaceRuntimeDocsRevision = (source, currentRevision, nextRevision
     throw new Error('runtime docs dependency ref appears more than once')
   }
   return source.replace(currentLine, nextLine)
+}
+
+export const replaceIntegrationRuntimeRevision = (source, currentRevision, nextRevision) => {
+  const bindings = [
+    /^([ \t]*DOC_SYNC_OS_REVISION: )([0-9a-f]{40})(?=\r?$)/gm,
+    /^([ \t]*uses: huijoohwee\/agentic-os\/\.github\/actions\/owner-reuse@)([0-9a-f]{40})(?=\r?$)/gm,
+    /^([ \t]*uses: huijoohwee\/agentic-os\/\.github\/actions\/fleet-reuse@)([0-9a-f]{40})(?=\r?$)/gm,
+  ]
+  for (const binding of bindings) {
+    const matches = [...source.matchAll(binding)]
+    if (matches.length !== 1 || matches[0][2] !== currentRevision) {
+      throw new Error('integration runtime pins must each match the current docs revision exactly once')
+    }
+    source = source.replace(binding, (_, prefix) => prefix + nextRevision)
+  }
+  return source
 }
 
 const resolveProtectedMainRevision = repository => {
@@ -61,6 +78,8 @@ export const promoteAgenticCanvasOsRevision = async () => {
   const dependency = resolveRuntimeDocsDependency(contract)
   const nextRevision = resolveProtectedMainRevision(dependency.repository)
   requireSuccessfulChecks(dependency.repository, nextRevision)
+  const workflow = await fs.readFile(integrationWorkflowPath, 'utf8')
+  const nextWorkflow = replaceIntegrationRuntimeRevision(workflow, dependency.ref, nextRevision)
   if (dependency.ref === nextRevision) {
     await appendGitHubOutput({ changed: 'false', revision: nextRevision })
     return { changed: false, revision: nextRevision }
@@ -71,6 +90,7 @@ export const promoteAgenticCanvasOsRevision = async () => {
   run('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund', '--save-exact',
     `https://codeload.github.com/${dependency.repository}/tar.gz/${nextRevision}`])
   await fs.writeFile(runtimeReadinessContractPath, nextSource, 'utf8')
+  await fs.writeFile(integrationWorkflowPath, nextWorkflow, 'utf8')
   await appendGitHubOutput({ changed: 'true', revision: nextRevision })
   return { changed: true, revision: nextRevision }
 }
