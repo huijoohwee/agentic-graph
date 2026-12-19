@@ -112,6 +112,7 @@ ci_scopes:
     commands:
       - ["env", "TSX_TSCONFIG_PATH=canvas/tsconfig.json", "node", "--import", "tsx", "--test", "canvas/src/__tests__/workspaceProjectPanel.test.tsx", "canvas/src/__tests__/workspaceProjectBridge.test.ts"]
       - ["node", "--test", "canvas/src/features/workspace-project/__tests__/workspaceTaskSnapshot.test.mjs"]
+      - ["env", "TSX_TSCONFIG_PATH=canvas/tsconfig.json", "node", "--import", "tsx", "--test", "canvas/src/features/workspace-project/__tests__/workspaceTaskBoardViews.test.tsx"]
   sequence_flow:
     roots: ["canvas/src/features/sequence", "canvas/src/__tests__/sequenceFlow.test.ts", "canvas/src/__tests__/sequenceFlowPresentation.test.tsx", "canvas/src/__tests__/sequenceFlowReadiness.test.ts", "canvas/src/lib/routing/queryParams.ts", "canvas/src/features/agentic-os/useAgenticOsRemoteGrammarAutoHydration.tsx", "canvas/src/features/workspace-fs/workspaceSeedProvider.ts"]
     commands:

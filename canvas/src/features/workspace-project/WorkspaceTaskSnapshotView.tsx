@@ -2,11 +2,14 @@ import React from 'react'
 import { DashboardCanvasLayout, DashboardCardGrid, DashboardPrimitive } from 'agentic-design-system/react/dashboard'
 import { parseWorkspaceTaskSnapshot } from './workspaceTaskSnapshot.mjs'
 
-type TaskSnapshot = Awaited<ReturnType<typeof parseWorkspaceTaskSnapshot>>
+import { ImportedMarkdownTableContext } from '@/features/markdown-workspace/main/viewer/useSavedWorkspaceDataView'
+const MarkdownPreview = React.lazy(() => import('@/features/markdown/ui/MarkdownPreview'))
+
+type TaskSnapshot = Awaited<ReturnType<typeof parseWorkspaceTaskSnapshot>> & { content?: string }
 type Task = TaskSnapshot['tasks'][number]
 type TaskPatch = { status: string } | { priority: number }
 const ENDPOINT = '/__workspace_project'
-const STATUSES = ['backlog', 'ready', 'doing', 'blocked', 'review', 'done']
+const STATUSES = ['triage', 'backlog', 'ready', 'doing', 'blocked', 'review', 'done']
 
 function taskField(task: Task, name: string) { return task.fields.find(([field]) => field === name)?.[1] ?? '' }
 
@@ -19,7 +22,20 @@ async function jsonRequest(url: string, token: string, body: unknown, signal?: A
 }
 
 async function readSnapshot(token: string, signal?: AbortSignal): Promise<TaskSnapshot> {
-  return parseWorkspaceTaskSnapshot(JSON.stringify(await jsonRequest(`${ENDPOINT}/api/kanban/read`, token, {}, signal)))
+  const data = await jsonRequest(`${ENDPOINT}/api/kanban/read`, token, {}, signal)
+  return { ...await parseWorkspaceTaskSnapshot(JSON.stringify(data)), content: data.content }
+}
+
+// Read-only: no onReplaceLineRange, so the Markdown data views cannot append rows or edit cells; no store sync keeps the open document untouched.
+// The imported-table context opens the board's 13-column table as a data view (the default candidate rule stops at 12 columns).
+export function WorkspaceTaskBoardViews({ content, path }: { content: string; path: string }) {
+  return <React.Suspense fallback={null}><ImportedMarkdownTableContext.Provider value><section aria-label="Task board views" className="min-w-0 text-sm">
+    <MarkdownPreview markdownText={content} activeDocumentPath={path} markdownTokenStoreSync={false} highlightedLineRange={null}
+      markdownWordWrap markdownPresentationMode={false} markdownTextHighlight={false} uiPanelTextFontClass="font-sans"
+      uiPanelMonospaceTextClass="font-mono text-xs" previewOverlayScope="container" previewOverlayPortalTarget={null}
+      previewScrollable={false} showSidebar={false} markdownViewerWidthMode="wide" contentClassName="w-full max-w-none mx-0 min-w-0 px-0"
+      markdownCardPreviewMode />
+  </section></ImportedMarkdownTableContext.Provider></React.Suspense>
 }
 
 export function WorkspaceTaskSnapshotCards({ snapshot, writable = false, busyTask = '', onUpdate = () => {} }:
@@ -28,8 +44,8 @@ export function WorkspaceTaskSnapshotCards({ snapshot, writable = false, busyTas
     id: 'task-snapshot', accent: 'primary', eyebrow: writable ? 'LOCAL TASKS' : 'SNAPSHOT', title: `${snapshot.tasks.length} tasks`,
     description: `${snapshot.sourcePath} · ${snapshot.freshness} · ${snapshot.sourceRevision}`,
     content: <ul className="grid gap-3">{snapshot.tasks.map(task => <li key={task.id} className="rounded border p-3">
-      <h3 className="font-semibold">{task.id}</h3><dl className="mt-2 grid gap-x-3 gap-y-1 sm:grid-cols-2">
-        {task.fields.filter(([name]) => writable && ['status', 'priority'].includes(name) ? false : true)
+      <h3 className="font-semibold">{task.id}{taskField(task, 'title') && ` · ${taskField(task, 'title')}`}</h3><dl className="mt-2 grid gap-x-3 gap-y-1 sm:grid-cols-2">
+        {task.fields.filter(([name, value]) => name !== 'title' && (name !== 'cycle' || value) && !(writable && ['status', 'priority'].includes(name)))
           .map(([name, value]) => <div key={name} className="min-w-0"><dt className="text-xs font-medium">{name.replaceAll('_', ' ')}</dt>
             <dd className="break-words">{value || '—'}</dd></div>)}
       </dl>{writable && <div className="mt-3 flex flex-wrap gap-4">
@@ -128,7 +144,8 @@ export default function WorkspaceTaskSnapshotView() {
         <button type="submit" disabled={loading || !raw.trim()}>Load snapshot</button>
       </form></details>
     </div>}
-    sections={snapshot ? <WorkspaceTaskSnapshotCards snapshot={snapshot} writable={Boolean(writable)} busyTask={busyTask}
+    sections={snapshot ? <><WorkspaceTaskSnapshotCards snapshot={snapshot} writable={Boolean(writable)} busyTask={busyTask}
       onUpdate={(task, patch) => void update(task, patch)} />
+      {snapshot.content && <WorkspaceTaskBoardViews content={snapshot.content} path={snapshot.sourcePath} />}</>
       : <DashboardPrimitive kind="text">No local task snapshot is available.</DashboardPrimitive>} />
 }
