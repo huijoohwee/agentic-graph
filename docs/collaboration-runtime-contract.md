@@ -110,7 +110,7 @@ ci_scopes:
   workspace_project_canvas:
     roots: ["canvas/src/features/workspace-project/", "canvas/viteWorkspaceProject.ts", "canvas/viteWorkspaceArtifactBridge.ts", "canvas/src/features/panels/views/HistoryView.tsx", "canvas/src/__tests__/workspaceProjectPanel.test.tsx", "canvas/src/__tests__/workspaceProjectBridge.test.ts", "canvas/src/__tests__/workspaceCrossViewSync.test.tsx", "canvas/src/__tests__/storyboardWidgetMediaRecoveryBudget.test.tsx"]
     commands:
-      - ["env", "TSX_TSCONFIG_PATH=canvas/tsconfig.json", "node", "--import", "tsx", "--test", "canvas/src/__tests__/workspaceProjectPanel.test.tsx", "canvas/src/__tests__/workspaceProjectBridge.test.ts", "canvas/src/features/workspace-project/__tests__/workspaceTaskBoardViews.test.tsx"]
+      - ["env", "TSX_TSCONFIG_PATH=canvas/tsconfig.json", "node", "--import", "tsx", "--test", "canvas/src/__tests__/workspaceProjectPanel.test.tsx", "canvas/src/__tests__/workspaceProjectBridge.test.ts", "canvas/src/features/workspace-project/__tests__/workspaceTaskBoardViews.test.tsx", "canvas/src/features/workspace-project/__tests__/workspaceSprintViews.test.tsx"]
       - ["node", "--test", "canvas/src/features/workspace-project/__tests__/workspaceTaskSnapshot.test.mjs"]
   sequence_flow:
     roots: ["canvas/src/features/sequence", "canvas/src/__tests__/sequenceFlow.test.ts", "canvas/src/__tests__/sequenceFlowPresentation.test.tsx", "canvas/src/__tests__/sequenceFlowReadiness.test.ts", "canvas/src/lib/routing/queryParams.ts", "canvas/src/features/agentic-os/useAgenticOsRemoteGrammarAutoHydration.tsx", "canvas/src/features/workspace-fs/workspaceSeedProvider.ts"]

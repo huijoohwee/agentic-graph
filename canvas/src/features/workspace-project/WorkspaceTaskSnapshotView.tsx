@@ -1,6 +1,8 @@
 import React from 'react'
 import { DashboardCanvasLayout, DashboardCardGrid, DashboardPrimitive } from 'agentic-design-system/react/dashboard'
 import { parseWorkspaceTaskSnapshot } from './workspaceTaskSnapshot.mjs'
+import { WorkspaceSprintCalendar } from './WorkspaceSprintCalendar'
+import { WorkspaceSprintGantt } from './WorkspaceSprintGantt'
 
 import { ImportedMarkdownTableContext } from '@/features/markdown-workspace/main/viewer/useSavedWorkspaceDataView'
 const MarkdownPreview = React.lazy(() => import('@/features/markdown/ui/MarkdownPreview'))
@@ -146,6 +148,7 @@ export default function WorkspaceTaskSnapshotView() {
     </div>}
     sections={snapshot ? <><WorkspaceTaskSnapshotCards snapshot={snapshot} writable={Boolean(writable)} busyTask={busyTask}
       onUpdate={(task, patch) => void update(task, patch)} />
+      <WorkspaceSprintCalendar cycle={snapshot.cycle} cycleError={snapshot.cycleError} tasks={snapshot.tasks} /><WorkspaceSprintGantt cycle={snapshot.cycle} tasks={snapshot.tasks} />
       {snapshot.content && <WorkspaceTaskBoardViews content={snapshot.content} path={snapshot.sourcePath} />}</>
       : <DashboardPrimitive kind="text">No local task snapshot is available.</DashboardPrimitive>} />
 }
