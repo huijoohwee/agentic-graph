@@ -44,6 +44,14 @@ test('task cards accept triage, show the title, and show the cycle only when it 
   assert.equal(html.match(/Triage me/gu)?.length, 1, 'the title shows once')
 })
 
+test('an old board without title and cycle columns shows plain id cards', async () => {
+  const old = ['## Task Rows', '', '| id | type | status | priority |', '|---|---|---|---:|', '| OLD-1 | task | ready | 2 |', '', '## Ledger Projection', ''].join('\n')
+  const html = renderToStaticMarkup(<WorkspaceTaskSnapshotCards snapshot={await parseWorkspaceTaskSnapshot(snapshotJson(old))} writable />)
+  assert.match(html, /<h3 class="font-semibold">OLD-1<\/h3>/u)
+  assert.doesNotMatch(html, />(title|cycle)</u)
+  assert.match(html, /<option value="ready" selected="">ready<\/option>/u)
+})
+
 test('board views render the task table read-only and leave the open document store untouched', async () => {
   const before = useGraphStore.getState().markdownDocumentText
   const { dom, restore } = initJsdomHarness()
