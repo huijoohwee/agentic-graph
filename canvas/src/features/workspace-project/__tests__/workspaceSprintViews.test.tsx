@@ -99,7 +99,12 @@ test('gantt text is built from the real board shape: one cycle bar plus one bar 
   const { tasks } = await parseWorkspaceTaskSnapshot(snapshotJson(board, CYCLE))
   const lines = sprintGanttText(CYCLE, tasks).split('\n')
   assert.equal(lines[0], 'gantt')
+  assert.ok(lines.includes('    inclusiveEndDates'))
+  assert.ok(lines.includes('    axisFormat %m/%d'))
+  assert.ok(lines.includes('    tickInterval 1week'))
+  assert.match(sprintGanttText({ ...CYCLE, end: CYCLE.start }, []), /tickInterval 1day/u)
   assert.equal(lines.filter(line => line.startsWith('    section ')).length, 1)
+  assert.match(sprintGanttText({ ...CYCLE, end: '2027-09-30' }, []), /tickInterval 2month/u)
   const bars = lines.filter(line => line.includes(' :'))
   assert.equal(bars.length, 6, 'cycle bar and 5 sprint tasks; the 15 older rows are excluded')
   assert.ok(bars.every(bar => bar.endsWith('2026-12-19, 2027-01-01')))
@@ -125,6 +130,7 @@ test('the gantt is read-only: it renders without touching the open document, and
   const shown = await mount(<WorkspaceSprintGantt cycle={CYCLE} tasks={tasks} />)
   try {
     await new Promise(resolve => setTimeout(resolve, 100))
+    assert.deepEqual(Array.from(shown.container.querySelectorAll('time'), (el: Element) => el.textContent), [CYCLE.start, CYCLE.end])
     assert.equal(shown.container.querySelectorAll('input,textarea,button,[contenteditable="true"],[draggable="true"]').length, 0)
     assert.equal(useGraphStore.getState().markdownDocumentText, before)
   } finally { await shown.done() }

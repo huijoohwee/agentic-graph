@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      DOC_SYNC_OS_REVISION: 3ec814d2ea23829e7af7e3714abc5807ed2d7672
+      DOC_SYNC_OS_REVISION: ff76f7762000adb7ec33297714441361e3137be6
       DOC_SYNC_TEMPLATE_REVISION: fc14505ac603c6e72bd682326d0b4c4d75e1745c
     steps:
       - name: Checkout agentic-graph
@@ -223,13 +223,13 @@ jobs:
           persist-credentials: false
 
       - name: Enforce shared owner reuse
-        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@3ec814d2ea23829e7af7e3714abc5807ed2d7672
+        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@ff76f7762000adb7ec33297714441361e3137be6
         with:
           baseline: 48deb82e7c4680becacb928c2b3ce4ed0d8724e6
           checkout: agentic-graph
 
       - name: Qualify registered fleet reuse
-        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@3ec814d2ea23829e7af7e3714abc5807ed2d7672
+        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@ff76f7762000adb7ec33297714441361e3137be6
         with:
           checkout: agentic-graph
 
