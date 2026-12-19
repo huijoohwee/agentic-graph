@@ -8,13 +8,14 @@ import WorkspaceTaskSnapshotView from './WorkspaceTaskSnapshotView'
 import './workspaceProject.css'
 
 // One local project UI, mounted only while its native History section is open.
-export default function WorkspaceProjectPanel() {
+export default function WorkspaceProjectPanel({ projectId, filePath }: { projectId?: string; filePath?: string }) {
   const host = React.useRef<HTMLDivElement>(null)
   React.useEffect(() => {
     const root = host.current
     if (!root) return
     root.innerHTML = markup
     const panel = mountWorkspaceProject(root, {
+      initialProject: projectId, initialFile: filePath,
       captureFile() {
         const state = useGraphStore.getState()
         if (state.markdownDocumentText === null) return null
@@ -37,8 +38,8 @@ export default function WorkspaceProjectPanel() {
         useGraphStore.getState().addHistory('Open project copy')
       },
     })
-    return () => { panel.dispose(); root.replaceChildren() }
-  }, [])
+    return () => { panel.dispose(); root.replaceChildren(); window.dispatchEvent(new window.Event('workspace-project:changed')) }
+  }, [projectId, filePath])
   return <div className="workspace-project" aria-label="Project workspace">
     <div ref={host} />
     <WorkspaceTaskSnapshotView />

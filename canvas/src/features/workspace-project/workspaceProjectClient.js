@@ -4,7 +4,7 @@ import { WORKSPACE_ARTIFACT_TOOL_DEFINITIONS, WORKSPACE_PROJECT_OPERATIONS } fro
 let suspendedDraft = null;
 
 // Moved from the MIT MCP package; retained draft keys and protocol remain unchanged.
-export function mountWorkspaceProject(root, { endpoint = "/__workspace_project", captureFile, openFile } = {}) {
+export function mountWorkspaceProject(root, { endpoint = "/__workspace_project", captureFile, openFile, initialProject, initialFile } = {}) {
 const lifetime = new AbortController();
 let disposed = false;
 const registeredTools = [];
@@ -186,7 +186,7 @@ $("new-project").addEventListener("submit", guard(async () => {
   const id = $("project-name").value;
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/u.test(id)) throw new Error("Use a lowercase project slug.");
   if ([...$("projects").options].some(({ value }) => value === id)) throw new Error("Project exists. Select it to retain version fencing.");
-  retainDraft(); state.id = id; state.expectedVersion = ""; state.files = [{ path: "README.md", content: "" }]; state.selected = "README.md"; state.inspecting = false; state.history = []; state.dirty = true;
+  retainDraft(); state.id = id; state.expectedVersion = ""; state.files = [{ path: "project.md", content: "" }]; state.selected = "project.md"; state.inspecting = false; state.history = []; state.dirty = true;
   versions(); persist(); status("New draft ready. Edit a file, then save a checkpoint.");
 }));
 $("projects").addEventListener("change", guard(async () => { retainDraft(); if ($("projects").value) await load($("projects").value); }));
@@ -203,7 +203,7 @@ $("checkpoint").addEventListener("click", guard(async () => {
   const result = await apply("checkpoint", { expectedVersion: state.expectedVersion, files, message: $("message").value });
   state.expectedVersion = result.version; state.dirty = false; persist();
   const saved = await read("inspect", { version: result.version }); state.files = saved.data.files; state.history = saved.data.history || [];
-  versions(state.history); await list(); status(`Checkpoint saved: ${result.version.slice(0, 8)}. Exact bytes verified.`);
+  versions(state.history); await list(); window.dispatchEvent(new window.Event("workspace-project:changed")); status(`Checkpoint saved: ${result.version.slice(0, 8)}. Exact bytes verified.`);
 }));
 $("versions").addEventListener("change", guard(async () => {
   const version = $("versions").value;
@@ -303,8 +303,9 @@ try {
   const discovery = await read("discover", {}, "_"); $("discovery").textContent = JSON.stringify(discovery.data, null, 2);
   await list(); status("Local store ready. Create a draft or choose a saved project.");
   try {
-    const active = suspendedDraft?.root === state.root ? suspendedDraft.id : localStorage.getItem(activeKey());
-    if (active && [...$("projects").options].some(({ value }) => value === active)) { await load(active); $("projects").value = active; }
+    const active = initialProject || (suspendedDraft?.root === state.root ? suspendedDraft.id : localStorage.getItem(activeKey()));
+    if (active && [...$("projects").options].some(({ value }) => value === active)) { await load(active); $("projects").value = active;
+      if (initialFile && state.files.some(file => file.path === initialFile)) { state.selected = initialFile; render(); persist(); } }
   } catch (error) { status(`Local projects ready; draft recovery unavailable: ${error.message}`, true); }
   try {
   const modelContext = document.modelContext;

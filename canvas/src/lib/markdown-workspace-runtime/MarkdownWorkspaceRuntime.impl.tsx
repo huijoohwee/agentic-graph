@@ -1,4 +1,5 @@
 import React from 'react'
+import { selectWorkspaceProject, useWorkspaceProjectSurface, useResetWorkspaceProjectOnPathChange, WorkspaceProjectDocumentSurface } from '@/features/workspace-project/WorkspaceProjectSource'
 import { useAgentRunWorkspaceDocument } from '@/features/agent-ready/agentRunWorkspaceDocument'
 import { selectAgentRunSource } from '@/features/agent-ready/agentRunInspectionStore'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -36,7 +37,8 @@ import { useMarkdownWorkspaceStreamingSelectionLock } from './useMarkdownWorkspa
 const EMPTY_STRING_ARRAY: string[] = []
 export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites?: boolean } = {}) {
   const missionDocument = useAgentRunWorkspaceDocument()
-  const active = props.active !== false && !missionDocument.sourcePath
+  const { localProject, showMissionDashboard } = useWorkspaceProjectSurface(missionDocument.sourcePath)
+  const active = props.active !== false && !missionDocument.sourcePath && !localProject
   const activeRef = React.useRef(active)
   React.useEffect(() => { activeRef.current = active }, [active])
   const themeMode = useGraphStore(s => (s.resolvedThemeMode || 'light') as 'light' | 'dark')
@@ -80,6 +82,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
   const selectEdge = useGraphStore(s => s.selectEdge)
   const openWidgetNodeIds = useGraphStore(s => s.openWidgetNodeIds ?? EMPTY_STRING_ARRAY)
   const activePath = useMarkdownExplorerStore(s => s.activePath)
+  useResetWorkspaceProjectOnPathChange(activePath)
   const setActivePath = useMarkdownExplorerStore(s => s.setActivePath)
   const requestedRevealLine = useMarkdownExplorerStore(s => s.requestedRevealLine)
   const requestRevealLine = useMarkdownExplorerStore(s => s.requestRevealLine)
@@ -503,8 +506,8 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
             expandedPaths={expandedPaths}
             toggleExpanded={viewShell.toggleExpanded}
             activePath={missionDocument.sourcePath || selectionState.selectionPath || activePath}
-            onSelectFile={path => { selectAgentRunSource(null); viewShell.onSelectFile(path) }}
-            onSelectFolder={viewShell.onSelectFolder}
+            onSelectFile={path => { selectWorkspaceProject(null); selectAgentRunSource(null); viewShell.onSelectFile(path) }}
+            onSelectFolder={path => { selectWorkspaceProject(null); viewShell.onSelectFolder(path) }}
             search={search}
             setSearch={setSearch}
             sourceFilesCollapsed={sourceFilesCollapsed}
@@ -521,10 +524,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
             onCreateNewFile={parentPath => void fileActions.createNewFile({ parentPath: parentPath || selectionState.createParentPath })}
             onRefresh={() => void explorerState.refresh()}
             canRefreshActiveFromSource={!missionDocument.sourcePath && viewShell.canRefreshActiveFromSource}
-            onRefreshActiveFromSource={() => {
-              const refreshPath = activePath || selectionState.selectionPath
-              if (refreshPath) void fileActions.refreshFileFromSource(refreshPath)
-            }}
+            onRefreshActiveFromSource={() => { const path = activePath || selectionState.selectionPath; if (path) void fileActions.refreshFileFromSource(path) }}
             onRevealInFinder={viewShell.revealInFinder}
             onClearFile={fileActions.onClearFile}
             onRenameEntry={fileActions.onRenameEntry}
@@ -539,6 +539,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
           />
         </>
       ) : null}
+      <WorkspaceProjectDocumentSurface project={localProject} showMissionDashboard={showMissionDashboard}>
       <MarkdownWorkspaceMain
         key={missionDocument.sourcePath || 'authored'}
         themeMode={themeMode}
@@ -588,11 +589,10 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
           pocketBaseYjsCollaborationRuntime.onEditorCaretLine(line)
         }}
         widgetModeActive={widgetState.contentMode === 'widget'}
-        onViewerInlineEditStateChange={activeState =>
-          viewShell.handleViewerInlineEditStateChange(activeState, updater => setViewerInlineEditActive(updater))
-        }
+        onViewerInlineEditStateChange={activeState => viewShell.handleViewerInlineEditStateChange(activeState, setViewerInlineEditActive)}
         {...missionDocument.mainProps}
       />
+      </WorkspaceProjectDocumentSurface>
     </section>
   )
 }

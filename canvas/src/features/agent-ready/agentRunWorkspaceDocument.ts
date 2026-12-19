@@ -24,8 +24,8 @@ export function useAgentRunWorkspaceDocument() {
     if (!inspection) return '# Agent Mission\n\nNo observation loaded. Open Dashboard to import a run or connect the runtime.\n'
     const { trace, spanId } = inspection, workflow = record(trace.profile.workflow)
     const plan = trace.context?.plan ?? record(workflow.planning), url = sourceLink(trace.context)
-    return [`# Agent run ${cell(trace.runId)}`, '', 'Read-only observation. This snapshot grants no execution, release or payment authority.', '',
-      `State: ${cell(trace.status)} · Selected span: ${cell(spanId || 'Whole run')}`, '',
+    return [`# Project ${cell(projection.id)}`, '', 'Read-only observation. This snapshot grants no execution, release or payment authority.', '',
+      `## Agent run ${cell(trace.runId)}`, '', `State: ${cell(trace.status)} · Selected span: ${cell(spanId || 'Whole run')}`, '',
       `Observed ${new Date(trace.observedAt).toISOString()} · Expires ${new Date(inspection.expiresAt).toISOString()}`, '',
       `Coverage: ${trace.spans.length}/${trace.total} retained spans on this page; expected ${numberLabel(trace.expected)}; dropped ${numberLabel(trace.dropped)}${trace.partial ? '; partial trace' : ''}.`, '',
       ...(trace.workflowManifest ? ['## Workflow workspace', '',
@@ -46,7 +46,7 @@ export function useAgentRunWorkspaceDocument() {
         Object.fromEntries(Object.entries(row).map(([key, value]) => [key, String(value).replace(/[&<>`*_{}[\]()]/g,
           char => `&#${char.charCodeAt(0)};`)]))), { tableMaxRows: 32, tableMaxColumns: 10, sortKeys: false }), '',
       'Full context, allocation, usage, immutable evaluation evidence and causal links are available in the JSON pane. Unknown values remain unknown.'].join('\n')
-  }, [inspection])
+  }, [inspection, projection.id])
 
   const jsonSelected = sourcePath?.endsWith('.json') === true
   const tocTokens = useMarkdownPreviewTokens(sourcePath && !jsonSelected ? markdown : '', undefined, sourcePath ?? '', false)

@@ -11,13 +11,13 @@ export function agentMissionWorkspace(trace?: RunTrace | null, codebase?: Missio
   const id = String(manifest?.value.id ?? trace?.cohortId ?? trace?.runId ?? 'unobserved') || 'unobserved'
   const root = `${AGENT_MISSION_SOURCE_ROOT}/${segment(id)}`
   const manifestPath = `${root}/${manifest ? 'agent-mission.manifest.json' : 'agent-mission.inspection.json'}`
-  const markdownPath = `${root}/agent-mission.md`, worktreesPath = `${root}/.worktrees`
+  const markdownPath = `${root}/project.md`, worktreesPath = `${root}/.worktrees`
   const updatedAtMs = trace?.observedAt ?? 0
   const entry = (path: string, parentPath: string, name: string, kind: WorkspaceEntry['kind']): WorkspaceEntry => ({ path, parentPath, name, kind, updatedAtMs })
   const entries = [entry(AGENT_MISSION_SOURCE_ROOT, '/', '.workspace', 'folder'),
     entry(root, AGENT_MISSION_SOURCE_ROOT, id, 'folder'),
     entry(manifestPath, root, manifest ? 'agent-mission.manifest.json' : 'agent-mission.inspection.json', 'file')]
-  if (trace) entries.push(entry(markdownPath, root, 'agent-mission.md', 'file'))
+  if (trace) entries.push(entry(markdownPath, root, 'project.md', 'file'))
   const references = new Map<string, Record<string, unknown>>()
   const members = Array.isArray(workflow.members) ? workflow.members.slice(0, 32).map(record) : []
   if (members.length) entries.push(entry(worktreesPath, root, '.worktrees', 'folder'))
