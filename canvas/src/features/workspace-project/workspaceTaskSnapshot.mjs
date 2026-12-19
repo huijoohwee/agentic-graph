@@ -22,11 +22,13 @@ function taskRows(content) {
   if (content.includes('\r')) fail('line-ending')
   const lines = content.split('\n'), start = lines.indexOf('## Task Rows'), end = lines.indexOf('## Ledger Projection', start + 1)
   if (start < 0 || end < 0) fail('task-table')
-  const headers = cells(lines[start + 1] ?? ''), separator = cells(lines[start + 2] ?? '')
+  const head = lines.findIndex((line, index) => index > start && index < end && line.trim().startsWith('|'))
+  if (head < 0 || lines.slice(start + 1, head).some(line => line.trim())) fail('task-header')
+  const headers = cells(lines[head]), separator = cells(lines[head + 1] ?? '')
   if (!headers?.length || separator?.length !== headers.length || new Set(headers).size !== headers.length || !headers.includes('id')
     || separator.some(value => !/^:?-{3,}:?$/u.test(value))) fail('task-header')
   const ids = new Set(), tasks = []
-  for (const line of lines.slice(start + 3, end)) {
+  for (const line of lines.slice(head + 2, end)) {
     if (!line.trim()) continue
     const values = cells(line)
     if (!values || values.length !== headers.length) fail('task-row')
