@@ -11,6 +11,6 @@
     "projectionPath": "site/vendor/graph-profile.css",
     "projectionSha256": "sha256:ef18c4aa218d47f0ca3b92966fa08ff075373d51e11e57983a0915aa593e09e0",
     "runtimePath": "grph-shared/src/ui/design-runtime-profile.json",
-    "runtimeSha256": "sha256:c1eb26cd8693aa14545e6b332654acf495d07393473e7268fa920262a09536eb"
+    "runtimeSha256": "sha256:af3bb2633aecf69a9aeb738a67a7881ef817ca662946b38a77750c3220ba3c65"
   }
 }

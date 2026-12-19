@@ -17,7 +17,7 @@
 .workspace-project #file-list button[aria-current=true] { outline: var(--agentic-control-border-width) solid var(--agentic-control-selected-foreground); outline-offset: calc(-1 * var(--agentic-control-border-width)); }
 .workspace-project #editor { display: block; width: 100%; min-height: 240px; resize: vertical; font-family: var(--agentic-font-mono); line-height: 1.5; tab-size: 2; }
 .workspace-project #status { min-height: 48px; padding: 10px 0; overflow-wrap: anywhere; }
-.workspace-project #status[data-error=true] { color: var(--kg-text-danger); font-weight: 600; }
+.workspace-project #status[data-error=true] { color: var(--agentic-dashboard-danger); font-weight: 600; }
 .workspace-project #version-id, .workspace-project pre { font-family: var(--agentic-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
 .workspace-project details { margin-top: 16px; }
 .workspace-project footer { font-size: .85rem; opacity: .8; }
