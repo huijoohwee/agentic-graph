@@ -17,6 +17,8 @@ import { MarkdownWorkspaceTocList } from './MarkdownWorkspaceTocList'
 import { MarkdownWorkspaceExplorerHeaderActions } from './MarkdownWorkspaceExplorerHeaderActions'
 import { ExplorerToolbarIconButton } from './ExplorerToolbarIconButton'
 import { MarkdownWorkspaceSourceFilesList } from './MarkdownWorkspaceSourceFilesList'
+import { MarkdownFileTree } from './MarkdownFileTree'
+import { resolveMarkdownExplorerDemoFile } from './markdownExplorerDemoFocus'
 import { matchesAgentMissionSource } from '@/features/agent-ready/agentMissionSourceFiles'
 import { useAgentRunInspection } from '@/features/agent-ready/agentRunInspectionStore'
 import { MarkdownWorkspaceTocTree } from './MarkdownWorkspaceTocTree'
@@ -141,6 +143,12 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
   const backlinksSectionRef = React.useRef<HTMLElement | null>(null)
   const [sectionHeightsPx, setSectionHeightsPx] = React.useState<MarkdownExplorerSectionHeightsPx | null>(null)
   const [revealPath, setRevealPath] = React.useState<WorkspacePath | null>(null)
+  const [expandedDemoPath, setExpandedDemoPath] = React.useState<WorkspacePath | null>(null)
+  const demoFile = React.useMemo(() => resolveMarkdownExplorerDemoFile({
+    activePath, activeDocumentKey, activeDocumentText, entries,
+  }), [activePath, activeDocumentKey, activeDocumentText, entries])
+  const focusDemoFile = !!demoFile && expandedDemoPath !== demoFile.path && !search.trim()
+  const focusedEntries = React.useMemo(() => demoFile ? [{ ...demoFile, parentPath: '/' }] : [], [demoFile])
   const revealActiveFile = () => {
     if (!activePath) return
     setSearch('')
@@ -275,13 +283,22 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
                 <span className={`${UI_TEXT_TRUNCATE} normal-case`}>{formatPdfUrlImportHeaderLabel(pdfUrlImportStatus)}</span>
               </span>
             ) : null}
-            <span className={`${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}>{sourceFileCount + (matchesAgentMissionSource(search) ? 1 + Number(!!missionInspection) : 0)}</span>
+            <span className={`${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}>{focusDemoFile ? 1 : sourceFileCount + (matchesAgentMissionSource(search) ? 1 + Number(!!missionInspection) : 0)}</span>
+            {demoFile && !search.trim() && <button type="button" className={`${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary} underline`}
+              onClick={() => setExpandedDemoPath(focusDemoFile ? demoFile.path : null)}>
+              {focusDemoFile ? 'Show all files' : 'Focus demo file'}
+            </button>}
             <ExplorerToolbarIconButton ariaLabel="Refresh Source Files" title="Refresh Source Files" onClick={handleRefresh}>
               <RefreshCcw className={`${UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME} shrink-0`} />
             </ExplorerToolbarIconButton>
           </>}
         >
-          <MarkdownWorkspaceSourceFilesList
+          {focusDemoFile ? <MarkdownFileTree
+            entries={focusedEntries} expandedPaths={expandedPaths} toggleExpanded={toggleExpanded} activePath={activePath}
+            onSelectFile={onSelectFile} onSelectFolder={onSelectFolder} sourcesByPath={sourcesByPath}
+            onRevealInFinder={onRevealInFinder} onClearFile={onClearFile} onRenameEntry={onRenameEntry}
+            onDeleteEntry={onDeleteEntry} renderFileRight={renderSourceFileRight}
+          /> : <MarkdownWorkspaceSourceFilesList
             search={search}
             loading={loading}
             loadError={loadError}
@@ -303,7 +320,7 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
             onDeleteEntry={onDeleteEntry}
             onRefreshFileFromSource={onRefreshFileFromSource}
             renderFileRight={renderSourceFileRight}
-          />
+          />}
         </MarkdownExplorerSection>
 
         {!sourceFilesCollapsed && !tocCollapsed ? (
