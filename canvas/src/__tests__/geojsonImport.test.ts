@@ -31,6 +31,22 @@ export const testGeoJsonImport = () => {
   if (Math.abs(geo.lng - 103.8) > 0.0001 || Math.abs(geo.lat - 1.3) > 0.0001) {
     throw new Error(`Geo coordinates mismatch: ${JSON.stringify(geo)}`)
   }
+  const packet = {
+    type: 'FeatureCollection',
+    attribution: { source:'Test', licence:'Fixture', accessedOn:'2026-01-01', inputSha256:'a'.repeat(64) },
+    transit:{schema:'transit-stops/v1',kind:'schedule',routes:[{id:'L',name:'Local',mode:'Bus',stops:['07','7']}]},
+    features:['07','7'].map(id=>({id,type:'Feature',properties:{name:id,category:'Transit'},
+      geometry:{type:'Point',coordinates:[103.8,1.3]}})),
+  }
+  const load = () => parseGraph('stops.geojson', JSON.stringify(packet)).data
+  const network = load()
+  if (network.edges.length !== 1 || network.edges[0].source !== network.nodes[0].id ||
+      network.edges[0].target !== network.nodes[1].id || network.edges[0].properties.bidirectional !== false ||
+      !network.metadata?.transitAttribution) throw Error('Lost ordered transit link or attribution')
+  packet.transit.routes[0].stops.push('unknown')
+  let rejected = false
+  try { load() } catch { rejected = true }
+  if (!rejected) throw Error('Dangling transit link accepted')
 }
 
 export const testGeoJsonImportWithForeignMembers = () => {

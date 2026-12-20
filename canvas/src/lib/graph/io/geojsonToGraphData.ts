@@ -3,6 +3,8 @@ import { hashStringToHex } from '@/lib/hash/stringHash'
 import { isJsonValue } from '@/lib/graph/jsonValue'
 import { isPlainObject } from '@/lib/graph/value'
 
+export class InvalidTransitCollection extends Error {}
+
 type GeoJsonGeometry = { type?: unknown; coordinates?: unknown }
 
 type GeoJsonFeature = {
@@ -80,7 +82,7 @@ export function buildGraphDataFromFeatureCollection(args: {
   const fc = fcRaw as GeoJsonFeatureCollection
   if (String(fc.type || '') !== 'FeatureCollection') return null
   const featuresRaw = fc.features
-  if (!Array.isArray(featuresRaw) || featuresRaw.length === 0) return null
+  if (!Array.isArray(featuresRaw)) return null
 
   const nodes: GraphNode[] = []
   const areaFeatures: JSONValue[] = []
@@ -134,6 +136,8 @@ export function buildGraphDataFromFeatureCollection(args: {
     })
   }
 
+  if (!nodes.length && readPlainObject((fcRaw as Record<string,unknown>).transit)?.schema === 'transit-stops/v1')
+    throw new InvalidTransitCollection('Missing transit stops')
   if (nodes.length === 0) return null
 
   const graph: GraphData = {
@@ -149,6 +153,46 @@ export function buildGraphDataFromFeatureCollection(args: {
     },
     nodes,
     edges: [],
+  }
+  const raw = fcRaw as Record<string, unknown>
+  const network = readPlainObject(raw.transit)
+  if (network?.schema === 'transit-stops/v1') {
+    if (new TextEncoder().encode(JSON.stringify(raw)).length >= 500000 ||
+        nodes.length !== featuresRaw.length || nodes.length > 1000) throw new InvalidTransitCollection('Invalid transit collection size')
+    const credit = readPlainObject(raw.attribution)
+    if (!credit || typeof credit.inputSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(credit.inputSha256) ||
+        !['source','licence','accessedOn'].every(key =>
+      typeof credit[key] === 'string' && credit[key].trim())) throw new InvalidTransitCollection('Missing transit attribution')
+    graph.metadata!.transitAttribution = toJsonProps(credit)
+    const stops = new Map<string, string>()
+    for (const [i, node] of nodes.entries()) {
+      const feature = readPlainObject(featuresRaw[i])
+      const geometry = readPlainObject(feature?.geometry)
+      const point = geometry?.coordinates
+      const code = feature?.id
+      if (typeof code !== 'string' || !code || code.trim() !== code || stops.has(code) ||
+          node.properties.category !== 'Transit' || geometry?.type !== 'Point' ||
+          !Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite) ||
+          Math.abs(point[0]) > 180 || Math.abs(point[1]) > 90) throw new InvalidTransitCollection('Invalid transit stop')
+      stops.set(code, node.id)
+    }
+    if (network.kind === 'points' && network.routes === undefined) return graph
+    if ((network.kind !== 'model' && network.kind !== 'schedule') || !Array.isArray(network.routes) ||
+        !network.routes.length) throw new InvalidTransitCollection('Invalid transit network')
+    for (const [pattern, value] of network.routes.entries()) {
+      const route = readPlainObject(value)
+      if (!route || typeof route.id !== 'string' || !route.id || typeof route.mode !== 'string' ||
+          typeof route.name !== 'string' || !Array.isArray(route.stops) || route.stops.length < 2)
+        throw new InvalidTransitCollection('Invalid transit route')
+      for (let sequence = 1; sequence < route.stops.length; sequence++) {
+        const source = stops.get(route.stops[sequence - 1]), target = stops.get(route.stops[sequence])
+        if (!source || !target || source === target) throw new InvalidTransitCollection('Invalid transit endpoint')
+        graph.edges.push({ id: source + ':transit:' + pattern + ':' + sequence,
+          source, target, type: 'TransitSegment', label: route.name,
+          properties: { pattern, sequence, route: route.id, mode: route.mode,
+            bidirectional: network.kind === 'model', kind: network.kind } })
+      }
+    }
   }
   return graph
 }
