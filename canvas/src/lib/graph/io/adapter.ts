@@ -7,7 +7,7 @@ import { isN8nWorkflow, parseN8nWorkflow } from '@/lib/graph/n8n'
 import { isGraphRagBundle, parseGraphRagBundle } from '@/lib/graph/graphrag'
 import { tryParseWidgetImportGraphData } from '@/lib/graph/io/widgetImport'
 import { tryBuildGeodataGraphDataFromJson, tryBuildGeodataGraphDataFromJsonText } from '@/lib/graph/io/geodataJson'
-import { buildGraphDataFromFeatureCollection } from '@/lib/graph/io/geojsonToGraphData'
+import { buildGraphDataFromFeatureCollection, InvalidTransitCollection } from '@/lib/graph/io/geojsonToGraphData'
 import { pmfVoxelToGraphData } from '@/lib/graph/io/pmfVoxel'
 import { coerceGeoJsonToFeatureCollection } from '@/lib/gympgrph/api'
 import { tryBuildGrabMapsGraphDataFromJson } from '@/lib/graph/io/grabmaps'
@@ -162,7 +162,8 @@ export const parseGraph = (name: string, text: string): { data: GraphData; diag:
   try {
     const json = JSON.parse(text)
     return parseGraphFromJson(name, json, { textForGeoJsonTextFallback: text, attemptedFastGeo })
-  } catch {
+  } catch (error) {
+    if (error instanceof InvalidTransitCollection) throw error
     const data = parseJsonLd(text)
     return { data, diag: { format: 'jsonld', warnings: [] } }
   }
