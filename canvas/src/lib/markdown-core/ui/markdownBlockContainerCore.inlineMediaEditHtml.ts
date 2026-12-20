@@ -17,7 +17,7 @@ import {
   AGENTIC_OS_INVOCATION_TOKEN_ATTR,
 } from '@/features/agentic-os/agenticOsInvocationChips'
 import { splitInvocationTokenSegments } from '@/lib/markdown/invocationTokens'
-import { UI_INLINE_CHIP_LABEL_15CH_CLASSNAME, UI_TEXT_TRUNCATE_CHIP } from '@/lib/ui/textLayout'
+import { DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS } from '@/lib/ui/designSystemInlineChip'
 
 const INLINE_MEDIA_EDIT_TOKEN_ATTR = 'data-kg-inline-media-edit-token'
 const INLINE_MEDIA_EDIT_MARKDOWN_ATTR = 'data-kg-inline-media-markdown'
@@ -106,7 +106,7 @@ const buildInlineInvocationEditTokenHtml = (token: string): string => {
     ` ${INLINE_INVOCATION_EDIT_TOKEN_ATTR}="1"`,
     ` ${INLINE_INVOCATION_EDIT_MARKDOWN_ATTR}="${escapeHtmlAttr(token)}"`,
     ' contenteditable="false">',
-    `<span class="${escapeHtmlAttr(`${UI_TEXT_TRUNCATE_CHIP} ${UI_INLINE_CHIP_LABEL_15CH_CLASSNAME}`)}">${escapeHtml(readInlineKeywordChipLabel(token))}</span>`,
+    `<span class="${escapeHtmlAttr(DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS)}">${escapeHtml(readInlineKeywordChipLabel(token))}</span>`,
     '</span>',
   ].join('')
 }
@@ -118,7 +118,7 @@ const buildInlineSourceBindingEditTokenHtml = (args: { label: string; markdown: 
     `<span class="${escapeHtmlAttr(className)}" title="${escapeHtmlAttr(`${token}\nSource: ${args.source}`)}"`,
     ` ${INLINE_INVOCATION_EDIT_TOKEN_ATTR}="1" ${INLINE_INVOCATION_EDIT_MARKDOWN_ATTR}="${escapeHtmlAttr(args.markdown)}"`,
     ' data-kg-inline-source-binding-edit-token="1" contenteditable="false">',
-    `<span class="${escapeHtmlAttr(`${UI_TEXT_TRUNCATE_CHIP} ${UI_INLINE_CHIP_LABEL_15CH_CLASSNAME}`)}">${escapeHtml(token)}</span>`,
+    `<span class="${escapeHtmlAttr(DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS)}">${escapeHtml(token)}</span>`,
     '</span>',
   ].join('')
 }

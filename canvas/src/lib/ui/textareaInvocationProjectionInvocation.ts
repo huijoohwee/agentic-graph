@@ -8,10 +8,7 @@ type ComposerInvocationSourcePart = {
 }
 
 export function readComposerInvocationChipClassName(part: Pick<ComposerInvocationSourcePart, 'text'>): string {
-  return resolveInlineInvocationChipClassName({
-    value: part.text,
-    extraClassName: 'pointer-events-none cursor-text no-underline',
-  })
+  return `${resolveInlineInvocationChipClassName({ value: part.text })} pointer-events-none cursor-text`
 }
 
 export function readComposerInvocationSourceTitle(part: ComposerInvocationSourcePart): string {

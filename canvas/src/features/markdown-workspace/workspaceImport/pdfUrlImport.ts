@@ -18,6 +18,7 @@ import {
 } from '@/lib/pdf/pdfUrlImportStatus'
 import { buildCorpusImportManifest, buildCorpusSourceUnit } from '@/features/queryable-corpus/sourceFilesCorpusManifest'
 import { ensureWorkspaceFolderTreeIfMissing } from '@/features/workspace-fs/ensureFolderTreeIfMissing'
+import { resolveInitializedWorkspaceFs } from '@/features/workspace-fs/workspaceFsInitialization'
 import { WORKSPACE_AUTHORED_NOTES_SOURCE_ROOT_PATH } from '@/features/workspace-fs/workspaceSourceRoots'
 import { normalizeGitHubBlobLikeUrl, unwrapUserProvidedText } from '@/lib/url'
 import { importContentDigest, loadWorkspaceSourceIndex, setWorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
@@ -120,10 +121,25 @@ export async function importWorkspacePdfUrl(args: {
     throw new Error('PDF URL import does not support renderer-specific Import URL variants.')
   }
 
+  // Initialization can move a legacy PDF into its bundle and repair its source
+  // index. Observe that move before choosing between reuse and a new import.
+  const indexBeforeInitialization = loadWorkspaceSourceIndex()
+  const legacyPaths = new Set((await args.fs.listEntries())
+    .filter(entry => {
+      const source = indexBeforeInitialization[entry.path]
+      return entry.kind === 'file' && !isPdfWorkspaceDocumentBundled(entry.path)
+        && source?.kind === 'url' && source.url === sourceUrl
+    })
+    .map(entry => entry.path))
+  await resolveInitializedWorkspaceFs(args.fs)
   const saved = await findSavedUrlImport(args.fs, sourceUrl,
     candidate => !!parsePdfWorkspaceFrontmatter(candidate.text || '') && isPdfWorkspaceDocumentBundled(candidate.path))
   if (saved) {
+    const entries = await args.fs.listEntries()
+    const savedEntry = entries.find(entry => entry.path === saved.path)
+    const currentPaths = new Set(entries.map(entry => entry.path))
     const removedPaths = [
+      ...(savedEntry?.previousPaths || []).filter(path => legacyPaths.has(path) && !currentPaths.has(path)),
       ...await removeLegacyWebsiteStylePdfUrlArtifacts({ fs: args.fs, sourceUrl, keepPath: saved.path }),
       ...await removeLegacyFlatPdfUrlArtifacts({ fs: args.fs, sourceUrl, keepPath: saved.path }),
     ]

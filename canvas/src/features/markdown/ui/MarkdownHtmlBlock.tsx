@@ -18,7 +18,6 @@ import {
 import { extractScriptEmbedAnchorHref, normalizeHtmlHrefLikeValue } from 'grph-shared/markdown/mediaHtml'
 import { MediaWrapper, MediaIframe, MediaVideo, MediaVideoSnapshot, MediaImage, MediaWebpageSnapshot } from '@/lib/markdown-core/ui/MarkdownMediaUi.impl'
 import type { RenderOpts } from './MarkdownRendererTypes'
-import { DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME } from './dataViewChipStyles'
 import { MarkdownBlockContainer } from './MarkdownBlockContainer'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { getIconSizeClass } from '@/lib/ui'
@@ -96,7 +95,7 @@ export const MarkdownHtmlBlock = React.memo(function MarkdownHtmlBlock({
       markdownViewerMediaMode: opts.markdownViewerMediaMode,
       renderNodeText: (text, key) => (
         <React.Fragment key={key}>
-          {renderMarkdownSigilInlineText(text, { keywordChipClassName: DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME })}
+          {renderMarkdownSigilInlineText(text)}
         </React.Fragment>
       ),
       fragmentOptions:

@@ -138,7 +138,7 @@ export async function testCardInlineTextEditorViewerSurfaceRendersInvocationAndM
       if (!chip) {
         throw new Error(`expected Viewer WYSIWYG card editor to render ${token} as a shared inline edit chip, html=${viewerEditor.innerHTML}`)
       }
-      if (!chip.className.includes('kg-inline-chip-shell-15ch') || !chip.querySelector('.kg-inline-chip-label-15ch')) {
+      if (!chip.classList.contains('agentic-inline-chip') || !chip.querySelector('.agentic-inline-chip-label')) {
         throw new Error(`expected Viewer WYSIWYG ${token} edit chip to reuse the same 15ch label shell as read mode, html=${chip.outerHTML}`)
       }
     }

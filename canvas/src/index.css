@@ -1,4 +1,5 @@
 @import 'agentic-design-system/panels.css';
+@import 'agentic-design-system/inline-chip.css';
 @import "tailwindcss";
 @import './styles/tailwind-theme.css';
 @import 'katex/dist/katex.min.css';

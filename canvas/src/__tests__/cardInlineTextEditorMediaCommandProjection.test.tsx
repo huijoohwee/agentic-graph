@@ -19,7 +19,6 @@ import { writeCommandMenuMediaNameDraft } from '@/lib/command-menu/commandMenuMe
 import { collectInlineKeywordCommandCandidates } from '@/lib/command-menu/inlineCommandMenuCatalog'
 import { UPLOADED_MEDIA_PANEL_STORAGE_KEY } from '@/lib/storage/uploadedMediaPanelItems'
 import {
-  DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME,
   resolveDataViewChipClass,
 } from '@/features/markdown/ui/dataViewChipStyles'
 import { renderSafeHtmlBlock } from '@/features/markdown/ui/markdownPreviewLinks'

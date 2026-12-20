@@ -21,7 +21,6 @@ import { writeCommandMenuMediaNameDraft } from '@/lib/command-menu/commandMenuMe
 import { collectInlineKeywordCommandCandidates } from '@/lib/command-menu/inlineCommandMenuCatalog'
 import { UPLOADED_MEDIA_PANEL_STORAGE_KEY } from '@/lib/storage/uploadedMediaPanelItems'
 import {
-  DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME,
   resolveDataViewChipClass,
 } from '@/features/markdown/ui/dataViewChipStyles'
 import { renderSafeHtmlBlock } from '@/features/markdown/ui/markdownPreviewLinks'
@@ -253,7 +252,7 @@ export async function testCardMarkdownPreviewInlineImageDoesNotMutateProseTypogr
     if (String(keywordChip.textContent || '').trim() !== '#image') {
       throw new Error(`expected #image chip to preserve readable keyword text, got ${JSON.stringify(keywordChip.textContent)}`)
     }
-    for (const expectedClass of DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME.split(' ')) {
+    for (const expectedClass of ['agentic-inline-chip']) {
       if (expectedClass && !keywordChip.className.includes(expectedClass)) {
         throw new Error(`expected card preview #keyword chip to reuse DataView inline-text chip class ${expectedClass}, got ${keywordChip.className}`)
       }
