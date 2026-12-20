@@ -6,6 +6,7 @@ import { getCachedGraphLookup } from '@/lib/graph/lookupCache'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { WIDGET_SELECTION_SURFACE_CLASS_NAME } from '@/components/StoryboardWidget/storyboardWidgetPanelChromeClassName'
 import { agentGraphEdgeCertainty, AGENT_GRAPH_CERTAINTY_STYLES } from '@/features/agent-graph/agentGraphVisualEvidence'
+import { agentMissionProjectModel } from './agentMissionProjectModel'
 import { agentMissionOverviewModel, agentMissionSpanImpact } from './agentMissionOverviewModel'
 import type { MissionDashboardSnapshot } from './agentMissionDashboardSnapshot'
 import type { AgentMissionProvenanceContext } from './agentMissionProvenance'
@@ -191,4 +192,36 @@ export default function AgentMissionDashboardView({ retained, retainedSpanId, on
         </DashboardPrimitive>}
       </section>}
     </> : undefined} />
+}
+
+/** The project uses the Mission dashboard layout and cards with project-owned content. */
+export function AgentMissionProjectDashboard({ trace }: { trace?: RunTrace | null }) {
+  const project = agentMissionProjectModel(trace), { plan, source, members } = project
+  return <DashboardCanvasLayout ariaLabel="Project dashboard" className="kg-dashboard-content"
+    title={<DashboardPrimitive kind="heading" level={1}>{project.project ?? 'Project workspace'}</DashboardPrimitive>}
+    description={<DashboardPrimitive kind="text">Read-only project context · {project.goal ?? 'Goal unreported'}</DashboardPrimitive>}
+    overview={<DashboardCardGrid ariaLabel="Project context" cards={[
+      { id: 'context', accent: 'primary', eyebrow: 'Project context', title: project.project ?? 'Project unreported',
+        description: project.goal ? `Goal · ${project.goal}` : 'Goal unreported', content: `Task · ${project.task ?? 'Unreported'}` },
+      { id: 'plan', accent: 'secondary', eyebrow: 'Source plan', title: plan.repository ?? 'Plan repository unreported',
+        description: plan.path ?? 'Plan path unreported', content: `Revision · ${plan.revision ?? 'Unreported'}`,
+        actions: plan.url ? <a className={button} href={plan.url} target="_blank" rel="noreferrer">Open source plan</a> : undefined },
+      { id: 'source', accent: 'success', eyebrow: 'Source repository', title: source.repository ?? 'Repository unreported',
+        description: `Revision · ${source.revision ?? 'Unreported'}`, content: `Tree · ${source.tree ?? 'Unreported'}` },
+    ]} />}
+    sections={<>
+      <DashboardPrimitive kind="heading" level={2}>Worktrees</DashboardPrimitive>
+      {members.length ? <DashboardCardGrid ariaLabel="Project worktrees" cards={members.map((member, index) => ({
+        id: member.id ?? String(index), eyebrow: 'Worktree', title: member.worktree ?? member.id ?? 'Worktree unreported',
+        description: member.repository ?? 'Repository unreported',
+        content: `Revision · ${member.revision ?? 'Unreported'}`,
+      }))} /> : <DashboardPrimitive kind="text">No worktree references reported.</DashboardPrimitive>}
+      <DashboardPrimitive kind="disclosure" title="Source references">
+        <DashboardPrimitive kind="text">Plan digest · {plan.digest ?? 'Unreported'}</DashboardPrimitive>
+        <DashboardPrimitive kind="text">Continuity · {plan.continuity ?? 'Unreported'}</DashboardPrimitive>
+        {members.map((member, index) => <DashboardPrimitive key={member.id ?? index} kind="text">
+          {member.id ?? 'Worktree'} · {member.manifest ?? 'Manifest unreported'} · {member.digest ?? 'Digest unreported'}
+        </DashboardPrimitive>)}
+      </DashboardPrimitive>
+    </>} />
 }

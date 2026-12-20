@@ -50,7 +50,7 @@ export function resolveAgentMissionSource(trace: RunTrace | null | undefined, so
   if (source === null) return null
   const projection = existing ?? agentMissionWorkspace(trace, codebase)
   return projection.entries.some(row => row.kind === 'file' && row.path === source) ? source!
-    : trace && !trace.workflowManifest ? projection.markdownPath : projection.manifestPath
+    : projection.manifestPath
 }
 
 /** Resolve only this trace's native virtual documents; archive text is never reconstructed or relabeled. */

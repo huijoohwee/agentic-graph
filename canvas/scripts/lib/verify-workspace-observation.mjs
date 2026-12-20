@@ -42,6 +42,9 @@ export async function verifyWorkspaceObservation(page, openDashboard) {
     const now = await page.evaluate(() => Date.now())
     const data = { schema: 'agent-toolkit-run/v1', authority: false, runId: 'workflow-workspace-fixture', status: 'running',
       manifestDigest: digest(manifestText), subjectDigest: digest(manifestText), observedAt: now, expiresAt: now + 60000,
+      profile: { workflow: { source: { repository: 'github.com/example/project', revision: 'a'.repeat(40) },
+        planning: { repository: 'github.com/example/planning', path: 'docs/project.md', revision: 'b'.repeat(40) },
+        members: [{ id: 'device-fixture', context: { worktreeId: 'project-worktree' }, source: { repository: 'github.com/example/project' } }] } },
       spans: [{ spanId: 'checks', kind: 'check', operation: `workspace-check-${revision}`, status: 'completed',
         timing: { startOffsetMs: 0, inclusiveMs: 12, exclusiveObservedMs: 4, scope: 'fixture' }, resources: { cpuMs: 3, peakMemoryBytes: 1024 } }],
       page: { offset: 0, total: 1, nextCursor: null }, coverage: { partial: true, sourcePartial: true, expectedSpans: 7 } }
@@ -176,7 +179,11 @@ export async function verifyWorkspaceObservation(page, openDashboard) {
     await editor.locator('[data-kg-dashboard-canvas][data-kg-dashboard-source="observation"]').waitFor()
     assert.equal(await page.locator('[data-kg-dashboard-canvas]').count(), 1, 'The project uses one native Dashboard')
     assert.equal(await editor.getByRole('button', { name: 'Show JSON editor pane', exact: true }).count(), 0, 'Project dashboard replaces Markdown editor chrome')
-    assert.equal(await editor.getByRole('region', { name: 'Agent Mission', exact: true }).count(), 1, 'Reuse the existing Mission widgets')
+    const project = editor.getByRole('region', { name: 'Project dashboard', exact: true })
+    await project.getByRole('heading', { name: 'github.com/example/planning' }).waitFor()
+    await project.getByRole('heading', { name: 'project-worktree' }).waitFor()
+    assert.equal(await project.getByRole('tree', { name: 'Span hierarchy' }).count(), 0, 'Project content excludes run spans')
+    assert.equal(await project.getByText('Agent execution economics').count(), 0, 'Project content excludes run metrics')
     await editor.getByRole('button', { name: 'File agent-mission.manifest.json', exact: true }).click()
     await editor.getByRole('button', { name: 'Show JSON editor pane', exact: true }).waitFor()
     await editor.getByRole('button', { name: 'Close', exact: true }).click()

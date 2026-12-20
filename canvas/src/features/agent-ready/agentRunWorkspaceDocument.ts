@@ -4,6 +4,7 @@ import { useAgentRunInspection, useAgentRunWorkspace } from './agentRunInspectio
 import { agentMissionWorkspace, agentMissionSourceDocument, resolveAgentMissionSource } from './agentMissionWorkspace'
 import { record, spanRows, numberLabel, sourceLink, traceResources, resourceLabels, workflowSourceLink } from './missionControlProjection'
 import { jsonToMarkdownPreferTable } from '@/features/markdown/jsonToMarkdown'
+import { agentMissionProjectMarkdown } from './agentMissionProjectModel'
 import { useMarkdownPreviewTokens } from '@/features/markdown/ui/useMarkdownPreviewTokens'
 import type { MarkdownWorkspaceMainProps } from '@/features/markdown-workspace/main/types'
 import { useAgentMissionCodebaseIndex } from './useAgentMissionCodebaseIndex'
@@ -21,6 +22,7 @@ export function useAgentRunWorkspaceDocument() {
   const json = sourceDocument ? sourceDocument.text : inspection ? agentRunInspectionJson(inspection.trace, inspection.spanId, inspection.expiresAt)
       : JSON.stringify({ schema: 'agent-run-inspection/v1', authority: false, expiresAt: null, selectedSpanId: null, trace: null }, null, 2)
   const markdown = React.useMemo(() => {
+    if (sourcePath === projection.markdownPath) return agentMissionProjectMarkdown(inspection?.trace)
     if (!inspection) return '# Project\n\nNo mission observation is loaded. Open the Agent Mission Dashboard to import a run or connect the runtime.\n\nThis read-only page will show the mission details when an observation is available.\n'
     const { trace, spanId } = inspection, workflow = record(trace.profile.workflow)
     const plan = trace.context?.plan ?? record(workflow.planning), url = sourceLink(trace.context)
@@ -46,7 +48,7 @@ export function useAgentRunWorkspaceDocument() {
         Object.fromEntries(Object.entries(row).map(([key, value]) => [key, String(value).replace(/[&<>`*_{}[\]()]/g,
           char => `&#${char.charCodeAt(0)};`)]))), { tableMaxRows: 32, tableMaxColumns: 10, sortKeys: false }), '',
       'Full context, allocation, usage, immutable evaluation evidence and causal links are available in the JSON pane. Unknown values remain unknown.'].join('\n')
-  }, [inspection, projection.id])
+  }, [inspection, projection.id, projection.markdownPath, sourcePath])
 
   const jsonSelected = sourcePath?.endsWith('.json') === true
   const tocTokens = useMarkdownPreviewTokens(sourcePath && !jsonSelected ? markdown : '', undefined, sourcePath ?? '', false)

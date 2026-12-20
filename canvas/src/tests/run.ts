@@ -368,6 +368,8 @@ const runNodeOnlyUiTests = async (results: TestResult[]) => {
     await execTest(results, 'xr.semanticSpace.webMcp.invocation', modSemanticSpace.testSemanticSpaceWebMcpAndInvocation)
     await execTest(results, 'xr.semanticSpace.projection.geometry', modSemanticSpace.testSemanticSpaceRelativeDepthProjection)
     const modWebMcpExposure = await import('../__tests__/webMcpToolExposure.test')
+    const modMissionProject = await import('../__tests__/agentMissionProjectModel.test')
+    await execTest(results, 'agentReady.mission.projectContext', modMissionProject.testAgentMissionProjectContext)
     const modMissionWorkspace = await import('../__tests__/agentMissionWorkspace.test')
     await execTest(results, 'agentReady.mission.workspaceLifecycle', modMissionWorkspace.testAgentMissionWorkspaceLifecycle)
     const modMissionInventory = await importNodeOnlyUiTestModule<typeof import('../__tests__/markdownWorkspaceReadOnlyInventory.test')>('../__tests__/markdownWorkspaceReadOnlyInventory.test')
