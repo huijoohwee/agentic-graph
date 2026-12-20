@@ -121,7 +121,7 @@ jobs:
             exit 0
           fi
           git switch -c "$branch"
-          git add docs/runtime-readiness-contract.md package.json package-lock.json .github/workflows/integration.yml
+          git add docs/runtime-readiness-contract.md package.json package-lock.json .github/workflows/integration.yml .github/workflows/adlc-authority.yml docs/documents/agentic-graph-adlc-authority-enrollment-prd-tad-adr-mvp-gtm.md
           git commit -m "Promote Agentic Canvas OS ${DOCS_REVISION:0:12}"
           git push --set-upstream origin "$branch"
           body=$'---\naction: /change\nscope: "#runtime.readiness"\nactor: "@agentic-docs-promoter"\nbase_sha: "'"$base_sha"$'"\n---\n\nAutomatically promotes the latest protected, green Agentic Canvas OS docs revision.\n'

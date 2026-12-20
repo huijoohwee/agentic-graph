@@ -5,6 +5,8 @@ import test from 'node:test'
 import { load } from 'js-yaml'
 import {
   REQUIRED_CHECKS,
+  replaceAuthorityEnrollmentRuntimeRevision,
+  replaceAuthorityWorkflowRuntimeRevision,
   replaceIntegrationRuntimeRevision,
   replaceRuntimeDocsRevision,
 } from '../promote-agentic-canvas-os-revision.mjs'
@@ -45,6 +47,49 @@ test('promotion advances the CI runtime and both reusable actions with the docs 
   assert.throws(() => replaceIntegrationRuntimeRevision(source.replace('fleet-reuse', 'missing'), current, next), /runtime pins/)
   assert.throws(() => replaceIntegrationRuntimeRevision(source + `\n      DOC_SYNC_OS_REVISION: ${current}`, current, next), /runtime pins/)
   assert.throws(() => replaceIntegrationRuntimeRevision(source.replace(current, next), current, next), /runtime pins/)
+})
+
+test('promotion advances the authority workflow and enrollment doc with the docs pin', () => {
+  const current = 'a'.repeat(40), next = 'b'.repeat(40)
+  const workflow = `      ref: ${current}\n`
+  const enrollment = `Pinned to the Graph dependency revision \`${current}\`.\n`
+  assert.equal(
+    replaceAuthorityWorkflowRuntimeRevision(workflow, current, next),
+    `      ref: ${next}\n`,
+  )
+  assert.equal(
+    replaceAuthorityEnrollmentRuntimeRevision(enrollment, current, next),
+    `Pinned to the Graph dependency revision \`${next}\`.\n`,
+  )
+})
+
+test('authority pin promotion fails closed on missing, mismatched, or duplicate bindings', () => {
+  const current = 'a'.repeat(40), next = 'b'.repeat(40)
+  assert.throws(
+    () => replaceAuthorityWorkflowRuntimeRevision('      ref: missing\n', current, next),
+    /authority workflow runtime pin/,
+  )
+  assert.throws(
+    () => replaceAuthorityWorkflowRuntimeRevision(`      ref: ${next}\n`, current, next),
+    /authority workflow runtime pin/,
+  )
+  assert.throws(
+    () => replaceAuthorityWorkflowRuntimeRevision(`      ref: ${current}\n      ref: ${current}\n`, current, next),
+    /authority workflow runtime pin/,
+  )
+  assert.throws(
+    () => replaceAuthorityEnrollmentRuntimeRevision('missing', current, next),
+    /not uniquely addressable/,
+  )
+  assert.throws(
+    () => replaceAuthorityEnrollmentRuntimeRevision(`Graph dependency revision \`${next}\``, current, next),
+    /not uniquely addressable/,
+  )
+  const binding = `Graph dependency revision \`${current}\``
+  assert.throws(
+    () => replaceAuthorityEnrollmentRuntimeRevision(`${binding}\n${binding}\n`, current, next),
+    /appears more than once/,
+  )
 })
 
 test('docs promotion requires the exact protected Agentic Canvas OS checks', () => {
@@ -90,7 +135,10 @@ test('docs promoter binds its branch to the docs and base revisions and coalesce
   assert.match(workflow, /promotion branch exists without one open pull request/)
   assert.doesNotMatch(workflow, /branch="agent\/automation\/agentic-canvas-os-/)
   assert.doesNotMatch(workflow, /branch="agent\/automation\/runtime-readiness"/)
-  assert.match(workflow, /git add docs\/runtime-readiness-contract\.md package\.json package-lock\.json \.github\/workflows\/integration\.yml/)
+  assert.match(
+    workflow,
+    /git add docs\/runtime-readiness-contract\.md package\.json package-lock\.json \.github\/workflows\/integration\.yml \.github\/workflows\/adlc-authority\.yml docs\/documents\/agentic-graph-adlc-authority-enrollment-prd-tad-adr-mvp-gtm\.md/,
+  )
 })
 
 
