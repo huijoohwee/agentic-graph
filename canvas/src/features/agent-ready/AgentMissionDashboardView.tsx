@@ -7,6 +7,7 @@ import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { WIDGET_SELECTION_SURFACE_CLASS_NAME } from '@/components/StoryboardWidget/storyboardWidgetPanelChromeClassName'
 import { agentGraphEdgeCertainty, AGENT_GRAPH_CERTAINTY_STYLES } from '@/features/agent-graph/agentGraphVisualEvidence'
 import { agentMissionProjectModel } from './agentMissionProjectModel'
+import { useAgentMissionProjectSource } from './useAgentMissionProjectSource'
 import { agentMissionOverviewModel, agentMissionSpanImpact } from './agentMissionOverviewModel'
 import type { MissionDashboardSnapshot } from './agentMissionDashboardSnapshot'
 import type { AgentMissionProvenanceContext } from './agentMissionProvenance'
@@ -196,7 +197,27 @@ export default function AgentMissionDashboardView({ retained, retainedSpanId, on
 
 /** The project uses the Mission dashboard layout and cards with project-owned content. */
 export function AgentMissionProjectDashboard({ trace }: { trace?: RunTrace | null }) {
+  const workspaceSource = useAgentMissionProjectSource(!trace)
   const project = agentMissionProjectModel(trace), { plan, source, members } = project
+  if (!trace) return <DashboardCanvasLayout ariaLabel="Project dashboard" className="kg-dashboard-content"
+    title={<DashboardPrimitive kind="heading" level={1}>{workspaceSource?.title ?? 'Project workspace'}</DashboardPrimitive>}
+    description={<DashboardPrimitive kind="text">Read-only workspace source</DashboardPrimitive>}
+    overview={workspaceSource && <DashboardCardGrid ariaLabel="Project source" cards={[
+      { id: 'document', accent: 'primary', eyebrow: 'Workspace document', title: workspaceSource.title,
+        description: workspaceSource.path, content: 'Current workspace contents' },
+      ...(workspaceSource.pinned ? [{ id: 'plan', accent: 'secondary' as const, eyebrow: 'Pinned source plan',
+        title: workspaceSource.pinned.repository, description: workspaceSource.pinned.path,
+        content: workspaceSource.pinned.revision,
+        actions: <a className={button} href={workspaceSource.pinned.url} target="_blank" rel="noreferrer">Open source plan</a> }] : []),
+    ]} />}
+    sections={<>
+      <DashboardPrimitive kind="heading" level={2}>Project contents</DashboardPrimitive>
+      {workspaceSource ? <pre aria-label="Project contents" className="whitespace-pre-wrap break-words text-sm">{workspaceSource.body}</pre>
+        : <DashboardPrimitive kind="text">Select a workspace document to show its contents, or open an observed mission.</DashboardPrimitive>}
+      {workspaceSource?.header && <DashboardPrimitive kind="disclosure" title="Source metadata">
+        <pre aria-label="Source metadata" className="max-h-96 overflow-auto whitespace-pre-wrap break-words">{workspaceSource.header}</pre>
+      </DashboardPrimitive>}
+    </>} />
   return <DashboardCanvasLayout ariaLabel="Project dashboard" className="kg-dashboard-content"
     title={<DashboardPrimitive kind="heading" level={1}>{project.project ?? 'Project workspace'}</DashboardPrimitive>}
     description={<DashboardPrimitive kind="text">Read-only project context · {project.goal ?? 'Goal unreported'}</DashboardPrimitive>}
