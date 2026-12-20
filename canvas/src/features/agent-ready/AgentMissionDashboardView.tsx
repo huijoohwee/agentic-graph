@@ -16,7 +16,6 @@ import type { MissionCodebaseIndex } from './useAgentMissionCodebaseIndex'
 import { numberLabel, workflowSourceLink, type RunTrace, type TraceSpan } from './missionControlProjection'
 
 const GraphInspection = React.lazy(() => import('@/components/GraphCanvas/GraphCanvasInspection'))
-const ProjectMarkdownPreview = React.lazy(() => import('@/features/markdown/ui/MarkdownPreview'))
 const button = `${UI_THEME_TOKENS.control.singleLine} inline-block rounded border text-xs disabled:opacity-50 ${UI_THEME_TOKENS.button.neutralMuted}`
 
 function loadedProjectionSummary(data?: MissionCodebaseIndex): string | null {
@@ -213,13 +212,10 @@ export function AgentMissionProjectDashboard({ trace }: { trace?: RunTrace | nul
     ]} />}
     sections={<>
       <DashboardPrimitive kind="heading" level={2}>Project contents</DashboardPrimitive>
-      {workspaceSource ? <React.Suspense fallback={<p role="status">Loading project contents…</p>}>
-        <ProjectMarkdownPreview markdownText={workspaceSource.body} activeDocumentPath={workspaceSource.path}
-          highlightedLineRange={null} markdownWordWrap markdownPresentationMode={false} markdownTextHighlight={false}
-          uiPanelTextFontClass="font-sans" uiPanelMonospaceTextClass="font-mono text-xs" previewOverlayScope="container" />
-      </React.Suspense> : <DashboardPrimitive kind="text">Select a workspace document to show its contents, or open an observed mission.</DashboardPrimitive>}
-      {workspaceSource && <DashboardPrimitive kind="disclosure" title="Complete source document">
-        <pre aria-label="Complete source document" className="max-h-96 overflow-auto whitespace-pre-wrap break-words">{workspaceSource.text}</pre>
+      {workspaceSource ? <pre aria-label="Project contents" className="whitespace-pre-wrap break-words text-sm">{workspaceSource.body}</pre>
+        : <DashboardPrimitive kind="text">Select a workspace document to show its contents, or open an observed mission.</DashboardPrimitive>}
+      {workspaceSource?.header && <DashboardPrimitive kind="disclosure" title="Source metadata">
+        <pre aria-label="Source metadata" className="max-h-96 overflow-auto whitespace-pre-wrap break-words">{workspaceSource.header}</pre>
       </DashboardPrimitive>}
     </>} />
   return <DashboardCanvasLayout ariaLabel="Project dashboard" className="kg-dashboard-content"
