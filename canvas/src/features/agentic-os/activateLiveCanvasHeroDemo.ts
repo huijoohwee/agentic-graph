@@ -1,4 +1,4 @@
-import { dump as dumpYaml } from 'js-yaml'
+import { dump as dumpYaml, load as loadYaml } from 'js-yaml'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
 import { ensureWorkspaceFolderTreeIfMissing } from '@/features/workspace-fs/ensureFolderTreeIfMissing'
@@ -10,6 +10,9 @@ import { whenFloatingPanelBridgeReady } from '@/features/toolbar/floatingPanelBr
 import type { ChatMessage } from '@/features/chat/FloatingPanelChatSections'
 import { getLocalStorage, writeJsonToStorage } from '@/lib/persistence'
 import { buildLiveCanvasHeroPresetDemo, type LiveCanvasHeroPresetSelection } from './liveCanvasHeroPresetDemo'
+import { readCanvasDrawingRequest } from '@/features/chat/promptPresetInvocation'
+import { stageSketchPrompt } from '@/features/graph-editor/canvasSketchPrompt'
+import { extractYamlFrontmatterBlock } from '@/lib/markdown/frontmatter'
 import {
   buildLiveCanvasHeroDemoReply,
   FLIGHT_SIM_HERO_DEMO_SOURCE_PATH,
@@ -33,7 +36,7 @@ export function handoffLiveCanvasHeroDemoHistory(id: string, text: string, messa
 
 export function buildLiveCanvasHeroDemoDocument(selection: LiveCanvasHeroPresetSelection, demo: LiveCanvasHeroDemo | undefined, graphId: string) {
   if (demo?.sourcePath) throw new Error('This demo opens its canonical workspace seed directly.')
-  const graph = buildLiveCanvasHeroPresetDemo(selection, demo)
+  if (demo && demo.id !== selection.id) throw new Error('The demo does not match the selected preset.')
   const reply = demo
     ? buildLiveCanvasHeroDemoReply(demo)
     : 'This local preview shows the selected source-backed prompt and its route, context, and parameters. No model call, remote write, or target execution occurred.'
@@ -42,16 +45,27 @@ export function buildLiveCanvasHeroDemoDocument(selection: LiveCanvasHeroPresetS
     { id: `${graphId}:prompt`, role: 'user', content: selection.prompt },
     { id: `${graphId}:example`, role: 'assistant', content: reply },
   ]
+  let canvasSketch: Record<string, unknown> | undefined
+  if (selection.id === 'canvas-sketch' && demo) {
+    const request = readCanvasDrawingRequest(selection.prompt)
+    if (!request) throw new Error('Enter a supported Canvas drawing prompt before opening Demo.')
+    const staged = stageSketchPrompt({ ...useGraphStore.getState(), graphData: null,
+      markdownDocumentText: '', markdownDocumentName: null, documentStructureBaselineLock: false }, request)
+    const header = extractYamlFrontmatterBlock(staged.text)
+    if (!header) throw new Error('The Canvas sketch could not be staged.')
+    canvasSketch = loadYaml(header.yamlText) as Record<string, unknown>
+  }
+  const graph = canvasSketch ? null : buildLiveCanvasHeroPresetDemo(selection, demo)
   const frontmatter = dumpYaml({
+    ...canvasSketch,
     title: `${title} · Demo`, graphId, demo_only: true,
     demo_source: demo ? LIVE_CANVAS_HERO_DEMO_SOURCE : 'agentic-gateway/catalog/PROMPT-PRESETS.md', preset_id: selection.id,
     prompt_source: demo?.demoOnlyPrompt ? LIVE_CANVAS_HERO_DEMO_SOURCE : 'agentic-gateway/catalog/PROMPT-PRESETS.md',
-    kgCanvasSurfaceMode: 'canvas', kgCanvasRenderMode: '2d', kgCanvas2dRenderer: 'storyboard',
-    flow: {
+    ...(graph ? { kgCanvasSurfaceMode: 'canvas', kgCanvasRenderMode: '2d', kgCanvas2dRenderer: 'storyboard', flow: {
       nodes: graph.nodes.map(node => ({ id: node.id, type: node.type, label: node.label,
         position: { x: node.x, y: node.y }, properties: node.properties })),
       edges: graph.edges,
-    },
+    } } : {}),
   }, { lineWidth: 100, noRefs: true })
   const text = ['---', frontmatter.trimEnd(), '---', '', `# ${title} · Demo`, '',
     demo
