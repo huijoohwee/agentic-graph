@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { WORKSPACE_PROJECT_DOCUMENT_PATH } from '@/features/workspace-project/workspaceProjectPaths'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import type { RunTrace } from './missionControlProjection'
 import { AGENT_RUN_CANVAS_VIEWS, parseCanvasViewInvocation } from '@/lib/canvas/canvasViewInvocationContract.mjs'
@@ -39,7 +40,7 @@ export function activateAgentRunWorkspace(view: AgentRunView = 'topology', surfa
   selectedFolder = null
   workspace = { ...workspace, view, source }
   if (snapshot) snapshot = { ...snapshot, view }
-  const missionDocument = surface === 'editor' && source?.endsWith('/project.md')
+  const missionDocument = surface === 'editor' && source === WORKSPACE_PROJECT_DOCUMENT_PATH
   useGraphStore.getState().setWorkspaceViewState({ mode: surface,
     paneOpen: surface === 'editor' && !missionDocument && !window.matchMedia('(max-width: 768px), (pointer: coarse)').matches })
   emit()

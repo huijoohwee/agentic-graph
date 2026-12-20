@@ -175,21 +175,35 @@ export async function verifyWorkspaceObservation(page, openDashboard) {
     await page.clock.fastForward(15000); assert.equal(reads, 2, 'Paused stream performs no reads')
     await showMissionFace(mission, false)
     await openEditorWorkspace(page)
-    await editor.getByRole('button', { name: 'File project.md', exact: true }).click()
+    const content = ['## Task Rows', '| id | title | status | cycle |', '|---|---|---|---|',
+      '| TASK-1 | Project task | ready | sprint-fixture |', '', '## Ledger Projection', ''].join('\n')
+    const snapshot = { schema: 'agentic-os/workspace-kanban-snapshot/v2', status: 'available',
+      configRevision: 'a'.repeat(40), sourceRevision: 'b'.repeat(40), baseRevision: 'c'.repeat(40), sourceBlob: 'd'.repeat(40),
+      sourcePath: '.todo/docs/kanban.md', contentSha256: digest(content), byteLength: Buffer.byteLength(content),
+      freshness: { status: 'offline-local', remoteRevision: null }, content,
+      cycle: { id: 'sprint-fixture', start: '2026-12-19', end: '2027-01-01' }, grantsAuthority: false }
+    await page.route('**/__workspace_project/**', route => route.fulfill({ contentType: 'application/json',
+      body: JSON.stringify(new URL(route.request().url()).pathname.endsWith('/session')
+        ? { token: 'fixture' } : { ok: true, data: snapshot }) }))
+    await editor.getByRole('button', { name: 'File project.json', exact: true }).click()
     await editor.locator('[data-kg-dashboard-canvas][data-kg-dashboard-source="observation"]').waitFor()
     assert.equal(await page.locator('[data-kg-dashboard-canvas]').count(), 1, 'The project uses one native Dashboard')
-    assert.equal(await editor.getByRole('button', { name: 'Show JSON editor pane', exact: true }).count(), 0, 'Project dashboard replaces Markdown editor chrome')
+    assert.equal(await editor.getByRole('button', { name: 'Show JSON editor pane', exact: true }).count(), 0, 'Project dashboard replaces editor chrome')
     const project = editor.getByRole('region', { name: 'Project dashboard', exact: true })
-    await project.getByRole('heading', { name: 'github.com/example/planning' }).waitFor()
-    await project.getByRole('heading', { name: 'project-worktree' }).waitFor()
+    await project.getByRole('heading', { name: 'Projects', exact: true }).waitFor()
+    const timeline = project.getByRole('region', { name: 'Sprint timeline' })
+    await timeline.getByText('sprint-fixture', { exact: false }).first().waitFor()
+    await project.getByRole('region', { name: 'Sprint calendar' }).waitFor()
     assert.equal(await project.getByRole('tree', { name: 'Span hierarchy' }).count(), 0, 'Project content excludes run spans')
-    assert.equal(await project.getByText('Agent execution economics').count(), 0, 'Project content excludes run metrics')
+    await project.getByText('Task snapshot JSON', { exact: true }).click()
+    assert.deepEqual(JSON.parse(await project.locator('pre').textContent()), snapshot, 'Project JSON preserves the native task snapshot')
+    await page.unroute('**/__workspace_project/**')
     await editor.getByRole('button', { name: 'File agent-mission.manifest.json', exact: true }).click()
     await editor.getByRole('button', { name: 'Show JSON editor pane', exact: true }).waitFor()
     await editor.getByRole('button', { name: 'Close', exact: true }).click()
     console.log('Workspace SSE → shared manifest and Span tree; configuration back and fixed dimensions passed.')
   } finally {
     if (await close.count()) await close.click()
-    await page.unroute('**/api/agent-swarm/workspace-source'); await page.unroute('**/api/agent-swarm/workflow-trace')
+    await page.unroute('**/__workspace_project/**'); await page.unroute('**/api/agent-swarm/workspace-source'); await page.unroute('**/api/agent-swarm/workflow-trace')
   }
 }

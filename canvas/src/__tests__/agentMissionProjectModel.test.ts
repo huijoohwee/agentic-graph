@@ -1,42 +1,36 @@
 import assert from 'node:assert/strict'
-import { agentMissionProjectModel, agentMissionProjectMarkdown } from '@/features/agent-ready/agentMissionProjectModel'
-import type { RunTrace } from '@/features/agent-ready/missionControlProjection'
-import { projectWorkspaceSource } from '@/features/agent-ready/agentMissionProjectSource'
+import { createHash } from 'node:crypto'
+import { agentMissionWorkspace, resolveAgentMissionSource, agentMissionSourceDocument } from '@/features/agent-ready/agentMissionWorkspace'
+import { loadWorkspaceTaskSnapshot } from '@/features/workspace-project/workspaceTaskSnapshotClient'
 
-export function testAgentMissionProjectContext() {
-  const document = '---\ntitle: Example project\npinned_source:\n  repository: example/project\n  path: docs/plan.md\n  commit: ' + 'a'.repeat(40)
-    + '\n  content_sha256: ' + 'b'.repeat(64) + '\n---\n\n# Plan\n\nActual project content.\n'
-  const source = projectWorkspaceSource('/docs/example.md', 'docs/example.md', document)
-  assert.equal(source?.title, 'Example project')
-  assert.equal(source?.pinned?.url, 'https://github.com/example/project/blob/' + 'a'.repeat(40) + '/docs/plan.md')
-  assert.match(agentMissionProjectMarkdown(null, source), /Actual project content/)
-  assert.equal(source?.text, document)
-  assert.match(agentMissionProjectMarkdown(null, source), /Source metadata[\s\S]*content_sha256/)
-  assert.equal(projectWorkspaceSource('/docs/other.md', 'docs/example.md', document), null)
-  assert.equal(projectWorkspaceSource('/.workspace/project.md', '.workspace/project.md', document), null)
-  const trace = {
-    runId: 'unrelated-run', status: 'failed',
-    workflowManifest: { value: { source: { repository: 'github.com/example/source' },
-      members: [{ id: 'device-a', file: 'a.json', digest: 'member-digest' }] } },
-    context: { projectId: 'project-a', goalId: 'goal-a', taskId: 'task-a',
-      plan: { repository: 'github.com/example/plans', path: 'docs/a.md', revision: 'a'.repeat(40), digest: 'plan-digest', continuityId: 'continuity' } },
-    profile: { workflow: { source: { repository: 'github.com/example/source', revision: 'b'.repeat(40), tree: 'tree-a' },
-      members: [{ id: 'device-a', context: { worktreeId: 'worktree-a' }, source: { repository: 'github.com/example/source', revision: 'b'.repeat(40) }, manifest: 'a.json', digest: 'member-digest' }] } },
-    spans: [{ operation: 'unrelated-span' }],
-  } as unknown as RunTrace
-  const project = agentMissionProjectModel(trace), markdown = agentMissionProjectMarkdown(trace)
-  assert.equal(project.project, 'project-a')
-  assert.equal(project.plan.url, 'https://github.com/example/plans/blob/' + 'a'.repeat(40) + '/docs/a.md')
-  assert.equal(project.members[0]?.worktree, 'worktree-a')
-  assert.match(markdown, /project-a/)
-  assert.match(markdown, /worktree-a/)
-  assert.doesNotMatch(markdown, /unrelated-run|unrelated-span|Observed spans|failed/)
-  const next = agentMissionProjectModel({ ...trace, context: null, profile: { workflow: {
-    source: { repository: 'github.com/example/other' }, members: [],
-  } } })
-  assert.equal(next.project, null)
-  assert.equal(next.source.repository, 'github.com/example/other')
-  assert.deepEqual(next.members, [])
-  assert.equal(agentMissionProjectModel(null).plan.url, null)
-  assert.match(agentMissionProjectMarkdown(null), /Select a workspace document/)
+export async function testAgentMissionProjectContext() {
+  const workspace = agentMissionWorkspace()
+  assert.equal(workspace.projectPath, '/.workspace/project.json')
+  assert.equal(resolveAgentMissionSource(null, workspace.projectPath), workspace.projectPath)
+  assert.equal(workspace.entries.filter(entry => entry.path === workspace.projectPath).length, 1)
+  assert.equal(workspace.entries.some(entry => entry.name === 'project.md'), false)
+  assert.equal(agentMissionSourceDocument(null, workspace.projectPath), null, 'Project data comes from the task owner')
+  assert.notEqual(workspace.projectPath, workspace.manifestPath, 'Mission inspection remains a distinct source')
+
+  const content = ['## Task Rows', '| id | status | cycle |', '|---|---|---|', '| TASK-1 | ready | cycle-a |',
+    '', '## Ledger Projection', ''].join('\n')
+  const bytes = Buffer.from(content)
+  const native = { schema: 'agentic-os/workspace-kanban-snapshot/v2', status: 'available',
+    configRevision: 'a'.repeat(40), sourceRevision: 'b'.repeat(40), baseRevision: 'c'.repeat(40), sourceBlob: 'd'.repeat(40),
+    sourcePath: '.todo/docs/kanban.md', contentSha256: createHash('sha256').update(bytes).digest('hex'),
+    byteLength: bytes.length, freshness: { status: 'offline-local', remoteRevision: null }, content,
+    cycle: { id: 'cycle-a', start: '2026-01-01', end: '2026-01-14' }, grantsAuthority: false }
+  const original = globalThis.fetch, requests: string[] = []
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    requests.push(String(url))
+    return new Response(JSON.stringify(String(url).endsWith('/session') ? { token: 'local' } : { ok: true, data: native }))
+  }) as typeof fetch
+  try {
+    const [first, second] = await Promise.all([loadWorkspaceTaskSnapshot(), loadWorkspaceTaskSnapshot()])
+    assert.equal(first, second)
+    assert.deepEqual(requests, ['/__workspace_project/session', '/__workspace_project/api/kanban/read'])
+    assert.deepEqual(JSON.parse(first.snapshot.document), native)
+    assert.deepEqual(first.snapshot.tasks.map(task => task.id), ['TASK-1'])
+    assert.equal(first.snapshot.cycle?.id, 'cycle-a')
+  } finally { globalThis.fetch = original }
 }

@@ -16,9 +16,11 @@ import { agentMissionOverviewModel } from './agentMissionOverviewModel'
 import type { AgentMissionProvenanceContext } from './agentMissionProvenance'
 import { useAgentMissionCodebaseIndex, type MissionCodebaseIndex } from './useAgentMissionCodebaseIndex'
 import { record, type TraceSpan } from './missionControlProjection'
-import { AgentMissionDashboardSummary, AgentMissionProjectDashboard, MissionGraphExplorer } from './AgentMissionDashboardView'
+import { AgentMissionDashboardSummary, MissionGraphExplorer } from './AgentMissionDashboardView'
 
 import { AgentMissionCodebaseGraphButton } from './agentMissionSourceFiles'
+
+const WorkspaceTaskSnapshotView = React.lazy(() => import('@/features/workspace-project/WorkspaceTaskSnapshotView'))
 
 const button = `${UI_THEME_TOKENS.control.singleLine} inline-block rounded border text-xs disabled:opacity-50 ${UI_THEME_TOKENS.button.neutralMuted}`
 
@@ -60,7 +62,7 @@ export default function AgentMissionOverview({ children, retained, retainedSpanI
     const frame = requestAnimationFrame(() => explorer.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
     return () => cancelAnimationFrame(frame)
   }, [selectedSpanId])
-  if (projectDocument) return <AgentMissionProjectDashboard trace={retained?.trace ?? inspection?.trace} />
+  if (projectDocument) return <React.Suspense fallback={<p role="status">Loading project tasks…</p>}><WorkspaceTaskSnapshotView readOnly /></React.Suspense>
   // Keep the single Mission observer mounted while its first snapshot loads or expires.
   // The stable keyed board also preserves the trace component when evidence arrives.
   const missionItem = children ? [{ id: 'mission:tree', cardId: 'agent-tree', content: children }] : []
@@ -85,7 +87,7 @@ export default function AgentMissionOverview({ children, retained, retainedSpanI
   return <section aria-label="Mission evidence loop" className="min-w-0 space-y-3">
     <AgentMissionDashboardSummary trace={trace} codebase={codebase} exploring={exploring} onExplore={() => setExploring(value => !value)}
       onOpenFile={openFile} onOpenView={openView} embedded={embedded} />
-    {!retained && workspace?.source !== files.markdownPath && <button type="button" className={button} onClick={() => openFile(files.markdownPath)}>Open project.md</button>}
+    {!retained && workspace?.source !== files.projectPath && <button type="button" className={button} onClick={() => openFile(files.projectPath)}>Open project.json</button>}
     {sourceDocument && <DashboardWidgetDisclosure id="mission:source-document" title={sourceDocument.path}>
       <DashboardPrimitive kind="text">Native mission source · read only · no execution or release authority.</DashboardPrimitive>
       <pre data-dashboard-primitive="text" aria-label="Mission source document" className="max-h-96 overflow-auto whitespace-pre-wrap break-all">{sourceDocument.text}</pre>

@@ -1,8 +1,9 @@
 import React from 'react'
+import { WORKSPACE_ROOT, WORKSPACE_PROJECT_DOCUMENT_PATH } from './workspaceProjectPaths'
 import type { WorkspaceEntry } from '@/features/workspace-fs/types'
 import { useAgentRunWorkspace } from '@/features/agent-ready/agentRunInspectionStore'
 
-const root = '/.workspace/projects'
+const root = `${WORKSPACE_ROOT}/projects`
 type Selection = { path: string; projectId?: string; filePath?: string }
 let selection: Selection | null = null
 const listeners = new Set<() => void>()
@@ -142,7 +143,7 @@ export function useWorkspaceProjectSurface(missionPath: string | null) {
   // A default run inspection can use the Markdown preview. An explicit project
   // selection opens the dashboard in the document area.
   return { localProject: project && !missionPath ? project : null,
-    showMissionDashboard: !!missionPath && workspace?.source === missionPath && missionPath.endsWith('/project.md') }
+    showMissionDashboard: !!missionPath && workspace?.source === missionPath && missionPath === WORKSPACE_PROJECT_DOCUMENT_PATH }
 }
 
 export function useResetWorkspaceProjectOnPathChange(path: string | null) {
