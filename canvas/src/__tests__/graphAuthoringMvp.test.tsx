@@ -8,7 +8,7 @@ import { commitCanvasAuthoring } from '@/hooks/store/commitCanvasAuthoring'
 import { canUndoCanvasTurn, runCanvasAuthoringTurn } from '@/features/graph-editor/canvasAuthoringTurn'
 import { stageSketchPrompt } from '@/features/graph-editor/canvasSketchPrompt'
 import { createStroke, readNodeSketch } from '@/lib/graph/canvasSketch'
-import { isCanvasDrawingRequest, readCanvasDrawingRequest } from '@/features/chat/promptPresetInvocation'
+import { isCanvasDrawingRequest, readCanvasDrawingRequest, isStructuredDiagramAuthoringPrompt } from '@/features/chat/promptPresetInvocation'
 import { stageCanvasReply, stageFlow } from '@/features/graph-editor/canvasAuthoringFlow'
 import { submitCanvasProjection } from '@/features/chat/floatingPanelChat/canvasProjectionSubmit'
 import type { ChatMessage } from '@/features/chat/FloatingPanelChatSections'
@@ -110,14 +110,32 @@ export async function testGraphAuthoringMvp() {
     const branch = stageSketchPrompt(initialSketch, 'Diagram Draft → Review → Ship; Review → Revise')
     assert.equal(branch.graph.nodes.length, 4)
     assert.equal(branch.graph.edges.length, 3)
+    const branchingPrompt = 'Diagram Intake → Review; Review -[approved]-> Publish; Review -[rejected]-> Revise; Revise → Review'
+    assert.equal(isStructuredDiagramAuthoringPrompt(branchingPrompt), false)
+    const branching = stageSketchPrompt(initialSketch, branchingPrompt)
+    assert.deepEqual(branching.graph.nodes.map(node => node.label), ['Intake', 'Review', 'Publish', 'Revise'])
+    assert.deepEqual(branching.graph.edges.map(edge => edge.label), ['next', 'approved', 'rejected', 'next'])
+    const [, review, publish, revise] = branching.graph.nodes
+    assert.equal(branching.graph.edges[2].source, review!.id)
+    assert.equal(branching.graph.edges[3].target, review!.id)
+    assert.equal(publish!.x, revise!.x)
+    assert.notEqual(publish!.y, revise!.y)
+    const quoted = stageSketchPrompt(initialSketch, 'Diagram "Research; notes" → "Review → approve"')
+    assert.deepEqual(quoted.graph.nodes.map(node => node.label), ['Research; notes', 'Review → approve'])
+    assert.equal(stageSketchPrompt(initialSketch, 'Diagram Draft then Review').graph.edges.length, 1)
+    assert.throws(() => stageSketchPrompt(initialSketch, 'Diagram A →'), /step names/)
+    assert.throws(() => stageSketchPrompt(initialSketch, 'Diagram A -[yes]-> B; A -[no]-> B'), /conflicting labels/)
+    assert.throws(() => stageSketchPrompt(initialSketch, 'Diagram "Unclosed → B'), /step names/)
+
     assert.throws(() => stageSketchPrompt(initialSketch, 'Draw a robot with a giraffe'), /Try/)
     assert.throws(() => createStroke(Array(129).fill([1, 2])), /128/)
     const stroke = stageSketchPrompt(initialSketch, 'Draw a line from (10,20) to (50,30)')
     assert.equal(readNodeSketch(stroke.graph.nodes[0])!.caption, false)
     const bad = { marks: [{ d: 'M1 2L3 4', fill: 'url(other)', stroke: 'none', width: 2 }], caption: false }
     assert.equal(readNodeSketch({ ...stroke.graph.nodes[0], properties: { 'visual:sketch': bad } }), null)
-    const starters = catalog.presets.filter(preset => preset.authoringStarter)
-    assert.equal(starters.length, 4)
+    const flowStarterIds = new Set(['canvas-process', 'canvas-dependency', 'canvas-sequence', 'canvas-decision'])
+    const starters = catalog.presets.filter(preset => preset.authoringStarter && flowStarterIds.has(preset.id))
+    assert.equal(starters.length, flowStarterIds.size)
     const bodies = join(dirname(createRequire(import.meta.url).resolve('agentic-gateway/catalog/index.json')), 'bodies')
     let reply = ''
     for (const preset of starters) {

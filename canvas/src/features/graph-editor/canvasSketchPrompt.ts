@@ -6,11 +6,12 @@ import type { GraphState } from '@/hooks/store/types'
 import { upsertTopLevelFrontmatterSectionMarkdownText as setSection } from '@/hooks/store/graph-data-slice/graphDataFrontmatterSections'
 import { stageCanvasReply } from './canvasAuthoringFlow'
 import { figureMarks, sketchColors, type FigureKind } from './canvasSketchFigures'
+import { readCanvasTextDiagram, layoutCanvasTextDiagram } from './canvasTextDiagram'
 
 const subject = /\b(robot|droid|human|person|developer|coder|computer|laptop|monitor|workstation|circle|oval|ellipse|rectangle|box|square|triangle|diamond|star|cloud|tree|house|sun)\b/gi
 const aliases: Record<string, FigureKind> = { droid: 'robot', person: 'human', developer: 'human', coder: 'human',
   computer: 'workstation', laptop: 'workstation', monitor: 'workstation', oval: 'ellipse', box: 'rectangle' }
-const hint = 'Try “Sketch a robot pair-programming with a human”, “Draw a red circle above a blue square”, or “Diagram Draft → Review → Publish”.'
+const hint = 'Try “Sketch a robot pair-programming with a human”, “Draw a red circle above a blue square”, or “Diagram Draft → Review; Review -[approved]-> Publish”.'
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const view = { kgCanvasSurfaceMode: '2d', kgCanvasRenderMode: '2d', kgCanvas2dRenderer: 'd3', kgFrontmatterModeEnabled: true }
 
@@ -40,25 +41,17 @@ export function stageSketchPrompt(state: GraphState, request: string, paths?: st
     nodes.push({ id: id('path'), label: title, type: 'Sketch', position: { x: 0, y: y0 }, properties })
   } else if (paths || diagram || connectors.test(body)) {
     title = 'Diagram'
+    const diagramData = readCanvasTextDiagram(diagramBody, paths)
+    const positions = layoutCanvasTextDiagram(diagramData)
     const names = new Map<string, string>()
-    const chains = paths ?? diagramBody.split(/[;\n]/).map(chain => chain.split(connectors).map(label => label.trim()))
-    for (const labels of chains) {
-      if (labels.some(label => !label || label.length > 80)) throw new Error('Use short step names, → between steps and a semicolon between branches.')
-      let previous = ''
-      for (const label of labels) {
-        let key = names.get(label)
-        if (!key) {
-          if (nodes.length >= 32) throw new Error('A local diagram supports up to 32 steps per turn.')
-          key = id('step')
-          const index = nodes.length
-          nodes.push({ id: key, label, type: 'Concept', position: { x: (index % 5) * 180, y: y0 + Math.floor(index / 5) * 125 },
-            properties: { 'visual:shape': 'rect', 'visual:width': 150, 'visual:height': 56 } })
-          names.set(label, key)
-        }
-        if (previous && !edges.some(edge => edge.source === previous && edge.target === key))
-          edges.push({ id: id('link'), label: 'next', source: previous, target: key })
-        previous = key
-      }
+    for (const label of diagramData.labels) {
+      const key = id('step'), position = positions.get(label)!
+      names.set(label, key)
+      nodes.push({ id: key, label, type: 'Concept', position: { x: position.x, y: y0 + position.y },
+        properties: { 'visual:shape': 'rect', 'visual:width': 150, 'visual:height': 56 } })
+    }
+    for (const link of diagramData.links) {
+      edges.push({ id: id('link'), label: link.label, source: names.get(link.source)!, target: names.get(link.target)! })
     }
   } else if (/^(?:(?:a|the)\s+)?(?:freehand\s+)?(?:stroke|line)\b/i.test(body)) {
     const coords = body.replace(/^(?:(?:a|the)\s+)?(?:freehand\s+)?(?:stroke|line)(?:\s+(?:through|from))?\s*:?\s*/i, '')
