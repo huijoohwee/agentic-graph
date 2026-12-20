@@ -10,6 +10,8 @@ export function testAgentMissionProjectContext() {
   assert.equal(source?.title, 'Example project')
   assert.equal(source?.pinned?.url, 'https://github.com/example/project/blob/' + 'a'.repeat(40) + '/docs/plan.md')
   assert.match(agentMissionProjectMarkdown(null, source), /Actual project content/)
+  assert.equal(source?.text, document)
+  assert.match(agentMissionProjectMarkdown(null, source), /Source metadata[\s\S]*content_sha256/)
   assert.equal(projectWorkspaceSource('/docs/other.md', 'docs/example.md', document), null)
   assert.equal(projectWorkspaceSource('/.workspace/project.md', '.workspace/project.md', document), null)
   const trace = {

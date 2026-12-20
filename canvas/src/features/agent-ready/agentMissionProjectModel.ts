@@ -30,10 +30,12 @@ const escape = (value: string | null) => (value ?? 'Unreported').replace(/&/g, '
 
 export function agentMissionProjectMarkdown(trace?: RunTrace | null, workspaceSource?: ProjectWorkspaceSource | null) {
   if (!trace && workspaceSource) {
-    const { title, path, body, pinned } = workspaceSource
+    const { title, path, body, header, pinned } = workspaceSource
+    const fence = '~'.repeat((header.match(/~+/g) ?? []).reduce((length, run) => Math.max(length, run.length + 1), 3))
     return [`# ${escape(title)}`, '', 'Read-only workspace source.', '', `Source document · ${escape(path)}`, '',
       ...(pinned ? [`[Pinned source plan](${pinned.url}) · ${escape(pinned.revision)}`, ''] : []),
-      '## Project contents', '', body].join('\n')
+      '## Project contents', '', body,
+      ...(header ? ['', '## Source metadata', '', `${fence}yaml`, header, fence] : [])].join('\n')
   }
   if (!trace) return '# Project workspace\n\nSelect a workspace document to show its project contents, or open an observed mission.\n'
   const project = agentMissionProjectModel(trace), { plan, source, members } = project

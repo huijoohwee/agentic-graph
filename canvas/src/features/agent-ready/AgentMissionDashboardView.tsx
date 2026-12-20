@@ -218,6 +218,9 @@ export function AgentMissionProjectDashboard({ trace }: { trace?: RunTrace | nul
           highlightedLineRange={null} markdownWordWrap markdownPresentationMode={false} markdownTextHighlight={false}
           uiPanelTextFontClass="font-sans" uiPanelMonospaceTextClass="font-mono text-xs" previewOverlayScope="container" />
       </React.Suspense> : <DashboardPrimitive kind="text">Select a workspace document to show its contents, or open an observed mission.</DashboardPrimitive>}
+      {workspaceSource && <DashboardPrimitive kind="disclosure" title="Complete source document">
+        <pre aria-label="Complete source document" className="max-h-96 overflow-auto whitespace-pre-wrap break-words">{workspaceSource.text}</pre>
+      </DashboardPrimitive>}
     </>} />
   return <DashboardCanvasLayout ariaLabel="Project dashboard" className="kg-dashboard-content"
     title={<DashboardPrimitive kind="heading" level={1}>{project.project ?? 'Project workspace'}</DashboardPrimitive>}
