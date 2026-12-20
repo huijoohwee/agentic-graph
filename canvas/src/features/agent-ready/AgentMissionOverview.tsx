@@ -84,7 +84,7 @@ export default function AgentMissionOverview({ children, retained, retainedSpanI
   return <section aria-label="Mission evidence loop" className="min-w-0 space-y-3">
     <AgentMissionDashboardSummary trace={trace} codebase={codebase} exploring={exploring} onExplore={() => setExploring(value => !value)}
       onOpenFile={openFile} onOpenView={openView} embedded={embedded} />
-    {!retained && <button type="button" className={button} onClick={() => openFile(files.markdownPath)}>Open project.md</button>}
+    {!retained && workspace?.source !== files.markdownPath && <button type="button" className={button} onClick={() => openFile(files.markdownPath)}>Open project.md</button>}
     {sourceDocument && <DashboardWidgetDisclosure id="mission:source-document" title={sourceDocument.path}>
       <DashboardPrimitive kind="text">Native mission source · read only · no execution or release authority.</DashboardPrimitive>
       <pre data-dashboard-primitive="text" aria-label="Mission source document" className="max-h-96 overflow-auto whitespace-pre-wrap break-all">{sourceDocument.text}</pre>
