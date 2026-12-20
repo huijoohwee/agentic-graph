@@ -175,8 +175,10 @@ export async function verifyWorkspaceObservation(page, openDashboard) {
     await editor.getByRole('button', { name: 'File project.md', exact: true }).click()
     await editor.locator('[data-kg-dashboard-canvas][data-kg-dashboard-source="observation"]').waitFor()
     assert.equal(await page.locator('[data-kg-dashboard-canvas]').count(), 1, 'The project uses one native Dashboard')
-    assert.equal(await editor.locator('.kg-workspace-header-row.kg-toolbar').count(), 0, 'Project dashboard replaces Markdown editor chrome')
+    assert.equal(await editor.getByRole('button', { name: 'Show JSON editor pane', exact: true }).count(), 0, 'Project dashboard replaces Markdown editor chrome')
     assert.equal(await editor.getByRole('region', { name: 'Agent Mission', exact: true }).count(), 1, 'Reuse the existing Mission widgets')
+    await editor.getByRole('button', { name: 'File agent-mission.manifest.json', exact: true }).click()
+    await editor.getByRole('button', { name: 'Show JSON editor pane', exact: true }).waitFor()
     await editor.getByRole('button', { name: 'Close', exact: true }).click()
     console.log('Workspace SSE → shared manifest and Span tree; configuration back and fixed dimensions passed.')
   } finally {
