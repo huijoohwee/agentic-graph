@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict'
 import { agentMissionProjectModel, agentMissionProjectMarkdown } from '@/features/agent-ready/agentMissionProjectModel'
 import type { RunTrace } from '@/features/agent-ready/missionControlProjection'
+import { projectWorkspaceSource } from '@/features/agent-ready/agentMissionProjectSource'
 
 export function testAgentMissionProjectContext() {
+  const document = '---\ntitle: Example project\npinned_source:\n  repository: example/project\n  path: docs/plan.md\n  commit: ' + 'a'.repeat(40)
+    + '\n  content_sha256: ' + 'b'.repeat(64) + '\n---\n\n# Plan\n\nActual project content.\n'
+  const source = projectWorkspaceSource('/docs/example.md', 'docs/example.md', document)
+  assert.equal(source?.title, 'Example project')
+  assert.equal(source?.pinned?.url, 'https://github.com/example/project/blob/' + 'a'.repeat(40) + '/docs/plan.md')
+  assert.match(agentMissionProjectMarkdown(null, source), /Actual project content/)
+  assert.equal(projectWorkspaceSource('/docs/other.md', 'docs/example.md', document), null)
+  assert.equal(projectWorkspaceSource('/.workspace/project.md', '.workspace/project.md', document), null)
   const trace = {
     runId: 'unrelated-run', status: 'failed',
     workflowManifest: { value: { source: { repository: 'github.com/example/source' },
@@ -27,5 +36,5 @@ export function testAgentMissionProjectContext() {
   assert.equal(next.source.repository, 'github.com/example/other')
   assert.deepEqual(next.members, [])
   assert.equal(agentMissionProjectModel(null).plan.url, null)
-  assert.match(agentMissionProjectMarkdown(null), /No worktree references reported/)
+  assert.match(agentMissionProjectMarkdown(null), /Select a workspace document/)
 }

@@ -8,16 +8,18 @@ const segment = (value: unknown) => encodeURIComponent(String(value || 'unobserv
 /** Session-only navigation over the native archive. Member documents are references, not copied evidence. */
 export function agentMissionWorkspace(trace?: RunTrace | null, codebase?: MissionCodebaseIndex) {
   const workflow = record(trace?.profile.workflow), manifest = trace?.workflowManifest
-  const id = String(manifest?.value.id ?? trace?.cohortId ?? trace?.runId ?? 'unobserved') || 'unobserved'
-  const root = `${AGENT_MISSION_SOURCE_ROOT}/${segment(id)}`
+  const id = String(manifest?.value.id ?? trace?.cohortId ?? trace?.runId ?? 'workspace') || 'workspace'
+  const root = trace ? `${AGENT_MISSION_SOURCE_ROOT}/${segment(id)}` : AGENT_MISSION_SOURCE_ROOT
   const manifestPath = `${root}/${manifest ? 'agent-mission.manifest.json' : 'agent-mission.inspection.json'}`
   const markdownPath = `${root}/project.md`, worktreesPath = `${root}/.worktrees`
   const updatedAtMs = trace?.observedAt ?? 0
   const entry = (path: string, parentPath: string, name: string, kind: WorkspaceEntry['kind']): WorkspaceEntry => ({ path, parentPath, name, kind, updatedAtMs })
-  const entries = [entry(AGENT_MISSION_SOURCE_ROOT, '/', '.workspace', 'folder'),
-    entry(root, AGENT_MISSION_SOURCE_ROOT, id, 'folder'),
-    entry(manifestPath, root, manifest ? 'agent-mission.manifest.json' : 'agent-mission.inspection.json', 'file')]
-  // Keep the project entry discoverable before the first observation arrives.
+  const entries = [entry(AGENT_MISSION_SOURCE_ROOT, '/', '.workspace', 'folder')]
+  if (trace) {
+    entries.push(entry(root, AGENT_MISSION_SOURCE_ROOT, id, 'folder'))
+    entries.push(entry(manifestPath, root, manifest ? 'agent-mission.manifest.json' : 'agent-mission.inspection.json', 'file'))
+  }
+  // The local project lives directly under .workspace until a mission supplies its own identity.
   entries.push(entry(markdownPath, root, 'project.md', 'file'))
   const references = new Map<string, Record<string, unknown>>()
   const members = Array.isArray(workflow.members) ? workflow.members.slice(0, 32).map(record) : []
@@ -50,7 +52,7 @@ export function resolveAgentMissionSource(trace: RunTrace | null | undefined, so
   if (source === null) return null
   const projection = existing ?? agentMissionWorkspace(trace, codebase)
   return projection.entries.some(row => row.kind === 'file' && row.path === source) ? source!
-    : projection.manifestPath
+    : trace ? projection.manifestPath : null
 }
 
 /** Resolve only this trace's native virtual documents; archive text is never reconstructed or relabeled. */

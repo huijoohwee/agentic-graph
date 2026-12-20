@@ -1,4 +1,5 @@
 import { record, sourceLink, type RunTrace } from './missionControlProjection'
+import type { ProjectWorkspaceSource } from './agentMissionProjectSource'
 
 const text = (value: unknown): string | null => typeof value === 'string' && value.trim() ? value.trim() : null
 
@@ -27,7 +28,14 @@ export function agentMissionProjectModel(trace?: RunTrace | null) {
 const escape = (value: string | null) => (value ?? 'Unreported').replace(/&/g, '&amp;')
   .replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\\`*_{}[\]()|]/g, char => `\\${char}`).replace(/[\r\n]/g, ' ')
 
-export function agentMissionProjectMarkdown(trace?: RunTrace | null) {
+export function agentMissionProjectMarkdown(trace?: RunTrace | null, workspaceSource?: ProjectWorkspaceSource | null) {
+  if (!trace && workspaceSource) {
+    const { title, path, body, pinned } = workspaceSource
+    return [`# ${escape(title)}`, '', 'Read-only workspace source.', '', `Source document · ${escape(path)}`, '',
+      ...(pinned ? [`[Pinned source plan](${pinned.url}) · ${escape(pinned.revision)}`, ''] : []),
+      '## Project contents', '', body].join('\n')
+  }
+  if (!trace) return '# Project workspace\n\nSelect a workspace document to show its project contents, or open an observed mission.\n'
   const project = agentMissionProjectModel(trace), { plan, source, members } = project
   return [
     `# ${escape(project.project ?? 'Project workspace')}`, '',
