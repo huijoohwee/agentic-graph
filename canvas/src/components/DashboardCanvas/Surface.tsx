@@ -25,6 +25,11 @@ export default function DashboardSurface({ active = true, preview = false, missi
   // The project document owns the Dashboard while it is open in the editor.
   if (!active || (!missionDocument && editorOpen && workspace?.source?.endsWith('/project.md'))) return null
   const mission = <React.Suspense fallback={<p role="status">Loading Mission widgets…</p>}><Mission key={retained ? saved.sourcePath : 'live'} retained={retained} retainedSpanId={spanId} onRetainedSpan={setSpanId} retainedView={view} onRetainedView={setView} workspace={!!workspace} preview={preview || !workspace} onOpenWorkspace={onOpenWorkspace} /></React.Suspense>
+  if (missionDocument) return <section aria-label="Dashboard" data-renderer="dashboard"
+    className="relative h-full min-h-0 min-w-0 overflow-auto bg-[var(--kg-canvas-bg)]"
+    data-kg-dashboard-canvas="1" data-kg-dashboard-source="observation">
+    <React.Suspense fallback={<p role="status">Loading project dashboard…</p>}><MissionOverview projectDocument /></React.Suspense>
+  </section>
   return <section aria-label="Dashboard" data-renderer="dashboard" className="relative h-full min-h-0 min-w-0">
     <DashboardCanvas active retainedSpanId={spanId} onRetainedSpan={setSpanId} overview={workspace || retained ? <React.Suspense fallback={<p role="status">Loading Mission evidence…</p>}><MissionOverview retained={retained} retainedSpanId={spanId} onRetainedSpan={setSpanId} onRetainedView={setView}>{mission}</MissionOverview></React.Suspense> : undefined}
       insights={preview || missionDocument ? undefined : <>

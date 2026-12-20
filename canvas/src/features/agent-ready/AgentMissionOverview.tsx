@@ -16,7 +16,7 @@ import { agentMissionOverviewModel } from './agentMissionOverviewModel'
 import type { AgentMissionProvenanceContext } from './agentMissionProvenance'
 import { useAgentMissionCodebaseIndex, type MissionCodebaseIndex } from './useAgentMissionCodebaseIndex'
 import { record, type TraceSpan } from './missionControlProjection'
-import { AgentMissionDashboardSummary, MissionGraphExplorer } from './AgentMissionDashboardView'
+import { AgentMissionDashboardSummary, AgentMissionProjectDashboard, MissionGraphExplorer } from './AgentMissionDashboardView'
 
 import { AgentMissionCodebaseGraphButton } from './agentMissionSourceFiles'
 
@@ -42,9 +42,9 @@ function CodebaseExplorer({ codebase, span, retainedGraph, onClear, provenance }
 
 
 /** Mission adds an evidence overview to the existing Dashboard; graph rendering stays with D3. */
-export default function AgentMissionOverview({ children, retained, retainedSpanId, onRetainedSpan, onRetainedView, embedded = false, provenance }: { children?: React.ReactNode; retained?: MissionDashboardSnapshot; retainedSpanId?: string | null; onRetainedSpan?: (id: string | null) => void; onRetainedView?: (view: 'tree' | 'source' | 'evidence') => void; embedded?: boolean; provenance?: AgentMissionProvenanceContext }) {
+export default function AgentMissionOverview({ children, retained, retainedSpanId, onRetainedSpan, onRetainedView, embedded = false, provenance, projectDocument = false }: { children?: React.ReactNode; retained?: MissionDashboardSnapshot; retainedSpanId?: string | null; onRetainedSpan?: (id: string | null) => void; onRetainedView?: (view: 'tree' | 'source' | 'evidence') => void; embedded?: boolean; provenance?: AgentMissionProvenanceContext; projectDocument?: boolean }) {
   const inspection = useAgentRunInspection(), workspace = useAgentRunWorkspace()
-  const liveCodebase = useAgentMissionCodebaseIndex(inspection?.trace, !retained)
+  const liveCodebase = useAgentMissionCodebaseIndex(inspection?.trace, !retained && !projectDocument)
   const codebase = retained ? { data: retained.codebase, error: undefined } : liveCodebase
   const selectedSpanId = retained ? retainedSpanId : inspection?.spanId
   const widgetConfiguration = useDashboardWidgets()
@@ -60,6 +60,7 @@ export default function AgentMissionOverview({ children, retained, retainedSpanI
     const frame = requestAnimationFrame(() => explorer.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
     return () => cancelAnimationFrame(frame)
   }, [selectedSpanId])
+  if (projectDocument) return <AgentMissionProjectDashboard trace={retained?.trace ?? inspection?.trace} />
   // Keep the single Mission observer mounted while its first snapshot loads or expires.
   // The stable keyed board also preserves the trace component when evidence arrives.
   const missionItem = children ? [{ id: 'mission:tree', cardId: 'agent-tree', content: children }] : []
