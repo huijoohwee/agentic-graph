@@ -1,18 +1,18 @@
 ---
 title: "Agentic-Graph — Native Canvas Authoring, Prompt-to-Canvas Turns and Replay"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
-version: "0.1.0"
-revision: "0.1.0"
-date: "2026-11-28"
+version: "0.1.1"
+revision: "0.1.1"
+date: "2026-12-20"
 lang: "en-US"
 frontmatter_contract: "required"
 owner: "Technical Writer function"
 continuity_id: "PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001"
-prd_revision: "0.1.0"
-tad_revision: "0.1.0"
-adr_revision: "0.1.0"
-mvp_revision: "0.1.0"
-gtm_revision: "0.1.0"
+prd_revision: "0.1.1"
+tad_revision: "0.1.1"
+adr_revision: "0.1.1"
+mvp_revision: "0.1.1"
+gtm_revision: "0.1.1"
 local_rung: "spec-complete"
 delivered_rung: "undocumented"
 lane: "authoring"
@@ -28,9 +28,9 @@ runtime_readiness_policy: "fail-closed"
 
 # Agentic-Graph — Native Canvas Authoring, Prompt-to-Canvas Turns and Replay
 
-**Join:** `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.1.0`. One combined artifact; five addressable section roles.
+**Join:** `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.1.1`. One combined artifact; five addressable section roles.
 
-This artifact is a reference implementation of the guideline for the native stack. Repository names below are capability owners, not vendors. It plans work only: every rung is `spec-complete` or lower, and no feature claim here is runtime evidence.
+This artifact is a reference implementation of the guideline for the native stack. Repository names below are capability owners, not vendors. The full plan remains `spec-complete`. The drawing handoff below records evidence for the integrated subset and its limits.
 
 ## Identity and opening directive (CID)
 
@@ -151,7 +151,7 @@ Ranking: P-01 first (nearest to built, source-evidenced), then P-03, P-02, P-04.
 ### Dependencies, ecosystem outcome and reuse outcome
 
 - **Dependencies**: a Design System release carrying the tool role map; a Gateway release carrying four presets; Graph pin updates to both; a green fleet design-conformance gate.
-- **Ecosystem outcome and evidence**: user and operator are the same solo builder and there is no payer yet. Value exchanged is time to a usable, reversible diagram. Evidence is hypothesis only; the measurable outcome and window are the ranked next outcome above. Joins the TAD Ecosystem Contract at `@0.1.0`.
+- **Ecosystem outcome and evidence**: user and operator are the same solo builder and there is no payer yet. Value exchanged is time to a usable, reversible diagram. Evidence is hypothesis only; the measurable outcome and window are the ranked next outcome above. Joins the TAD Ecosystem Contract at `@0.1.1`.
 - **Reuse outcome**: observed duplication is two holders of tool state, plus direct icon imports where a central role map is required. Baseline and target integration time, repeated actions and support cost are unmeasured, so savings stay unclaimed. Joins the TAD reuse record.
 
 ### Open questions
@@ -431,7 +431,7 @@ Not applicable: no asset, payment or settlement moves in this increment. Reviewe
 
 ### Deployment strategy
 
-Source release only: one protected pull request per repository, merged by the required integration gate. No deployment is in scope. Rollback: restore the previous Design System and Gateway pins in Graph and revert the pull request. Human gates: protected review and merge in each repository; the protected `production` environment authorization for any promotion.
+The original plan covers source release only. The Graph production-activation binding requires separate delivery proof for the integrated drawing increment. Production is deferred pending current provider hard-cap and headroom evidence. Rollback of source uses a reviewed revert and prior pins. Any deployed rollback requires the protected product controller and its retained predecessor.
 
 ### Diagram register
 
@@ -501,7 +501,7 @@ No canvas-renderable claim is made, so projected counts are zero; the counts bel
 
 ### MVP: Authorable canvas and one reversible prompt turn
 
-**Projects**: PRD Must features F-01 to F-03 · TAD components C-01 to C-06 · ADR-01 at `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.1.0`.
+**Projects**: PRD Must features F-01 to F-03 · TAD components C-01 to C-06 · ADR-01 at `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.1.1`.
 
 | Feature | VCC | Evidence Reference | Local rung | Delivered rung |
 |---|---|---|---|---|
@@ -520,11 +520,15 @@ No canvas-renderable claim is made, so projected counts are zero; the counts bel
 | Connect two nodes | 30 s | Pick the edge tool; both tool surfaces agree; an edge is authored |
 | Close | 15 s | The document diff shows the edge as source |
 
+**Drawing increment handoff, 2026-12-20** · Graph supports labeled text diagrams in the existing 2D renderer, editable Sketch on Canvas demos and Explorer demo focus. Shared invocation chips use the pinned Design System owner. [Source integration](https://github.com/huijoohwee/agentic-graph/pull/2367) at `603620d66c35beeb40997ab93586cef2681b1b0c` and [protected gate](https://github.com/huijoohwee/agentic-graph/actions/runs/50643360337) passed. Earlier [diagram](https://github.com/huijoohwee/agentic-graph/pull/2362), [demo](https://github.com/huijoohwee/agentic-graph/pull/2364) and [Explorer](https://github.com/huijoohwee/agentic-graph/pull/2365) changes are integrated.
+**Readiness** · Development source integrated and local runtime probes passed. Production Release and deployed Runtime remain unverified. This partial drawing increment does not establish VCC-01 to VCC-08 or the timed walkthrough threshold. Cost and demand remain unmeasured.
+**Next bounded action** · Graph release owner rechecks current provider hard $0 cap, eligible headroom, exact candidate and rollback evidence when available. Run the protected release workflow with separate candidate-bound authorization and record Dev, Prod and Runtime readbacks. Until then retain delivery pending.
+
 **Domain-object rubric**: unassessed; blocker for any rating is the absence of an observed walkthrough (owner Graph). **Min-viable scope**: F-01 to F-03. **Won't (this increment)**: the Won't row of the PRD.
 
 ### Roadmap
 
-**Owner and join**: one product-owned roadmap at `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.1.0`. Active-time figures are estimates.
+**Owner and join**: one product-owned roadmap at `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.1.1`. Active-time figures are estimates.
 
 | Phase / outcome | Pain evidence / rank | Reuse / new delta / owner | Prerequisite / exit VCC | Bounds / wait condition | Stop, recovery / next check |
 |---|---|---|---|---|---|
@@ -540,7 +544,7 @@ No canvas-renderable claim is made, so projected counts are zero; the counts bel
 
 ### GTM: Solo builders and small teams explaining systems
 
-**Projects**: MVP slice · pain P-01 to P-04 · WTP evidence none at `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.1.0`.
+**Projects**: MVP slice · pain P-01 to P-04 · WTP evidence none at `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.1.1`.
 
 | Stream | Segment exists now | Distance to first dollar | Mechanism | Demand | Collected revenue |
 |---|---|---|---|---|---|
@@ -555,27 +559,27 @@ No canvas-renderable claim is made, so projected counts are zero; the counts bel
 |---|---|---|---|---|---|---|
 | 2026-11-28 · discover | Solo builder / none · S-1 / unknown | Plan authored · no experiment | Graph · 3 of 5 walkthroughs in 60 s or less | H-01 · 3 of 5 / one week after local proof | USD 0 · system operating rule; runway unknown | continue or stop · H-01 result |
 
-**Join**: `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.1.0` · **As of**: 2026-11-28 · **Owner**: Technical Writer function
+**Join**: `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.1.1` · **As of**: 2026-12-20 · **Owner**: Technical Writer function
 **0**: a source-evidenced tooling gap plus three unvalidated pains; willingness to pay unknown. **1**: MVP slice at `dev-proven` with H-01 met, solo-builder segment, observed over one week.
 
 | Domain ID | Decision | Source section@revision | Evidence / gap | Owner | Next check / trigger |
 |---|---|---|---|---|---|
-| C01 | covered | PRD@0.1.0 | Pain unvalidated; P-01 source evidence | Product Manager | H-01 walkthroughs |
-| C02 | deferred | GTM@0.1.0 | No sizing; needs two methods | Solo Founder | before any audience action |
-| C03 | covered | ADR-01, GTM@0.1.0 | Alternatives recorded; price unknown | Solo Founder | H-03 |
-| C04 | covered | PRD@0.1.0 | VCC-01 to VCC-08 stated, unproven | Product Manager | MVP checks |
-| C05 | covered | TAD@0.1.0 | Owners and flows grounded in source | System Architect | re-ground on any upstream revision |
-| C06 | covered | TAD quality attributes@0.1.0 | AI evaluation not yet defined beyond schema checks | System Architect | phase 4 entry |
-| C07 | covered | ADR-01 to ADR-03@0.1.0 | Proposed, not accepted | System Architect | alignment review |
-| C08 | covered | MVP@0.1.0 | No Evidence Reference | Engineering Lead | MVP checks |
-| C09 | deferred | GTM@0.1.0 | Channel and retention unknown; depends on MVP local proof | Solo Founder | after H-01 |
+| C01 | covered | PRD@0.1.1 | Pain unvalidated; P-01 source evidence | Product Manager | H-01 walkthroughs |
+| C02 | deferred | GTM@0.1.1 | No sizing; needs two methods | Solo Founder | before any audience action |
+| C03 | covered | ADR-01, GTM@0.1.1 | Alternatives recorded; price unknown | Solo Founder | H-03 |
+| C04 | covered | PRD@0.1.1 | VCC-01 to VCC-08 stated, unproven | Product Manager | MVP checks |
+| C05 | covered | TAD@0.1.1 | Owners and flows grounded in source | System Architect | re-ground on any upstream revision |
+| C06 | covered | TAD quality attributes@0.1.1 | AI evaluation not yet defined beyond schema checks | System Architect | phase 4 entry |
+| C07 | covered | ADR-01 to ADR-03@0.1.1 | Proposed, not accepted | System Architect | alignment review |
+| C08 | covered | MVP@0.1.1 | No Evidence Reference | Engineering Lead | MVP checks |
+| C09 | deferred | GTM@0.1.1 | Channel and retention unknown; depends on MVP local proof | Solo Founder | after H-01 |
 | C10 | deferred | — | No support process; depends on a pilot | Solo Founder | first pilot |
-| C11 | deferred | Grounding record@0.1.0 | Reference-use restriction recorded; other obligations not reviewed | Solo Founder | before any external commitment |
+| C11 | deferred | Grounding record@0.1.1 | Reference-use restriction recorded; other obligations not reviewed | Solo Founder | before any external commitment |
 | C12 | deferred | — | No model; USD 0 operating rule only | Financial Modeler | first priced offer |
 | C13 | not-applicable | — | Bootstrap at USD 0, no ask; reviewer Solo Founder / AI Orchestrator | Solo Founder | any funding decision |
-| C14 | covered | TAD deployment strategy, roadmap@0.1.0 | No lane started; no receipts | Engineering Lead | START of phase 1 |
+| C14 | covered | TAD deployment strategy, roadmap@0.1.1 | No lane started; no receipts | Engineering Lead | START of phase 1 |
 | C15 | deferred | — | No audience decision pending | Solo Founder | first audience request |
-| C16 | covered | CID decision record, GTM@0.1.0 | Thresholds stated, no actuals | Solo Founder | H-01 result |
+| C16 | covered | CID decision record, GTM@0.1.1 | Thresholds stated, no actuals | Solo Founder | H-01 result |
 
 **Coverage**: 16/16 dispositioned; 9/15 covered; 6 deferred; 1 not applicable.
 **Local / delivered readiness**: `spec-complete` / `undocumented`, separate from coverage.
