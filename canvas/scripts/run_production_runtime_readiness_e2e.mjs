@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { createServer } from 'node:net'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -298,6 +298,7 @@ async function verifyReadinessDemoJourney() {
   const env = {
     ...process.env,
     npm_config_ignore_scripts: 'true',
+    AGENTIC_GRAPH_PROJECT_STORE: await realpath(await mkdtemp(path.join(tempRoot, 'project-store-'))),
   }
   server = spawnServer(process.execPath, [runtimeDemoLauncher, '--host', '127.0.0.1', '--port', String(readinessPort), '--strictPort'], {
     cwd: graphRoot, env,
