@@ -1,7 +1,6 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import MarkdownPreview from '@/features/markdown/ui/MarkdownPreview'
-import { DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME } from '@/features/markdown/ui/dataViewChipStyles'
 import { normalizeEscapedInlineMediaMarkdown } from '@/features/markdown/ui/inlineMediaMarkdown'
 import { buildInlineMediaEmbed } from '@/lib/command-menu/inlineCommandMenuCatalog'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
@@ -298,7 +297,7 @@ export async function testMarkdownPreviewViewerMediaDefaultsToInlineChip() {
     if (download) throw new Error(`expected default Viewer chip media to omit full-media download chrome, html=${container.innerHTML}`)
     const keywordChip = container.querySelector('[data-kg-card-inline-keyword-pill="1"]') as HTMLElement | null
     if (!keywordChip) throw new Error(`expected # keyword to reuse shared inline chip utility in Viewer, html=${container.innerHTML}`)
-    for (const expectedClass of DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME.split(/\s+/).filter(Boolean)) {
+    for (const expectedClass of ['agentic-inline-chip']) {
       if (!keywordChip.className.includes(expectedClass)) {
         throw new Error(`expected Viewer # chip to include shared inline class ${expectedClass}, got ${keywordChip.className}`)
       }

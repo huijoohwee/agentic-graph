@@ -6,7 +6,7 @@ import { CardPreviewInlineMediaPill } from '@/lib/cards/CardPreviewInlineMediaPi
 import { InlineMediaCommandThumbnail } from '@/lib/command-menu/InlineMediaCommandThumbnail'
 import { splitInvocationTokenSegments, type InvocationTokenKind } from '@/lib/markdown/invocationTokens'
 import { getUiSectionStatusChipClassName } from '@/lib/ui/sectionChipChrome'
-import { UI_TEXT_TRUNCATE_CHIP } from '@/lib/ui/textLayout'
+import { DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS } from '@/lib/ui/designSystemInlineChip'
 import { readComposerInvocationSourceTitle } from '@/lib/ui/textareaInvocationProjectionInvocation'
 import { collectTextareaInvocationSourceBindings } from '@/lib/ui/textareaInvocationSourceBindings'
 import {
@@ -93,7 +93,6 @@ const collectSourceBindingParts = (content: string): FloatingPanelChatSourceBind
 
 const readMessageInvocationChipClassName = (token: string): string => resolveInlineInvocationChipClassName({
   value: token,
-  extraClassName: 'mx-0.5 inline-flex align-baseline no-underline',
 })
 
 const renderFloatingPanelChatInvocationChip = (
@@ -111,7 +110,7 @@ const renderFloatingPanelChatInvocationChip = (
       className={readMessageInvocationChipClassName(token)}
       {...agenticAttrs}
     >
-      <span className={UI_TEXT_TRUNCATE_CHIP}>{token}</span>
+      <span className={DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS}>{token}</span>
     </span>
   )
 }
@@ -188,9 +187,9 @@ const renderFloatingPanelChatSourceBinding = (
       rel="noopener noreferrer"
       data-kg-chat-message-source-binding="1"
       title={`${label}\nSource: ${part.url}`}
-      className={`${readMessageInvocationChipClassName(label)} cursor-pointer hover:underline`}
+      className={readMessageInvocationChipClassName(label)}
     >
-      <span className={UI_TEXT_TRUNCATE_CHIP}>{label}</span>
+      <span className={DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS}>{label}</span>
     </a>
   )
 }

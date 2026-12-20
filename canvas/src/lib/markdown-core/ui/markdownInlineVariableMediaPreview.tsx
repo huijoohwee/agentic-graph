@@ -9,7 +9,6 @@ import {
   collectMarkdownVariableSsotEntries,
   parseMarkdownVariableTokens,
 } from '@/features/markdown/ui/markdownVariableReferences'
-import { DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME } from '@/features/markdown/ui/dataViewChipStyles'
 import type { InlineRenderOpts, MarkdownVariablePreview } from '@/features/markdown/ui/MarkdownRendererTypes'
 import { isSafeHref, isSafeMediaSrc, resolveHref } from '@/features/markdown/ui/markdownPreviewLinks'
 import {
@@ -142,7 +141,7 @@ export function renderMarkdownVariableReferenceChip(args: {
           <InlineMediaCommandThumbnail kind={mediaPreview.kind} thumbnailUrl={mediaPreview.thumbnailUrl} variant="inline" />
           <span className={CARD_MARKDOWN_PREVIEW_INLINE_MEDIA_LABEL_CLASS_NAME}>{atToken}</span>
         </>
-      ) : value != null ? <span data-kg-var-rendered-value={args.key}>{value}</span> : renderMarkdownSigilInlineText(atToken, { keywordChipClassName: DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME })}
+      ) : value != null ? <span data-kg-var-rendered-value={args.key}>{value}</span> : renderMarkdownSigilInlineText(atToken)}
     </a>
   )
 }

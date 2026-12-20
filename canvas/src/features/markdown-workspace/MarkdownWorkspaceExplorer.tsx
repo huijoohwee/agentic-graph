@@ -1,5 +1,5 @@
 import React from 'react'
-import { LoaderCircle, RefreshCcw } from 'lucide-react'
+import { FileText, Files, LoaderCircle, RefreshCcw } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import type { WorkspaceDeleteMode, WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { ancestorPathsForWorkspacePath } from '@/features/workspace-fs/path'
@@ -284,10 +284,16 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
               </span>
             ) : null}
             <span className={`${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}>{focusDemoFile ? 1 : sourceFileCount + (matchesAgentMissionSource(search) ? 1 + Number(!!missionInspection) : 0)}</span>
-            {demoFile && !search.trim() && <button type="button" className={`${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary} underline`}
-              onClick={() => setExpandedDemoPath(focusDemoFile ? demoFile.path : null)}>
-              {focusDemoFile ? 'Show all files' : 'Focus demo file'}
-            </button>}
+            {demoFile && !search.trim() && <ExplorerToolbarIconButton
+              ariaLabel="Focus demo file"
+              title={focusDemoFile ? 'Show all files' : 'Focus demo file'}
+              ariaPressed={focusDemoFile}
+              onClick={() => setExpandedDemoPath(focusDemoFile ? demoFile.path : null)}
+            >
+              {focusDemoFile
+                ? <Files className={`${UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME} shrink-0`} aria-hidden="true" />
+                : <FileText className={`${UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME} shrink-0`} aria-hidden="true" />}
+            </ExplorerToolbarIconButton>}
             <ExplorerToolbarIconButton ariaLabel="Refresh Source Files" title="Refresh Source Files" onClick={handleRefresh}>
               <RefreshCcw className={`${UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME} shrink-0`} />
             </ExplorerToolbarIconButton>

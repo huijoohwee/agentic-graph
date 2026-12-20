@@ -1,6 +1,5 @@
 import React from 'react'
 import {
-  DATA_VIEW_CHIP_ROW_CLASSNAME,
   readInlineKeywordChipLabel,
   resolveInlineInvocationChipClassName,
   splitInlineKeywordChipTokens,
@@ -18,7 +17,6 @@ type MarkdownSigilTextOptions = {
   maxAnnotations?: number
   maxScanChars?: number
   highlightClassName?: string
-  keywordChipClassName?: string
   renderKeywordChip?: (args: { value: string; label: string; className: string }) => React.ReactNode | null
 }
 
@@ -56,7 +54,6 @@ export const renderMarkdownSigilInlineText = (
       if (segment.kind === 'text') return <React.Fragment key={`text-${index}`}>{segment.value}</React.Fragment>
       const className = resolveInlineInvocationChipClassName({
         value: segment.value,
-        baseClassName: options?.keywordChipClassName || DATA_VIEW_CHIP_ROW_CLASSNAME,
       })
       const customChip = options?.renderKeywordChip?.({
         value: segment.value,
@@ -104,10 +101,9 @@ export const MarkdownSigilText = React.memo(function MarkdownSigilText(props: Ma
       maxAnnotations: props.maxAnnotations,
       maxScanChars: props.maxScanChars,
       highlightClassName: props.highlightClassName,
-      keywordChipClassName: props.keywordChipClassName,
       renderKeywordChip: props.renderKeywordChip,
     }),
-    [props.highlightClassName, props.keywordChipClassName, props.maxAnnotations, props.maxScanChars, props.renderKeywordChip, props.text],
+    [props.highlightClassName, props.maxAnnotations, props.maxScanChars, props.renderKeywordChip, props.text],
   )
   return (
     <Tag className={props.className} title={props.title}>

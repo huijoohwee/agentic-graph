@@ -69,9 +69,9 @@ export const FLOATING_PANEL_CHAT_COMPOSER_PROJECTED_LAYOUT_CLASS_NAME =
   'kg-floating-chat-composer-projected leading-6 [--kg-multiline-text-input-editor-height:6.75rem] [--kg-multiline-text-input-editor-min-height:6.75rem]'
 export const TEXTAREA_INVOCATION_PROJECTED_LAYOUT_CLASS_NAME = 'kg-floating-chat-composer-projected'
 const FLOATING_PANEL_CHAT_COMPOSER_VISIBLE_INVOCATION_CHIP_CLASS_NAME =
-  'absolute left-0 top-1/2 w-full max-w-full -translate-y-1/2 !border-0 !px-0 shadow-[inset_0_0_0_1px_var(--kg-border)]'
+  'absolute top-1/2 w-max max-w-none -translate-y-1/2 [inset-inline-start:calc(-1*(var(--agentic-control-padding-inline)+var(--agentic-control-border-width)))]'
 const FLOATING_PANEL_CHAT_COMPOSER_INVOCATION_METRIC_CLASS_NAME =
-  `relative inline-block overflow-hidden align-baseline [--kg-inline-chip-shell-extra:0px] ${UI_INLINE_CHIP_SHELL_15CH_CLASSNAME}`
+  `relative inline-block align-baseline [--kg-inline-chip-shell-extra:0px] ${UI_INLINE_CHIP_SHELL_15CH_CLASSNAME}`
 const TEXTAREA_INVOCATION_OVERLAY_BASE_CLASS_NAME =
   'pointer-events-none absolute inset-0 z-10 overflow-hidden whitespace-pre-wrap break-words'
 

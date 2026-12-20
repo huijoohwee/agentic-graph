@@ -4,7 +4,7 @@ import {
   CARD_MARKDOWN_PREVIEW_INLINE_MEDIA_LABEL_CLASS_NAME,
   CARD_MARKDOWN_PREVIEW_INLINE_MEDIA_PILL_CLASS_NAME,
 } from '@/lib/cards/cardMarkdownPreviewUtils'
-import { DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME } from '@/features/markdown/ui/dataViewChipStyles'
+import { resolveInlineInvocationChipClassName } from '@/features/markdown/ui/dataViewChipStyles'
 import { UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 import { UI_INLINE_CHIP_LABEL_15CH_CLASSNAME, UI_INLINE_CHIP_SHELL_15CH_CLASSNAME, UI_INLINE_MEDIA_CHIP_SHELL_15CH_CLASSNAME, UI_INLINE_TEXT_PILL_HEIGHT_CLASSNAME } from '@/lib/ui/textLayout'
 
@@ -48,9 +48,10 @@ export function testMarkdownMediaUsesSharedResponsiveOwners() {
     if (!CARD_MARKDOWN_PREVIEW_INLINE_MEDIA_PILL_CLASS_NAME.includes(className)) {
       throw new Error(`expected @ media chip to reuse ${className}, got ${CARD_MARKDOWN_PREVIEW_INLINE_MEDIA_PILL_CLASS_NAME}`)
     }
-    if (!DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME.includes(className)) {
-      throw new Error(`expected invocation chips to reuse ${className}, got ${DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME}`)
-    }
+  }
+  const invocationClass = resolveInlineInvocationChipClassName({ value: '/canvas.project' })
+  if (!invocationClass.split(' ').includes('agentic-inline-chip') || invocationClass.includes('kg-inline-chip-shell')) {
+    throw new Error(`expected invocation chips to use the Design System presentation, got ${invocationClass}`)
   }
   for (const snippet of [
     '.kg-card-markdown-preview-media-frame',

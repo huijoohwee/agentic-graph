@@ -1,5 +1,5 @@
 import React from 'react'
-import { UI_INLINE_CHIP_LABEL_15CH_CLASSNAME } from '@/lib/ui/textLayout'
+import { DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS } from '@/lib/ui/designSystemInlineChip'
 
 const PROJECTED_CARET_CLASS_NAME =
   'relative z-20 inline-block h-[1em] w-0 border-l border-[color:var(--kg-text-primary)] align-[-0.125em] opacity-95'
@@ -13,7 +13,7 @@ export function renderTextareaInvocationVisibleTokenText(displayText: string): R
   const sigil = text.startsWith('/') || text.startsWith('#') || text.startsWith('@') ? text.slice(0, 1) : ''
   return (
     <span
-      className={`inline-block min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap ${sigil ? UI_INLINE_CHIP_LABEL_15CH_CLASSNAME : ''}`}
+      className={`inline-block min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap ${sigil ? DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS : ''}`}
       data-kg-textarea-invocation-token-text="1"
       data-kg-textarea-invocation-token-sigil={sigil || undefined}
       data-kg-textarea-invocation-token-label={sigil ? '1' : undefined}

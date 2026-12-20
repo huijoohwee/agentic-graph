@@ -23,6 +23,7 @@ import type { LiveCanvasHeroSource } from '@/features/canvas/use-agentic-graph-l
 import type { SourceFile } from '@/hooks/store/types'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { normalizeInvocationTokenSpacing } from '@/lib/markdown/invocationTokens'
+import { DESIGN_SYSTEM_INLINE_CHIP_CLASS, DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS } from '@/lib/ui/designSystemInlineChip'
 import {
   GENERATION_KIND_INVOCATIONS,
   GENERATION_PROVIDER_INVOCATIONS,
@@ -210,7 +211,7 @@ export function LiveCanvasHeroEditorial(props: LiveCanvasHeroEditorialProps) {
                       <button
                         key={parameter}
                         type="button"
-                        className={`shrink-0 rounded-full border px-2.5 py-1 font-mono text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--kg-canvas-accent)] ${active ? 'border-[var(--kg-canvas-accent)] bg-[color-mix(in_srgb,var(--kg-canvas-accent)_16%,transparent)] text-[var(--kg-text-primary)]' : 'border-[color:var(--kg-border)] bg-[color:var(--kg-panel-bg)]/70 text-[var(--kg-text-secondary)] hover:text-[var(--kg-text-primary)]'}`}
+                        className={`${DESIGN_SYSTEM_INLINE_CHIP_CLASS} ${active ? 'border-[var(--kg-canvas-accent)] bg-[color-mix(in_srgb,var(--kg-canvas-accent)_16%,transparent)] text-[var(--kg-text-primary)]' : 'border-[color:var(--kg-border)] bg-[color:var(--kg-panel-bg)]/70 text-[var(--kg-text-secondary)] hover:text-[var(--kg-text-primary)]'}`}
                         aria-pressed={active}
                         title={`${active ? 'Remove' : 'Add'} ${parameter}`}
                         data-kg-live-canvas-hero-prompt-parameter={parameter}
@@ -251,7 +252,7 @@ export function LiveCanvasHeroEditorial(props: LiveCanvasHeroEditorialProps) {
                         })}
                         {...attrs}
                       >
-                        {invocation.token}
+                        <span className={DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS}>{invocation.token}</span>
                       </button>
                     )
                   })}</nav>

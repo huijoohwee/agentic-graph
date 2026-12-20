@@ -35,7 +35,6 @@ import { CardMediaPreview } from '@/lib/cards/CardMediaPreview'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { MARKDOWN_INLINE_CODE_VIEW_CLASS } from '@/features/markdown/ui/markdownInlineCodeParity'
 import { parseMarkdownInlineCodeSemantic, parseMarkdownSigil, readMarkdownSigilInlineStyle } from '@/features/markdown/ui/markdownSigil'
-import { DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME } from '@/features/markdown/ui/dataViewChipStyles'
 import { renderAgenticOsInlineCodeInvocationLinks } from '@/features/agentic-os/agenticOsInvocationChips'
 import { parseMarkdownVariableTokens } from '@/features/markdown/ui/markdownVariableReferences'
 import { renderInlineHtmlElement, renderInlineHtmlToken } from './markdownInlineHtmlToken'
@@ -395,7 +394,7 @@ export const renderInlineTokens = (tokens: Token[] | undefined, opts: InlineRend
               if (p.kind !== 'url') {
                 return (
                   <React.Fragment key={k}>
-                    {renderMarkdownSigilInlineText(p.value, { keywordChipClassName: DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME })}
+                    {renderMarkdownSigilInlineText(p.value)}
                   </React.Fragment>
                 )
               }

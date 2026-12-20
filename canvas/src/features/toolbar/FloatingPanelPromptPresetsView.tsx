@@ -44,7 +44,6 @@ const defaultFloatingPanelPromptPresetsRuntime: FloatingPanelPromptPresetsRuntim
 function renderPromptPresetTokenChip(preset: PresetSummary): React.ReactNode {
   const className = resolveInlineInvocationChipClassName({
     value: preset.slashCommand,
-    extraClassName: 'max-w-[7.5rem]',
   })
   const chip = renderAgenticOsInvocationKeywordChip({ value: preset.slashCommand, className })
   if (React.isValidElement<{ className?: string }>(chip)) {

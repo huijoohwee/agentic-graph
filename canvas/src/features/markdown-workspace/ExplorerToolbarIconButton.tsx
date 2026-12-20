@@ -11,6 +11,7 @@ type ExplorerToolbarIconButtonProps = {
   draggable?: boolean
   ariaHaspopup?: React.AriaAttributes['aria-haspopup']
   ariaExpanded?: boolean
+  ariaPressed?: boolean
   type?: 'button' | 'submit' | 'reset'
 }
 
@@ -24,6 +25,7 @@ export function ExplorerToolbarIconButton(props: ExplorerToolbarIconButtonProps)
     draggable,
     ariaHaspopup,
     ariaExpanded,
+    ariaPressed,
     type = 'button',
   } = props
 
@@ -42,6 +44,7 @@ export function ExplorerToolbarIconButton(props: ExplorerToolbarIconButtonProps)
       draggable={draggable}
       aria-haspopup={ariaHaspopup}
       aria-expanded={ariaExpanded}
+      aria-pressed={ariaPressed}
     >
       {children}
     </button>
