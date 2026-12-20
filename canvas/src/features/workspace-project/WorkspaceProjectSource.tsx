@@ -1,5 +1,6 @@
 import React from 'react'
 import type { WorkspaceEntry } from '@/features/workspace-fs/types'
+import { useAgentRunWorkspace } from '@/features/agent-ready/agentRunInspectionStore'
 
 const root = '/.workspace/projects'
 type Selection = { path: string; projectId?: string; filePath?: string }
@@ -137,7 +138,11 @@ const DashboardSurface = React.lazy(() => import('@/components/DashboardCanvas/S
 
 export function useWorkspaceProjectSurface(missionPath: string | null) {
   const project = useWorkspaceProjectSelection()
-  return { localProject: project && !missionPath ? project : null, showMissionDashboard: !!missionPath && missionPath.endsWith('/project.md') }
+  const workspace = useAgentRunWorkspace()
+  // A default run inspection can use the Markdown preview. An explicit project
+  // selection opens the dashboard in the document area.
+  return { localProject: project && !missionPath ? project : null,
+    showMissionDashboard: !!missionPath && workspace?.source === missionPath && missionPath.endsWith('/project.md') }
 }
 
 export function useResetWorkspaceProjectOnPathChange(path: string | null) {
