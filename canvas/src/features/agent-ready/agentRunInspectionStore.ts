@@ -39,8 +39,9 @@ export function activateAgentRunWorkspace(view: AgentRunView = 'topology', surfa
   selectedFolder = null
   workspace = { ...workspace, view, source }
   if (snapshot) snapshot = { ...snapshot, view }
+  const missionDocument = surface === 'editor' && source?.endsWith('/project.md')
   useGraphStore.getState().setWorkspaceViewState({ mode: surface,
-    paneOpen: surface === 'editor' && !window.matchMedia('(max-width: 768px), (pointer: coarse)').matches })
+    paneOpen: surface === 'editor' && !missionDocument && !window.matchMedia('(max-width: 768px), (pointer: coarse)').matches })
   emit()
 }
 function listenForRevocation() {

@@ -133,11 +133,11 @@ export function useWorkspaceProjectSource() {
 }
 
 const WorkspaceProjectPanel = React.lazy(() => import('./WorkspaceProjectPanel'))
-const AgentMissionOverview = React.lazy(() => import('@/features/agent-ready/AgentMissionOverview'))
+const DashboardSurface = React.lazy(() => import('@/components/DashboardCanvas/Surface'))
 
 export function useWorkspaceProjectSurface(missionPath: string | null) {
   const project = useWorkspaceProjectSelection()
-  return { localProject: project && !missionPath ? project : null, showMissionDashboard: !!missionPath && (missionPath.endsWith('/project.md') || missionPath.endsWith('/agent-mission.manifest.json')) }
+  return { localProject: project && !missionPath ? project : null, showMissionDashboard: !!missionPath && missionPath.endsWith('/project.md') }
 }
 
 export function useResetWorkspaceProjectOnPathChange(path: string | null) {
@@ -156,11 +156,8 @@ export function WorkspaceProjectDocumentSurface({ project, showMissionDashboard,
       <WorkspaceProjectPanel key={project.path} projectId={project.projectId} filePath={project.filePath} />
     </React.Suspense>
   </div>
-  return <div className="flex min-w-0 min-h-0 flex-1 flex-col overflow-hidden">
-    {showMissionDashboard && <details open className="max-h-[45vh] overflow-auto border-b">
-      <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Agent Mission Manifest Dashboard</summary>
-      <React.Suspense fallback={<p role="status">Loading mission dashboard…</p>}><AgentMissionOverview /></React.Suspense>
-    </details>}
-    {children}
+  if (showMissionDashboard) return <div className="relative min-w-0 min-h-0 flex-1" aria-label="Agent Mission Manifest Dashboard">
+    <React.Suspense fallback={<p role="status">Loading mission dashboard…</p>}><DashboardSurface missionDocument /></React.Suspense>
   </div>
+  return <div className="flex min-w-0 min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
 }

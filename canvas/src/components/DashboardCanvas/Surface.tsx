@@ -12,8 +12,8 @@ const MultiDimTable = React.lazy(() => import('@/features/markdown-workspace/mai
   .then(module => ({ default: module.MultiDimTableSurface })))
 
 /** One original Dashboard layout; Mission contributes widgets, never another renderer. */
-export default function DashboardSurface({ active = true, preview = false, onOpenWorkspace }: {
-  active?: boolean; preview?: boolean; onOpenWorkspace?: () => void
+export default function DashboardSurface({ active = true, preview = false, missionDocument = false, onOpenWorkspace }: {
+  active?: boolean; preview?: boolean; missionDocument?: boolean; onOpenWorkspace?: () => void
 }) {
   const workspace = useAgentRunWorkspace()
   const saved = useDashboardWidgets()
@@ -24,7 +24,7 @@ export default function DashboardSurface({ active = true, preview = false, onOpe
   const mission = <React.Suspense fallback={<p role="status">Loading Mission widgets…</p>}><Mission key={retained ? saved.sourcePath : 'live'} retained={retained} retainedSpanId={spanId} onRetainedSpan={setSpanId} retainedView={view} onRetainedView={setView} workspace={!!workspace} preview={preview || !workspace} onOpenWorkspace={onOpenWorkspace} /></React.Suspense>
   return <section aria-label="Dashboard" data-renderer="dashboard" className="relative h-full min-h-0 min-w-0">
     <DashboardCanvas active retainedSpanId={spanId} onRetainedSpan={setSpanId} overview={workspace || retained ? <React.Suspense fallback={<p role="status">Loading Mission evidence…</p>}><MissionOverview retained={retained} retainedSpanId={spanId} onRetainedSpan={setSpanId} onRetainedView={setView}>{mission}</MissionOverview></React.Suspense> : undefined}
-      insights={preview ? undefined : <>
+      insights={preview || missionDocument ? undefined : <>
         {!workspace && !saved.dashboard && <CollapsibleSection key={saved.scope} title={MARKDOWN_DATA_VIEW_COPY.titleDefault} defaultCollapsed>
           <section className="h-[min(65vh,640px)] min-w-0">
             <React.Suspense fallback={<p role="status">Loading table…</p>}>
