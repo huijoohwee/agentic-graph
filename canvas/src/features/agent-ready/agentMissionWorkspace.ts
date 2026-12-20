@@ -17,8 +17,8 @@ export function agentMissionWorkspace(trace?: RunTrace | null, codebase?: Missio
   const entries = [entry(AGENT_MISSION_SOURCE_ROOT, '/', '.workspace', 'folder')]
   if (trace) {
     entries.push(entry(root, AGENT_MISSION_SOURCE_ROOT, id, 'folder'))
-    entries.push(entry(manifestPath, root, manifest ? 'agent-mission.manifest.json' : 'agent-mission.inspection.json', 'file'))
   }
+  entries.push(entry(manifestPath, root, manifest ? 'agent-mission.manifest.json' : 'agent-mission.inspection.json', 'file'))
   // The local project lives directly under .workspace until a mission supplies its own identity.
   entries.push(entry(markdownPath, root, 'project.md', 'file'))
   const references = new Map<string, Record<string, unknown>>()
@@ -52,7 +52,7 @@ export function resolveAgentMissionSource(trace: RunTrace | null | undefined, so
   if (source === null) return null
   const projection = existing ?? agentMissionWorkspace(trace, codebase)
   return projection.entries.some(row => row.kind === 'file' && row.path === source) ? source!
-    : trace ? projection.manifestPath : null
+    : projection.manifestPath
 }
 
 /** Resolve only this trace's native virtual documents; archive text is never reconstructed or relabeled. */
