@@ -5,6 +5,8 @@ import type { RunTrace } from '@/features/agent-ready/missionControlProjection'
 export function testAgentMissionProjectContext() {
   const trace = {
     runId: 'unrelated-run', status: 'failed',
+    workflowManifest: { value: { source: { repository: 'github.com/example/source' },
+      members: [{ id: 'device-a', file: 'a.json', digest: 'member-digest' }] } },
     context: { projectId: 'project-a', goalId: 'goal-a', taskId: 'task-a',
       plan: { repository: 'github.com/example/plans', path: 'docs/a.md', revision: 'a'.repeat(40), digest: 'plan-digest', continuityId: 'continuity' } },
     profile: { workflow: { source: { repository: 'github.com/example/source', revision: 'b'.repeat(40), tree: 'tree-a' },

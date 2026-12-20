@@ -4,14 +4,16 @@ const text = (value: unknown): string | null => typeof value === 'string' && val
 
 /** Project facts come only from the current observation's context and source references. */
 export function agentMissionProjectModel(trace?: RunTrace | null) {
-  const workflow = record(trace?.workflowManifest?.value ?? trace?.profile.workflow)
+  const manifest = record(trace?.workflowManifest?.value), workflow = record(trace?.profile.workflow)
   const context = trace?.context
-  const plan = context?.plan ?? record(workflow.planning)
-  const source = record(workflow.source)
-  const members = (Array.isArray(workflow.members) ? workflow.members : []).map(value => {
+  const plan = context?.plan ?? record(workflow.planning ?? manifest.planning)
+  const source = record(workflow.source ?? manifest.source)
+  // Group manifests contain references. The observation resolves their source and worktree context.
+  const references = Array.isArray(workflow.members) ? workflow.members : Array.isArray(manifest.members) ? manifest.members : []
+  const members = references.map(value => {
     const member = record(value), origin = record(member.source), location = record(member.context)
     return { id: text(member.id), repository: text(origin.repository), revision: text(origin.revision),
-      worktree: text(location.worktreeId), manifest: text(member.manifest), digest: text(member.digest) }
+      worktree: text(location.worktreeId), manifest: text(member.manifest ?? member.file), digest: text(member.digest) }
   })
   return {
     project: text(context?.projectId), goal: text(context?.goalId), task: text(context?.taskId),
