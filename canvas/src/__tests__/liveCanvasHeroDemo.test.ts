@@ -19,6 +19,9 @@ import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 import { getWorkspaceFs, resetWorkspaceFsForTests } from '@/features/workspace-fs/workspaceFs'
 import { deriveGraphGroups } from '@/components/GraphCanvas/layout/graphGroups'
 import { isFlightSimRunReadyDemoActive } from '@/features/workspace-fs/workspaceRunReadyDemos'
+import { readNodeSketch } from '@/lib/graph/canvasSketch'
+import { extractYamlFrontmatterBlock } from '@/lib/markdown/frontmatter'
+import { load as loadYaml } from 'js-yaml'
 
 export async function testLiveCanvasHeroDemoDocumentMatchesConversation(): Promise<void> {
   const demos = parseLiveCanvasHeroDemos(readFileSync(resolve(process.cwd(), '..', LIVE_CANVAS_HERO_DEMO_SOURCE), 'utf8'))
@@ -53,15 +56,46 @@ export async function testLiveCanvasHeroDemoDocumentMatchesConversation(): Promi
     || sourceBackedGraph.graphData.nodes.some(node => node.properties.command)) {
     throw new Error('A source-backed preset without a Graph-owned example must open as a local, non-executing preview')
   }
+  const sketch = demos.find(demo => demo.id === 'canvas-sketch')
+  if (!sketch) throw new Error('Sketch on Canvas must have an authored demo')
+  const sketchPrompt = '/canvas.project @canvas #canvas\n\nSketch a robot pair-programming with a human'
+  const sketchDocument = buildLiveCanvasHeroDemoDocument({ id: sketch.id, prompt: sketchPrompt }, sketch, 'test-demo-canvas-sketch')
+  const sketchHeader = extractYamlFrontmatterBlock(sketchDocument.text)
+  const sketchView = sketchHeader && loadYaml(sketchHeader.yamlText) as Record<string, unknown>
+  const sketchGraph = tryParseMarkdownFrontmatterFlowGraph('demo.md', sketchDocument.text)?.graphData
+  if (!sketchView || sketchView.kgCanvas2dRenderer !== 'd3' || sketchView.kgCanvasRenderMode !== '2d'
+    || sketchGraph?.nodes.length !== 3 || sketchGraph.edges.length !== 2
+    || sketchGraph.nodes.some(node => !readNodeSketch(node))) {
+    throw new Error('Sketch Demo must use the native editable D3 sketch authoring path')
+  }
+  const editedSketch = buildLiveCanvasHeroDemoDocument({ id: sketch.id,
+    prompt: '/canvas.project @canvas #canvas\n\nDraw a red circle above a blue square' }, sketch, 'test-demo-edited-sketch')
+  const editedGraph = tryParseMarkdownFrontmatterFlowGraph('demo.md', editedSketch.text)?.graphData
+  if (editedGraph?.nodes.length !== 2 || editedGraph.nodes.some(node => !readNodeSketch(node))) {
+    throw new Error('Edited drawing prompts must use the same native sketch path')
+  }
+  let rejectedSketch = false
+  try { buildLiveCanvasHeroDemoDocument({ id: sketch.id, prompt: '/canvas.project @canvas #canvas\n\nUnrecognized request' }, sketch, 'test-invalid-sketch') }
+  catch { rejectedSketch = true }
+  if (!rejectedSketch) throw new Error('Unsupported sketch prompts must fail without a Storyboard fallback')
   const catalog = await loadPromptPresetCatalog(await createPresetWorkspace())
   if (isPromptPresetCatalogError(catalog)) throw new Error(catalog.error)
-  // Unique demo ids are enforced by the source parser. Additional demos may precede paired catalog integration.
-  // The loop still requires exactly one source-backed demo for every preset in this fixture.
+  // The catalog can contain presets without a Graph-authored demo. Verify their local preview too.
   const historyKeys = new Set<string>()
   for (const preset of catalog.presets) {
     const demo = demos.find(value => value.id === preset.id)
-    if (!demo) throw new Error(`Missing demo: ${preset.id}`)
-    const prompt = `${preset.prompt}\nUser-edited example constraint.`
+    if (!demo) {
+      const preview = buildLiveCanvasHeroDemoDocument({ id: preset.id, prompt: preset.prompt }, undefined, `test-preview-${preset.id}`)
+      if (!preview.text.includes('No model call, remote write, or target execution')
+        || !tryParseMarkdownFrontmatterFlowGraph('demo.md', preview.text)) throw new Error(`Invalid local preview: ${preset.id}`)
+      continue
+    }
+    const prompt = preset.id === 'canvas-sketch' ? preset.prompt : `${preset.prompt}\nUser-edited example constraint.`
+    if (demo.sourcePath) {
+      const seed = readFileSync(resolve(process.cwd(), '..', demo.sourcePath.slice(1)), 'utf8')
+      if (!isFlightSimRunReadyDemoActive(demo.sourcePath, seed)) throw new Error('Invalid canonical demo seed')
+      continue
+    }
     if (demo.repository) {
       const { restore } = initJsdomHarness()
       const previous = useGraphStore.getState()
@@ -115,20 +149,29 @@ export async function testLiveCanvasHeroDemoDocumentMatchesConversation(): Promi
     if (messages.length !== 2 || messages[0].content !== prompt || messages[1].content !== buildLiveCanvasHeroDemoReply(demo)
       || !text.includes(messages[1].content) || !text.includes(prompt)) throw new Error('Document and conversation must share the exact prompt and example response')
     const parsed = tryParseMarkdownFrontmatterFlowGraph('demo.md', text)
-    if (!parsed || parsed.graphData.nodes.length !== demo.outputs.length + 1) throw new Error(`Demo must parse the selected output graph: ${preset.id}`)
-    if (listDisplayRichMediaOverlayNodes({ nodes: parsed.graphData.nodes, renderMediaAsNodes: false,
-      canvasRenderMode: '2d', canvas2dRenderer: 'storyboard', poolMax: 24 }).length !== parsed.graphData.nodes.length) {
-      throw new Error('Example panels must remain visible when the previous physics view hid rich media')
+    if (preset.id === 'canvas-sketch') {
+      if (!parsed || parsed.graphData.nodes.some(node => !readNodeSketch(node))) throw new Error('Catalog sketch must remain editable')
+    } else {
+      if (!parsed || parsed.graphData.nodes.length !== demo.outputs.length + 1) throw new Error(`Demo must parse the selected output graph: ${preset.id}`)
+      if (listDisplayRichMediaOverlayNodes({ nodes: parsed.graphData.nodes, renderMediaAsNodes: false,
+        canvasRenderMode: '2d', canvas2dRenderer: 'storyboard', poolMax: 24 }).length !== parsed.graphData.nodes.length) {
+        throw new Error('Example panels must remain visible when the previous physics view hid rich media')
+      }
+      for (const output of demo.outputs) {
+        if (!parsed.graphData.nodes.some(node => node.properties.output === output.text)) throw new Error(`Missing example output: ${output.title}`)
+      }
+      if (parsed.graphData.nodes.some(node => node.properties.command)) throw new Error('Demo output nodes must not execute')
     }
-    for (const output of demo.outputs) {
-      if (!parsed.graphData.nodes.some(node => node.properties.output === output.text)) throw new Error(`Missing example output: ${output.title}`)
-    }
-    if (parsed.graphData.nodes.some(node => node.properties.command)) throw new Error('Demo output nodes must not execute')
     const previous = useGraphStore.getState()
     let key: string
     try {
-      const activated = await previous.setActiveMarkdownDocument({ name: `demos/test-demo-${preset.id}/demo.md`, text, applyToGraph: true, applyViewPreset: false })
+      if (preset.id === 'canvas-sketch') useGraphStore.setState({ canvasRenderMode: '2d', canvas2dRenderer: 'storyboard' })
+      const activated = await previous.setActiveMarkdownDocument({ name: `demos/test-demo-${preset.id}/demo.md`, text,
+        applyToGraph: true, applyViewPreset: preset.id === 'canvas-sketch' })
       if (!activated) throw new Error('Native workspace activation failed')
+      if (preset.id === 'canvas-sketch' && useGraphStore.getState().canvas2dRenderer !== 'd3') {
+        throw new Error('Sketch Demo must restore the native D3 view when opened from Storyboard')
+      }
       key = buildHistoryKey(useGraphStore.getState().graphData)
       handoffLiveCanvasHeroDemoHistory(`test-demo-${preset.id}`, text, messages)
       if (getCachedChatHistory(key)?.length !== 2) throw new Error('Demo must seed the native Chat history')

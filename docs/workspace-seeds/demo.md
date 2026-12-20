@@ -4,6 +4,14 @@ schema: agentic-graph-prompt-preset-demos/v1
 demo_only: true
 source_root: agentic-graph/docs
 demos:
+  - id: canvas-sketch
+    title: Sketch on Canvas
+    reply: "Open the selected drawing prompt as editable Canvas figures in the native D3 renderer. The local drawing uses the same authoring path as Chat and makes no model call."
+    outputs:
+      - title: Editable sketch
+        text: "Select a figure on the Canvas to inspect its source properties. The drawing and its labels are stored in the demo document."
+      - title: Continue in Chat
+        text: "Use /canvas.project with @canvas and #canvas to add a supported figure, stroke or named diagram to the active document."
   - id: programmatic-drone-flight
     title: Programmatic Drone Flight
     background: python-drone
