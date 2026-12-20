@@ -17,7 +17,6 @@ import { CardMarkdownPreview } from '@/lib/cards/CardMarkdownPreview'
 import { insertMediaIntoActiveCardInlineTextEditor } from '@/lib/cards/cardInlineTextExternalCommands'
 import { writeCommandMenuMediaNameDraft } from '@/lib/command-menu/commandMenuMediaNameSync'
 import {
-  DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME,
   resolveDataViewChipClass,
 } from '@/features/markdown/ui/dataViewChipStyles'
 import { renderSafeHtmlBlock } from '@/features/markdown/ui/markdownPreviewLinks'
@@ -1181,14 +1180,14 @@ export async function testCardInlineTextEditorKeywordTokenUsesInlineChipDisplay(
       throw new Error(`expected @binding token to preserve the visible @ sigil on the shared card display path, html=${container.innerHTML}`)
     }
     for (const candidate of [chip, numericChip, bindingChip]) {
-      if (!candidate.querySelector('.kg-inline-chip-label-15ch')) {
+      if (!candidate.querySelector('.agentic-inline-chip-label')) {
         throw new Error(`expected / # @ inline chip labels to use shared 15ch truncation, html=${candidate.outerHTML}`)
       }
-      if (!candidate.className.includes('kg-inline-chip-shell-15ch')) {
+      if (!candidate.className.includes('agentic-inline-chip')) {
         throw new Error(`expected / # @ inline chip shells to fit truncated labels without empty right-side width, html=${candidate.outerHTML}`)
       }
     }
-    for (const expectedClass of DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME.split(' ')) {
+    for (const expectedClass of ['agentic-inline-chip']) {
       if (expectedClass && !chip.className.includes(expectedClass)) {
         throw new Error(`expected inline keyword chip to reuse DataView inline-text chip class ${expectedClass}, got ${chip.className}`)
       }

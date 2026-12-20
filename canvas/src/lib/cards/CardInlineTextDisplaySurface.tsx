@@ -1,5 +1,4 @@
 import React from 'react'
-import { DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME } from '@/features/markdown/ui/dataViewChipStyles'
 import { CardMarkdownPreview } from '@/lib/cards/CardMarkdownPreview'
 import { normalizeCardInlineMediaSoftLineBreaks } from '@/lib/cards/cardMarkdownPreviewUtils'
 import { shouldOpenMarkdownViewerInlineEditorFromReadClick } from '@/lib/markdown-core/ui/markdownInlineEditActivation'
@@ -89,7 +88,7 @@ export function CardInlineTextDisplaySurface(props: CardInlineTextDisplaySurface
     >
       {props.showPlaceholder ? props.placeholder : props.showMarkdownPreview ? (
         <CardMarkdownPreview markdownText={props.displaySourceValue} activeDocumentPath={props.markdownDocumentPath} className="min-w-0" uiPanelTextFontClass="font-sans" uiPanelMonospaceTextClass="font-mono text-xs" inlineChipDensity={props.inlineChipDensity} markdownPresentationMode={props.markdownPresentationMode} />
-      ) : props.displayText ? renderMarkdownSigilInlineText(props.displayText, { keywordChipClassName: DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME, renderKeywordChip: props.renderInlineMediaCandidateChip }) : null}
+      ) : props.displayText ? renderMarkdownSigilInlineText(props.displayText, { renderKeywordChip: props.renderInlineMediaCandidateChip }) : null}
     </section>
   )
 }

@@ -70,7 +70,6 @@ const tokenPrefixDataAttribute = (entry: SkillsCommandsCatalogEntry): Record<str
 
 const buildSkillsCommandsTokenChipClassName = (token: string): string => resolveInlineInvocationChipClassName({
   value: token,
-  extraClassName: 'max-w-[9.5rem]',
 })
 
 function renderSkillsCommandsTokenChip(entry: SkillsCommandsCatalogEntry): React.ReactNode {

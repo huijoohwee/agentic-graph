@@ -1,5 +1,4 @@
 import React from 'react'
-import { DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME } from '@/features/markdown/ui/dataViewChipStyles'
 import { CardMediaHoverPreview, useCardMediaHoverPreview } from '@/lib/cards/CardMediaHoverPreview'
 import { CardMediaPreview } from '@/lib/cards/CardMediaPreview'
 import { readCardInlineMediaTokens, type CardInlineMediaToken } from '@/lib/cards/cardInlineMediaTokens'
@@ -101,7 +100,7 @@ function renderCardMarkdownPreviewText(text: string, keyPrefix: string): React.R
     if (line) {
       nodes.push(
         <React.Fragment key={`${keyPrefix}:text:${index}`}>
-          {renderMarkdownSigilInlineText(line, { keywordChipClassName: DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME })}
+          {renderMarkdownSigilInlineText(line)}
         </React.Fragment>,
       )
     }

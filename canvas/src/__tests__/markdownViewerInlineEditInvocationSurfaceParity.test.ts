@@ -6,14 +6,14 @@ export async function testMarkdownViewerInlineEditInvocationChipToneMatchesReadS
     dom.reconfigure({ url: 'https://airvio.co/agentic-graph/' })
     const { rewriteRenderedInlineMediaForEditorHtml } = await import('@/lib/markdown-core/ui/markdownBlockContainerCore.inlineMediaEditHtml')
     const {
-      DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME,
+      resolveInlineInvocationChipClassName,
       readInlineKeywordChipToneValue,
       resolveDataViewChipClass,
     } = await import('@/features/markdown/ui/dataViewChipStyles')
     const token = '#canvas'
     const expectedToneClass = resolveDataViewChipClass(readInlineKeywordChipToneValue(token))
     const rawToneClass = resolveDataViewChipClass(token)
-    const renderedClassName = `${DATA_VIEW_INLINE_TEXT_CHIP_ROW_CLASSNAME} ${expectedToneClass} cursor-pointer no-underline hover:underline`
+    const renderedClassName = resolveInlineInvocationChipClassName({ value: token })
     const html = [
       'This is the ',
       `<a data-kg-agentic-os-invocation-chip="1" data-kg-agentic-os-invocation-token="${token}" class="${renderedClassName}" href="https://example.com">#canvas</a>`,
@@ -23,6 +23,9 @@ export async function testMarkdownViewerInlineEditInvocationChipToneMatchesReadS
     root.innerHTML = rewriteRenderedInlineMediaForEditorHtml(html)
     const editToken = root.querySelector('[data-kg-inline-invocation-edit-token="1"][data-kg-inline-invocation-markdown="#canvas"]') as HTMLElement | null
     if (!editToken) throw new Error(`expected #canvas invocation edit token, html=${root.innerHTML}`)
+    if (!editToken.classList.contains('agentic-inline-chip') || !editToken.querySelector('.agentic-inline-chip-label')) {
+      throw new Error(`expected the shared Design System chip in edit mode, got ${editToken.outerHTML}`)
+    }
     const expectedClasses = expectedToneClass.split(/\s+/).filter(Boolean)
     for (const expectedClass of expectedClasses) {
       if (!editToken.classList.contains(expectedClass)) {

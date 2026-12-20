@@ -7,7 +7,7 @@ import {
 } from '@/features/agentic-os/agenticOsDocInvocations'
 import { resolveInlineInvocationChipClassName, splitInlineKeywordChipTokens } from '@/features/markdown/ui/dataViewChipStyles'
 import { readInvocationTokenKind, type InvocationTokenKind } from '@/lib/markdown/invocationTokens'
-import { UI_INLINE_CHIP_LABEL_15CH_CLASSNAME, UI_INLINE_CHIP_SHELL_15CH_CLASSNAME, UI_TEXT_TRUNCATE_CHIP } from '@/lib/ui/textLayout'
+import { DESIGN_SYSTEM_INLINE_CHIP_CLASS, DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS } from '@/lib/ui/designSystemInlineChip'
 
 export const AGENTIC_OS_INVOCATION_CHIP_ATTR = 'data-kg-agentic-os-invocation-chip'
 export const AGENTIC_OS_INVOCATION_TOKEN_ATTR = 'data-kg-agentic-os-invocation-token'
@@ -78,6 +78,7 @@ export function renderAgenticOsInvocationKeywordChip(args: {
   const resolved = resolveAgenticOsInvocationToken(token)
   const catalogAttrs = buildAgenticOsInvocationChipAttrs(token)
   if (!resolved && !catalogAttrs && !args.allowUnresolved) return null
+  const className = [...new Set([DESIGN_SYSTEM_INLINE_CHIP_CLASS, ...args.className.split(/\s+/).filter(Boolean)])].join(' ')
   if (args.sourceLink === false || !resolved) {
     const attrs = catalogAttrs || {
       [AGENTIC_OS_INVOCATION_CHIP_ATTR]: '1',
@@ -85,19 +86,19 @@ export function renderAgenticOsInvocationKeywordChip(args: {
     }
     return (
       <span
-        className={`${args.className} ${UI_INLINE_CHIP_SHELL_15CH_CLASSNAME}`}
+        className={className}
         title={catalogAttrs ? buildAgenticOsInvocationChipTitle(token) : args.fallbackTitle || buildAgenticOsInvocationChipTitle(token)}
         data-kg-card-inline-keyword-pill="1"
         {...attrs}
       >
-        <span className={`${UI_TEXT_TRUNCATE_CHIP} ${UI_INLINE_CHIP_LABEL_15CH_CLASSNAME}`}>{token}</span>
+        <span className={DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS}>{token}</span>
       </span>
     )
   }
   return renderAgenticOsInvocationAnchor({
     token,
-    className: `${args.className} ${UI_INLINE_CHIP_SHELL_15CH_CLASSNAME} cursor-pointer no-underline hover:underline`,
-    children: <span className={`${UI_TEXT_TRUNCATE_CHIP} ${UI_INLINE_CHIP_LABEL_15CH_CLASSNAME}`}>{token}</span>,
+    className,
+    children: <span className={DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS}>{token}</span>,
   })
 }
 

@@ -369,7 +369,8 @@ export async function testImportWorkspaceUrlPdfReimportsAndPrunesLegacyFlatNote(
     assert.deepEqual(result.createdPaths, ['/notes/NAIS_update/NAIS_update.md'])
     assert.deepEqual(result.removedPaths, ['/notes/NAIS_update.md.md'])
     assert.equal(await fs.readFileText('/notes/NAIS_update.md.md'), null)
-    assert.ok(await fs.readFileText('/notes/NAIS_update/NAIS_update.md'))
+    assert.equal(await fs.readFileText('/notes/NAIS_update/NAIS_update.md'), legacyPdfText)
+    assert.equal((await fs.listEntries()).some(entry => entry.path.startsWith('/notes/NAIS_update-2')), false)
   } finally {
     globalThis.fetch = originalFetch
   }
