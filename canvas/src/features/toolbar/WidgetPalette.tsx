@@ -1,4 +1,4 @@
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { CollapsibleSection, PanelMenuItem } from 'agentic-design-system/react/panels'
 import React from 'react'
 const WidgetCommandPanel = React.lazy(() => import('@/components/DashboardCanvas/DashboardWidgetCommandPanel'))
 
@@ -14,7 +14,6 @@ import {
   markFlowWidgetPointerDragNativeStart,
   setFlowWidgetDragDataTransfer,
 } from '@/lib/storyboardWidget/widgetDrag'
-import FloatingPropsPanelMenuButton from '@/features/toolbar/FloatingPropsPanelMenuButton'
 import { uiToolbarColumnMenuListClassName } from '@/features/toolbar/ui/toolbarStyles'
 import { WidgetPaletteCardLayoutPreview } from '@/features/toolbar/WidgetPaletteCardLayoutPreview'
 import { listWidgetPaletteLayoutVariants } from '@/features/toolbar/widgetPaletteLayoutVariants'
@@ -32,7 +31,6 @@ export default function WidgetPalette(args: {
   children?: React.ReactNode
 }) {
   const panelTypography = usePanelTypography()
-  const { textSizeClass: uiPanelKeyValueTextSizeClass, fontClass: uiPanelTextFontClass } = panelTypography
   const aspectRatio = useGraphStore(s => s.strybldrStoryboardCardAspectMode === '9:16' ? '9:16' : '16:9')
   const entries = args.entries
   const dragEnabled = args.dragEnabled === true
@@ -85,13 +83,10 @@ export default function WidgetPalette(args: {
                 const disabled = !dragEnabled && !linkMode
                 return (
                   <li key={variant.id}>
-                    <FloatingPropsPanelMenuButton
+                    <PanelMenuItem
                       disabled={disabled}
                       draggable={dragEnabled && !linkMode}
-                      className="rounded-md p-0"
-                      uiPanelKeyValueTextSizeClass={uiPanelKeyValueTextSizeClass}
-                      uiPanelTextFontClass={uiPanelTextFontClass}
-                      ariaLabel={linkMode ? `Create linked ${label}` : `Drag ${label}`}
+                      aria-label={linkMode ? `Create linked ${label}` : `Drag ${label}`}
                       title={linkMode ? `Create and link: ${label}` : `Drag to canvas: ${label}`}
                       onClick={linkMode ? () => {
                         dispatchTextSelectionWidgetCreate({
@@ -141,7 +136,7 @@ export default function WidgetPalette(args: {
                       }}
                     >
                       <WidgetPaletteCardLayoutPreview variant={variant} />
-                    </FloatingPropsPanelMenuButton>
+                    </PanelMenuItem>
                   </li>
                 )
               })

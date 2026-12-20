@@ -134,15 +134,15 @@ export function WidgetPaletteCardLayoutPreview(props: { variant: Pick<WidgetPale
   const { variant } = props
   return (
     <article
-      className="overflow-hidden rounded-md border border-[color:var(--kg-border)] bg-[color:var(--kg-panel-bg)]/55"
+      className="min-w-0 overflow-hidden"
       data-kg-widget-palette-layout={variant.id}
     >
-      <header className="truncate border-b border-[color:var(--kg-border)] px-2 py-1.5 text-xs font-semibold leading-4 text-[color:var(--kg-text-primary)]">
+      <header className="agentic-collection-title">
         {variant.label}
       </header>
       <section className="p-1.5">
         <section
-          className={`${FRAME_CLASS_NAME_BY_ASPECT[variant.aspectRatio]} overflow-hidden rounded border border-[color:var(--kg-border)] bg-[color:var(--kg-panel-bg)]/35`}
+          className={`agentic-collection-preview ${FRAME_CLASS_NAME_BY_ASPECT[variant.aspectRatio]} overflow-hidden`}
           aria-label={`${variant.label} ${variant.aspectRatio} layout`}
           data-kg-widget-palette-aspect-ratio={variant.aspectRatio}
         >
