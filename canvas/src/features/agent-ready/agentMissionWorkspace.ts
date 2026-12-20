@@ -17,7 +17,8 @@ export function agentMissionWorkspace(trace?: RunTrace | null, codebase?: Missio
   const entries = [entry(AGENT_MISSION_SOURCE_ROOT, '/', '.workspace', 'folder'),
     entry(root, AGENT_MISSION_SOURCE_ROOT, id, 'folder'),
     entry(manifestPath, root, manifest ? 'agent-mission.manifest.json' : 'agent-mission.inspection.json', 'file')]
-  if (trace) entries.push(entry(markdownPath, root, 'project.md', 'file'))
+  // Keep the project entry discoverable before the first observation arrives.
+  entries.push(entry(markdownPath, root, 'project.md', 'file'))
   const references = new Map<string, Record<string, unknown>>()
   const members = Array.isArray(workflow.members) ? workflow.members.slice(0, 32).map(record) : []
   if (members.length) entries.push(entry(worktreesPath, root, '.worktrees', 'folder'))

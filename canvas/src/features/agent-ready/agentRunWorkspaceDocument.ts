@@ -21,7 +21,7 @@ export function useAgentRunWorkspaceDocument() {
   const json = sourceDocument ? sourceDocument.text : inspection ? agentRunInspectionJson(inspection.trace, inspection.spanId, inspection.expiresAt)
       : JSON.stringify({ schema: 'agent-run-inspection/v1', authority: false, expiresAt: null, selectedSpanId: null, trace: null }, null, 2)
   const markdown = React.useMemo(() => {
-    if (!inspection) return '# Agent Mission\n\nNo observation loaded. Open Dashboard to import a run or connect the runtime.\n'
+    if (!inspection) return '# Project\n\nNo mission observation is loaded. Open the Agent Mission Dashboard to import a run or connect the runtime.\n\nThis read-only page will show the mission details when an observation is available.\n'
     const { trace, spanId } = inspection, workflow = record(trace.profile.workflow)
     const plan = trace.context?.plan ?? record(workflow.planning), url = sourceLink(trace.context)
     return [`# Project ${cell(projection.id)}`, '', 'Read-only observation. This snapshot grants no execution, release or payment authority.', '',
