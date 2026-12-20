@@ -39,6 +39,7 @@ export async function testAgentMissionWorkspaceLifecycle() {
   assert.equal(empty.markdownPath, '/.workspace/unobserved/project.md')
   assert.equal(empty.entries.filter(entry => entry.path === empty.markdownPath && entry.kind === 'file').length, 1)
   assert.equal(resolveAgentMissionSource(null, empty.markdownPath), empty.markdownPath)
+  assert.equal(resolveAgentMissionSource(null, undefined), empty.manifestPath, 'Project is opened only by explicit selection')
   assert.equal(agentMissionSourceDocument(null, empty.markdownPath), null, 'Markdown is rendered by the existing project document view')
   const start = await importBoundary('mission-1', 'start', 1), projection = agentMissionWorkspace(start)
   assert.equal(projection.root, '/.workspace/mission-1')
