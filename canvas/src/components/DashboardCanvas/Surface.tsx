@@ -1,4 +1,5 @@
 import React from 'react'
+import { WORKSPACE_PROJECT_DOCUMENT_PATH } from '@/features/workspace-project/workspaceProjectPaths'
 import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import DashboardCanvas from './index'
 import { MARKDOWN_DATA_VIEW_COPY } from '@/lib/config-copy/markdownDataViewCopy'
@@ -23,7 +24,7 @@ export default function DashboardSurface({ active = true, preview = false, missi
   const [spanId, setSpanId] = React.useState<string | null>(null), [view, setView] = React.useState<AgentRunView>('tree')
   React.useEffect(() => { setSpanId(null); setView('tree') }, [saved.sourcePath])
   // The project document owns the Dashboard while it is open in the editor.
-  if (!active || (!missionDocument && editorOpen && workspace?.source?.endsWith('/project.md'))) return null
+  if (!active || (!missionDocument && editorOpen && workspace?.source === WORKSPACE_PROJECT_DOCUMENT_PATH)) return null
   const mission = <React.Suspense fallback={<p role="status">Loading Mission widgets…</p>}><Mission key={retained ? saved.sourcePath : 'live'} retained={retained} retainedSpanId={spanId} onRetainedSpan={setSpanId} retainedView={view} onRetainedView={setView} workspace={!!workspace} preview={preview || !workspace} onOpenWorkspace={onOpenWorkspace} /></React.Suspense>
   if (missionDocument) return <section aria-label="Dashboard" data-renderer="dashboard"
     className="relative h-full min-h-0 min-w-0 overflow-auto bg-[var(--kg-canvas-bg)]"

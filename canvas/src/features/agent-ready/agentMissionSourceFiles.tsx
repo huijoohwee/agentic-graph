@@ -11,7 +11,7 @@ import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 const button = `rounded border px-3 py-2 text-xs disabled:opacity-50 ${UI_THEME_TOKENS.button.neutralMuted}`
 
 export const matchesAgentMissionSource = (search = '') =>
-  '.workspace .worktrees project.md agent-mission manifest.json inspection.json manifest.ref.json'.includes(search.trim().toLowerCase())
+  '.workspace .worktrees project.json agent-mission manifest.json inspection.json manifest.ref.json'.includes(search.trim().toLowerCase())
 
 /** A discoverable session source, never a persisted copy of private run evidence. */
 export function AgentMissionSourceFile({ search = '', activePath, renderEntryLeading }: {

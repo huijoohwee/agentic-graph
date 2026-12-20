@@ -1,26 +1,26 @@
+import { WORKSPACE_ROOT, WORKSPACE_PROJECT_DOCUMENT_PATH } from '@/features/workspace-project/workspaceProjectPaths'
 import type { WorkspaceEntry } from '@/features/workspace-fs/types'
 import { record, type RunTrace } from './missionControlProjection'
 import type { MissionCodebaseIndex } from './useAgentMissionCodebaseIndex'
 
-export const AGENT_MISSION_SOURCE_ROOT = '/.workspace'
 const segment = (value: unknown) => encodeURIComponent(String(value || 'unobserved'))
 
 /** Session-only navigation over the native archive. Member documents are references, not copied evidence. */
 export function agentMissionWorkspace(trace?: RunTrace | null, codebase?: MissionCodebaseIndex) {
   const workflow = record(trace?.profile.workflow), manifest = trace?.workflowManifest
   const id = String(manifest?.value.id ?? trace?.cohortId ?? trace?.runId ?? 'workspace') || 'workspace'
-  const root = trace ? `${AGENT_MISSION_SOURCE_ROOT}/${segment(id)}` : AGENT_MISSION_SOURCE_ROOT
+  const root = trace ? `${WORKSPACE_ROOT}/${segment(id)}` : WORKSPACE_ROOT
   const manifestPath = `${root}/${manifest ? 'agent-mission.manifest.json' : 'agent-mission.inspection.json'}`
-  const markdownPath = `${root}/project.md`, worktreesPath = `${root}/.worktrees`
+  const projectPath = WORKSPACE_PROJECT_DOCUMENT_PATH, worktreesPath = `${root}/.worktrees`
   const updatedAtMs = trace?.observedAt ?? 0
   const entry = (path: string, parentPath: string, name: string, kind: WorkspaceEntry['kind']): WorkspaceEntry => ({ path, parentPath, name, kind, updatedAtMs })
-  const entries = [entry(AGENT_MISSION_SOURCE_ROOT, '/', '.workspace', 'folder')]
+  const entries = [entry(WORKSPACE_ROOT, '/', '.workspace', 'folder')]
   if (trace) {
-    entries.push(entry(root, AGENT_MISSION_SOURCE_ROOT, id, 'folder'))
+    entries.push(entry(root, WORKSPACE_ROOT, id, 'folder'))
   }
   entries.push(entry(manifestPath, root, manifest ? 'agent-mission.manifest.json' : 'agent-mission.inspection.json', 'file'))
-  // The local project lives directly under .workspace until a mission supplies its own identity.
-  entries.push(entry(markdownPath, root, 'project.md', 'file'))
+  // The project snapshot belongs to the workspace, independently of a mission.
+  entries.push(entry(projectPath, WORKSPACE_ROOT, 'project.json', 'file'))
   const references = new Map<string, Record<string, unknown>>()
   const members = Array.isArray(workflow.members) ? workflow.members.slice(0, 32).map(record) : []
   if (members.length) entries.push(entry(worktreesPath, root, '.worktrees', 'folder'))
@@ -43,7 +43,7 @@ export function agentMissionWorkspace(trace?: RunTrace | null, codebase?: Missio
     entries.push(entry(indexPath, root, 'codebase-index.manifest.json', 'file'))
     references.set(indexPath, codebase.index.value)
   }
-  return { id, root, manifestPath, markdownPath, entries, references,
+  return { id, root, manifestPath, projectPath, entries, references,
     folders: entries.filter(row => row.kind === 'folder').map(row => row.path) }
 }
 
