@@ -31,7 +31,8 @@ const escape = (value: string | null) => (value ?? 'Unreported').replace(/&/g, '
 export function agentMissionProjectMarkdown(trace?: RunTrace | null, workspaceSource?: ProjectWorkspaceSource | null) {
   if (!trace && workspaceSource) {
     const { title, path, body, header, pinned } = workspaceSource
-    const fence = '~'.repeat((header.match(/~+/g) ?? []).reduce((length, run) => Math.max(length, run.length + 1), 3))
+    const fenceRuns: string[] = header.match(/~+/g) ?? []
+    const fence = '~'.repeat(fenceRuns.reduce((length, run) => Math.max(length, run.length + 1), 3))
     return [`# ${escape(title)}`, '', 'Read-only workspace source.', '', `Source document · ${escape(path)}`, '',
       ...(pinned ? [`[Pinned source plan](${pinned.url}) · ${escape(pinned.revision)}`, ''] : []),
       '## Project contents', '', body,
