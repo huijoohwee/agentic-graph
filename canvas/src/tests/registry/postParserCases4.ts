@@ -275,7 +275,7 @@ export const TEST_CASES_POST_PARSER_4: TestCaseTuple[] = [
   ["markdownDataView.header.propertyTypeMenu.configMode","@/__tests__/markdownDataViewHeaderPropertyTypeMenuConfigMode.test","testMarkdownDataViewHeaderPropertyTypeMenuAllowsConfigWhenCellsReadOnly"],
   ["markdownDataView.block.headerMenu.clickable","@/__tests__/markdownDataViewBlockHeaderMenu.test","testMarkdownDataViewBlockColumnHeaderTypeMenuIsClickable"],
   ["markdown.workspace.viewer.geospatialMode.singleActiveLayout","@/__tests__/markdownWorkspaceGeospatialViewerMode.test","testMarkdownWorkspaceGeospatialViewerModeStaysSingleActiveLayout"],
-  ["markdownWorkspace.explorer.sectionResize","@/__tests__/markdownExplorerSectionResize.test","testMarkdownExplorerSectionResizeKeepsAdjacentSectionOwnership"],
+  ["markdownWorkspace.explorer.sectionResize","@/__tests__/markdownExplorerSectionResize.test","testMarkdownExplorerSectionResizeKeepsAdjacentSectionOwnership"], ["markdownWorkspace.explorer.demoFocus","@/__tests__/markdownExplorerDemoFocus.test","testMarkdownExplorerFocusesOnlyTheActiveNativeDemoFile"],
   ["markdownWorkspace.explorer.toc.listBodyOwner","@/__tests__/markdownWorkspaceTocList.test.tsx","testMarkdownWorkspaceTocListOwnsExplorerTocSectionBody"],
   ["markdownWorkspace.explorer.backlinks.listBodyOwner","@/__tests__/markdownWorkspaceBacklinksList.test.tsx","testMarkdownWorkspaceBacklinksListOwnsExplorerBacklinksSectionBody"],
   ["markdownWorkspace.explorer.toc.hn","@/__tests__/markdownWorkspaceTocHn.test","testMarkdownWorkspaceExplorerTocShowsHeadingNumbers"],
