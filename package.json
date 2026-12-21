@@ -342,7 +342,6 @@
     "successor": "agentic-os successor",
     "status": "agentic-os status",
     "reap": "agentic-os reap",
-    "finish": "agentic-os finish",
     "end": "agentic-os release-common complete-adlc --apply",
     "release:common": "agentic-os release-common",
     "sync:canonical": "agentic-os canonical-sync",
