@@ -101,7 +101,7 @@
     "pretest:ci:standalone-export": "npm run check:html-viewer-runtime"
   },
   "dependencies": {
-    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/a4b034b91b4716edb0512ebbb1c974f70412fc7e",
+    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/49568c6260ee03766544f33a64477c9d54eee6eb",
     "@huggingface/transformers": "3.8.1",
     "@litertjs/core": "^2.5.3",
     "@react-three/fiber": "^8.17.8",
