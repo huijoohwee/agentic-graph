@@ -7,19 +7,18 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createWorkspaceProjectMiddleware, WORKSPACE_PROJECT_PATH } from '../../viteWorkspaceProject'
 
-test('project runtime remains available after Vite closes its configuration module runner', async t => {
+test('project runtime reads Vite local configuration after the configuration module runner closes', async t => {
   const directory = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'canvas-project-vite-')))
   const rootDir = path.join(directory, 'store')
   await fs.mkdir(rootDir)
   const configFile = path.join(directory, 'vite.config.mjs')
-  const bridge = fileURLToPath(new URL('../../viteWorkspaceProject.ts', import.meta.url))
+  await fs.writeFile(path.join(directory, '.env.local'), `AGENTIC_GRAPH_PROJECT_STORE=${JSON.stringify(rootDir)}\n`)
+  const bridge = fileURLToPath(new URL('../../viteWorkspaceArtifactBridge.ts', import.meta.url))
   await fs.writeFile(configFile, `
-    import { createWorkspaceProjectMiddleware, WORKSPACE_PROJECT_PATH } from ${JSON.stringify(bridge)};
+    import { createWorkspaceArtifactBridgePlugin } from ${JSON.stringify(bridge)};
     export default { root: ${JSON.stringify(directory)}, logLevel: 'silent',
       server: { host: '127.0.0.1', port: 0 },
-      plugins: [{ name: 'test-native-project-owner', configureServer(server) {
-        server.middlewares.use(WORKSPACE_PROJECT_PATH, createWorkspaceProjectMiddleware(server.httpServer, ${JSON.stringify(rootDir)}));
-      } }] };
+      plugins: [createWorkspaceArtifactBridgePlugin(${JSON.stringify(directory)})] };
   `)
   const { createServer } = await import('vite')
   const server = await createServer({ configFile, configLoader: 'runner' })
