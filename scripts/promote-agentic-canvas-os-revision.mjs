@@ -1,27 +1,35 @@
 import { execFileSync } from 'node:child_process'
-import fs from 'node:fs/promises'
+import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { readContract, repoRoot, validatePullRequestMetadata } from './collaboration-contract.mjs'
-import { fetchOpenPullRequests } from './github-active-scope-client.mjs'
-import {
-  readRuntimeReadinessContract,
-  resolveRuntimeDocsDependency,
-  runtimeReadinessContractPath,
-} from './runtime-readiness-contract.mjs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-export const REQUIRED_CHECKS = Object.freeze(['test', 'budgets'])
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const sha = /^[0-9a-f]{40}$/u
+const archive = 'https://codeload.github.com/huijoohwee/agentic-os/tar.gz/'
+const runtimeReadinessContractPath = path.join(repoRoot, 'docs/runtime-readiness-contract.md')
 const integrationWorkflowPath = path.join(repoRoot, '.github/workflows/integration.yml')
 const authorityWorkflowPath = path.join(repoRoot, '.github/workflows/adlc-authority.yml')
 const authorityEnrollmentPath = path.join(
   repoRoot,
   'docs/documents/agentic-graph-adlc-authority-enrollment-prd-tad-adr-mvp-gtm.md',
 )
+const retiredWorkflowPath = path.join(repoRoot, '.github/workflows/promote-agentic-canvas-os.yml')
+const promotionFiles = Object.freeze([
+  '.github/workflows/adlc-authority.yml',
+  '.github/workflows/integration.yml',
+  'docs/documents/agentic-graph-adlc-authority-enrollment-prd-tad-adr-mvp-gtm.md',
+  'docs/runtime-readiness-contract.md',
+  'package-lock.json',
+  'package.json',
+].sort())
 
-const run = (command, args) => execFileSync(command, args, {
+const run = (command, args, options = {}) => execFileSync(command, args, {
   cwd: repoRoot,
   encoding: 'utf8',
   stdio: ['ignore', 'pipe', 'pipe'],
+  timeout: 120_000,
+  ...options,
 }).trim()
 
 export const replaceRuntimeDocsRevision = (source, currentRevision, nextRevision) => {
@@ -71,164 +79,102 @@ export const replaceAuthorityEnrollmentRuntimeRevision = (source, currentRevisio
   return source.replace(currentBinding, nextBinding)
 }
 
-const resolveProtectedMainRevision = repository => {
-  const output = run('git', ['ls-remote', `https://github.com/${repository}.git`, 'refs/heads/main'])
-  const [revision, ref] = output.split(/\s+/)
-  if (!/^[0-9a-f]{40}$/.test(revision) || ref !== 'refs/heads/main') {
-    throw new Error(`could not resolve exact ${repository} main revision`)
+export function readRuntimeDocsBinding(source) {
+  const lines = source.split(/\r?\n/u)
+  const starts = lines.flatMap((line, index) => line === 'docs_dependency:' ? [index] : [])
+  if (starts.length !== 1) throw new Error('runtime docs dependency section must appear exactly once')
+  const start = starts[0] + 1
+  let end = lines.length
+  for (let index = start; index < lines.length; index += 1) {
+    if (lines[index] && !/^[ \t]/u.test(lines[index])) { end = index; break }
   }
-  return revision
+  const block = lines.slice(start, end)
+  const repositories = block.filter(line => /^  repository:/u.test(line))
+  const revisions = block.flatMap(line => {
+    const match = /^  ref: "([0-9a-f]{40})"$/u.exec(line)
+    return match ? [match[1]] : /^  ref:/u.test(line) ? ['invalid'] : []
+  })
+  if (repositories.length !== 1 || repositories[0] !== '  repository: "https://github.com/huijoohwee/agentic-os.git"'
+    || revisions.length !== 1 || !sha.test(revisions[0])) {
+    throw new Error('runtime docs dependency must bind one exact Agentic OS repository and revision')
+  }
+  return { repository: 'huijoohwee/agentic-os', revision: revisions[0] }
 }
 
-const requireSuccessfulChecks = (repository, revision) => {
-  const response = JSON.parse(run('gh', [
-    'api',
-    `repos/${repository}/commits/${revision}/check-runs?per_page=100`,
-  ]))
-  for (const name of REQUIRED_CHECKS) {
-    const matches = response.check_runs.filter(check => check.name === name)
-    if (!matches.some(check => check.status === 'completed' && check.conclusion === 'success')) {
-      throw new Error(`${repository}@${revision} has no successful ${name} check`)
+function resolvePackagePin(url) {
+  const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'graph-os-pin-'))
+  try {
+    fs.writeFileSync(path.join(staging, 'package.json'), '{"private":true}\n')
+    run('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund',
+      '--save-dev', '--save-exact', url], { cwd: staging })
+    const { packages } = JSON.parse(fs.readFileSync(path.join(staging, 'package-lock.json'), 'utf8'))
+    const installed = packages['node_modules/agentic-os']
+    if (Object.keys(packages).length !== 2 || packages[''].devDependencies?.['agentic-os'] !== url
+      || installed?.resolved !== url || !installed.integrity?.startsWith('sha512-')
+      || Object.keys(installed.dependencies ?? {}).length || Object.keys(installed.optionalDependencies ?? {}).length
+      || Object.keys(installed.peerDependencies ?? {}).length) {
+      throw new Error('Expected one exact Agentic OS package without runtime dependencies')
     }
+    return installed
+  } finally {
+    fs.rmSync(staging, { recursive: true, force: true })
   }
 }
 
-const appendGitHubOutput = async values => {
-  const outputPath = String(process.env.GITHUB_OUTPUT || '').trim()
-  if (!outputPath) return
-  const body = Object.entries(values).map(([key, value]) => `${key}=${value}\n`).join('')
-  await fs.appendFile(outputPath, body, 'utf8')
+export function prepareCentralPromotion(targetRevision) {
+  if (!sha.test(targetRevision ?? '')) throw new Error('central pin preparation requires one exact owner revision')
+  if (fs.existsSync(retiredWorkflowPath)) throw new Error('Retire the Graph schedule before enrolling Graph in the fleet')
+  const status = run('git', ['status', '--porcelain=v1', '--untracked-files=all'])
+  if (status) throw new Error('central pin preparation requires a clean Graph main checkout')
+  const base = run('git', ['rev-parse', 'HEAD'])
+  const ownerRoot = path.resolve(repoRoot, '..', 'owner')
+  if (run('git', ['-C', ownerRoot, 'rev-parse', 'HEAD']) !== targetRevision) {
+    throw new Error('checked-out Agentic OS source differs from the selected fleet revision')
+  }
+  const runtimeSource = fs.readFileSync(runtimeReadinessContractPath, 'utf8')
+  const currentRevision = readRuntimeDocsBinding(runtimeSource).revision
+  run('git', ['-C', ownerRoot, 'merge-base', '--is-ancestor', currentRevision, targetRevision])
+
+  const integrationSource = fs.readFileSync(integrationWorkflowPath, 'utf8')
+  const authoritySource = fs.readFileSync(authorityWorkflowPath, 'utf8')
+  const enrollmentSource = fs.readFileSync(authorityEnrollmentPath, 'utf8')
+  const nextFiles = new Map([
+    [runtimeReadinessContractPath, replaceRuntimeDocsRevision(runtimeSource, currentRevision, targetRevision)],
+    [integrationWorkflowPath, replaceIntegrationRuntimeRevision(integrationSource, currentRevision, targetRevision)],
+    [authorityWorkflowPath, replaceAuthorityWorkflowRuntimeRevision(authoritySource, currentRevision, targetRevision)],
+    [authorityEnrollmentPath, replaceAuthorityEnrollmentRuntimeRevision(enrollmentSource, currentRevision, targetRevision)],
+  ])
+  const manifestPath = path.join(repoRoot, 'package.json')
+  const lockPath = path.join(repoRoot, 'package-lock.json')
+  const original = new Map([...nextFiles.keys(), manifestPath, lockPath].map(file => [file, fs.readFileSync(file, 'utf8')]))
+  const manifest = JSON.parse(original.get(manifestPath))
+  const lock = JSON.parse(original.get(lockPath))
+  const currentPin = archive + currentRevision
+  if (manifest.devDependencies?.['agentic-os'] !== currentPin
+    || lock.packages?.['']?.devDependencies?.['agentic-os'] !== currentPin
+    || lock.packages?.['node_modules/agentic-os']?.resolved !== currentPin
+    || !lock.packages['node_modules/agentic-os'].integrity?.startsWith('sha512-')) {
+    throw new Error('Graph package and lock pins must agree with its current runtime revision')
+  }
+  if (currentRevision === targetRevision) return { changed: false, status: 'current', target: targetRevision, base }
+
+  const targetPin = archive + targetRevision
+  lock.packages['node_modules/agentic-os'] = resolvePackagePin(targetPin)
+  lock.packages[''].devDependencies['agentic-os'] = targetPin
+  manifest.devDependencies['agentic-os'] = targetPin
+  nextFiles.set(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
+  nextFiles.set(lockPath, JSON.stringify(lock, null, 2) + '\n')
+  try {
+    for (const [file, value] of nextFiles) fs.writeFileSync(file, value, 'utf8')
+    return { changed: true, target: targetRevision, base, files: [...promotionFiles] }
+  } catch (error) {
+    for (const [file, value] of original) fs.writeFileSync(file, value, 'utf8')
+    throw error
+  }
 }
 
-const promotionScope = '#runtime.readiness'
-const promotionActor = '@agentic-docs-promoter'
-const promotionBot = 'agentic-graph-lifecycle[bot]'
-const promotionBranch = /^agent\/automation-([0-9a-f]{12})-([0-9a-f]{12})\/runtime-readiness$/
-const promotionFiles = new Set([
-  'docs/runtime-readiness-contract.md',
-  'package.json',
-  'package-lock.json',
-  '.github/workflows/integration.yml',
-  '.github/workflows/adlc-authority.yml',
-  'docs/documents/agentic-graph-adlc-authority-enrollment-prd-tad-adr-mvp-gtm.md',
-])
-
-export const selectPromotionCandidate = (pullRequests, contract, repository) => {
-  const candidates = pullRequests.filter(pull => (
-    validatePullRequestMetadata(pull.body, contract, { allowIncomplete: true })?.scope === promotionScope
-    || promotionBranch.test(pull.head?.ref)
-  ))
-  if (candidates.length > 1) {
-    throw new Error(`multiple owners for ${promotionScope}: ${candidates.map(pull => `#${pull.number}`).join(', ')}`)
-  }
-  const [pull] = candidates
-  if (!pull) return null
-  const metadata = validatePullRequestMetadata(pull.body, contract, { allowIncomplete: true })
-  const branch = promotionBranch.exec(pull.head?.ref)
-  if (pull.head?.repo?.full_name !== repository || pull.base?.ref !== 'main'
-    || metadata?.scope !== promotionScope || metadata.actor !== promotionActor
-    || metadata.action !== '/change' || !branch || !metadata.base_sha.startsWith(branch[2])
-    || pull.title !== `Promote Agentic Canvas OS ${branch[1]}`) {
-    throw new Error(`promotion scope is held by #${pull.number}`)
-  }
-  return { pull, target: branch[1], base: metadata.base_sha }
-}
-
-const gitHubJson = endpoint => JSON.parse(run('gh', ['api', endpoint]))
-
-const reservePromotionScope = async (targetRevision, baseRevision) => {
-  const repository = process.env.GITHUB_REPOSITORY
-  const token = process.env.GH_TOKEN
-  if (repository !== 'huijoohwee/agentic-graph' || !token
-    || ![targetRevision, baseRevision].every(sha => /^[0-9a-f]{40}$/.test(sha))) {
-    throw new Error('promotion requires the Graph repository, publisher token and exact revisions')
-  }
-
-  const contract = await readContract()
-  const active = selectPromotionCandidate(await fetchOpenPullRequests(repository, token), contract, repository)
-  if (!active) return
-
-  const { pull, target, base } = active
-  const endpoint = `repos/${repository}/pulls/${pull.number}`
-  const [commit, ...extraCommits] = gitHubJson(`${endpoint}/commits`)
-  const files = gitHubJson(`${endpoint}/files`)
-  if (!commit || extraCommits.length || commit.sha !== pull.head.sha
-    || commit.commit.author.name !== promotionBot
-    || commit.commit.author.email !== `${promotionBot}@users.noreply.github.com`
-    || commit.commit.message !== pull.title
-    || commit.parents?.length !== 1 || commit.parents[0].sha !== base
-    || !files.length || files.some(file => !promotionFiles.has(file.filename))) {
-    throw new Error(`promotion #${pull.number} contains changes outside the generated candidate`)
-  }
-  if (targetRevision.startsWith(target) && base === baseRevision) {
-    if (commit.commit.tree.sha !== run('git', ['write-tree'])) {
-      throw new Error(`promotion #${pull.number} differs from the generated tree`)
-    }
-    process.stdout.write(pull.head.sha)
-    return
-  }
-
-  run('git', ['merge-base', '--is-ancestor', base, baseRevision])
-  const ownerCheckout = path.join(repoRoot, '..', 'agentic-os')
-  const oldRevision = run('git', ['-C', ownerCheckout, 'rev-parse', '--verify', `${target}^{commit}`])
-  run('git', ['-C', ownerCheckout, 'merge-base', '--is-ancestor', oldRevision, targetRevision])
-  if (gitHubJson(`${endpoint}/reviews`).length) {
-    throw new Error(`promotion #${pull.number} has existing reviews`)
-  }
-  const current = gitHubJson(endpoint)
-  if (current.state !== 'open' || current.head.sha !== pull.head.sha || current.body !== pull.body
-    || current.comments || current.review_comments) {
-    throw new Error(`promotion #${pull.number} changed during the ownership check`)
-  }
-
-  run('gh', ['pr', 'close', String(pull.number), '--repo', repository])
-  process.stderr.write(`Closed superseded promotion #${pull.number}; preserved its branch.\n`)
-}
-
-export const promoteAgenticCanvasOsRevision = async () => {
-  const contract = await readRuntimeReadinessContract()
-  const dependency = resolveRuntimeDocsDependency(contract)
-  const nextRevision = resolveProtectedMainRevision(dependency.repository)
-  requireSuccessfulChecks(dependency.repository, nextRevision)
-  const workflow = await fs.readFile(integrationWorkflowPath, 'utf8')
-  const nextWorkflow = replaceIntegrationRuntimeRevision(workflow, dependency.ref, nextRevision)
-  const authorityWorkflow = await fs.readFile(authorityWorkflowPath, 'utf8')
-  const nextAuthorityWorkflow = replaceAuthorityWorkflowRuntimeRevision(
-    authorityWorkflow,
-    dependency.ref,
-    nextRevision,
-  )
-  const authorityEnrollment = await fs.readFile(authorityEnrollmentPath, 'utf8')
-  const nextAuthorityEnrollment = replaceAuthorityEnrollmentRuntimeRevision(
-    authorityEnrollment,
-    dependency.ref,
-    nextRevision,
-  )
-  if (dependency.ref === nextRevision) {
-    await appendGitHubOutput({ changed: 'false', revision: nextRevision })
-    return { changed: false, revision: nextRevision }
-  }
-  const source = await fs.readFile(runtimeReadinessContractPath, 'utf8')
-  const nextSource = replaceRuntimeDocsRevision(source, dependency.ref, nextRevision)
-  if (dependency.repository !== 'huijoohwee/agentic-os') throw new Error('native docs promotion requires the OS source owner')
-  run('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund', '--save-exact',
-    `https://codeload.github.com/${dependency.repository}/tar.gz/${nextRevision}`])
-  await fs.writeFile(runtimeReadinessContractPath, nextSource, 'utf8')
-  await fs.writeFile(integrationWorkflowPath, nextWorkflow, 'utf8')
-  await fs.writeFile(authorityWorkflowPath, nextAuthorityWorkflow, 'utf8')
-  await fs.writeFile(authorityEnrollmentPath, nextAuthorityEnrollment, 'utf8')
-  await appendGitHubOutput({ changed: 'true', revision: nextRevision })
-  return { changed: true, revision: nextRevision }
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [mode, targetRevision, baseRevision] = process.argv.slice(2)
-  if (mode === '--reserve-promotion') {
-    await reservePromotionScope(targetRevision, baseRevision)
-  } else if (mode === undefined) {
-    const result = await promoteAgenticCanvasOsRevision()
-    process.stdout.write(`${JSON.stringify(result)}\n`)
-  } else {
-    throw new Error(`unknown promotion mode: ${mode}`)
-  }
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  const [mode, targetRevision] = process.argv.slice(2)
+  if (mode !== '--prepare-central') throw new Error('Expected --prepare-central <exact-owner-revision>')
+  process.stdout.write(`${JSON.stringify(prepareCentralPromotion(targetRevision))}\n`)
 }
