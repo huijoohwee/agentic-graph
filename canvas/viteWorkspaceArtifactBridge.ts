@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import type { Plugin } from 'vite'
+import { loadEnv, type Plugin } from 'vite'
 import { createWorkspaceRevealHandler, WORKSPACE_REVEAL_PATH } from './viteWorkspaceReveal'
 import { createWorkspaceProjectMiddleware, WORKSPACE_PROJECT_PATH } from './viteWorkspaceProject'
 
@@ -333,16 +333,21 @@ const createArtifactHandler = (policy: KgFsPathPolicy): import('vite').Connect.N
 
 export const createWorkspaceArtifactBridgePlugin = (repoRoot: string): Plugin => {
   const policy = createKgFsPathPolicy(repoRoot)
+  const projectStoreKey = 'AGENTIC_GRAPH_PROJECT_STORE'
+  let projectStore: string | undefined
   return {
     name: 'agentic-graph-workspace-artifact-bridge',
+    configResolved({ mode, envDir, root }) {
+      projectStore = process.env[projectStoreKey] ?? loadEnv(mode, envDir || root, projectStoreKey)[projectStoreKey]
+    },
     apply: 'serve',
     configureServer(server) {
-      server.middlewares.use(WORKSPACE_PROJECT_PATH, createWorkspaceProjectMiddleware(server.httpServer))
+      server.middlewares.use(WORKSPACE_PROJECT_PATH, createWorkspaceProjectMiddleware(server.httpServer, projectStore))
       server.middlewares.use(WORKSPACE_REVEAL_PATH, createWorkspaceRevealHandler(repoRoot, policy))
       server.middlewares.use(AG_FS_ARTIFACT_PATH, createArtifactHandler(policy))
     },
     configurePreviewServer(server) {
-      server.middlewares.use(WORKSPACE_PROJECT_PATH, createWorkspaceProjectMiddleware(server.httpServer))
+      server.middlewares.use(WORKSPACE_PROJECT_PATH, createWorkspaceProjectMiddleware(server.httpServer, projectStore))
       server.middlewares.use(WORKSPACE_REVEAL_PATH, createWorkspaceRevealHandler(repoRoot, policy))
       server.middlewares.use(AG_FS_ARTIFACT_PATH, createArtifactHandler(policy))
     },
