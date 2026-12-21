@@ -143,7 +143,6 @@
     "web:test": "node --test web/__tests__/*.test.mjs",
     "runtime:check": "npm run runtime:test && npm run repository-pack:check && npm run sme-care-agent:canvas-demo:check && npm -C canvas run test:ci:unit -- smeCareAgent.canvasEvidence.runtimeReady && node ./scripts/check-runtime-ready.mjs",
     "runtime:docs-dependency:resolve": "node ./scripts/resolve-runtime-docs-dependency.mjs",
-    "runtime:docs-dependency:promote": "node ./scripts/promote-agentic-canvas-os-revision.mjs",
     "release:manifest:create": "node ./scripts/create-immutable-release-manifest.mjs",
     "release:manifest:check": "node ./scripts/validate-immutable-release-manifest.mjs",
     "release:publish:immutable": "node ./scripts/publish-immutable.mjs",
