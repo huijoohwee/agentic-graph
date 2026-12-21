@@ -190,6 +190,7 @@ test('promotion reuses one owned pull request and rejects duplicate or human sco
   const fork = { ...candidate, head: { ...candidate.head, repo: { full_name: 'fork/agentic-graph' } } }
   assert.throws(() => selectPromotionCandidate([fork], contract, repository), /held by #10/)
   assert.throws(() => selectPromotionCandidate([{ ...candidate, body: '' }], contract, repository), /held by #10/)
+  assert.match(workflow, /git add docs\/runtime-readiness-contract\.md[^\n]+\n[^\n]+--reserve-promotion/)
   assert.match(workflow, /--reserve-promotion[^\n]+\n[\s\S]*git switch -c/)
   assert.equal([...workflow.matchAll(/gh pr merge .*--match-head-commit/g)].length, 2)
 })

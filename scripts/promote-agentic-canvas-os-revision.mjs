@@ -161,6 +161,9 @@ const reservePromotionScope = async (targetRevision, baseRevision) => {
     throw new Error(`promotion #${pull.number} contains changes outside the generated candidate`)
   }
   if (targetRevision.startsWith(target) && base === baseRevision) {
+    if (commit.commit.tree.sha !== run('git', ['write-tree'])) {
+      throw new Error(`promotion #${pull.number} differs from the generated tree`)
+    }
     process.stdout.write(pull.head.sha)
     return
   }
