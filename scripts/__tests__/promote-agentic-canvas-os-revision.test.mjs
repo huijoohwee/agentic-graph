@@ -3,12 +3,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { load } from 'js-yaml'
+import { readContract } from '../collaboration-contract.mjs'
 import {
   REQUIRED_CHECKS,
   replaceAuthorityEnrollmentRuntimeRevision,
   replaceAuthorityWorkflowRuntimeRevision,
   replaceIntegrationRuntimeRevision,
   replaceRuntimeDocsRevision,
+  selectPromotionCandidate,
 } from '../promote-agentic-canvas-os-revision.mjs'
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..')
@@ -132,7 +134,7 @@ test('docs promoter binds its branch to the docs and base revisions and coalesce
   )
   assert.match(workflow, /git ls-remote --exit-code --heads origin "\$branch"/)
   assert.match(workflow, /gh pr list --state open --head "\$branch"/)
-  assert.match(workflow, /promotion branch exists without one open pull request/)
+  assert.match(workflow, /promotion branch exists without one open pull request verified by the promoter/)
   assert.doesNotMatch(workflow, /branch="agent\/automation\/agentic-canvas-os-/)
   assert.doesNotMatch(workflow, /branch="agent\/automation\/runtime-readiness"/)
   assert.match(
@@ -156,4 +158,39 @@ test('docs validation installs its own locked dependencies after the exact check
     assert.notEqual(steps[index]['continue-on-error'], true)
   }
   assert.equal(steps[install].run, 'npm ci --ignore-scripts --no-audit --no-fund')
+})
+
+test('promotion reuses one owned pull request and rejects duplicate or human scope claims', async () => {
+  const contract = await readContract()
+  const repository = 'huijoohwee/agentic-graph'
+  const base = 'a'.repeat(40)
+  const target = 'b'.repeat(12)
+  const body = [
+    '---',
+    'action: /change',
+    'scope: "#runtime.readiness"',
+    'actor: "@agentic-docs-promoter"',
+    `base_sha: "${base}"`,
+    '---',
+    '',
+  ].join('\n')
+  const candidate = {
+    number: 10,
+    title: `Promote Agentic Canvas OS ${target}`,
+    body,
+    head: { ref: `agent/automation-${target}-${base.slice(0, 12)}/runtime-readiness`, repo: { full_name: repository } },
+    base: { ref: 'main' },
+  }
+  assert.equal(selectPromotionCandidate([], contract, repository), null)
+  assert.deepEqual(selectPromotionCandidate([candidate], contract, repository), { pull: candidate, target, base })
+  assert.throws(() => selectPromotionCandidate([candidate, { ...candidate, number: 11 }], contract, repository),
+    /multiple owners.*#10, #11/)
+  const human = { ...candidate, body: body.replace('agentic-docs-promoter', 'human') }
+  assert.throws(() => selectPromotionCandidate([human], contract, repository), /held by #10/)
+  const fork = { ...candidate, head: { ...candidate.head, repo: { full_name: 'fork/agentic-graph' } } }
+  assert.throws(() => selectPromotionCandidate([fork], contract, repository), /held by #10/)
+  assert.throws(() => selectPromotionCandidate([{ ...candidate, body: '' }], contract, repository), /held by #10/)
+  assert.match(workflow, /git add docs\/runtime-readiness-contract\.md[^\n]+\n[^\n]+--reserve-promotion/)
+  assert.match(workflow, /--reserve-promotion[^\n]+\n[\s\S]*git switch -c/)
+  assert.equal([...workflow.matchAll(/gh pr merge .*--match-head-commit/g)].length, 2)
 })
