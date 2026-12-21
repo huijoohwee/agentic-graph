@@ -2,7 +2,8 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { repoRoot } from './collaboration-contract.mjs'
+import { readContract, repoRoot, validatePullRequestMetadata } from './collaboration-contract.mjs'
+import { fetchOpenPullRequests } from './github-active-scope-client.mjs'
 import {
   readRuntimeReadinessContract,
   resolveRuntimeDocsDependency,
@@ -99,6 +100,88 @@ const appendGitHubOutput = async values => {
   await fs.appendFile(outputPath, body, 'utf8')
 }
 
+const promotionScope = '#runtime.readiness'
+const promotionActor = '@agentic-docs-promoter'
+const promotionBot = 'agentic-graph-lifecycle[bot]'
+const promotionBranch = /^agent\/automation-([0-9a-f]{12})-([0-9a-f]{12})\/runtime-readiness$/
+const promotionFiles = new Set([
+  'docs/runtime-readiness-contract.md',
+  'package.json',
+  'package-lock.json',
+  '.github/workflows/integration.yml',
+  '.github/workflows/adlc-authority.yml',
+  'docs/documents/agentic-graph-adlc-authority-enrollment-prd-tad-adr-mvp-gtm.md',
+])
+
+export const selectPromotionCandidate = (pullRequests, contract, repository) => {
+  const candidates = pullRequests.filter(pull => (
+    validatePullRequestMetadata(pull.body, contract, { allowIncomplete: true })?.scope === promotionScope
+    || promotionBranch.test(pull.head?.ref)
+  ))
+  if (candidates.length > 1) {
+    throw new Error(`multiple owners for ${promotionScope}: ${candidates.map(pull => `#${pull.number}`).join(', ')}`)
+  }
+  const [pull] = candidates
+  if (!pull) return null
+  const metadata = validatePullRequestMetadata(pull.body, contract, { allowIncomplete: true })
+  const branch = promotionBranch.exec(pull.head?.ref)
+  if (pull.head?.repo?.full_name !== repository || pull.base?.ref !== 'main'
+    || metadata?.scope !== promotionScope || metadata.actor !== promotionActor
+    || metadata.action !== '/change' || !branch || !metadata.base_sha.startsWith(branch[2])
+    || pull.title !== `Promote Agentic Canvas OS ${branch[1]}`) {
+    throw new Error(`promotion scope is held by #${pull.number}`)
+  }
+  return { pull, target: branch[1], base: metadata.base_sha }
+}
+
+const gitHubJson = endpoint => JSON.parse(run('gh', ['api', endpoint]))
+
+const reservePromotionScope = async (targetRevision, baseRevision) => {
+  const repository = process.env.GITHUB_REPOSITORY
+  const token = process.env.GH_TOKEN
+  if (repository !== 'huijoohwee/agentic-graph' || !token
+    || ![targetRevision, baseRevision].every(sha => /^[0-9a-f]{40}$/.test(sha))) {
+    throw new Error('promotion requires the Graph repository, publisher token and exact revisions')
+  }
+
+  const contract = await readContract()
+  const active = selectPromotionCandidate(await fetchOpenPullRequests(repository, token), contract, repository)
+  if (!active) return
+
+  const { pull, target, base } = active
+  const endpoint = `repos/${repository}/pulls/${pull.number}`
+  const [commit, ...extraCommits] = gitHubJson(`${endpoint}/commits`)
+  const files = gitHubJson(`${endpoint}/files`)
+  if (!commit || extraCommits.length || commit.sha !== pull.head.sha
+    || commit.commit.author.name !== promotionBot
+    || commit.commit.author.email !== `${promotionBot}@users.noreply.github.com`
+    || commit.commit.message !== pull.title
+    || commit.parents?.length !== 1 || commit.parents[0].sha !== base
+    || !files.length || files.some(file => !promotionFiles.has(file.filename))) {
+    throw new Error(`promotion #${pull.number} contains changes outside the generated candidate`)
+  }
+  if (targetRevision.startsWith(target) && base === baseRevision) {
+    process.stdout.write(pull.head.sha)
+    return
+  }
+
+  run('git', ['merge-base', '--is-ancestor', base, baseRevision])
+  const ownerCheckout = path.join(repoRoot, '..', 'agentic-os')
+  const oldRevision = run('git', ['-C', ownerCheckout, 'rev-parse', '--verify', `${target}^{commit}`])
+  run('git', ['-C', ownerCheckout, 'merge-base', '--is-ancestor', oldRevision, targetRevision])
+  if (gitHubJson(`${endpoint}/reviews`).length) {
+    throw new Error(`promotion #${pull.number} has existing reviews`)
+  }
+  const current = gitHubJson(endpoint)
+  if (current.state !== 'open' || current.head.sha !== pull.head.sha || current.body !== pull.body
+    || current.comments || current.review_comments) {
+    throw new Error(`promotion #${pull.number} changed during the ownership check`)
+  }
+
+  run('gh', ['pr', 'close', String(pull.number), '--repo', repository])
+  process.stderr.write(`Closed superseded promotion #${pull.number}; preserved its branch.\n`)
+}
+
 export const promoteAgenticCanvasOsRevision = async () => {
   const contract = await readRuntimeReadinessContract()
   const dependency = resolveRuntimeDocsDependency(contract)
@@ -136,6 +219,13 @@ export const promoteAgenticCanvasOsRevision = async () => {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = await promoteAgenticCanvasOsRevision()
-  process.stdout.write(`${JSON.stringify(result)}\n`)
+  const [mode, targetRevision, baseRevision] = process.argv.slice(2)
+  if (mode === '--reserve-promotion') {
+    await reservePromotionScope(targetRevision, baseRevision)
+  } else if (mode === undefined) {
+    const result = await promoteAgenticCanvasOsRevision()
+    process.stdout.write(`${JSON.stringify(result)}\n`)
+  } else {
+    throw new Error(`unknown promotion mode: ${mode}`)
+  }
 }

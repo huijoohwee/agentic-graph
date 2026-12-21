@@ -106,18 +106,21 @@ jobs:
           GH_TOKEN: ${{ secrets.HUIJOOHWEE_PUSH_TOKEN }}
         run: |
           base_sha="$(git rev-parse HEAD)"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$base_sha"
+          verified_head="$(node ./scripts/promote-agentic-canvas-os-revision.mjs --reserve-promotion "$DOCS_REVISION" "$base_sha")"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$base_sha"
           branch="agent/automation-${DOCS_REVISION:0:12}-${base_sha:0:12}/runtime-readiness"
           git config user.name "agentic-graph-lifecycle[bot]"
           git config user.email "agentic-graph-lifecycle[bot]@users.noreply.github.com"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
             url="$(gh pr list --state open --head "$branch" --json url --jq '.[0].url // empty')"
-            if [[ -z "$url" ]]; then
-              echo "promotion branch exists without one open pull request: $branch" >&2
+            if [[ -z "$url" || -z "$verified_head" ]]; then
+              echo "promotion branch exists without one open pull request verified by the promoter: $branch" >&2
               exit 1
             fi
             gh pr edit "$url" --add-label automerge
             gh pr ready "$url" || true
-            gh pr merge "$url" --auto --squash
+            gh pr merge "$url" --auto --squash --match-head-commit "$verified_head"
             exit 0
           fi
           git switch -c "$branch"
@@ -128,4 +131,4 @@ jobs:
           url="$(gh pr create --draft --base main --head "$branch" --title "Promote Agentic Canvas OS ${DOCS_REVISION:0:12}" --body "$body")"
           gh pr edit "$url" --add-label automerge
           gh pr ready "$url"
-          gh pr merge "$url" --auto --squash
+          gh pr merge "$url" --auto --squash --match-head-commit "$(git rev-parse HEAD)"
