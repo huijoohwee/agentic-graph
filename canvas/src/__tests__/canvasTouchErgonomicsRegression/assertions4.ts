@@ -441,7 +441,7 @@ export function assertPhase4(fixture: SourceFixture) {
     throw new Error('expected Design Canvas status and tool chrome to use shared responsive viewport/status/action classes instead of invalid local calc or fixed tool-size literals')
   }
 
-  if (!designFloatingPanelText.includes('uiToolbarRowScrollClassName') || designFloatingPanelText.includes('App-toolbar__btn flex items-center')) {
+  if ((designFloatingPanelText.match(/className="agentic-panel-tab-toolbar"/g) ?? []).length !== 2 || designFloatingPanelText.includes('App-toolbar__btn flex items-center')) {
     throw new Error('expected design floating-panel controls and tabs to use toolbar-owned row scrolling')
   }
 

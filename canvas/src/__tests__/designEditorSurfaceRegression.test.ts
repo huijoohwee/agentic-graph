@@ -11,7 +11,7 @@ export function testDesignRendererMountsEditorChromeAndTokensPanel() {
   if (!panel.includes('aria-label="Design workspace sections"') || !panel.includes("id: 'video'") || !panel.includes("title: 'Style'")) {
     throw new Error('expected Design floating panel to expose first-class workspace sections for Layers, Style, Tokens, DOM, and Video')
   }
-  if (!panel.includes('uiToolbarRowScrollClassName') || panel.includes('<ToolbarDropdownSelect')) {
+  if ((panel.match(/className="agentic-panel-tab-toolbar"/g) ?? []).length !== 2 || panel.includes('<ToolbarDropdownSelect')) {
     throw new Error('expected one scrollable Design section selector at all widths')
   }
 }
