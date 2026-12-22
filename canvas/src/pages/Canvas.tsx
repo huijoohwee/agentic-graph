@@ -35,7 +35,7 @@ import { CanvasStartupRuntimes } from '@/features/canvas/CanvasStartupRuntimes'
 
 const ToolbarLazy = React.lazy(() => import('@/components/Toolbar'))
 const CanvasViewportLazy = React.lazy(() =>
-  import('@/components/CanvasViewport').then(mod => ({ default: mod.CanvasViewport })),
+  import('@/components/CanvasViewport').then(mod => ({ default: React.memo(mod.CanvasViewport) })),
 )
 const EmbeddedEditorShellLazy = React.lazy(() =>
   import('@/components/EmbeddedEditorShell').then(mod => ({ default: mod.EmbeddedEditorShell })),
@@ -350,12 +350,13 @@ export default function CanvasPage(props: { bootstrapRuntimesEnabled?: boolean }
                       ref={editorOverlayRef}
                       hidden={!workspaceEditorOverlayOpen}
                       className="absolute inset-0 z-[300] pointer-events-none"
+                      style={{ '--kg-workspace-overlay-width': workspaceCanvasPaneVisible ? workspacePaneBoundaryCss : '100%' } as React.CSSProperties}
                       aria-label="Workspace editor overlay shell"
                       onPointerDown={() => setToolbarHeaderElevated(false)}
                     >
                       <section
-                        className={`absolute inset-y-0 left-0 pointer-events-auto overflow-hidden bg-[var(--kg-panel-bg)] ${workspaceCanvasPaneVisible ? 'shadow-[var(--kg-shadow-overlay)]' : ''}`}
-                        style={{ width: workspaceCanvasPaneVisible ? workspacePaneBoundaryCss : '100%' }}
+                        className={`kg-workspace-overlay-pane pointer-events-auto overflow-hidden ${workspaceCanvasPaneVisible ? 'shadow-[var(--kg-shadow-overlay)]' : ''}`}
+                        style={{ width: 'var(--kg-workspace-overlay-width)' }}
                         aria-label="Workspace left pane"
                         data-kg-workspace-left-pane="1"
                         {...{ [WORKSPACE_VISIBLE_VIEWPORT_OCCLUDER_ATTR]: 'left' }}
@@ -372,8 +373,7 @@ export default function CanvasPage(props: { bootstrapRuntimesEnabled?: boolean }
                           ref={setResizeHandleEl}
                           ariaLabel="Resize canvas"
                           visualStyle="line"
-                          className="absolute inset-y-0 left-0 z-[301] h-full -translate-x-1/2 pointer-events-auto"
-                          style={{ left: workspacePaneBoundaryCss }}
+                          className="kg-workspace-overlay-resize z-[301] h-full pointer-events-auto"
                         />
                       ) : null}
                     </section>

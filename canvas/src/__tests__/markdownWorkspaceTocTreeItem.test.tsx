@@ -1,4 +1,5 @@
 import React, { act } from 'react'
+import { TreeScope } from 'agentic-design-system/react/tree'
 import { createRoot } from 'react-dom/client'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 import { MarkdownWorkspaceTocTreeItem } from '@/features/markdown-workspace/MarkdownWorkspaceTocTreeItem'
@@ -23,9 +24,8 @@ export async function testMarkdownWorkspaceTocTreeItemOwnsExplorerTocItemWrapper
 
     await act(async () => {
       root.render(
-        React.createElement(MarkdownWorkspaceTocTreeItem, {
+        React.createElement(TreeScope, { rows: [{ key: 'intro', depth: 0 }], children: React.createElement(MarkdownWorkspaceTocTreeItem, {
           item,
-          depth: 1,
           headingNumber: '1.1',
           isExpanded: true,
           isActive: true,
@@ -36,9 +36,8 @@ export async function testMarkdownWorkspaceTocTreeItemOwnsExplorerTocItemWrapper
             calls.push(`select:${id}`)
           },
           onReorder: () => void 0,
-          uiPanelTextFontClass: 'font-sans',
-          uiPanelKeyValueTextSizeClass: 'text-xs',
-        }),
+          onSelectAncestor: () => void 0,
+        }) }),
       )
       await new Promise(resolve => setTimeout(resolve, 0))
     })

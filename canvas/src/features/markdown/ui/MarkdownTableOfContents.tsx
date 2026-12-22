@@ -6,7 +6,8 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import { getIconSizeClass } from '@/lib/ui'
 import { useMarkdownTocDragAndDrop } from './useMarkdownTocDragAndDrop'
 import { useMarkdownTocTreeState } from './useMarkdownTocTreeState'
-import { MarkdownTocDropMarkers, MarkdownTocExpandGlyph, MarkdownTocReorderHandle } from './MarkdownTocChrome'
+import { MarkdownTocDropMarkers, MarkdownTocReorderHandle } from './MarkdownTocChrome'
+import { TreeChevron as DisclosureChevron } from 'agentic-design-system/react/tree'
 
 export type MarkdownTableOfContentsProps = {
   tokens: TokenWithLines[]
@@ -120,7 +121,7 @@ function TocItemRenderer({
             }}
             className={`p-0.5 rounded shrink-0 ${UI_THEME_TOKENS.button.hoverBg} ${UI_THEME_TOKENS.text.tertiary}`}
           >
-            <MarkdownTocExpandGlyph isExpanded={!isCollapsed} className={iconSizeClass} strokeWidth={uiIconStrokeWidth} />
+            <DisclosureChevron expanded={!isCollapsed} />
           </button>
         ) : (
           <span className="w-4 shrink-0" aria-hidden="true" />

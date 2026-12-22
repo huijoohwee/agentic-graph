@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { TreeScope, TreeDisclosure } from 'agentic-design-system/react/tree'
 import { HierarchyTreeRow } from '@/lib/ui/HierarchyTreeRow'
 import { MainPanelTypeIcon, type MainPanelTypeIconKey } from '@/features/panels/ui/mainPanelHelpIconLibrary'
 import type { TraceSpan, visibleSpanTree } from './missionControlProjection'
@@ -32,7 +33,7 @@ export function AgentRunSpanViews({ rows, selectedId, onSelect, search = '', met
     }
     return true
   })
-  const visibleDepths = visible.map(row => row.depth)
+  const treeRows = React.useMemo(() => visible.map(row => ({ key: row.span.spanId, depth: row.depth })), [visible])
   const focusedId = visible.some(row => row.span.spanId === selectedId) ? selectedId : visible[0]?.span.spanId
   function focus(index: number) { container.current?.querySelectorAll<HTMLElement>('[role="treeitem"]')[index]?.focus() }
   function navigate(event: React.KeyboardEvent, index: number, hasChildren: boolean, expanded: boolean) {
@@ -61,6 +62,7 @@ export function AgentRunSpanViews({ rows, selectedId, onSelect, search = '', met
       <span>Span</span>{columns.map(({ key, label }) => <span key={key} data-span-metric-heading={key} className="truncate" title={label}>{label}</span>)}
     </header>
     <ul ref={container} role="tree" aria-label="Span hierarchy" className="min-w-0 py-2">
+    <TreeScope rows={treeRows} selectedKey={selectedId}>
     {visible.map(({ span, depth, missingParent }, index) => {
       const tone = spanTone(span.kind), selected = selectedId === span.spanId
       const iconKey = icons[span.kind] ?? 'invocation.subject.agent', resources = span.status === 'reused' && span.historicalResources ? span.historicalResources : spanResources(span)
@@ -82,18 +84,15 @@ export function AgentRunSpanViews({ rows, selectedId, onSelect, search = '', met
         missingParent ? 'parent outside this page' : null, depth > 8 ? `depth ${depth}` : null,
       ].filter(Boolean).join(' · ')
       return <li key={span.spanId} role="none" className="min-w-0">
-        <HierarchyTreeRow depth={depth} visibleDepths={visibleDepths} index={index}
+        <HierarchyTreeRow rowKey={span.spanId} depth={depth} onSelectAncestor={onSelect}
           selected={selected} focused={focusedId === span.spanId} hasChildren={hasChildren} expanded={expanded}
           label={`${span.operation} · ${span.kind} · ${span.status}${span.attempt === null ? '' : ` · attempt ${span.attempt}`}`}
-          description={summary} gridTemplateColumns={gridTemplateColumns} variant="span"
+          description={summary} gridTemplateColumns={gridTemplateColumns}
           onKeyDown={event => navigate(event, index, hasChildren, expanded)}
           onClick={() => onSelect(span.spanId)}
           primary={<>
-            <span className="flex w-5 shrink-0 justify-center">{hasChildren && <button type="button" tabIndex={-1}
-              aria-label={`${expanded ? 'Collapse' : 'Expand'} ${span.operation}`} disabled={Boolean(search.trim())}
-              onClick={event => { event.stopPropagation(); toggle(span.spanId) }} className="rounded p-0.5 hover:bg-gray-200/50">
-              <span aria-hidden="true" className="inline-block w-4 text-center font-mono">{expanded ? '−' : '+'}</span>
-            </button>}</span>
+            {hasChildren && <TreeDisclosure name={span.operation} kind="heading" expanded={expanded}
+              onToggle={() => { if (!search.trim()) toggle(span.spanId) }} />}
             <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
               style={{ background: tone.fill, color: tone.stroke, borderColor: tone.stroke }}><MainPanelTypeIcon iconKey={iconKey} className="h-5 w-5" /></span>
             <span className="min-w-0" data-span-description="">
@@ -105,6 +104,7 @@ export function AgentRunSpanViews({ rows, selectedId, onSelect, search = '', met
         />
       </li>
     })}
+    </TreeScope>
     </ul>
     </section>
   </section>

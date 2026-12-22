@@ -1,7 +1,8 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
-import { MarkdownTocDropMarkers, MarkdownTocExpandGlyph, MarkdownTocReorderHandle } from '@/features/markdown/ui/MarkdownTocChrome'
+import { MarkdownTocDropMarkers, MarkdownTocReorderHandle } from '@/features/markdown/ui/MarkdownTocChrome'
+import { TreeChevron as DisclosureChevron } from 'agentic-design-system/react/tree'
 import { UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 
 export async function testMarkdownTocChromeCentralizesSharedTocRowUi() {
@@ -18,10 +19,8 @@ export async function testMarkdownTocChromeCentralizesSharedTocRowUi() {
           'section',
           { className: 'group relative' },
           React.createElement(MarkdownTocDropMarkers, { dragState: 'top', showArrow: true }),
-          React.createElement(MarkdownTocExpandGlyph, {
-            isExpanded: false,
-            className: UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME,
-          }),
+          React.createElement(DisclosureChevron, { expanded: false }),
+          React.createElement(DisclosureChevron, { expanded: true }),
           React.createElement(MarkdownTocReorderHandle, {
             ariaLabel: 'Reorder item',
             title: 'Reorder item',
@@ -40,8 +39,12 @@ export async function testMarkdownTocChromeCentralizesSharedTocRowUi() {
     const topMarker = container.querySelector('.-top-1')
     if (!(topMarker instanceof dom.window.HTMLElement)) throw new Error('expected shared TOC chrome to render top drop marker')
 
-    const rightChevron = container.querySelector('svg')
-    if (!(rightChevron instanceof dom.window.SVGElement)) throw new Error('expected shared TOC chrome to render expand glyph')
+    const chevrons = container.querySelectorAll('.agentic-tree-chevron')
+    if (chevrons.length !== 2 || chevrons[0].getAttribute('data-expanded') !== 'false' ||
+      chevrons[1].getAttribute('data-expanded') !== 'true' ||
+      chevrons[0].querySelector('svg')?.innerHTML !== chevrons[1].querySelector('svg')?.innerHTML) {
+      throw new Error('expected one design system chevron for both disclosure states')
+    }
 
     const handle = container.querySelector('button[aria-label="Reorder item"]')
     if (!(handle instanceof dom.window.HTMLButtonElement)) throw new Error('expected shared TOC chrome to render reorder handle')

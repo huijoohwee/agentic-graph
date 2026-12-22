@@ -30,6 +30,7 @@ export function useMarkdownSourceFilesPanelModel(args: {
     expandedSourceFolderPaths,
     selectedSourceFolderPath,
     selectFolder,
+    selectAncestorFolder,
     selectFile,
   } = useMarkdownSourceFilesSelection({
     initialExpandedPaths: initialExpandedSourceFolderPaths,
@@ -56,6 +57,7 @@ export function useMarkdownSourceFilesPanelModel(args: {
     expandedSourceFolderPaths,
     selectedSourceFolderPath,
     selectFolder,
+    selectAncestorFolder,
     selectFile,
     visible,
   }

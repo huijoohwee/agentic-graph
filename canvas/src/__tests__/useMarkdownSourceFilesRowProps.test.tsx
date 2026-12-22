@@ -41,10 +41,7 @@ export async function testUseMarkdownSourceFilesRowPropsCentralizesSourcePanelRo
       expandedSourceFolderPaths: new Set(['docs']),
       selectedSourceFolderPath: 'docs',
       dragOverSourceFileId: 'intro',
-      uiPanelTextFontClass: 'font-sans',
       iconClassName: 'w-3 h-3',
-      indentBasePx: 6,
-      indentStepPx: 12,
       canWrite: true,
       onSelectFolder: path => {
         folderSelections.push(path)

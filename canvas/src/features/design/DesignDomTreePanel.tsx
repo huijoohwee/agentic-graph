@@ -1,6 +1,7 @@
 import React from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { ChevronDown, ChevronRight, Search, Target } from 'lucide-react'
+import { Search, Target } from 'lucide-react'
+import { TreeScope, TreeRow, TreeDisclosure, TreeSlot, TreeChevron, TreeLabel } from 'agentic-design-system/react/tree'
 
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { UI_COPY } from '@/lib/config'
@@ -13,11 +14,9 @@ import {
   UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME,
   UI_RESPONSIVE_DESIGN_PANEL_ROW_ACTION_CLASSNAME,
   UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME,
-  UI_RESPONSIVE_DESIGN_PANEL_TREE_ROW_CLASSNAME,
   UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses'
 import { cn } from '@/lib/utils'
-import { uiSelectedRowStateClassName } from 'grph-shared/ui/selectedRowClasses'
 
 import type { GraphNode, JSONValue } from '@/lib/graph/types'
 
@@ -185,6 +184,8 @@ export default function DesignDomTreePanel({ active }: { active: boolean }) {
     setCollapsedById(prev => ({ ...prev, [id]: prev[id] !== true }))
   }, [])
 
+  const treeRows = React.useMemo(() => visibleIds.map(({ id, depth }) => ({ key: id, depth })), [visibleIds])
+
   return (
     <section className={cn(UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME, UI_THEME_TOKENS.panel.bg)} aria-label="DOM Tree" data-main-panel-no-drag="true">
       <header className="agentic-panel-section-header" aria-label="DOM Tree header">
@@ -228,7 +229,8 @@ export default function DesignDomTreePanel({ active }: { active: boolean }) {
               <span className={cn(UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME, 'text-xs', UI_THEME_TOKENS.text.tertiary)}>No matches.</span>
             ) : (
               <ul className="m-0 p-0 list-none" aria-label="DOM nodes">
-                {visibleIds.map(({ id, depth }) => {
+                <TreeScope rows={treeRows} selectedKey={selectedNodeId}>
+                {visibleIds.map(({ id }) => {
                   const n = tree?.byId[id]
                   if (!n) return null
                   const selected = selectedNodeId === id
@@ -236,47 +238,24 @@ export default function DesignDomTreePanel({ active }: { active: boolean }) {
                   const collapsed = collapsedById[id] === true
                   return (
                     <li key={id} className={cn('border-b last:border-b-0', UI_THEME_TOKENS.panel.border)}>
-                      <section
-                        className={cn(UI_RESPONSIVE_DESIGN_PANEL_TREE_ROW_CLASSNAME, uiSelectedRowStateClassName(selected))}
-                        style={{ paddingLeft: 8 + depth * 12 }}
-                      >
-                        <button
-                          type="button"
-                          className={cn('App-toolbar__btn', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg, 'p-1')}
-                          onClick={() => toggleCollapsed(id)}
-                          aria-label={collapsed ? 'Expand' : 'Collapse'}
-                          disabled={!active || !hasChildren}
-                        >
-                          {hasChildren ? (
-                            collapsed ? (
-                              <ChevronRight className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-                            ) : (
-                              <ChevronDown className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-                            )
-                          ) : (
-                            <span className={cn('inline-block', iconSizeClass)} aria-hidden={true} />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          className={cn(
-                            UI_RESPONSIVE_DESIGN_PANEL_ROW_ACTION_CLASSNAME,
-                            UI_THEME_TOKENS.button.hoverBg,
-                            selected ? cn(UI_THEME_TOKENS.button.activeText) : cn(UI_THEME_TOKENS.text.primary),
-                          )}
-                          onClick={() => handleSelect(id)}
-                          aria-label={n.label}
-                          disabled={!active}
-                        >
-                          <span className={cn('block min-w-0 truncate text-xs font-semibold')}>{n.label}</span>
-                          <span className={cn('block min-w-0 truncate text-xs font-mono', UI_THEME_TOKENS.text.tertiary)}>
-                            {n.tag ? `${n.tag} · ${n.id}` : n.id}
+                      <TreeRow rowKey={id} label={n.label} onSelectAncestor={handleSelect}>
+                        {hasChildren && active
+                          ? <TreeDisclosure name={n.label} kind="heading" expanded={!collapsed} onToggle={() => toggleCollapsed(id)} />
+                          : <TreeSlot>{hasChildren && <TreeChevron expanded={!collapsed} />}</TreeSlot>}
+                        <TreeLabel onClick={() => handleSelect(id)} aria-label={n.label} disabled={!active}
+                          aria-current={selected ? 'page' : undefined}>
+                          <span className="flex min-w-0 flex-col">
+                            <span className="block min-w-0 truncate">{n.label}</span>
+                            <span className={cn('block min-w-0 truncate', UI_THEME_TOKENS.text.tertiary)}>
+                              {n.tag ? `${n.tag} · ${n.id}` : n.id}
+                            </span>
                           </span>
-                        </button>
-                      </section>
+                        </TreeLabel>
+                      </TreeRow>
                     </li>
                   )
                 })}
+                </TreeScope>
               </ul>
             )}
           </section>

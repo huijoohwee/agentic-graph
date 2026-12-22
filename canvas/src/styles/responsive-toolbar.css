@@ -126,16 +126,6 @@
     max-width: 100%;
   }
 
-  .kg-workspace-header-row {
-    box-sizing: border-box;
-    width: 100%;
-    inline-size: 100%;
-    min-width: 0;
-    max-width: 100%;
-    min-height: var(--kg-workspace-header-row-min-height, calc(var(--kg-control-height, 28px) + 0.5rem + 2px));
-    min-block-size: var(--kg-workspace-header-row-min-height, calc(var(--kg-control-height, 28px) + 0.5rem + 2px));
-  }
-
   .kg-markdown-workspace-panel-toolbar-row {
     width: 100%;
     inline-size: 100%;

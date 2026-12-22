@@ -474,7 +474,7 @@ export function testVideoSequenceTimelineSurfacesAreRuntimeReady() {
     !timelineFloatingText.includes('Audio: true') ||
     !timelineFloatingText.includes('Video: true') ||
     !timelineFloatingText.includes('buildVideoSequenceFloatingPanelRowTree') ||
-    !timelineFloatingText.includes('MarkdownTocExpandGlyph') ||
+    !timelineFloatingText.includes('DisclosureChevron') ||
     !timelineFloatingText.includes('rowTree={videoSequenceFloatingRowTree}') ||
     !timelineFloatingText.includes('rowFilter={videoSequenceModel?.enabled ? videoSequenceFloatingRowFilter : undefined}') ||
     !timelineFloatingText.includes('data-kg-video-sequence-floating-panel-tree-controls="1"') ||

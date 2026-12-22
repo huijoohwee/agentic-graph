@@ -1,0 +1,47 @@
+.kg-workspace-header-row,
+.kg-workspace-section-header {
+  box-sizing: border-box;
+  min-block-size: var(--agentic-toolbar-height);
+  padding-block: 0;
+  padding-inline: 0;
+  gap: var(--agentic-control-padding-block);
+}
+.kg-workspace-header-row {
+  width: 100%;
+  inline-size: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.kg-workspace-header-row:not(.kg-markdown-workspace-explorer-toolbar-row) {
+  padding-inline: var(--agentic-control-padding-inline);
+}
+
+@layer components {
+  /* Workspace panes float over their content while their divider is dragged. */
+  .kg-workspace-overlay-pane {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    background-color: var(--kg-canvas-bg);
+    background-image: linear-gradient(var(--kg-panel-bg), var(--kg-panel-bg));
+  }
+  .kg-workspace-overlay-resize {
+    position: absolute;
+    inset-block: 0;
+    left: var(--kg-workspace-overlay-width);
+    transform: translateX(-50%);
+  }
+  .kg-markdown-workspace-shell[data-kg-explorer-open] > .kg-markdown-workspace-document {
+    /* Reclaim space below the dock width while keeping expansion overlaid. */
+    padding-left: min(var(--kg-workspace-overlay-width), var(--kg-workspace-explorer-dock-width));
+  }
+  @media (pointer: coarse), (max-width: 768px) {
+    .kg-markdown-workspace-explorer.kg-workspace-overlay-pane,
+    .kg-markdown-workspace-explorer-resize.kg-workspace-overlay-resize {
+      position: relative;
+      inset: auto;
+      transform: none;
+    }
+    .kg-markdown-workspace-shell[data-kg-explorer-open] > .kg-markdown-workspace-document { padding-left: 0; }
+  }
+}

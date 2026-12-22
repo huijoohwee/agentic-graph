@@ -1,5 +1,5 @@
 import React from 'react'
-import { FileText, Files, LoaderCircle, RefreshCcw } from 'lucide-react'
+import { FileText, Files, LoaderCircle } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import type { WorkspaceDeleteMode, WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { ancestorPathsForWorkspacePath } from '@/features/workspace-fs/path'
@@ -10,6 +10,7 @@ import type { WorkspaceBacklink } from '@/features/workspace-fs/types'
 import type { TokenWithLines } from '@/features/markdown/ui/markdownPreviewLex'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import { WorkspaceHeaderRow } from '@/components/ui/WorkspaceHeader'
+
 import { UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME, UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_CONTENT_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
 import { MarkdownWorkspaceBacklinksList } from './MarkdownWorkspaceBacklinksList'
@@ -89,12 +90,11 @@ export type MarkdownWorkspaceExplorerProps = {
   renderSourceFileRight?: (args: { entry: WorkspaceEntry; isActive: boolean }) => React.ReactNode
 }
 
+export const markdownExplorerOverlayWidth = (width: number, min: number, max: number) => `clamp(${min}px, ${width}px, ${max}px)`
+
 export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceExplorer(props: MarkdownWorkspaceExplorerProps) {
   const {
-    uiPanelTextFontClass,
-    sidebarWidthPx,
-    sidebarWidthMinPx,
-    sidebarWidthMaxPx,
+    sidebarWidthPx, sidebarWidthMinPx, sidebarWidthMaxPx,
     entries,
     filteredEntries,
     sourcesByPath,
@@ -239,13 +239,13 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
 
   return (
     <aside
-      className={`kg-markdown-workspace-explorer h-full min-h-0 flex flex-col ${UI_THEME_TOKENS.panel.bg}`}
-      style={{ width: Math.max(sidebarWidthMinPx, Math.min(sidebarWidthMaxPx, sidebarWidthPx)) }}
+      className="kg-markdown-workspace-explorer kg-workspace-overlay-pane z-10 h-full min-h-0 flex flex-col"
+      style={{ width: markdownExplorerOverlayWidth(sidebarWidthPx, sidebarWidthMinPx, sidebarWidthMaxPx) }}
       aria-label="Markdown Explorer"
     >
-      <WorkspaceHeaderRow className="kg-markdown-workspace-panel-toolbar-row kg-markdown-workspace-explorer-toolbar-row gap-2 px-2 !py-0" ariaLabel="Explorer header">
-        <section className="min-w-0 max-w-full flex-1 flex items-center gap-2 overflow-hidden" aria-label="Explorer title">
-          <h2 className={`${panelTypography.microLabelClass} font-semibold tracking-normal uppercase ${UI_THEME_TOKENS.text.secondary} ${UI_TEXT_TRUNCATE}`}>Explorer</h2>
+      <WorkspaceHeaderRow className="kg-markdown-workspace-panel-toolbar-row kg-markdown-workspace-explorer-toolbar-row" ariaLabel="Explorer header">
+        <section className="shrink-0 flex items-center" aria-label="Explorer title">
+          <h2 className={`agentic-tree-title ${UI_THEME_TOKENS.text.secondary}`}>Explorer</h2>
         </section>
         <MarkdownWorkspaceExplorerHeaderActions
           panelTextClass={panelTypography.panelTextClass}
@@ -277,13 +277,13 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
                 aria-live="polite"
                 title={formatPdfUrlImportProgress(pdfUrlImportStatus)}
                 data-testid="pdf-url-import-status"
-                className={`flex min-w-0 max-w-36 items-center gap-1 ${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}
+                className={`flex min-w-0 max-w-36 items-center gap-1 agentic-icon-text ${UI_THEME_TOKENS.text.secondary}`}
               >
                 <LoaderCircle className={`${UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME} shrink-0 animate-spin`} aria-hidden="true" />
                 <span className={`${UI_TEXT_TRUNCATE} normal-case`}>{formatPdfUrlImportHeaderLabel(pdfUrlImportStatus)}</span>
               </span>
             ) : null}
-            <span className={`${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}>{focusDemoFile ? 1 : sourceFileCount + (matchesAgentMissionSource(search) ? 1 + Number(!!missionInspection) : 0)}</span>
+            <span className={`agentic-icon-text ${UI_THEME_TOKENS.text.secondary}`}>{focusDemoFile ? 1 : sourceFileCount + (matchesAgentMissionSource(search) ? 1 + Number(!!missionInspection) : 0)}</span>
             {demoFile && !search.trim() && <ExplorerToolbarIconButton
               ariaLabel="Focus demo file"
               title={focusDemoFile ? 'Show all files' : 'Focus demo file'}
@@ -294,9 +294,6 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
                 ? <Files className={`${UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME} shrink-0`} aria-hidden="true" />
                 : <FileText className={`${UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME} shrink-0`} aria-hidden="true" />}
             </ExplorerToolbarIconButton>}
-            <ExplorerToolbarIconButton ariaLabel="Refresh Source Files" title="Refresh Source Files" onClick={handleRefresh}>
-              <RefreshCcw className={`${UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME} shrink-0`} />
-            </ExplorerToolbarIconButton>
           </>}
         >
           {focusDemoFile ? <MarkdownFileTree
@@ -364,8 +361,6 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
               onToggleExpanded={toggleTocExpanded}
               onSelect={handleTocSelect}
               onReorder={handleTocReorderByIds}
-              uiPanelTextFontClass={uiPanelTextFontClass}
-              uiPanelKeyValueTextSizeClass={panelTypography.textSizeClass}
             />
           </MarkdownWorkspaceTocList>
         </MarkdownExplorerSection>

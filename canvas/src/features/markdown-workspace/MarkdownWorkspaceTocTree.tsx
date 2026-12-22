@@ -1,4 +1,5 @@
 import React from 'react'
+import { TreeScope } from 'agentic-design-system/react/tree'
 import type { TocItem } from '@/features/markdown/ui/markdownSectionUtils'
 import type { MarkdownTocDropPosition } from '@/features/markdown/ui/useMarkdownTocDragAndDrop'
 import { MarkdownWorkspaceTocTreeItem } from './MarkdownWorkspaceTocTreeItem'
@@ -12,8 +13,6 @@ type MarkdownWorkspaceTocTreeProps = {
   onToggleExpanded: (id: string) => void
   onSelect: (id: string) => void
   onReorder: (sourceId: string, targetId: string, position: MarkdownTocDropPosition) => void
-  uiPanelTextFontClass: string
-  uiPanelKeyValueTextSizeClass: string
 }
 
 export function MarkdownWorkspaceTocTree(props: MarkdownWorkspaceTocTreeProps) {
@@ -26,8 +25,6 @@ export function MarkdownWorkspaceTocTree(props: MarkdownWorkspaceTocTreeProps) {
     onToggleExpanded,
     onSelect,
     onReorder,
-    uiPanelTextFontClass,
-    uiPanelKeyValueTextSizeClass,
   } = props
 
   const renderNode = React.useCallback(
@@ -35,23 +32,19 @@ export function MarkdownWorkspaceTocTree(props: MarkdownWorkspaceTocTreeProps) {
       const isCollapsed = collapsedIds.has(item.id)
       const isExpanded = !isCollapsed
       const hasChildren = item.children.length > 0
-      const itemDepth = typeof item.depth === 'number' && Number.isFinite(item.depth) ? item.depth : 1
-      const visualDepth = Math.max(0, Math.min(6, Math.max(1, itemDepth)) - baseDepth)
       const headingNumber = headingNumbersById.get(item.id) || ''
 
       return (
         <li key={item.id} className="list-none">
           <MarkdownWorkspaceTocTreeItem
             item={item}
-            depth={visualDepth}
             headingNumber={headingNumber}
             isExpanded={isExpanded}
             isActive={!!activeItemId && activeItemId === item.id}
             onToggleExpanded={onToggleExpanded}
             onSelect={onSelect}
+            onSelectAncestor={onSelect}
             onReorder={onReorder}
-            uiPanelTextFontClass={uiPanelTextFontClass}
-            uiPanelKeyValueTextSizeClass={uiPanelKeyValueTextSizeClass}
           />
           {hasChildren && isExpanded ? (
             <ul className="list-none m-0 p-0">{item.children.map(child => renderNode(child))}</ul>
@@ -61,16 +54,23 @@ export function MarkdownWorkspaceTocTree(props: MarkdownWorkspaceTocTreeProps) {
     },
     [
       activeItemId,
-      baseDepth,
       collapsedIds,
       headingNumbersById,
       onReorder,
       onSelect,
       onToggleExpanded,
-      uiPanelKeyValueTextSizeClass,
-      uiPanelTextFontClass,
     ],
   )
 
-  return <>{items.map(item => renderNode(item))}</>
+  const rows = React.useMemo(() => {
+    const result: { key: string; depth: number }[] = []
+    const visit = (item: TocItem) => {
+      const depth = Number.isFinite(item.depth) ? Math.max(0, Math.min(6, Math.max(1, item.depth)) - baseDepth) : 0
+      result.push({ key: item.id, depth })
+      if (!collapsedIds.has(item.id)) item.children.forEach(visit)
+    }
+    items.forEach(visit)
+    return result
+  }, [items, baseDepth, collapsedIds])
+  return <TreeScope rows={rows} selectedKey={activeItemId}>{items.map(item => renderNode(item))}</TreeScope>
 }

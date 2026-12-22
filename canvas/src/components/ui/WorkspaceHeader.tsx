@@ -30,7 +30,7 @@ export function WorkspaceHeader(props: {
 
 export function WorkspaceHeaderRow(props: { ariaLabel?: string; className?: string; children: React.ReactNode }) {
   return (
-    <section className={[UI_RESPONSIVE_WORKSPACE_HEADER_ROW_CLASSNAME, uiToolbarRowScrollJustifyBetweenClassName, 'gap-1', props.className || ''].join(' ').trim()} aria-label={props.ariaLabel}>
+    <section className={[UI_RESPONSIVE_WORKSPACE_HEADER_ROW_CLASSNAME, uiToolbarRowScrollJustifyBetweenClassName, props.className || ''].join(' ').trim()} aria-label={props.ariaLabel}>
       {props.children}
     </section>
   )

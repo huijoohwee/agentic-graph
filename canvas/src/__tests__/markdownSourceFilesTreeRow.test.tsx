@@ -1,4 +1,5 @@
 import React, { act } from 'react'
+import { TreeScope } from 'agentic-design-system/react/tree'
 import { createRoot } from 'react-dom/client'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 import { MarkdownSourceFilesTreeRow } from '@/features/markdown/ui/MarkdownSourceFilesTreeRow'
@@ -20,7 +21,9 @@ export async function testMarkdownSourceFilesTreeRowCentralizesSourcePanelRowUi(
         React.createElement(
           'ul',
           null,
+          React.createElement(TreeScope, { rows: [{ key: 'folder:docs', depth: 0 }, { key: 'file:intro', depth: 1 }], children: [
           React.createElement(MarkdownSourceFilesTreeRow, {
+            key: 'folder:docs',
             node: {
               kind: 'folder',
               key: 'folder:docs',
@@ -32,10 +35,7 @@ export async function testMarkdownSourceFilesTreeRowCentralizesSourcePanelRowUi(
             expanded: false,
             isSelectedFolder: false,
             dragOverSourceFileId: null,
-            uiPanelTextFontClass: 'font-sans',
             iconClassName: 'w-3 h-3',
-            indentBasePx: 6,
-            indentStepPx: 12,
             canWrite: true,
             onSelectFolder: path => {
               selectedFolders.push(path)
@@ -53,6 +53,7 @@ export async function testMarkdownSourceFilesTreeRowCentralizesSourcePanelRowUi(
             onDragLeave: () => void 0,
           }),
           React.createElement(MarkdownSourceFilesTreeRow, {
+            key: 'file:intro',
             node: {
               kind: 'file',
               key: 'file:intro',
@@ -65,10 +66,7 @@ export async function testMarkdownSourceFilesTreeRowCentralizesSourcePanelRowUi(
             expanded: false,
             isSelectedFolder: false,
             dragOverSourceFileId: 'intro',
-            uiPanelTextFontClass: 'font-sans',
             iconClassName: 'w-3 h-3',
-            indentBasePx: 6,
-            indentStepPx: 12,
             canWrite: true,
             onSelectFolder: path => {
               selectedFolders.push(path)
@@ -85,6 +83,7 @@ export async function testMarkdownSourceFilesTreeRowCentralizesSourcePanelRowUi(
             onDragEnd: () => void 0,
             onDragLeave: () => void 0,
           }),
+          ] }),
         ),
       )
       await new Promise(resolve => setTimeout(resolve, 0))

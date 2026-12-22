@@ -13,6 +13,7 @@ import { applyExternalMonacoValue } from './monacoExternalValueApply'
 import { resolveMonacoRuntimeMode } from './monacoRuntimeMode'
 import { setNativeMonacoTheme } from './theme'
 const FLASH_STYLE_ID = 'monaco-flash-style'
+const MONACO_LINE_HEIGHT_PX = 18
 const FLASH_CSS = `
 @keyframes monaco-flash-fade {
   0% { background-color: rgba(255, 215, 0, 0.4); }
@@ -22,7 +23,6 @@ const FLASH_CSS = `
   animation: monaco-flash-fade var(--monaco-flash-duration, 1000ms) ease-out forwards;
 }
 `
-
 const LONG_LINE_STYLE_ID = 'monaco-long-line-style'
 const LONG_LINE_CSS = `
 .monaco-editor .kg-monaco-ellipsis-long-html-line {
@@ -246,7 +246,7 @@ export const buildMonacoEditorOptions = (
   fontLigatures: false,
   fontFamily: UI_FONT_MONO,
   fontSize: 12,
-  lineHeight: 18,
+  lineHeight: MONACO_LINE_HEIGHT_PX,
   automaticLayout: true,
   contextmenu: false,
   accessibilitySupport: settings.monacoAccessibilitySupportEnabled ? 'on' : 'off',
@@ -256,7 +256,7 @@ export const buildMonacoEditorOptions = (
   cursorBlinking: settings.monacoCursorBlinkingEnabled ? 'blink' : 'solid',
   cursorSmoothCaretAnimation: settings.monacoCursorSmoothCaretAnimationEnabled ? 'on' : 'off',
   cursorWidth: settings.monacoCursorWidthEnabled ? 2 : 1,
-  cursorHeight: settings.monacoCursorHeightEnabled ? 1.2 : 1,
+  cursorHeight: settings.monacoCursorHeightEnabled ? MONACO_LINE_HEIGHT_PX : MONACO_LINE_HEIGHT_PX - 2,
   cursorStyle: settings.monacoCursorStyleEnabled ? 'block' : 'line',
   cursorSurroundingLines: settings.monacoCursorSurroundingLinesEnabled ? 3 : 0,
   cursorSurroundingLinesStyle: settings.monacoCursorSurroundingLinesStyleEnabled ? 'all' : 'default',

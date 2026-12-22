@@ -1,11 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import assert from 'node:assert/strict'
 
 const readUtf8 = (relativePath: string): string => fs.readFileSync(path.resolve(process.cwd(), relativePath), 'utf8')
 
 export function testWorkspaceHeaderRowsUseSharedResponsiveOwner() {
   const classText = readUtf8('src/lib/ui/responsiveElementClasses.ts')
-  const cssText = readUtf8('src/styles/responsive-toolbar.css')
+  const cssText = readUtf8('src/styles/responsive-toolbar.css') + readUtf8('src/styles/workspace-explorer.css')
   const borderCssText = readUtf8('src/styles/shared-borders.css')
   const workspaceHeaderText = readUtf8('src/components/ui/WorkspaceHeader.tsx')
   const markdownExplorerText = readUtf8('src/features/markdown-workspace/MarkdownWorkspaceExplorer.tsx')
@@ -18,6 +19,12 @@ export function testWorkspaceHeaderRowsUseSharedResponsiveOwner() {
   const markdownBacklinksListText = readUtf8('src/features/markdown-workspace/MarkdownWorkspaceBacklinksList.tsx')
   const markdownToolbarText = readUtf8('src/features/markdown-workspace/MarkdownWorkspaceToolbar.tsx')
   const resizeSeparatorText = readUtf8('src/components/ui/VerticalResizeSeparatorHr.tsx')
+  assert.match(markdownExplorerSectionText, /<TreeSlot><TreeChevron expanded=/)
+  const tocRow = readUtf8('src/features/markdown-workspace/MarkdownTocTreeRow.tsx')
+  assert.match(tocRow, /<TreeDisclosure /)
+  for (const source of [tocRow, markdownExplorerSectionText]) {
+    assert.doesNotMatch(source, /\bChevron(?:Down|Right)\b|DirectoryTreeDisclosure/)
+  }
 
   if (!classText.includes('UI_RESPONSIVE_WORKSPACE_HEADER_ROW_CLASSNAME')) {
     throw new Error('expected workspace header row class owner to be exported from the shared responsive class registry')
@@ -25,14 +32,19 @@ export function testWorkspaceHeaderRowsUseSharedResponsiveOwner() {
   if (!workspaceHeaderText.includes('UI_RESPONSIVE_WORKSPACE_HEADER_ROW_CLASSNAME') || !markdownExplorerText.includes('WorkspaceHeaderRow')) {
     throw new Error('expected workspace header rows and explorer headers to consume the shared responsive owner')
   }
-  if (!cssText.includes('--kg-workspace-header-row-min-height')) {
-    throw new Error('expected workspace header row heights to live in shared responsive CSS')
+  if (!/\.kg-workspace-header-row,\s*\.kg-workspace-section-header\s*\{[^}]*min-block-size: var\(--agentic-toolbar-height\)/.test(cssText) ||
+    cssText.includes('--kg-workspace-header-row-min-height')) {
+    throw new Error('expected workspace headers to share the design system toolbar height without a local override')
+  }
+  if (!/<h2 className=\{`agentic-tree-title/.test(markdownExplorerText) ||
+    !/UI_TEXT_TRUNCATE\} agentic-tree-section-label/.test(markdownExplorerSectionText) ||
+    /uppercase|font-semibold|usePanelTypography/.test(markdownExplorerSectionText)) {
+    throw new Error('expected Explorer header labels to use the design system typography without local overrides')
   }
   if (
     !cssText.includes('.kg-markdown-workspace-panel-toolbar-row') ||
     !markdownExplorerText.includes('kg-markdown-workspace-panel-toolbar-row') ||
     !markdownToolbarText.includes('kg-markdown-workspace-panel-toolbar-row') ||
-    !markdownToolbarText.includes('kg-markdown-workspace-toolbar-leading') ||
     !markdownToolbarText.includes('kg-markdown-workspace-toolbar-controls') ||
     !cssText.includes('.kg-markdown-workspace-toolbar-row > .kg-markdown-workspace-toolbar-controls') ||
     !cssText.includes('overflow-x: auto !important') ||

@@ -1,5 +1,6 @@
 @import 'agentic-design-system/panels.css';
 @import 'agentic-design-system/inline-chip.css';
+@import 'agentic-design-system/source-explorer.css';
 @import "tailwindcss";
 @import './styles/tailwind-theme.css';
 @import 'katex/dist/katex.min.css';
@@ -8,6 +9,7 @@
 @import 'agentic-design-system/rich-text.css';
 @import './styles/shared-borders.css';
 @import './styles/responsive-toolbar.css';
+@import './styles/workspace-explorer.css';
 @import './styles/responsive-canvas-toolbar.css';
 @import './styles/markdown-presentation-responsive.css';
 @import './styles/markdown-gallery-responsive.css';
@@ -65,11 +67,6 @@
   .kg-toolbar-btn {
     height: var(--kg-control-height, 28px);
     width: var(--kg-control-height, 28px);
-  }
-  .kg-workspace-header-row {
-    padding-block: var(--kg-workspace-header-pad-y, 0.5rem);
-    padding-inline: var(--kg-workspace-header-pad-x, 0.75rem);
-    gap: var(--kg-workspace-header-gap, 0.75rem);
   }
   .kg-workspace-toolbar-controls {
     gap: var(--kg-workspace-toolbar-gap, 0.25rem);

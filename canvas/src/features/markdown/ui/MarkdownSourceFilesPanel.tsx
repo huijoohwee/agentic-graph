@@ -10,6 +10,7 @@ export function MarkdownSourceFilesPanel(props: MarkdownSourceFilesPanelProps) {
     expandedSourceFolderPaths,
     selectedSourceFolderPath,
     selectFolder,
+    selectAncestorFolder,
     selectFile,
     visible,
   } = useMarkdownSourceFilesPanelModel({
@@ -23,7 +24,6 @@ export function MarkdownSourceFilesPanel(props: MarkdownSourceFilesPanelProps) {
   const { buildRowProps } = useMarkdownSourceFilesPanelView({
     expandedSourceFolderPaths,
     selectedSourceFolderPath,
-    uiPanelTextFontClass,
     iconClassName: integration.iconClassName,
     canWrite: integration.canWrite,
     onSelectFolder: selectFolder,
@@ -35,7 +35,7 @@ export function MarkdownSourceFilesPanel(props: MarkdownSourceFilesPanelProps) {
   const hasAny = visible.length > 0
   return (
     hasAny ? (
-      <MarkdownSourceFilesTree visible={visible} buildRowProps={buildRowProps} />
+      <MarkdownSourceFilesTree visible={visible} buildRowProps={buildRowProps} onSelectAncestor={selectAncestorFolder} />
     ) : (
       <MarkdownSourceFilesPanelEmptyState
         uiPanelTextFontClass={uiPanelTextFontClass}

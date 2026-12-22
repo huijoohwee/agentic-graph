@@ -44,7 +44,6 @@ export async function testUseMarkdownSourceFilesPanelViewCentralizesSourcePanelV
     const { buildRowProps } = useMarkdownSourceFilesPanelView({
       expandedSourceFolderPaths: new Set(['docs']),
       selectedSourceFolderPath: 'docs',
-      uiPanelTextFontClass: 'font-sans',
       iconClassName: 'w-3 h-3',
       canWrite: true,
       onSelectFolder: path => {

@@ -3,7 +3,7 @@ import { useTimelineMediaReaderSummary } from '@/components/timeline/timelineMed
 import { buildTimelineAnimationState } from '@/components/timeline/timelineAnimationEngine'
 import { resolveTimelinePlanSourceUrl } from '@/components/timeline/timelinePlanSync'
 import { readVideoSequenceTimelineModelFromMarkdown } from '@/components/timeline/videoSequenceTimeline'
-import { MarkdownTocExpandGlyph } from '@/features/markdown/ui/MarkdownTocChrome'
+import { TreeChevron as DisclosureChevron } from 'agentic-design-system/react/tree'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import {
   MermaidDiagramPanelView,
@@ -96,7 +96,7 @@ function buildVideoSequenceFloatingPanelRowTree({
             }}
             data-kg-video-sequence-floating-panel-disclosure={sectionExpanded ? 'expanded' : 'collapsed'}
           >
-            <MarkdownTocExpandGlyph isExpanded={sectionExpanded} className="h-3.5 w-3.5" />
+            <DisclosureChevron expanded={sectionExpanded} />
           </button>
           {lane ? (
             <label

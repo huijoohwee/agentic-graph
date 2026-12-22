@@ -465,12 +465,10 @@ export function assertPhase3(fixture: SourceFixture) {
 
   if (
     !markdownFileTreeRowButtonText.includes('UI_RESPONSIVE_COMPACT_LIST_ROW_CLASSNAME') ||
-    !markdownTocTreeRowText.includes('UI_RESPONSIVE_COMPACT_LIST_ROW_CLASSNAME') ||
-    !markdownExplorerSectionText.includes('UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME') ||
+    !markdownExplorerSectionText.includes('TreeChevron') ||
     !markdownWorkspaceFileTreeText.includes('UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME') ||
     !markdownSidebarSectionText.includes('UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME') ||
     !markdownWorkspaceBacklinkRowText.includes('UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME') ||
-    !markdownTocTreeRowText.includes('UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME') ||
     [markdownFileTreeRowButtonText, markdownTocTreeRowText].some(text => text.includes(staleCompactListRowPaddingClass())) ||
     [markdownExplorerSectionText, markdownWorkspaceFileTreeText, markdownSidebarSectionText, markdownWorkspaceBacklinkRowText, markdownTocTreeRowText].some(text =>
       text.includes('w-3 h-3 shrink-0') ||

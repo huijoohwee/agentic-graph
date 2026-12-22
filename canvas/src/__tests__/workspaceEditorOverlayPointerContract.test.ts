@@ -183,7 +183,8 @@ export function testWorkspaceEditorOverlayDoesNotShrinkCanvasViewport() {
   if (!uiInitialStateText.includes('const initialWorkspaceCanvasPaneOpen = lsBool(LS_KEYS.workspaceCanvasPaneOpen, true)')) {
     throw new Error('expected UI initial state to preserve the explicit Canvas pane checkbox state')
   }
-  if (!text.includes("style={{ width: workspaceCanvasPaneVisible ? workspacePaneBoundaryCss : '100%' }}")) {
+  if (!text.includes("'--kg-workspace-overlay-width': workspaceCanvasPaneVisible ? workspacePaneBoundaryCss : '100%'")
+    || !text.includes('kg-workspace-overlay-pane') || !text.includes('kg-workspace-overlay-resize')) {
     throw new Error('expected unchecked Canvas pane to let Editor Workspace fully cover the canvas')
   }
   if (!workspaceEditorPaneText.includes("args.setWorkspaceViewState({ mode: 'editor', paneOpen: true })")) {

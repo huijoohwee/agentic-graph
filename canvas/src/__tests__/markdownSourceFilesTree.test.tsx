@@ -38,10 +38,7 @@ export async function testMarkdownSourceFilesTreeCentralizesSourcePanelTreeShell
     expanded: node.kind === 'folder',
     isSelectedFolder: node.kind === 'folder',
     dragOverSourceFileId: 'intro',
-    uiPanelTextFontClass: 'font-sans',
     iconClassName: 'w-3 h-3',
-    indentBasePx: 6,
-    indentStepPx: 12,
     canWrite: false,
     onSelectFolder: path => {
       selectedFolders.push(path)
@@ -59,7 +56,7 @@ export async function testMarkdownSourceFilesTreeCentralizesSourcePanelTreeShell
 
   try {
     await act(async () => {
-      root.render(React.createElement(MarkdownSourceFilesTree, { visible, buildRowProps }))
+      root.render(React.createElement(MarkdownSourceFilesTree, { visible, buildRowProps, onSelectAncestor: () => {} }))
       await new Promise(resolve => setTimeout(resolve, 0))
     })
 

@@ -25,9 +25,7 @@ export async function testMarkdownFileTreeRowButtonReusesSharedRowShell() {
           MarkdownFileTreeRowButton,
           {
             ariaLabel: 'File note.md',
-            indent: 12,
             isActive: true,
-            textClassName: 'text-sm',
             onClick: () => {
               clicks += 1
             },
@@ -45,7 +43,7 @@ export async function testMarkdownFileTreeRowButtonReusesSharedRowShell() {
     const button = container.querySelector('button')
     if (!(button instanceof dom.window.HTMLButtonElement)) throw new Error('expected shared file-tree row button to render a button')
     if (button.getAttribute('aria-label') !== 'File note.md') throw new Error(`expected row aria-label, got ${String(button.getAttribute('aria-label') || '')}`)
-    if (!String(button.className || '').includes('flex-1')) throw new Error(`expected shared row button shell classes, got ${String(button.className || '')}`)
+    if (!button.classList.contains('agentic-tree-label')) throw new Error(`expected shared row button shell classes, got ${String(button.className || '')}`)
 
     button.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
     button.dispatchEvent(new dom.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
@@ -153,9 +151,9 @@ async function testSourceFileSelectionAndAffordances() {
     assert.equal(container.querySelectorAll('[aria-current]').length, 0, 'An inactive mission must not select its fallback inspection file')
     let mission = container.querySelector('button[aria-label="File agent-mission.inspection.json"]')!
     const missionPath = mission.getAttribute('title')!
-    const folderName = container.querySelector('button[aria-label="Folder unobserved"]')!
-    const disclosure = container.querySelector('button[aria-label="Collapse folder unobserved"]')!
-    const folderRow = container.querySelector('button[aria-label="Folder unobserved"]')!
+    const folderName = container.querySelector('button[aria-label="Folder .workspace"]')!
+    const disclosure = container.querySelector('button[aria-label="Collapse folder .workspace"]')!
+    const folderRow = container.querySelector('button[aria-label="Folder .workspace"]')!
     await act(async () => { (folderName as HTMLButtonElement).click() })
     assert.equal(container.querySelector('[aria-current]'), folderRow, 'Read-only mission folder name must select its folder')
     assert.equal(disclosure.getAttribute('aria-expanded'), 'true', 'Mission folder selection must preserve expansion')
@@ -170,7 +168,7 @@ async function testSourceFileSelectionAndAffordances() {
     assert.equal(readAgentRunWorkspace()?.source, missionPath, 'Mission file icon must open the selected document')
     await act(async () => { (folderName as HTMLButtonElement).click() })
     assert.equal(readAgentRunWorkspace()?.source, missionPath, 'Folder selection must preserve the open mission document')
-    assert.equal(container.querySelector('[aria-current]')?.getAttribute('aria-label'), 'Folder unobserved')
+    assert.equal(container.querySelector('[aria-current]')?.getAttribute('aria-label'), 'Folder .workspace')
     await act(async () => { selectAgentRunSource(null) })
     await act(async () => { root.render(<Harness activePath={missionPath} />) })
     assert.equal(container.querySelector('[aria-current]'), mission, 'Explicit mission selection must highlight the visible mission document')
@@ -194,7 +192,7 @@ async function testSourceFileSelectionAndAffordances() {
     assert.equal(opens, 1, 'File icon must activate the file')
     const fileIcon = row.querySelector('button[aria-label="Select file article.md"]')!
     assert.equal(fileIcon.getAttribute('aria-pressed'), 'true')
-    assert.ok(fileIcon.classList.contains('kg-data-view-icon-action--sm'), 'File selection must reuse the shared square control')
+    assert.ok(fileIcon.classList.contains('agentic-tree-disclosure'), 'File selection must reuse the shared square control')
     await act(async () => { cloud.querySelector('svg')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
     assert.equal(uploads, 1, 'Cloud icon must activate only its cloud control')
     assert.equal(opens, 1)
