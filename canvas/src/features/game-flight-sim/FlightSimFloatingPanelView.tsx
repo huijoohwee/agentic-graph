@@ -1,4 +1,4 @@
-import { PanelDisclosure } from 'agentic-design-system/react/panels'
+import { ExpandCollapseAllButton, PanelDisclosure, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { useSourceGeospatialContext } from '@/features/evidence-analysis/geospatialSource'
 import {
@@ -111,6 +111,7 @@ function airspeed(velocity: readonly number[]): string {
 }
 
 export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren = {}) {
+  const sections = usePanelDisclosureGroup()
   const sourceContext = useSourceGeospatialContext()
   const flight = React.useSyncExternalStore(
     subscribeFlightSimSnapshot,
@@ -225,7 +226,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
   )
 
   return (
-    <section
+    <PanelDisclosureGroup group={sections.group}><section
       className={floatingPanelCatalogSurfaceClassName()}
       aria-label="Flight Sim"
       data-kg-flight-sim-floating-panel="1"
@@ -240,6 +241,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
         title="Flight Sim"
         subtitle="Local deterministic XR mission"
         actionsLabel="Flight Sim actions"
+        trailingActions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} /> : undefined}
         actions={<>
           {!flight.active ? (
             <button
@@ -283,11 +285,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
           {evidenceLoaded ? <React.Suspense fallback={<p role="status" className="text-xs">Loading local evidence tools…</p>}><EvidencePanelLazy /></React.Suspense> : null}
         </PanelDisclosure>
         <section
-          className={cn(
-            'grid grid-cols-3 gap-2 rounded border p-2 text-xs',
-            UI_THEME_TOKENS.panel.border,
-            UI_THEME_TOKENS.panel.bg,
-          )}
+          className="agentic-collection-item agentic-panel-metric-grid" data-layout="card"
           aria-label="Flight Sim telemetry"
         >
           <span><b>Mission</b><br />{flight.phase}</span>
@@ -350,7 +348,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
         <FlightSimTrainingSurfaceProjection surface="flight-sim" />
 
         <section
-          className={cn('grid gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}
+          className="agentic-collection-item" data-layout="card"
           aria-label="Flight Sim runtime status"
         >
           <p className="flex items-center gap-1 text-xs font-semibold">
@@ -496,7 +494,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
         </section>
 
         <section
-          className={cn('grid gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}
+          className="agentic-collection-item" data-layout="card"
           aria-label="Flight Sim companions"
         >
           <h3 className="agentic-panel-title">Motion Control · XR Mode</h3>
@@ -524,7 +522,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
         </section>
 
         <section
-          className={cn('grid gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}
+          className="agentic-collection-item" data-layout="card"
           data-kg-flight-sim-invocations="native"
         >
           <h3 className="agentic-panel-title">WebMCP · / · @ · #</h3>
@@ -537,7 +535,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
           </p>
         </section>
       </section>
-    </section>
+    </section></PanelDisclosureGroup>
   )
 }
 

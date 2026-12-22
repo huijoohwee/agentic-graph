@@ -130,11 +130,7 @@ function AdvisorProposal({
 }) {
   return (
     <article
-      className={cn(
-        'grid gap-1 rounded border p-2 text-xs',
-        UI_THEME_TOKENS.panel.border,
-        UI_THEME_TOKENS.panel.bg,
-      )}
+      className="agentic-collection-item" data-layout="card"
       data-kg-city-sim-proposal={proposal.id}
     >
       <header className="flex items-start justify-between gap-2">
@@ -366,7 +362,7 @@ export function CitySimFloatingPanelView() {
       <section className={floatingPanelCatalogBodyClassName()}>
         {!cityContentReady ? (
           <section
-            className={cn('grid gap-1 rounded border p-2 text-xs', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}
+            className="agentic-collection-item" data-layout="card"
             role={citySourceResult?.ok === false ? 'alert' : 'status'}
             data-kg-city-sim-setup="1"
           >
