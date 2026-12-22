@@ -365,11 +365,11 @@ export function FlowchartRendererSettings(props: { collapsed?: boolean; onToggle
       <section
         style={safeAreaAware ? { paddingBottom: 'max(0px, calc(env(safe-area-inset-bottom) - var(--agentic-control-padding-inline)))' } : undefined}
       >
-        <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+        <section className="agentic-panel-section-description">
           Maps the selected flowchart source into the existing 2D Flowchart scene without file-specific assumptions.
         </section>
         {preferStackedControls ? (
-          <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+          <section className="agentic-panel-section-description">
             Mobile runtime stacks controls at {compactControlsBreakpointPx}px and keeps safe-area spacing {safeAreaAware ? 'on' : 'off'}.
           </section>
         ) : null}
@@ -395,7 +395,7 @@ export function FlowchartRendererSettings(props: { collapsed?: boolean; onToggle
           />
         ) : null}
         {dataSource === 'api' && featuredPresetSummaries.length > 0 ? (
-          <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+          <section className="agentic-panel-section-description">
             Best exact-match families: {featuredPresetSummaries.map(item => `${item.title} (${item.label})`).join(' | ')}
           </section>
         ) : null}
@@ -443,14 +443,14 @@ export function FlowchartRendererSettings(props: { collapsed?: boolean; onToggle
           )
         })}
         {dataSource === 'api' && builderPreset ? (
-          <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+          <section className="agentic-panel-section-description">
             {matchingPublishedRun
               ? `Builder match: ${matchingPublishedRun.title || matchingPublishedRun.id}`
               : 'Builder match: no exact published run for the current preset and published-safe values.'}
           </section>
         ) : null}
         {dataSource === 'api' && currentPresetRuns.length > 1 ? (
-          <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+          <section className="agentic-panel-section-description">
             Quick exact runs for this preset
           </section>
         ) : null}
@@ -494,12 +494,12 @@ export function FlowchartRendererSettings(props: { collapsed?: boolean; onToggle
           />
         ) : null}
         {dataSource === 'api' && activeRunSummary ? (
-          <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+          <section className="agentic-panel-section-description">
             Selected run summary: {activeRunSummary}
           </section>
         ) : null}
         {dataSource === 'api' && apiRuns.length > 0 ? (
-          <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+          <section className="agentic-panel-section-description">
             {apiRuns.find(item => item.id === effectiveApiRunId)?.label || ''}
           </section>
         ) : null}

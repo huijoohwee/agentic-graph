@@ -1,4 +1,5 @@
 import React from 'react'
+import { CollapsibleSection, SettingsSectionHeader } from 'agentic-design-system/react/panels'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -6,7 +7,6 @@ import {
   ResponsiveControlInput,
   ResponsiveControlRow,
 } from '@/lib/ui/responsiveControlRows'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 
 const FRAME_W = 320
 const FRAME_H = 240
@@ -210,40 +210,33 @@ export default function DesignInspectorPanel({ active }: { active: boolean }) {
   const anyRect = anySelected && selectedIds.some(id => !!rectById[id])
 
   if (!active) {
-    return <section className={`px-3 py-2 text-xs ${UI_THEME_TOKENS.text.secondary}`}>Inspector is available in Design renderer.</section>
+    return <section className="agentic-panel-section-description">Inspector is available in Design renderer.</section>
   }
 
   if (!anySelected) {
-    return <section className={`px-3 py-2 text-xs ${UI_THEME_TOKENS.text.secondary}`}>Select one or more frames to inspect.</section>
+    return <section className="agentic-panel-section-description">Select one or more frames to inspect.</section>
   }
 
   if (!anyRect) {
-    return <section className={`px-3 py-2 text-xs ${UI_THEME_TOKENS.text.secondary}`}>Inspector requires selectable Design frames.</section>
+    return <section className="agentic-panel-section-description">Inspector requires selectable Design frames.</section>
   }
 
   const mixed = '—'
   return (
-    <section className="space-y-2 px-3 py-2" aria-label="Design style inspector">
-      <header className="flex items-center justify-between gap-2">
-        <section className={`text-xs font-semibold ${UI_THEME_TOKENS.text.primary}`}>Style</section>
-        <section className={`font-mono text-xs ${UI_THEME_TOKENS.text.tertiary}`}>
-          {selectedIds.length} selected
-        </section>
-      </header>
-      <section className={`rounded border p-2 ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg}`} aria-label="Position">
-        <header className={`mb-2 text-xs font-semibold ${UI_THEME_TOKENS.text.tertiary}`}>Position</header>
+    <section aria-label="Design style inspector">
+      <SettingsSectionHeader headingAs="h3" title="Style" actions={<output>{selectedIds.length} selected</output>} />
+      <CollapsibleSection headingAs="h4" title="Position" defaultCollapsed={false}>
         <NumberFieldRow label="X" value={xText} placeholder={uniform.x == null ? mixed : undefined} onChange={setXText} onSubmit={apply} />
         <NumberFieldRow label="Y" value={yText} placeholder={uniform.y == null ? mixed : undefined} onChange={setYText} onSubmit={apply} />
-      </section>
-      <section className={`rounded border p-2 ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg}`} aria-label="Size">
-        <header className={`mb-2 text-xs font-semibold ${UI_THEME_TOKENS.text.tertiary}`}>Size</header>
+      </CollapsibleSection>
+      <CollapsibleSection headingAs="h4" title="Size" defaultCollapsed={false}>
         <NumberFieldRow label="W" value={wText} placeholder={uniform.w == null ? mixed : undefined} onChange={setWText} onSubmit={apply} />
         <NumberFieldRow label="H" value={hText} placeholder={uniform.h == null ? mixed : undefined} onChange={setHText} onSubmit={apply} />
-      </section>
-      <section className="pt-1 flex justify-end">
+      </CollapsibleSection>
+      <section className="agentic-panel-section-content flex justify-end">
         <button
           type="button"
-          className={`App-toolbar__btn text-xs border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.button.hoverBg} ${UI_THEME_TOKENS.text.primary}`}
+          className="agentic-toolbar-item"
           onClick={apply}
         >
           Apply

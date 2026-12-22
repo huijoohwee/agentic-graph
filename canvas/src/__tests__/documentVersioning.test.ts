@@ -134,7 +134,7 @@ export function testDocumentVersioningSurfacesUseSharedOwners() {
     !documentVersionGitGraphPanelText.includes('buildDocumentVersionGitGraphRows') ||
     !documentVersionGitGraphPanelText.includes('buildDocumentVersionReviewModel') ||
     !documentVersionGitGraphPanelText.includes('buildDocumentVersionsGitGraphCode') ||
-    !documentVersionGitGraphPanelText.includes('>Version Graph<') ||
+    !documentVersionGitGraphPanelText.includes('<PanelTabHeader title="Version Graph"') ||
     !documentVersionGitGraphPanelText.includes('aria-label="Document version graph"') ||
     !documentVersionGitGraphPanelText.includes('data-kg-document-version-gitgraph-panel') ||
     !documentVersionGitGraphPanelText.includes('selectedVersionId') ||
@@ -185,7 +185,7 @@ export function testDocumentVersioningSurfacesUseSharedOwners() {
     !canvasViewportText.includes('mermaidGitGraphBottomPanelVisible') ||
     !canvasViewportText.includes('mermaidGanttBottomPanelVisible') ||
     !canvasViewportText.includes('mermaidTimelineBottomPanelVisible') ||
-    !canvasViewportText.includes("initialView={mermaidTimelineBottomPanelVisible ? 'timeline' : mermaidGanttBottomPanelVisible ? 'gantt' : mermaidGitGraphBottomPanelVisible ? 'gitGraph' : documentVersionGraphBottomPanelVisible ? 'documentVersionGraph' : 'strybldrTimeline'}") ||
+    !canvasViewportText.includes("? 'documentVersionGraph'") ||
     !canvasViewportText.includes('workspaceEditorOverlayOpen={workspaceEditorOverlayOpen}') ||
     !canvasViewportText.includes('strybldrTimelineBottomPanelVisible')
   ) {
@@ -199,11 +199,11 @@ export function testDocumentVersioningSurfacesUseSharedOwners() {
     !timelineBottomPanelText.includes('data-kg-strybldr-bottom-timeline-document-version-graph-toggle="1"') ||
     !timelineBottomPanelText.includes('data-kg-strybldr-bottom-timeline-gitgraph-toggle="1"') ||
     !timelineBottomPanelText.includes('data-kg-strybldr-bottom-timeline-gantt-toggle="1"') ||
-    !timelineBottomPanelText.includes('title="Timeline"') ||
-    !timelineBottomPanelText.includes('title="Storyboard"') ||
+    !timelineBottomPanelText.includes("timeline: 'Timeline'") ||
+    !timelineBottomPanelText.includes("strybldrTimeline: 'Storyboard'") ||
     !timelineBottomPanelText.includes('title="Version Graph"') ||
     !timelineBottomPanelText.includes('title="GitGraph"') ||
-    !timelineBottomPanelText.includes('title="Gantt-Timeline"') ||
+    !timelineBottomPanelText.includes("gantt: 'Gantt-Timeline'") ||
     !timelineBottomPanelText.includes('<History') ||
     !timelineBottomPanelText.includes('<FileDiff') ||
     !timelineBottomPanelText.includes('<GitGraph') ||
@@ -228,10 +228,10 @@ export function testDocumentVersioningSurfacesUseSharedOwners() {
     !timelineBottomPanelText.includes('workspaceEditorOverlayOpen = false') ||
     !timelineBottomPanelText.includes('data-kg-strybldr-bottom-timeline-root="canvas-viewport"') ||
     !timelineBottomPanelText.includes('data-kg-strybldr-bottom-timeline-layer="canvas-viewport"') ||
-    !timelineBottomPanelText.includes("className=\"absolute inset-0 z-[230] pointer-events-none\"") ||
+    !timelineBottomPanelText.includes("style={{ zIndex: panelStack.zIndex }}") ||
     !timelineBottomPanelText.includes("className=\"absolute inset-y-0 right-0 pointer-events-none\"") ||
     !timelineBottomPanelText.includes("view === 'gitGraph'") ||
-    !timelineBottomPanelText.includes("maxHeight: 'min(44vh, 24rem)'") ||
+    !timelineBottomPanelText.includes("maxHeight: 'min(62dvh, 24rem)'") ||
     !timelineBottomPanelText.includes('style={layerStyle}') ||
     timelineBottomPanelText.includes('className="fixed inset-0 z-[230] pointer-events-none"') ||
     !timelineBottomPanelText.includes("position: 'absolute' as const")

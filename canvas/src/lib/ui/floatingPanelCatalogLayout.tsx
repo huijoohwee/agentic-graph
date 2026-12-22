@@ -111,16 +111,19 @@ export function FloatingPanelCatalogHeader({
   trailingActions?: React.ReactNode
 }) {
   return (
-    <PanelTabHeader
-      aria-label={`${title} header`}
-      data-kg-floating-panel-catalog-header="1"
-      data-kg-floating-panel-catalog-header-fixed="1"
-      {...dataAttributes}
-      title={title}
-      subtitle={subtitle}
-      actionsLabel={actionsLabel}
-      actions={(actions || searchControl || trailingActions) && <>{actions}{searchControl}{trailingActions}</>}
-    />
+    <>
+      <PanelTabHeader
+        aria-label={`${title} header`}
+        data-kg-floating-panel-catalog-header="1"
+        data-kg-floating-panel-catalog-header-fixed="1"
+        {...dataAttributes}
+        title={title}
+        subtitle={subtitle}
+        actionsLabel={actionsLabel}
+        actions={trailingActions || ((actions || searchControl) && <>{actions}{searchControl}</>)}
+      />
+      {trailingActions && (actions || searchControl) && <nav className="agentic-panel-tab-toolbar" aria-label={actionsLabel}>{actions}{searchControl}</nav>}
+    </>
   )
 }
 
@@ -196,7 +199,8 @@ export function FloatingPanelCatalogSearchControl({
       ) : null}
       <button
         type="button"
-        className={cn(UI_THEME_TOKENS.button.square, 'shrink-0 rounded border', UI_THEME_TOKENS.panel.border, state.searchOpen ? UI_THEME_TOKENS.button.selectedIcon : UI_THEME_TOKENS.input.bg)}
+        className="agentic-toolbar-item"
+        data-icon-only=""
         title={buttonLabel}
         aria-label={buttonLabel}
         aria-expanded={state.searchOpen}

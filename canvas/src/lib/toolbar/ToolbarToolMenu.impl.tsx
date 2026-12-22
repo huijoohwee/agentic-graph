@@ -15,8 +15,7 @@ import {
 } from '@/lib/ui/responsiveElementClasses'
 import { SharedPanelTypographyContext } from '@/lib/ui/panelTypography'
 import { usePinnedLs } from '@/lib/ui/panelPinned'
-import { PanelTabHeader } from 'agentic-design-system/react/panels'
-import { uiToolbarRowScrollClassName } from '@/features/toolbar/ui/toolbarStyles'
+import { ExpandCollapseAllButton, PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import { cn } from '@/lib/utils'
 import { resolveFloatingPanelZIndex } from '@/lib/ui/zIndex'
 import { usePanelStack } from '@/lib/ui/usePanelStack'
@@ -78,6 +77,7 @@ export function ToolbarToolMenu({
   requestedFloatingPanelViewSeq,
   onClose,
 }: ToolbarToolMenuProps) {
+  const traversalSections = usePanelDisclosureGroup()
   const { pinned: floatingPanelPinned, togglePinned: toggleFloatingPanelPinned } = usePinnedLs(LS_KEYS.floatingPanelPinned, true)
   const [floatingPanelMinimized, setFloatingPanelMinimized] = React.useState(false)
   const [appBuilderTabMounted, setAppBuilderTabMounted] = React.useState(false)
@@ -402,19 +402,18 @@ export function ToolbarToolMenu({
               </React.Suspense>
             )}
             {floatingPanelView === 'graphTraversal' && (
-              <section className="agentic-panel-tab-layout" aria-label="Graph traversal">
-                <PanelTabHeader title="Graph traversal" actionsLabel="Graph traversal actions" actions={<>
-                  <nav className={`${uiToolbarRowScrollClassName} gap-2`} aria-label="Traversal tools">
-                    <button
-                      type="button"
-                      className={cn('App-toolbar__btn', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
-                      onClick={() => openOrchestratorWorkflowWorkspaceFile()}
-                    >
-                      Open `orchestrator/graphrag-workflow.jsonld`
-                    </button>
-                  </nav>
-                  <p className={UI_THEME_TOKENS.text.tertiary}>Geospatial</p>
-                </>} />
+              <PanelDisclosureGroup group={traversalSections.group}><section className="agentic-panel-tab-layout" aria-label="Graph traversal">
+                <PanelTabHeader title="Graph traversal" actions={traversalSections.hasSections ? <ExpandCollapseAllButton allCollapsed={traversalSections.allCollapsed} onCollapseAll={traversalSections.collapseAll} onExpandAll={traversalSections.expandAll} /> : undefined} />
+                <nav className="agentic-panel-tab-toolbar" aria-label="Traversal tools">
+                  <button
+                    type="button"
+                    className="agentic-toolbar-item"
+                    onClick={() => openOrchestratorWorkflowWorkspaceFile()}
+                  >
+                    Open `orchestrator/graphrag-workflow.jsonld`
+                  </button>
+                  <span className="agentic-toolbar-status">Geospatial</span>
+                </nav>
                 <div className="agentic-panel-tab-body">
                   <OrchestratorSettingsSection
                     graphRagCollapsed={orchestratorGraphRagCollapsed}
@@ -431,7 +430,7 @@ export function ToolbarToolMenu({
                     setTracingCollapsed={setOrchestratorWorkflowTracingCollapsed}
                   />
                 </div>
-              </section>
+              </section></PanelDisclosureGroup>
             )}
             </>}
             </PanelFormDensityProvider>

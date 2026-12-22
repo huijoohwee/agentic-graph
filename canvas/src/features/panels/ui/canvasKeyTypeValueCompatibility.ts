@@ -8,11 +8,9 @@ export {
   KTV_STATUS_TEXT_CLASS_NAME,
   shouldFlushKeyTypeValueSectionTop,
 } from 'grph-shared/ui/keyTypeValueRows'
-export type { KeyTypeValueHeaderProps, KeyTypeValueSectionStackProps } from 'grph-shared/react/keyTypeValueLayout'
+export type { KeyTypeValueSectionStackProps } from 'grph-shared/react/keyTypeValueLayout'
 export { KeyTypeValueSectionStack } from 'grph-shared/react/keyTypeValueLayout'
 export { renderKeyTypeValueMarkdownSigilBridgeNode } from '@/features/panels/ui/canvasKeyTypeValueMarkdownBridge'
-export { KeyTypeValueHeader } from '@/features/panels/ui/canvasKeyTypeValueHeader'
-export type { CanvasKeyTypeValueHeaderProps } from '@/features/panels/ui/canvasKeyTypeValueHeader'
 export { SimpleKeyValueRow } from '@/features/panels/ui/canvasSimpleKeyValueRow'
 export type { SimpleKeyValueRowProps } from '@/features/panels/ui/canvasSimpleKeyValueRow'
 export {

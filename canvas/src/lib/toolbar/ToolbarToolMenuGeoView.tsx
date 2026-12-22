@@ -1,6 +1,5 @@
-import { PanelTabHeader } from 'agentic-design-system/react/panels'
+import { CollapsibleSection, ExpandCollapseAllButton, PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { useShallow } from 'zustand/react/shallow'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import { useActiveGraphRenderData } from '@/hooks/useActiveGraphData'
@@ -31,9 +30,7 @@ type GeospatialPanelHostProps = {
 
 const MissingGeospatialPanelHost = React.memo(function MissingGeospatialPanelHost(_props: GeospatialPanelHostProps) {
   return (
-    <section className={`h-full w-full flex items-center justify-center text-xs ${UI_THEME_TOKENS.text.secondary}`}>
-      Geospatial panel unavailable
-    </section>
+    <p className="agentic-panel-section-description" role="status">Geospatial panel unavailable</p>
   )
 })
 
@@ -81,6 +78,7 @@ export const GeoView = React.memo(function GeoView(props: {
   )
   const selectedEnvironment = resolveXrMotionReferenceStage(xrRuntime.plan.stageId)
   const panelTypography = usePanelTypography()
+  const geoSections = usePanelDisclosureGroup()
   const uiIconScale = useGraphStore(state => state.uiIconScale)
   const uiIconStrokeWidth = useGraphStore(state => state.uiIconStrokeWidth)
   const iconSizeClass = getIconSizeClass(uiIconScale)
@@ -221,8 +219,8 @@ export const GeoView = React.memo(function GeoView(props: {
   }, [iconSizeClass, uiIconStrokeWidth])
 
   return (
-    <section className="agentic-panel-tab-layout" aria-label="Geospatial panel">
-      <PanelTabHeader title="Geospatial" />
+    <PanelDisclosureGroup group={geoSections.group}><section className="agentic-panel-tab-layout" aria-label="Geospatial panel">
+      <PanelTabHeader title="Geospatial" actions={geoSections.hasSections ? <ExpandCollapseAllButton allCollapsed={geoSections.allCollapsed} onExpandAll={geoSections.expandAll} onCollapseAll={geoSections.collapseAll} /> : undefined} />
       <div className="agentic-panel-tab-body">
         <section
           aria-label="Selected XR environment"
@@ -230,7 +228,7 @@ export const GeoView = React.memo(function GeoView(props: {
           data-kg-geo-xr-environment-source="xr-motion-reference-runtime"
         >
           <CollapsibleSection title="XR environment" headingAs="h3" defaultCollapsed={false} flushTop>
-            <div className="grid">
+            <div className="agentic-panel-section-content grid">
               <strong>{selectedEnvironment.label}</strong>
               <span className={UI_THEME_TOKENS.text.secondary}>
                 {selectedEnvironment.environmentKind} · {selectedEnvironment.sizeMeters.join(' × ')} m · local authored stage
@@ -247,9 +245,9 @@ export const GeoView = React.memo(function GeoView(props: {
           <ErrorBoundary>
             <React.Suspense
               fallback={
-                <section className={`p-3 text-xs ${UI_THEME_TOKENS.text.secondary}`}>
+                <p className="agentic-panel-section-description" role="status">
                   Loading geospatial panel...
-                </section>
+                </p>
               }
             >
               <section className={cn('min-h-0 flex-1', UI_RESPONSIVE_FLOATING_PANEL_SCROLL_CLASSNAME)}>
@@ -258,6 +256,7 @@ export const GeoView = React.memo(function GeoView(props: {
                   selectedMapFeatureId={selectedMapFeatureId}
                   selectionSource={gympgrphBridge.selectionSource}
                 />
+                <CollapsibleSection title="Map settings" headingAs="h3" defaultCollapsed={false}>
                 <GeospatialPanelHostLazy
                   active
                   enhancedLayerCatalog={<EnhancedLayerCatalogPanel />}
@@ -282,30 +281,31 @@ export const GeoView = React.memo(function GeoView(props: {
                     dismissUiToast: gympgrphBridge.dismissUiToast,
                   }}
                 />
+                </CollapsibleSection>
               </section>
             </React.Suspense>
           </ErrorBoundary>
         ) : (
-          <section className="flex min-h-0 flex-1 flex-col items-start justify-center gap-3 p-3">
-            <p className={cn('text-sm', UI_THEME_TOKENS.text.secondary)}>
+          <section className="grid min-h-0 gap-[var(--agentic-control-padding-inline)]">
+            <p className="agentic-panel-section-description">
               {isEnablingGeospatial
                 ? 'Enabling Geospatial Mode...'
                 : 'Enable Geospatial Mode to view this panel.'}
             </p>
-            <button
+            <section className="agentic-panel-section-content"><button
               type="button"
               className={cn('App-toolbar__btn', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
               onClick={onEnableGeospatial}
               disabled={isEnablingGeospatial}
             >
               {isEnablingGeospatial ? 'Enabling Geo...' : 'Enable Geospatial Mode'}
-            </button>
+            </button></section>
             {geospatialEnableError ? (
-              <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>{geospatialEnableError}</p>
+              <p className="agentic-panel-section-content" role="alert">{geospatialEnableError}</p>
             ) : null}
           </section>
         )}
       </div>
-    </section>
+    </section></PanelDisclosureGroup>
   )
 })

@@ -56,7 +56,7 @@ export default function WidgetPalette(args: {
       data-main-panel-no-drag="true"
     >
       <CollapsibleSection headingAs="h3" title={<>Widgets</>} defaultCollapsed={false}>
-        <p className={`${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}>
+        <p className="agentic-panel-section-description">
           {selectionLinkSession
             ? <>Choose a target Widget to link to “{selectionSummary}”.</>
             : args.dashboardActive ? 'Select a Dashboard template, then use Flip in its floating toolbar to configure. Switch to Storyboard to drag the other card types.' : 'Drag a widget, card, or flow-editor layout into the canvas.'}
@@ -70,7 +70,7 @@ export default function WidgetPalette(args: {
             Cancel link
           </button>
         ) : null}
-        <nav className="min-h-0 overflow-auto p-2" aria-label="Palette items">
+        <nav className="agentic-panel-section-content min-h-0 overflow-auto" aria-label="Palette items">
           <menu className={uiToolbarColumnMenuListClassName} aria-label="Widget entries">
             {!args.dashboardActive && <li><React.Suspense fallback={null}><WidgetCommandPanel /></React.Suspense></li>}
             {args.children}

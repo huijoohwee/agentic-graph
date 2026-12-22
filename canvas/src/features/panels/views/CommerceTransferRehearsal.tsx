@@ -1,6 +1,6 @@
-import { PanelSelect } from '@/lib/ui/panelFormControls'
+import { PanelSelect, PanelTextInput } from '@/lib/ui/panelFormControls'
+import { CollapsibleSection, SettingsSectionHeader } from 'agentic-design-system/react/panels'
 import React from 'react'
-import { usePanelTypography } from '@/lib/ui/panelTypography'
 import { MainPanelIconButton } from '../ui/MainPanelIconButton'
 import { MainPanelField } from '../ui/MainPanelField'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
@@ -13,22 +13,22 @@ const formatTime = (value: number): string => new Date(value).toLocaleString()
 
 export function CommerceTransferRehearsal({
   store = commerceTransferRehearsalStore,
-}: Readonly<{ store?: RehearsalStore }>) {
-  const typography = usePanelTypography()
+  collapsedKeys,
+  setCollapsed,
+}: Readonly<{ store?: RehearsalStore; collapsedKeys?: ReadonlySet<string>; setCollapsed?: (key: string, value: boolean) => void }>) {
   const snapshot = React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   const { draft, reviewed, activity } = snapshot
   const queued = activity.some(item => item.state === 'queued_offline')
-  const fieldClass = `w-full min-w-0 rounded border px-2 py-1 ${typography.panelTextClass} ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`
 
   return (
     <>
-      <section id="commerce-transfer" aria-label="Pay and transfer rehearsal" className={`mb-3 min-w-0 border-t py-2 ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg}`}>
-        <h2 className="agentic-panel-title">Pay / transfer rehearsal</h2>
-        <p className={`mt-1 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>
+      <section id="commerce-transfer" aria-label="Pay and transfer rehearsal">
+        <CollapsibleSection headingAs="h2" title="Pay / transfer rehearsal" defaultCollapsed={false} collapsed={collapsedKeys?.has('transfer')} onToggle={next => setCollapsed?.('transfer', next)}>
+        <p className="agentic-panel-section-description">
           Simulation only. Demo units and recipients have no monetary value. This view never contacts a provider or moves money.
         </p>
-        <h3 className="agentic-panel-title">Availability</h3>
-        <dl className="mt-1 grid min-w-0 grid-cols-1 gap-2 text-inherit sm:grid-cols-3">
+        <SettingsSectionHeader headingAs="h3" title="Availability" />
+        <dl className="agentic-panel-section-content grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
           <section>
             <dt className={UI_THEME_TOKENS.text.tertiary}>Source configuration</dt>
             <dd className={UI_THEME_TOKENS.text.secondary}>Built-in local demo fixture · this browser session</dd>
@@ -45,26 +45,26 @@ export function CommerceTransferRehearsal({
           </section>
         </dl>
         <section className="mt-2 min-w-0">
-          <MainPanelField label="Demo recipient" type="list" help={{ role: 'Commerce operator', actions: ['Choose the fixture recipient'], outcome: 'review local simulation terms without moving money', value: { key: 'Demo recipient', type: 'list', defaultValue: 'demo-merchant', impact: 'Affects local simulation only.' } }}><PanelSelect aria-label="Demo recipient" className={fieldClass} value={draft.recipient} onValueChange={selectedValueInput => store.edit({ recipient: selectedValueInput as typeof draft.recipient })}>
+          <MainPanelField label="Demo recipient" type="list" help={{ role: 'Commerce operator', actions: ['Choose the fixture recipient'], outcome: 'review local simulation terms without moving money', value: { key: 'Demo recipient', type: 'list', defaultValue: 'demo-merchant', impact: 'Affects local simulation only.' } }}><PanelSelect aria-label="Demo recipient" value={draft.recipient} onValueChange={selectedValueInput => store.edit({ recipient: selectedValueInput as typeof draft.recipient })}>
               <option value="demo-merchant">Demo merchant</option>
               <option value="demo-partner">Demo partner</option>
               <option value="unsupported">Unsupported recipient (blocked case)</option>
             </PanelSelect>
           </MainPanelField>
-          <MainPanelField label="Demo amount (minor units)" type="number" help={{ role: 'Commerce operator', actions: ['Set the fixture amount in minor units'], outcome: 'review local simulation terms without moving money', value: { key: 'Demo amount (minor units)', type: 'number', defaultValue: '1000', min: 1, max: 999999999, interval: 1, expansionNote: 'More increases the simulated amount', contractionNote: 'Fewer reduces it', impact: 'Affects local simulation only.' } }}><input aria-label="Demo amount (minor units)" className={fieldClass} type="text" inputMode="numeric" maxLength={9} value={draft.amountMinor} onChange={event => store.edit({ amountMinor: event.target.value })} />
+          <MainPanelField label="Demo amount (minor units)" type="number" help={{ role: 'Commerce operator', actions: ['Set the fixture amount in minor units'], outcome: 'review local simulation terms without moving money', value: { key: 'Demo amount (minor units)', type: 'number', defaultValue: '1000', min: 1, max: 999999999, interval: 1, expansionNote: 'More increases the simulated amount', contractionNote: 'Fewer reduces it', impact: 'Affects local simulation only.' } }}><PanelTextInput aria-label="Demo amount (minor units)" type="text" inputMode="numeric" maxLength={9} value={draft.amountMinor} onChange={event => store.edit({ amountMinor: event.target.value })} />
           </MainPanelField>
-          <MainPanelField label="Demo asset" type="list" help={{ role: 'Commerce operator', actions: ['Choose the fixture asset'], outcome: 'review local simulation terms without moving money', value: { key: 'Demo asset', type: 'list', defaultValue: 'DEMO-SGD', impact: 'Affects local simulation only.' } }}><PanelSelect aria-label="Demo asset" className={fieldClass} value={draft.asset} onValueChange={selectedValueInput => store.edit({ asset: selectedValueInput as typeof draft.asset })}>
+          <MainPanelField label="Demo asset" type="list" help={{ role: 'Commerce operator', actions: ['Choose the fixture asset'], outcome: 'review local simulation terms without moving money', value: { key: 'Demo asset', type: 'list', defaultValue: 'DEMO-SGD', impact: 'Affects local simulation only.' } }}><PanelSelect aria-label="Demo asset" value={draft.asset} onValueChange={selectedValueInput => store.edit({ asset: selectedValueInput as typeof draft.asset })}>
               <option value="DEMO-SGD">DEMO-SGD (not a token)</option>
               <option value="DEMO-USD">DEMO-USD (not a token)</option>
             </PanelSelect>
           </MainPanelField>
-          <MainPanelField label="Demo network" type="list" help={{ role: 'Commerce operator', actions: ['Choose the local fixture network'], outcome: 'review local simulation terms without moving money', value: { key: 'Demo network', type: 'list', defaultValue: 'local-a', impact: 'Affects local simulation only.' } }}><PanelSelect aria-label="Demo network" className={fieldClass} value={draft.network} onValueChange={selectedValueInput => store.edit({ network: selectedValueInput as typeof draft.network })}>
+          <MainPanelField label="Demo network" type="list" help={{ role: 'Commerce operator', actions: ['Choose the local fixture network'], outcome: 'review local simulation terms without moving money', value: { key: 'Demo network', type: 'list', defaultValue: 'local-a', impact: 'Affects local simulation only.' } }}><PanelSelect aria-label="Demo network" value={draft.network} onValueChange={selectedValueInput => store.edit({ network: selectedValueInput as typeof draft.network })}>
               <option value="local-a">Local fixture A</option>
               <option value="local-b">Local fixture B</option>
             </PanelSelect>
           </MainPanelField>
         </section>
-        <section className="mt-3 flex flex-wrap gap-2">
+        <section className="agentic-panel-section-content mt-3 flex flex-wrap gap-2">
           <MainPanelIconButton iconKey="action.review" label="Review demo terms" onClick={store.review} />
           <label className={`inline-flex items-center gap-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>
             <input type="checkbox" checked={snapshot.disconnected} onChange={event => store.setDisconnected(event.target.checked)} />
@@ -81,14 +81,15 @@ export function CommerceTransferRehearsal({
             <button type="button" className="App-toolbar__btn mt-2 text-inherit" onClick={store.confirm}>Confirm simulation only</button>
           </section>
         ) : null}
-        <p role="status" aria-live="polite" className={`mt-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>{snapshot.message}</p>
+        <p role="status" aria-live="polite" className="agentic-panel-section-description">{snapshot.message}</p>
+        </CollapsibleSection>
       </section>
-      <section id="commerce-activity" aria-label="Commerce activity" className={`mb-3 min-w-0 border-t py-2 ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg}`}>
-        <h2 className="agentic-panel-title">Activity</h2>
-        <p className={`mt-1 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>
+      <section id="commerce-activity" aria-label="Commerce activity">
+        <CollapsibleSection headingAs="h2" title="Activity" defaultCollapsed={false} collapsed={collapsedKeys?.has('activity')} onToggle={next => setCollapsed?.('activity', next)}>
+        <p className="agentic-panel-section-description">
           Session-local demo records only. No payment receipt, provider event, or settlement evidence is represented here.
         </p>
-        {activity.length === 0 ? <p className={`mt-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>No simulation recorded yet.</p> : (
+        {activity.length === 0 ? <p className="agentic-panel-section-description">No simulation recorded yet.</p> : (
           <ol className="mt-2 space-y-2">
             {activity.map(item => (
               <li key={item.operationId} className={`min-w-0 rounded border p-2 text-inherit ${UI_THEME_TOKENS.panel.border}`}>
@@ -102,10 +103,11 @@ export function CommerceTransferRehearsal({
             ))}
           </ol>
         )}
-        <section className="mt-2 flex flex-wrap gap-2">
+        <section className="agentic-panel-section-content mt-2 flex flex-wrap gap-2">
           <MainPanelIconButton iconKey="action.run" label="Retry queued simulation" disabled={!queued || snapshot.disconnected} onClick={store.retry} />
           <MainPanelIconButton iconKey="action.clear" label="Clear demo activity" onClick={store.clear} />
         </section>
+        </CollapsibleSection>
       </section>
     </>
   )

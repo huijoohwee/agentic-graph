@@ -1,4 +1,5 @@
 import { Camera } from 'lucide-react'
+import { PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import { renderAgenticOsInvocationKeywordChip } from '@/features/agentic-os/agenticOsInvocationChips'
 import { useAgenticOsRemoteGrammarCatalog } from '@/features/agentic-os/agenticOsRemoteGrammarClient'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -29,19 +30,17 @@ function CameraSectionTitle({ label, value }: { label: string; value: string }) 
 }
 
 export function StrybldrCameraFloatingPanelView({ children }: React.PropsWithChildren = {}) {
+  const sections = usePanelDisclosureGroup()
   const grammarCatalog = useAgenticOsRemoteGrammarCatalog({ sigils: CAMERA_GRAMMAR_SIGILS })
   const xrActive = useGraphStore(state => state.canvasRenderMode === '3d' && state.canvas3dMode === 'xr')
   const visibleSectionKeys = xrActive ? XR_CAMERA_SECTION_KEYS : CAMERA_SECTION_KEYS
   const {
-    allCollapsed,
-    collapseAll,
     collapsedKeys,
-    expandAll,
     setCollapsed,
   } = useCollapsibleSectionGroup(visibleSectionKeys)
 
   return (
-    <section
+    <PanelDisclosureGroup group={sections.group}><section
       className="agentic-panel-tab-layout"
       aria-label="Camera panel"
       data-kg-camera-panel-surface="floatingPanel"
@@ -52,23 +51,20 @@ export function StrybldrCameraFloatingPanelView({ children }: React.PropsWithChi
         title="Camera"
         subtitle="Shared framing, subject-bound XR moves, WebMCP, and invocation tokens"
         actionsLabel="Camera actions"
-        actions={<>
-          <output className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>{visibleSectionKeys.length} sections</output>
-          <ExpandCollapseAllButton
-            allCollapsed={allCollapsed}
-            onExpandAll={expandAll}
-            onCollapseAll={collapseAll}
+        actions={<ExpandCollapseAllButton
+            allCollapsed={sections.allCollapsed}
+            onExpandAll={sections.expandAll}
+            onCollapseAll={sections.collapseAll}
             titleExpand="Expand All Camera sections"
             titleCollapse="Collapse All Camera sections"
-          />
-        </>}
+          />}
       />
       <section className="agentic-panel-tab-body" data-kg-camera-catalog-layout="3d-for-xr-shared">
         {children}
         <section data-kg-camera-catalog-summary="1">
           <CollapsibleSection headingAs="h3" title={<span className="inline-flex items-center gap-1"><Camera className="size-4" aria-hidden />Camera Runtime</span>}
             collapsed={collapsedKeys.has('runtime')} onToggle={value => setCollapsed('runtime', value)} defaultCollapsed={false}>
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>One shared Camera owner across 2D, 3D, and XR.</p>
+            <p className="agentic-panel-section-description">One shared Camera owner across 2D, 3D, and XR.</p>
             <section
               className={cn(UI_INLINE_CHIP_GROUP_CLASSNAME, 'mt-0.5 font-mono text-xs', UI_THEME_TOKENS.text.tertiary)}
               aria-label="Camera Runtime invocation tokens"
@@ -118,6 +114,6 @@ export function StrybldrCameraFloatingPanelView({ children }: React.PropsWithChi
         </CollapsibleSection>
         <FlightSimTrainingSurfaceProjection surface="camera" />
       </section>
-    </section>
+    </section></PanelDisclosureGroup>
   )
 }

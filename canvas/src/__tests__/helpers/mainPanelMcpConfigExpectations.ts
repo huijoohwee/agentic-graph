@@ -50,10 +50,6 @@ import {
   CLOUDFLARE_PAY_PER_CRAWL_RESPONSE_HEADERS,
 } from '@/lib/storage/agentic-graph-storage-sync-contract'
 import {
-  SETTINGS_DEFAULT_KTV_HEADER_LABELS,
-  SETTINGS_MCP_KTV_HEADER_LABELS,
-} from '@/features/panels/views/settingsView.constants'
-import {
   assertMcpValueCellControl,
   readRenderedFormValues,
 } from './mainPanelMcpExpectationUtils'
@@ -98,27 +94,12 @@ export function assertMcpHubRendersConfigurableValueControls(container: Element)
   })
 }
 
-export function assertMcpHubMaintainsKeyTypeValueHeader(container: Element): void {
-  const header = container.querySelector('header')
-  if (!header) {
-    throw new Error('expected MCP hub to render a KTV header')
+export function assertMcpHubOmitsKeyTypeValueHeader(container: Element): void {
+  if (container.querySelector('header.agentic-sticky-header .agentic-ktv-row')) {
+    throw new Error('expected MCP hub to omit the KTV column header')
   }
-  const text = header.textContent || ''
-  const forbiddenCombinedHeaderLabel = ['KeyType', 'Config'].join('')
-  if (SETTINGS_MCP_KTV_HEADER_LABELS.valueLabel !== SETTINGS_DEFAULT_KTV_HEADER_LABELS.valueLabel) {
-    throw new Error(`expected MCP hub to maintain the shared KTV Value label, got ${JSON.stringify(SETTINGS_MCP_KTV_HEADER_LABELS.valueLabel)}`)
-  }
-  ;[
-    SETTINGS_MCP_KTV_HEADER_LABELS.keyLabel,
-    SETTINGS_MCP_KTV_HEADER_LABELS.typeLabel,
-    SETTINGS_MCP_KTV_HEADER_LABELS.valueLabel,
-  ].forEach(token => {
-    if (!text.includes(token)) {
-      throw new Error(`expected MCP hub KTV header to include configured label ${JSON.stringify(token)}, got ${JSON.stringify(text)}`)
-    }
-  })
-  if (text.includes(forbiddenCombinedHeaderLabel) || /\bConfig\b/.test(text)) {
-    throw new Error(`expected MCP hub KTV header to remain KeyTypeValue, got ${JSON.stringify(text)}`)
+  if (!container.querySelector('dl.agentic-ktv-row')) {
+    throw new Error('expected MCP hub to retain the shared key/type/value rows')
   }
 }
 

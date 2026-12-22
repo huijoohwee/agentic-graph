@@ -60,7 +60,7 @@ export default function AgenticRagContextSection({
       <AgenticContextSummary agenticContext={agenticContext} />
       <AgenticRagIgnoreFiltersSummaryView
         ignoreFilters={ignoreFilters}
-        className="mb-1"
+        className="agentic-panel-section-description mb-1"
       />
     </CollapsibleSection>
   )
@@ -79,7 +79,7 @@ function AgenticContextSummary({ agenticContext }: AgenticContextSummaryProps) {
   return (
     <section
       className={[
-        `mt-2 mb-1 ${UI_THEME_TOKENS.text.tertiary}`,
+        `agentic-panel-section-description mt-2 mb-1 ${UI_THEME_TOKENS.text.tertiary}`,
         uiPanelKeyValueTextSizeClass,
         uiPanelTextFontClass,
       ].join(' ')}

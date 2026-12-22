@@ -1,4 +1,5 @@
 import React from 'react'
+import { SettingsSectionHeader } from 'agentic-design-system/react/panels'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { GanttTimelineTransportPanel } from '@/features/gitgraph/GanttTimelineTransportPanel'
 import type { GanttTimelineTransportCommandAdapter } from '@/features/gitgraph/ganttTimelineTransportCommandAdapter'
@@ -14,7 +15,7 @@ const readOnly: GanttTimelineTransportCommandAdapter = {
 const button = 'App-toolbar__btn min-h-[44px]'
 export function SourceGeospatialTimelinePanel({ compact = false }: { compact?: boolean }) {
   const state = useSourceGeospatialState()
-  if (!state.timeline || !state.snapshot) return <p role={state.error ? 'alert' : 'status'} className="p-3">{state.error || (state.loading ? 'Loading source Timeline…' : 'No accepted source Timeline. Load the source map context first.')}</p>
+  if (!state.timeline || !state.snapshot) return <p role={state.error ? 'alert' : 'status'} className={state.error ? 'agentic-panel-section-content' : 'agentic-panel-section-description'}>{state.error || (state.loading ? 'Loading source Timeline…' : 'No accepted source Timeline. Load the source map context first.')}</p>
   return <SourceTimeline key={state.timeline.documentKey} compact={compact} timeline={state.timeline} />
 }
 function SourceTimeline({ compact, timeline }: { compact: boolean; timeline: NonNullable<ReturnType<typeof useSourceGeospatialState>['timeline']> }) {
@@ -28,8 +29,8 @@ function SourceTimeline({ compact, timeline }: { compact: boolean; timeline: Non
   const previous = state.moments.filter(moment => moment >= timeline.startUtc && moment < state.atUtc).at(-1)
   const next = state.moments.find(moment => moment > state.atUtc && moment <= timeline.endUtc)
   const code = React.useMemo(() => ['gantt', '  title Video Sequence', '  dateFormat HH:mm', '  axisFormat %M:%S', '  section Source observations', `  Source window : source_window_scene, kgpos_0, ${timeline.durationSeconds / 60}m`].join('\n'), [timeline.durationSeconds])
-  return <section aria-label="Source map Timeline" className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-auto p-2" data-source-timeline-key={timeline.documentKey} data-source-timeline-utc={state.atUtc}>
-    <header className="flex shrink-0 flex-wrap items-center gap-2 text-xs"><strong>{timeline.title}</strong><output aria-label="Timeline observation UTC">{state.atUtc}</output></header>
+  return <section aria-label="Source map Timeline" className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-auto" data-source-timeline-key={timeline.documentKey} data-source-timeline-utc={state.atUtc}>
+    <SettingsSectionHeader headingAs="h3" title={timeline.title} actionsClassName="min-w-0 max-w-[70%]" actions={<output aria-label="Timeline observation UTC">{state.atUtc}</output>} />
     <div className="min-h-[240px] flex-1 shrink-0">
     <GanttTimelineTransportPanel code={code} compact={compact} clockActive editable={false} commandAdapter={readOnly}
       mode="media" publishPlaybackRequest={false} runtimeDocumentKey={timeline.documentKey} runtimeDurationSeconds={timeline.durationSeconds} runtimeFrameRate={0}
@@ -46,9 +47,9 @@ function SourceTimeline({ compact, timeline }: { compact: boolean; timeline: Non
         </TimelineTransportTimeAxisClip>,
       }))} />
     </div>
-    <details className="shrink-0 text-xs"><summary className="min-h-[44px] cursor-pointer">Seek observation UTC</summary>
+    <details className="agentic-panel-section-content shrink-0"><summary className="min-h-[44px] cursor-pointer">Seek observation UTC</summary>
       <p>Elapsed axis starts at {timeline.startUtc}. Observation gaps remain unknown.</p>
-    <form className="flex flex-wrap items-center gap-2 text-xs" onSubmit={event => { event.preventDefault(); seek(draft) }}>
+    <form className="flex flex-wrap items-center gap-2" onSubmit={event => { event.preventDefault(); seek(draft) }}>
       <label>Observation UTC <input aria-label="Timeline observation UTC input" className="min-h-[44px] w-64 border" value={draft} onChange={event => setDraft(event.target.value)} /></label>
       <button type="submit" className={button}>Seek UTC</button>
       <button type="button" className={button} disabled={!previous} onClick={() => previous && seek(previous)}>Previous observation</button>
@@ -56,6 +57,6 @@ function SourceTimeline({ compact, timeline }: { compact: boolean; timeline: Non
     </form>
     {(error || state.error) && <p role="alert">{error || state.error}</p>}
     </details>
-    <details className="shrink-0 text-xs"><summary className="min-h-[44px] cursor-pointer">Timeline source details</summary>{timeline.lanes.map(lane => <section key={lane.id} aria-label={`${lane.label} source details`}><h4>{lane.label}</h4><ul>{lane.contexts.map(context => <li key={context.id}>{context.label} · {context.status} · {context.statement} {context.sourceHash} {context.sourcePointer}</li>)}{lane.events.map(event => <li key={event.id}><button className={button} type="button" onClick={() => seek(new Date(Date.parse(timeline.startUtc) + event.startSeconds * 1000).toISOString())}>{event.atUtc} · {event.kind}</button> {event.label} · {event.status} · {event.sourceId} · {event.sourceHash} · {event.sourcePointer}</li>)}</ul></section>)}</details>
+    <details className="agentic-panel-section-content shrink-0"><summary className="min-h-[44px] cursor-pointer">Timeline source details</summary>{timeline.lanes.map(lane => <section key={lane.id} aria-label={`${lane.label} source details`}><h4>{lane.label}</h4><ul>{lane.contexts.map(context => <li key={context.id}>{context.label} · {context.status} · {context.statement} {context.sourceHash} {context.sourcePointer}</li>)}{lane.events.map(event => <li key={event.id}><button className={button} type="button" onClick={() => seek(new Date(Date.parse(timeline.startUtc) + event.startSeconds * 1000).toISOString())}>{event.atUtc} · {event.kind}</button> {event.label} · {event.status} · {event.sourceId} · {event.sourceHash} · {event.sourcePointer}</li>)}</ul></section>)}</details>
   </section>
 }

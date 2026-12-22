@@ -13,7 +13,6 @@ export default function NearbyPlacesPanel({ onSelectMapFeature, selectedMapFeatu
       title="Nearby Places"
       defaultCollapsed={false}
       stickyHeader={false}
-      flushTop
     >
       <LocalPoiDirectory
         onSelectMapFeature={onSelectMapFeature}

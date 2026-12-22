@@ -27,11 +27,11 @@ export default function FloatingPreviewPanel() {
       <FloatingPanelCatalogHeader title="Preview Panel" subtitle={documentName || 'Current selection'} actionsLabel="Preview controls" />
       <section className={floatingPanelCatalogBodyClassName()} aria-label="Preview Panel content">
         <MediaCatalogModeControls mode={mode} onChange={setMode} context="preview" />
-        <React.Suspense fallback={<p role="status">Loading preview…</p>}>
+        <React.Suspense fallback={<p className="agentic-panel-section-description" role="status">Loading preview…</p>}>
           {mode === 'voice-studio' ? <PreviewVoicePanel key={documentName} documentText={documentText} selectionText={selectedItem?.alt || selectedItem?.label || ''} /> : <>
             {visibleItems.length ? <section className="h-72 min-w-0" aria-label="Preview selection"><PreviewPanelView items={visibleItems} clearOnUnmount={false} /></section> : null}
             <PreviewMediaCatalog key={`${documentName}:${mode}`} items={visibleItems} models={mode === 'xr-3d'} />
-            <button type="button" className="rounded border px-2 py-1 text-xs" onClick={openLibrary}>{mode === 'xr-3d' ? 'Open 3D for XR library' : 'Open Media library'}</button>
+            <button type="button" className="agentic-toolbar-item" onClick={openLibrary}>{mode === 'xr-3d' ? 'Open 3D for XR library' : 'Open Media library'}</button>
           </>}
         </React.Suspense>
       </section>

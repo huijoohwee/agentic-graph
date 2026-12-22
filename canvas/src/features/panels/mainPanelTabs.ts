@@ -19,7 +19,6 @@ type MainPanelTabMeta = {
   label: string
   searchable: boolean
   searchPlaceholder?: string
-  footerLabel: string
 }
 
 const MAIN_PANEL_TAB_METADATA: MainPanelTabMeta[] = [
@@ -28,76 +27,65 @@ const MAIN_PANEL_TAB_METADATA: MainPanelTabMeta[] = [
     label: UI_LABELS.collaboration,
     searchable: true,
     searchPlaceholder: UI_COPY.searchSettingsPlaceholder,
-    footerLabel: UI_LABELS.collaboration,
   },
   {
     key: 'integrations',
     label: UI_LABELS.integrations,
     searchable: true,
     searchPlaceholder: UI_COPY.searchSettingsPlaceholder,
-    footerLabel: UI_LABELS.integrations,
   },
   {
     key: 'mcp',
     label: UI_LABELS.mcp,
     searchable: true,
     searchPlaceholder: UI_COPY.searchSettingsPlaceholder,
-    footerLabel: UI_LABELS.mcp,
   },
   {
     key: 'maps',
     label: UI_LABELS.maps,
     searchable: true,
     searchPlaceholder: UI_COPY.searchSettingsPlaceholder,
-    footerLabel: UI_LABELS.maps,
   },
   {
     key: 'commerce',
     label: UI_LABELS.commerce,
     searchable: true,
     searchPlaceholder: UI_COPY.searchSettingsPlaceholder,
-    footerLabel: UI_LABELS.commerce,
   },
   {
     key: 'research',
     label: 'Research',
     searchable: true,
     searchPlaceholder: UI_LABELS.search,
-    footerLabel: 'Research',
   },
   {
     key: 'workflowManager',
     label: UI_LABELS.workflowManager,
     searchable: true,
     searchPlaceholder: UI_COPY.searchStoryboardWidgetManagerRegistryPlaceholder,
-    footerLabel: UI_LABELS.workflowManager,
   },
   {
     key: 'dashboard',
     label: UI_LABELS.dashboard,
     searchable: false,
-    footerLabel: UI_LABELS.dashboard,
   },
   {
     key: 'settings',
     label: UI_LABELS.settings,
     searchable: true,
     searchPlaceholder: UI_COPY.searchSettingsPlaceholder,
-    footerLabel: UI_LABELS.settings,
   },
   {
     key: 'history',
     label: UI_LABELS.history,
     searchable: true,
     searchPlaceholder: UI_LABELS.search,
-    footerLabel: UI_LABELS.history,
   },
   {
     key: 'help',
     label: UI_LABELS.help,
     searchable: true,
     searchPlaceholder: UI_COPY.searchShortcutsPlaceholder,
-    footerLabel: UI_LABELS.help,
   },
 ]
 
@@ -124,10 +112,6 @@ export const MAIN_PANEL_SEARCH_PLACEHOLDER_BY_TAB: Partial<Record<MainPanelTabKe
     tab.searchPlaceholder as string,
   ]),
 ) as Partial<Record<MainPanelTabKey, string>>
-
-export const MAIN_PANEL_FOOTER_LABEL_BY_TAB: Record<MainPanelTabKey, string> = Object.fromEntries(
-  MAIN_PANEL_TAB_METADATA.map(tab => [tab.key, tab.footerLabel]),
-) as Record<MainPanelTabKey, string>
 
 export function getMainPanelTabMeta(tab: MainPanelTabKey): MainPanelTabMeta {
   return MAIN_PANEL_TAB_META_BY_KEY[tab] ?? MAIN_PANEL_TAB_META_BY_KEY.help!

@@ -330,13 +330,6 @@ html, body, #root {
     padding: var(--toolbar-padding);
     min-height: var(--kg-control-height, 36px);
   }
-  .FooterBar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--toolbar-padding);
-    min-height: 36px;
-  }
   .Stack {
     display: flex;
     gap: var(--gap);
@@ -364,9 +357,6 @@ html, body, #root {
     position: sticky;
     top: 0;
     z-index: 20;
-  }
-  .MainPanelContainer .FooterBar {
-    min-height: 36px;
   }
   .StatusBar {
     flex-shrink: 0;

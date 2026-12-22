@@ -1,4 +1,5 @@
 import React from 'react'
+import { CollapsibleSection, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import SettingsView from '@/features/panels/views/SettingsView'
 import TradingTickerFixture from './TradingTickerFixture'
 import TradingCalendarFixture from './TradingCalendarFixture'
@@ -24,6 +25,22 @@ export default function IntegrationsHubView({
     allCollapsed?: boolean
   }) => void
 }) {
+  const sections = usePanelDisclosureGroup()
+  const [settingsActions, setSettingsActions] = React.useState<Parameters<NonNullable<typeof onRegisterActions>>[0] | null>(null)
+  const registerSettingsActions = React.useCallback((next: Parameters<NonNullable<typeof onRegisterActions>>[0]) => {
+    setSettingsActions(previous => previous && Object.keys(next).every(key => previous[key as keyof typeof next] === next[key as keyof typeof next]) ? previous : next)
+  }, [])
+  const collapseAll = React.useCallback(() => { sections.collapseAll(); settingsActions?.collapseAll?.() }, [sections.collapseAll, settingsActions])
+  const expandAll = React.useCallback(() => { sections.expandAll(); settingsActions?.expandAll?.() }, [sections.expandAll, settingsActions])
+  React.useEffect(() => {
+    if (settingsActions) onRegisterActions?.({ ...settingsActions, collapseAll, expandAll, allCollapsed: (!sections.hasSections || sections.allCollapsed) && (settingsActions.allCollapsed ?? true) })
+  }, [onRegisterActions, settingsActions, collapseAll, expandAll, sections.hasSections, sections.allCollapsed])
+  const query = searchQuery.trim().toLowerCase()
+  const audio = 'openai-compatible local audio voice studio transcription speech'.includes(query)
+  const ticker = !query || 'trading ticker fixture synthetic quote read.ticker receipt moomoo'.includes(query)
+  const providerTicker = !query || 'trading ticker provider signed quote read.ticker receipt moomoo'.includes(query)
+  const calendar = !query || 'trading earnings calendar fixture read.calendar rest receipt moomoo'.includes(query)
+  const coverage = !query || 'moomoo openapi coverage feature families earnings calendar rest mcp integration'.includes(query)
   async function openAudio(operation: 'dictate' | 'create') {
     const [{ requestVoiceStudioLaunch }, { VOICE_STUDIO_ROUTES, VOICE_STUDIO_COMMAND }] = await Promise.all([
       import('@/features/voice-studio/voiceStudioInvocation'), import('@/features/voice-studio/voiceStudioContract'),
@@ -33,28 +50,28 @@ export default function IntegrationsHubView({
     onOpenWorkspace?.()
   }
   return (
-    <>
-      {'openai-compatible local audio voice studio transcription speech'.includes(searchQuery.trim().toLowerCase()) && (
-        <section aria-label="OpenAI-compatible audio" className="grid gap-2 p-2 text-xs">
-          <h3 className="font-semibold">OpenAI-compatible audio</h3>
-          <p>Use a local server in Voice Studio to transcribe a file or generate speech.</p>
-          <div className="flex gap-2">
-            <button type="button" className="rounded border px-2 py-1" onClick={() => void openAudio('dictate')}>Transcribe audio</button>
-            <button type="button" className="rounded border px-2 py-1" onClick={() => void openAudio('create')}>Generate speech</button>
+    <PanelDisclosureGroup group={sections.group}>
+      {audio && (
+        <CollapsibleSection headingAs="h3" title="OpenAI-compatible audio" defaultCollapsed={false} flushTop>
+          <p className="agentic-panel-section-description">Use a local server in Voice Studio to transcribe a file or generate speech.</p>
+          <div className="agentic-panel-section-content flex flex-wrap gap-[var(--agentic-control-padding-inline)]">
+            <button type="button" className="agentic-toolbar-item" onClick={() => void openAudio('dictate')}>Transcribe audio</button>
+            <button type="button" className="agentic-toolbar-item" onClick={() => void openAudio('create')}>Generate speech</button>
           </div>
-        </section>
+        </CollapsibleSection>
       )}
-      {(!searchQuery.trim() || 'trading ticker fixture synthetic quote read.ticker receipt moomoo'.includes(searchQuery.trim().toLowerCase())) && <TradingTickerFixture />}
-      {(!searchQuery.trim() || 'trading ticker provider signed quote read.ticker receipt moomoo'.includes(searchQuery.trim().toLowerCase())) && <TradingTickerFixture provider />}
-      {(!searchQuery.trim() || 'trading earnings calendar fixture read.calendar rest receipt moomoo'.includes(searchQuery.trim().toLowerCase())) && <TradingCalendarFixture />}
-      {(!searchQuery.trim() || 'moomoo openapi coverage feature families earnings calendar rest mcp integration'.includes(searchQuery.trim().toLowerCase())) && <TradingProviderCoverage />}
+      {ticker && <TradingTickerFixture />}
+      {providerTicker && <TradingTickerFixture provider />}
+      {calendar && <TradingCalendarFixture />}
+      {coverage && <TradingProviderCoverage />}
       <SettingsView
         searchQuery={searchQuery}
         requestedAnchorId={requestedAnchorId}
         requestedAnchorSeq={requestedAnchorSeq}
         mode="integrations"
-        onRegisterActions={onRegisterActions}
+        precedingSections={audio || ticker || providerTicker || calendar || coverage}
+        onRegisterActions={registerSettingsActions}
       />
-    </>
+    </PanelDisclosureGroup>
   )
 }

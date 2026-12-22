@@ -497,7 +497,7 @@ function GraphRagSettingsSection({
   return (
     <section
       className={[
-        `mt-1 ${UI_THEME_TOKENS.text.primary}`,
+        UI_THEME_TOKENS.text.primary,
         uiPanelKeyValueTextSizeClass,
         uiPanelTextFontClass,
       ].join(' ')}

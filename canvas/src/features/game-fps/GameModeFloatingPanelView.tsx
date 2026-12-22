@@ -1,3 +1,4 @@
+import { ExpandCollapseAllButton, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import {
   Crosshair,
@@ -82,6 +83,7 @@ function Invocation({ operation }: { operation: GameModeOperation }) {
 }
 
 export function GameModeFloatingPanelView({ children }: React.PropsWithChildren = {}) {
+  const sections = usePanelDisclosureGroup()
   const graphData = useGraphStore(state => state.graphData)
   const markdownDocumentName = useGraphStore(state => state.markdownDocumentName)
   const markdownDocumentText = useGraphStore(state => state.markdownDocumentText)
@@ -197,7 +199,7 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
   const canSave = mission.phase === 'won' || mission.phase === 'lost'
 
   return (
-    <section
+    <PanelDisclosureGroup group={sections.group}><section
       className={floatingPanelCatalogSurfaceClassName()}
       aria-label="Game Mode"
       data-kg-game-mode-floating-panel="1"
@@ -211,6 +213,7 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
         title="Game Mode"
         subtitle="Deterministic ECS gameplay"
         actionsLabel="Game Mode actions"
+        trailingActions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} /> : undefined}
         actions={<>
           <button type="button" className="App-toolbar__btn" disabled={!gameModeDocumentReady || pendingOperation !== null || mission.phase !== 'stopped' || decisions.hydrationBlocked} onClick={() => void runControl('start')} data-kg-game-mode-start="1">
             <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" /> Start
@@ -223,13 +226,13 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
       <section className={floatingPanelCatalogBodyClassName()}>
         {children}
         {!gameModeDocumentReady ? (
-          <section className={cn('grid gap-1 rounded border p-2 text-xs', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} role="status" data-kg-game-mode-setup="1">
+          <section className="agentic-collection-item" data-layout="card" role="status" data-kg-game-mode-setup="1">
             <b>Open a workspace document to start Game Mode.</b>
             <p className={UI_THEME_TOKENS.text.secondary}>Game Mode follows the active document and uses its authored XR scene when available. Other documents use the shared neutral scene.</p>
           </section>
         ) : null}
         {gameModeDocumentReady ? <>
-        <section className={cn('grid grid-cols-3 gap-2 rounded border p-2 text-xs', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} aria-label="Game Mode telemetry">
+        <section className="agentic-collection-item agentic-panel-metric-grid" data-layout="card" aria-label="Game Mode telemetry">
           <span><b>Status</b><br />{gameMode.launchStatus} · {gameMode.simulationStatus}</span>
           <span><b>Mission</b><br />{mission.phase}</span>
           <span><b>Surface</b><br />{gameMode.surfaceMode}</span>
@@ -241,7 +244,7 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
           <span><b>Decisions</b><br />{decisions.savedCount} saved</span>
         </section>
 
-        <section className={cn('grid gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} aria-label="Game Mode runtime status">
+        <section className="agentic-collection-item" data-layout="card" aria-label="Game Mode runtime status">
           <p className="flex items-center gap-1 text-xs font-semibold"><MonitorSmartphone className="h-3.5 w-3.5" aria-hidden="true" /> Desktop, pointer, touch, Motion Control</p>
           <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>{gameMode.message}</p>
           {mission.phase === 'lost' || mission.phase === 'won' ? (
@@ -279,9 +282,7 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
             <article
               key={npc.id}
               className={cn(
-                'grid gap-1 rounded border p-2 text-xs',
-                UI_THEME_TOKENS.panel.border,
-                UI_THEME_TOKENS.panel.bg,
+                'agentic-collection-item',
                 sharedAssetControls.selectedKind === 'npc' && sharedAssetControls.selectedTargetId === npc.id ? UI_THEME_TOKENS.button.activeBg : '',
               )}
               data-kg-game-mode-npc-row={npc.id}
@@ -309,7 +310,7 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
           ))}
         </section>
 
-        <section className={cn('grid gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} aria-label="Game Mode companions">
+        <section className="agentic-collection-item" data-layout="card" aria-label="Game Mode companions">
           <h3 className="agentic-panel-title">Motion Control · XR Mode</h3>
           <div className="flex flex-wrap gap-1">
             <button type="button" className="App-toolbar__btn" onClick={() => switchCompanion('motion-control')} data-kg-game-mode-open-companion="motion-control">Motion Control</button>
@@ -323,7 +324,7 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
 
         <FlightSimTrainingSurfaceProjection surface="game-mode" />
 
-        <section className={cn('grid gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} data-kg-game-mode-invocations="shared-catalog">
+        <section className="agentic-collection-item" data-layout="card" data-kg-game-mode-invocations="shared-catalog">
           <h3 className="agentic-panel-title">MCP · / · @ · #</h3>
           {!sourceMetadataReady ? <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Agentic OS Game Mode metadata is {grammarCatalog.hydration.status}; native invocation remains ready.</p> : null}
           <Invocation operation="open" />
@@ -333,7 +334,7 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
           <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>WebMCP · agentic-graph.control_local_game_mode</p>
         </section>
       </section>
-    </section>
+    </section></PanelDisclosureGroup>
   )
 }
 

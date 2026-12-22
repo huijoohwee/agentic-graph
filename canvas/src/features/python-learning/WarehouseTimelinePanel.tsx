@@ -1,3 +1,4 @@
+import { SettingsSectionHeader } from 'agentic-design-system/react/panels'
 import { useEffect, useMemo } from 'react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { GanttTimelineTransportPanel } from '@/features/gitgraph/GanttTimelineTransportPanel'
@@ -43,18 +44,18 @@ export function WarehouseTimelinePanel({ compact = true }: { compact?: boolean }
     if (!active || !documentKey) return
     useGraphStore.getState().setTimelineTransportState({ documentKey, position: Math.max(0, Math.min(duration, time)) / 60, playing: false })
   }
-  if (!available) return <p role="status" className="p-3 text-xs">Open the drone Python lesson to inspect this warehouse scenario.</p>
-  if (!active) return <section className="min-h-0 min-w-0 max-h-full space-y-2 overflow-auto p-3 text-xs" aria-label="Warehouse inspection timeline">
-    <strong className="block text-sm">Warehouse inspection</strong>
-    <p>Replay the truck, two drones and dock cycle with the shared Timeline. Camera frames, Wi-Fi delivery and detections are simulated locally.</p>
-    <button type="button" className={actionClass} disabled={!canEnable} onClick={enable}>Open warehouse inspection</button>
-    {!canEnable && <p role="status">Pause or stop Python before opening the inspection preview.</p>}
+  if (!available) return <p role="status" className="agentic-panel-section-description">Open the drone Python lesson to inspect this warehouse scenario.</p>
+  if (!active) return <section className="min-h-0 min-w-0 max-h-full overflow-auto" aria-label="Warehouse inspection timeline">
+    <SettingsSectionHeader headingAs="h3" title="Warehouse inspection" />
+    <p className="agentic-panel-section-description">Replay the truck, two drones and dock cycle with the shared Timeline. Camera frames, Wi-Fi delivery and detections are simulated locally.</p>
+    <section className="agentic-panel-section-content"><button type="button" className={actionClass} disabled={!canEnable} onClick={enable}>Open warehouse inspection</button></section>
+    {!canEnable && <p role="status" className="agentic-panel-section-description">Pause or stop Python before opening the inspection preview.</p>}
   </section>
   return <section className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-hidden" aria-label="Warehouse inspection timeline" data-warehouse-inspection="active" data-warehouse-frame={sample.frameIndex}>
-    <header className="flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 px-2 text-xs">
-      <section className="min-w-0 flex-1" aria-label="Warehouse inspection progress"><strong>Warehouse inspection</strong><p className="truncate" title={`${sample.phase} · rack checks ${sample.coverage.rackVisited}/${sample.coverage.rackTotal} · aisle checks ${sample.coverage.aisleVisited}/${sample.coverage.aisleTotal}`}>{sample.phase} · rack checks {sample.coverage.rackVisited}/{sample.coverage.rackTotal} · aisle checks {sample.coverage.aisleVisited}/{sample.coverage.aisleTotal}</p></section>
+    <SettingsSectionHeader headingAs="h3" title="Warehouse inspection" actionsClassName="min-w-0 max-w-[70%]" actions={<>
+      <span className="min-w-0 truncate" aria-label="Warehouse inspection progress" title={`${sample.phase} · rack checks ${sample.coverage.rackVisited}/${sample.coverage.rackTotal} · aisle checks ${sample.coverage.aisleVisited}/${sample.coverage.aisleTotal}`}>{sample.phase} · rack checks {sample.coverage.rackVisited}/{sample.coverage.rackTotal} · aisle checks {sample.coverage.aisleVisited}/{sample.coverage.aisleTotal}</span>
       <button type="button" className={actionClass} onClick={disable}>Return to Python flight</button>
-    </header>
+    </>} />
     <section aria-label="Warehouse timeline and camera" className="grid min-h-0 min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))] items-start gap-2 overflow-auto">
     <section aria-label="Warehouse inspection tracks" className="min-w-0 overflow-hidden">
     <GanttTimelineTransportPanel code={code} compact={compact} clockActive editable={false}

@@ -174,16 +174,16 @@ export function FloatingPanelPromptPresetsView({
       >
         {inChat && chatDraft.trim() && <p className="text-xs">Choosing a preset replaces the current draft.</p>}
         {loading ? (
-          <p className={cn('px-2 py-3 text-xs', UI_THEME_TOKENS.text.tertiary)}>Loading prompt presets…</p>
+          <p className="agentic-panel-section-description">Loading prompt presets…</p>
         ) : null}
         {statusMessage ? (
-          <p className={cn('rounded border px-2 py-3 text-xs', UI_THEME_TOKENS.status.error)} role="alert" data-kg-prompt-presets-error="true">
+          <p className={cn('agentic-panel-section-content', UI_THEME_TOKENS.status.error)} role="alert" data-kg-prompt-presets-error="true">
             {statusMessage}
             {catalogError && <button type="button" className="ml-2 underline" onClick={retry}>Retry catalog</button>}
           </p>
         ) : null}
         {!loading && !statusMessage && visiblePresets.length === 0 ? (
-          <p className={cn('px-2 py-3 text-xs', UI_THEME_TOKENS.text.tertiary)}>No prompt presets match this search.</p>
+          <p className="agentic-panel-section-description">No prompt presets match this search.</p>
         ) : null}
         <section
           className={compact ? 'flex flex-wrap gap-1' : 'agentic-collection'} data-layout="list"

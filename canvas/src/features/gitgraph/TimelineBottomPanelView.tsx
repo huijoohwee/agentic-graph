@@ -55,7 +55,7 @@ function MediaTimelineBottomPanelView({ compact, runtimeDurationSeconds, runtime
     timelineInsertedLanes={timelineInsertedLanes} onSelectedRowKeyChange={handleDiagramSelectedRowKeyChange} />
 }
 
-function LiveGeoXrSimulationTimeline({ compact }: { compact: boolean }) {
+function LiveGeoXrSimulationTimeline() {
   const city = React.useSyncExternalStore(subscribeCitySimSnapshot, readCitySimSnapshot, readCitySimSnapshot)
   const gameMode = React.useSyncExternalStore(subscribeGameModeSnapshot, readGameModeSnapshot, readGameModeSnapshot)
   const game = React.useSyncExternalStore(subscribeGameFpsSnapshot, readGameFpsSnapshot, readGameFpsSnapshot)
@@ -80,9 +80,9 @@ function LiveGeoXrSimulationTimeline({ compact }: { compact: boolean }) {
   const openMedia = () => activateXrSceneSurface({ panelView: 'media', openPanel: true, timeline: true })
   if (!live) {
     return (
-      <section className="grid gap-2 p-3 text-xs" data-kg-xr-timeline-empty-state="1">
-        <p role="status">No authored XR scene is active. Use the shared Media library to stage an environment or add a subject, then edit it here.</p>
-        <div>
+      <section className="grid gap-[var(--agentic-control-padding-inline)]" data-kg-xr-timeline-empty-state="1">
+        <p className="agentic-panel-section-description" role="status">No authored XR scene is active. Use the shared Media library to stage an environment or add a subject, then edit it here.</p>
+        <div className="agentic-panel-section-content">
           <button
             type="button"
             className="App-toolbar__btn"
@@ -99,7 +99,7 @@ function LiveGeoXrSimulationTimeline({ compact }: { compact: boolean }) {
     .format(city.city.treasuryCents / 100)
 
   return (
-    <section className={`grid ${compact ? 'gap-1 p-2' : 'gap-2 p-3'} text-xs`} aria-label="Live Geo+XR simulation timeline" data-kg-xr-live-timeline="1">
+    <section className="agentic-panel-section-content grid gap-[var(--agentic-control-padding-inline)]" aria-label="Live Geo+XR simulation timeline" data-kg-xr-live-timeline="1">
       <header className="grid gap-1">
         <b>Live simulation timeline</b>
         <p className="opacity-70">Current City and Game Mode ticks on the shared Geo+XR map. Controls operate the existing simulations.</p>
@@ -167,8 +167,8 @@ export function XrObjectInspector({ emptyMessage = '' }: { emptyMessage?: string
   const runtime = React.useSyncExternalStore(subscribeXrMotionReferenceRuntime, readXrMotionReferenceRuntime, readXrMotionReferenceRuntime)
   const hasTarget = runtime.plan.subjects.some(subject => subject.id === runtime.selectedShotTargetId)
     || resolveXrStageObjects(runtime.plan.stageId).some(object => object.id === runtime.selectedShotTargetId)
-  if (semanticSelection) return <React.Suspense fallback={<span>Opening object inspector…</span>}><SemanticObjectInspector key={semanticSelection.id} inspectorOnly entityId={String(semanticSelection.properties?.entityId || '')} spaceId={String(semanticSelection.properties?.spaceId || '')} /></React.Suspense>
-  return hasTarget ? <XrSubjectTransformEditor /> : emptyMessage ? <p role="status" className="p-2 text-xs opacity-70">{emptyMessage}</p> : null
+  if (semanticSelection) return <React.Suspense fallback={<p className="agentic-panel-section-description" role="status">Opening object inspector…</p>}><SemanticObjectInspector key={semanticSelection.id} inspectorOnly entityId={String(semanticSelection.properties?.entityId || '')} spaceId={String(semanticSelection.properties?.spaceId || '')} /></React.Suspense>
+  return hasTarget ? <XrSubjectTransformEditor /> : emptyMessage ? <p role="status" className="agentic-panel-section-description">{emptyMessage}</p> : null
 }
 
 export function TimelineBottomPanelView({ compact = false }: { compact?: boolean }) {
@@ -180,23 +180,23 @@ export function TimelineBottomPanelView({ compact = false }: { compact?: boolean
   const { available: warehouseTimelineAvailable } = useWarehouseInspectionMode()
   const xrTimelineContext = useGraphStore(state => state.canvasRenderMode === '3d' && state.canvas3dMode === 'xr')
   const stageAuthority = useGraphStore(state => resolveXrDocumentStageAuthority(state))
-  if (supplyChainOverviewActive) return <React.Suspense fallback={<p>Opening supply-chain Timeline…</p>}><SupplyChainTimelinePanel compact={compact} /></React.Suspense>
-  if (sourceContext) return <React.Suspense fallback={<p>Opening source Timeline…</p>}><SourceGeospatialTimelinePanel compact={compact} /></React.Suspense>
-  if (warehouseTimelineAvailable) return <React.Suspense fallback={<p>Opening warehouse timeline…</p>}><WarehouseTimelinePanel compact={compact} /></React.Suspense>
-  if (cinemaSource) return <React.Suspense fallback={<p>Opening cinema shot Timeline…</p>}>
+  if (supplyChainOverviewActive) return <React.Suspense fallback={<p className="agentic-panel-section-description" role="status">Opening supply-chain Timeline…</p>}><SupplyChainTimelinePanel compact={compact} /></React.Suspense>
+  if (sourceContext) return <React.Suspense fallback={<p className="agentic-panel-section-description" role="status">Opening source Timeline…</p>}><SourceGeospatialTimelinePanel compact={compact} /></React.Suspense>
+  if (warehouseTimelineAvailable) return <React.Suspense fallback={<p className="agentic-panel-section-description" role="status">Opening warehouse timeline…</p>}><WarehouseTimelinePanel compact={compact} /></React.Suspense>
+  if (cinemaSource) return <React.Suspense fallback={<p className="agentic-panel-section-description" role="status">Opening cinema shot Timeline…</p>}>
     <CinemaShotTimeline sourceText={sourceText} compact={compact} xrTimeline={Boolean(xrTimelineContext && stageAuthority)}>
       {timelineInsertedLanes => xrTimelineContext && stageAuthority
         ? <><XrCameraMotionSection supplementalTimelineLanes={timelineInsertedLanes} /><XrSubjectTransformEditor /></>
         : <MediaTimelineBottomPanelView compact={compact} timelineInsertedLanes={timelineInsertedLanes} />}
     </CinemaShotTimeline>
   </React.Suspense>
-  if (xrTimelineContext && !stageAuthority) return <LiveGeoXrSimulationTimeline compact={compact} />
+  if (xrTimelineContext && !stageAuthority) return <LiveGeoXrSimulationTimeline />
   if (xrTimelineContext) return (
     <div className="min-w-0">
       <XrSubjectTransformEditor />
       <XrCameraMotionSection />
     </div>
   )
-  if (sequenceContext) return <React.Suspense fallback={<p>Opening sequence timeline…</p>}><SequenceTimeline /></React.Suspense>
+  if (sequenceContext) return <React.Suspense fallback={<p className="agentic-panel-section-description" role="status">Opening sequence timeline…</p>}><SequenceTimeline /></React.Suspense>
   return <MediaTimelineBottomPanelView compact={compact} />
 }

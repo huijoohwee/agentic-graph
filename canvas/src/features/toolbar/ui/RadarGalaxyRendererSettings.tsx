@@ -1,6 +1,5 @@
 import React from 'react'
 import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import type { GraphSchema } from '@/lib/graph/schema'
 import {
@@ -91,7 +90,7 @@ export function RadarGalaxyRendererSettings(props: { collapsed?: boolean; onTogg
   return (
     <CollapsibleSection title="Radar Galaxy" headingAs="h3" collapsed={props.collapsed} onToggle={props.onToggle} defaultCollapsed={false} stickyHeader={false}>
       <>
-        <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+        <section className="agentic-panel-section-description">
           Controls hub-spoke force distances, curved flow arrows, and repulsion for JSON-imported radar maps.
         </section>
         <ResponsiveControlRow label="Orbit animate" valueClassName={UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME}>

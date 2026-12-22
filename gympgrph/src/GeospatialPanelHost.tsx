@@ -2,7 +2,6 @@ import { readCityGeoOverlay, subscribeCityGeoOverlay } from './cityGeoOverlay.js
 import React from 'react'
 import type { GeospatialViewMode } from 'grph-shared/geospatial/events'
 import { GEOSPATIAL_STYLE_URL_CHANGED_EVENT } from 'grph-shared/geospatial/constants'
-import { UI_THEME_TOKENS } from 'grph-shared/ui/themeTokens'
 import { coercePanelTypography, type PanelTypography } from 'grph-shared/ui/panelTypography'
 import { requestGeospatialCurrentLocation, requestGeospatialFitToData, requestGeospatialFitToSelection } from './geospatialFit.js'
 import { LS_KEYS } from './lib/config.js'
@@ -30,7 +29,6 @@ import { GeospatialPanelDisplayControls } from './GeospatialPanelDisplayControls
 import { GeospatialPanelDatasetControls } from './GeospatialPanelDatasetControls.js'
 import {
   GEOSPATIAL_PANEL_ROOT_CLASS_NAME,
-  GeoPanelKtvRow,
   GeoPanelTypeIconProvider,
   type GeoPanelTypeIconRenderer,
 } from './geospatialPanelUi.js'
@@ -315,17 +313,7 @@ export function GeospatialPanelHost(props: GeospatialPanelHostProps): React.Reac
   return (
     <GeoPanelTypeIconProvider renderTypeIcon={props.renderTypeIcon}>
       <article className={`${GEOSPATIAL_PANEL_ROOT_CLASS_NAME} flex min-h-full flex-col space-y-0`}>
-        <header className={`sticky top-0 z-20 border-b ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.panel.border}`}>
-          <GeoPanelKtvRow
-            keyNode="Key"
-            typeNode="Type"
-            valueNode="Value"
-            panelTypography={panelTypography}
-            header
-          />
-        </header>
-
-        <section className="space-y-2 px-1 py-2">
+        <section>
           <GeospatialPanelDisplayControls
             committedStyleUrl={committedStyleUrl}
             currentLocationMessage={currentLocationMessage}

@@ -1,4 +1,4 @@
-import { PanelTabHeader } from 'agentic-design-system/react/panels'
+import { ExpandCollapseAllButton, PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { FileCode, Film, Hand, Layers, ListTree, Maximize2, MonitorPlay, MousePointer, Palette, Redo, Ruler, Undo } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
@@ -7,15 +7,12 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import { dispatchRuntimeFitToViewSoon } from '@/lib/canvas/runtimeZoomDispatch'
 import { readSnapGridConfigFromSchema } from '@/lib/canvas/gridSnap'
 import { getIconSizeClass } from '@/lib/ui'
-import { usePanelTypography } from '@/lib/ui/panelTypography'
 import {
   UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME,
-  UI_RESPONSIVE_NARROW_TOOLBAR_DROPDOWN_WIDTH_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
-import { uiToolbarRowScrollClassName } from '@/features/toolbar/ui/toolbarStyles'
-import { ToolbarDropdownSelect } from '@/components/toolbar/ToolbarDropdownSelect'
+import { activateDesignEditorSurface } from '@/features/design/designEditorLaunchState'
 
 import DesignDomInspectPanel from '@/features/design/DesignDomInspectPanel'
 import DesignDomTreePanel from '@/features/design/DesignDomTreePanel'
@@ -28,7 +25,7 @@ import DesignTokensPanel from '@/features/design/DesignTokensPanel'
 type DesignFloatingPanelTab = 'overview' | 'layers' | 'inspector' | 'tokens' | 'domTree' | 'domInspect' | 'video'
 
 export function DesignFloatingPanelView({ active }: { active: boolean }) {
-  const panelTypography = usePanelTypography()
+  const sections = usePanelDisclosureGroup()
   const {
     uiIconScale,
     uiIconStrokeWidth,
@@ -74,26 +71,28 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
   )
 
   return (
-    <section className="agentic-panel-tab-layout" aria-label="Design panel">
-      <PanelTabHeader title="2D Renderer: Design" subtitle={lastLabel} actions={<>
-        <nav className={`${uiToolbarRowScrollClassName} gap-1`} aria-label="Design panel controls">
+    <PanelDisclosureGroup group={sections.group}><section className="agentic-panel-tab-layout" aria-label="Design panel">
+      <PanelTabHeader title="2D Renderer: Design" actions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} /> : undefined} />
+      <nav className="agentic-panel-tab-toolbar" aria-label="Design panel controls" hidden={sections.hasSections && sections.allCollapsed}>
+        <button type="button" className="agentic-toolbar-item" onClick={() => activateDesignEditorSurface({ openFloatingPanel: true })} aria-label="Activate Design editor" title="Activate Design editor">
+          <Palette className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden />
+          <span className="hidden sm:inline">Design</span>
+        </button>
           <button
             type="button"
             className={cn(
-              'App-toolbar__btn',
+              'agentic-toolbar-item',
               UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME,
               'gap-1',
               canvasPointerMode2d === 'select' ? UI_THEME_TOKENS.text.primary : UI_THEME_TOKENS.text.secondary,
               UI_THEME_TOKENS.button.hoverBg,
-              panelTypography.microLabelClass,
             )}
             onClick={() => {
-              if (!active) return
-              setCanvasPointerMode2d('select')
+              if (!active) activateDesignEditorSurface({ openFloatingPanel: true, pointerMode: 'select' })
+              else setCanvasPointerMode2d('select')
             }}
             title="Select tool (V)"
             aria-label="Select tool"
-            disabled={!active}
           >
             <MousePointer className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
             <span className="hidden md:inline">Select</span>
@@ -101,27 +100,25 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
           <button
             type="button"
             className={cn(
-              'App-toolbar__btn',
+              'agentic-toolbar-item',
               UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME,
               'gap-1',
               canvasPointerMode2d === 'pan' ? UI_THEME_TOKENS.text.primary : UI_THEME_TOKENS.text.secondary,
               UI_THEME_TOKENS.button.hoverBg,
-              panelTypography.microLabelClass,
             )}
             onClick={() => {
-              if (!active) return
-              setCanvasPointerMode2d('pan')
+              if (!active) activateDesignEditorSurface({ openFloatingPanel: true, pointerMode: 'pan' })
+              else setCanvasPointerMode2d('pan')
             }}
             title="Pan tool (H)"
             aria-label="Pan tool"
-            disabled={!active}
           >
             <Hand className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
             <span className="hidden md:inline">Pan</span>
           </button>
           <button
             type="button"
-            className={cn('App-toolbar__btn', UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME, 'gap-1', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg, panelTypography.microLabelClass)}
+            className={cn('agentic-toolbar-item', UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME, 'gap-1', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
             onClick={() => {
               if (!active) return
               dispatchRuntimeFitToViewSoon()
@@ -136,7 +133,7 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
           <span className={cn('mx-1 h-4 w-px', UI_THEME_TOKENS.panel.border)} aria-hidden={true} />
           <button
             type="button"
-            className={cn('App-toolbar__btn', UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME, 'justify-center', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
+            className={cn('agentic-toolbar-item', UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME, 'justify-center', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
             onClick={() => {
               if (!active) return
               undoDesignHistory()
@@ -149,7 +146,7 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
           </button>
           <button
             type="button"
-            className={cn('App-toolbar__btn', UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME, 'justify-center', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
+            className={cn('agentic-toolbar-item', UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME, 'justify-center', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
             onClick={() => {
               if (!active) return
               redoDesignHistory()
@@ -160,41 +157,11 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
           >
             <Redo className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
           </button>
-          <span className={cn('ml-1 text-xs font-mono', snapGrid.enabled ? UI_THEME_TOKENS.text.primary : UI_THEME_TOKENS.text.tertiary)}>
+          <span className={cn('agentic-toolbar-status', snapGrid.enabled ? UI_THEME_TOKENS.text.primary : UI_THEME_TOKENS.text.tertiary)}>
             Snap:{snapGrid.enabled ? 'On' : 'Off'}
           </span>
-        </nav>
-        <ToolbarDropdownSelect
-          value={tab}
-          options={tabs}
-          title={`Design section: ${tabs.find(item => item.id === tab)?.title || 'Overview'}`}
-          showTooltip={false}
-          isButtonActive={true}
-          onSelect={id => setTab(id as DesignFloatingPanelTab)}
-          renderButtonContent={activeOption => {
-            const ActiveIcon = activeOption.icon
-            return (
-              <>
-                <ActiveIcon className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-                <span className={cn('hidden sm:inline', panelTypography.microLabelClass)}>
-                  {activeOption.title}
-                </span>
-              </>
-            )
-          }}
-          renderOptionContent={option => {
-            const OptionIcon = option.icon
-            return (
-              <>
-                <OptionIcon className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-                <span className="truncate">{option.title}</span>
-              </>
-            )
-          }}
-          menuWidthClass={UI_RESPONSIVE_NARROW_TOOLBAR_DROPDOWN_WIDTH_CLASSNAME}
-        />
-      </>} />
-      <nav className={cn(uiToolbarRowScrollClassName, 'mt-1 gap-1 px-1')} aria-label="Design workspace sections">
+      </nav>
+      <nav className="agentic-panel-tab-toolbar" aria-label="Design workspace sections" hidden={sections.hasSections && sections.allCollapsed}>
         {tabs.map(item => {
           const Icon = item.icon
           const activeTab = tab === item.id
@@ -203,13 +170,12 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
               key={item.id}
               type="button"
               className={cn(
-                'App-toolbar__btn',
+                'agentic-toolbar-item',
                 UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME,
                 'gap-1',
                 activeTab ? UI_THEME_TOKENS.button.activeBg : UI_THEME_TOKENS.button.hoverBg,
                 activeTab ? UI_THEME_TOKENS.button.activeText : UI_THEME_TOKENS.button.text,
-                panelTypography.microLabelClass,
-              )}
+                )}
               onClick={() => setTab(item.id)}
               aria-current={activeTab ? 'page' : undefined}
               aria-label={`Open ${item.title}`}
@@ -222,13 +188,13 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
         })}
       </nav>
       <section className="agentic-panel-tab-body">
+        {lastLabel && <p className="agentic-panel-section-description">{lastLabel}</p>}
         {tab === 'overview' && (
           <DesignEditorOverviewPanel
             active={active}
+            hideSummary={sections.hasSections && sections.allCollapsed}
             onOpenLayers={() => setTab('layers')}
-            onOpenInspector={() => setTab('inspector')}
             onOpenTokens={() => setTab('tokens')}
-            onOpenVideo={() => setTab('video')}
           />
         )}
         {tab === 'layers' && <DesignLayersPanel active={active} />}
@@ -236,8 +202,8 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
         {tab === 'tokens' && <DesignTokensPanel active={active} />}
         {tab === 'domTree' && <DesignDomTreePanel active={active} />}
         {tab === 'domInspect' && <DesignDomInspectPanel active={active} />}
-        {tab === 'video' && <section className="px-1 pb-2"><DesignAgentVideoPanel active={active} /></section>}
+        {tab === 'video' && <DesignAgentVideoPanel active={active} />}
       </section>
-    </section>
+    </section></PanelDisclosureGroup>
   )
 }

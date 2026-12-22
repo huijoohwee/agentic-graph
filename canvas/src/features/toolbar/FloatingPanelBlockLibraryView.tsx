@@ -49,10 +49,10 @@ export function FloatingPanelBlockLibraryView() {
       searchControl={<FloatingPanelCatalogSearchControl id="block-library-search" buttonLabel="Search Block library"
         panelLabel="Search Block library" placeholder="Search blocks" state={search} />} />
     <section className={floatingPanelCatalogBodyClassName()} aria-label="Block categories">
-      {visibleGroups.map(({ category, entries }) => {
+      {visibleGroups.map(({ category, entries }, index) => {
         const tone = BLOCK_VISUAL_TONES[category]
         return <section key={category} aria-label={`${category} blocks`} data-block-category={category}>
-          <CollapsibleSection headingAs="h3" title={`${category} (${entries.length})`}
+          <CollapsibleSection headingAs="h3" title={`${category} (${entries.length})`} flushTop={index === 0}
             collapsed={group.collapsedKeys.has(category)} onToggle={collapsed => group.setCollapsed(category, collapsed)}>
             <ul className="space-y-1.5">{entries.map(item => <li key={item.id}>
               <button type="button" onClick={() => { setSelectedId(item.id); setSelectedGeneration(session?.generation ?? null); setFeedback('') }} aria-pressed={selectedId === item.id}
@@ -76,14 +76,14 @@ export function FloatingPanelBlockLibraryView() {
         </section>
       })}
       {!visibleGroups.length &&
-        <p role="status" className="px-2 py-4 text-xs">No matching blocks.</p>}
+        <p role="status" className="agentic-panel-section-description">No matching blocks.</p>}
     </section>
-    <section className={`shrink-0 space-y-1 border-t px-2 py-2 text-xs ${UI_THEME_TOKENS.panel.border}`} aria-label="Block insertion">
+    <section className={`agentic-panel-section-content grid shrink-0 gap-[var(--agentic-menu-gap)] border-t py-2 ${UI_THEME_TOKENS.panel.border}`} aria-label="Block insertion">
       <p className="truncate" title={session?.documentId || ''}>{session ? `File: ${session.documentId.split('/').pop()} · Target: ${target?.title || 'none'}` : 'Open Block in Editor Workspace to select a target.'}</p>
       {selected ? <><p className="font-semibold">{selected.title} · {selected.category}</p><pre className="max-h-24 overflow-auto rounded border p-1.5 text-xs">{selected.snippet}</pre></> : <p>Select a block to preview it.</p>}
       <div className="flex items-center gap-1">
         <label htmlFor="block-insert-position">Place</label>
-        <PanelSelect id="block-insert-position" value={position} onValueChange={selectedValueInput => setPosition(selectedValueInput as BlockInsertPosition)} className={`min-w-0 flex-1 rounded border bg-transparent px-1 py-1 ${UI_THEME_TOKENS.panel.border}`}>
+        <PanelSelect id="block-insert-position" value={position} onValueChange={selectedValueInput => setPosition(selectedValueInput as BlockInsertPosition)} className="min-w-0 flex-1">
           <option value="inside">Inside</option><option value="before">Before</option><option value="after">After</option>
         </PanelSelect>
         <button type="button" disabled={!selected || !canInsert} onClick={insert} className="rounded border px-2 py-1 font-semibold disabled:opacity-50">Insert</button>

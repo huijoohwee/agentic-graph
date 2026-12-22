@@ -213,4 +213,8 @@ export const TEST_CASES_POST_PARSER_3_TAIL: TestCaseTuple[] = [
   ["strybldr.visionHarness.requiredProvidersPrivacyGuard","@/__tests__/strybldr.test","testStrybldrVisionHarnessUsesRequiredProvidersWithPrivacyGuard"],
   ["geospatial.markdown.activeGeoJsonReplacesStaleMapFeatures","@/__tests__/geospatialOverlayCurrentGeoJsonAuthority.test","testCurrentEmbeddedGeoJsonReplacesStaleMapFeatures"],
   ["geospatial.panel.directoryCanvasSelectionSync","@/__tests__/geospatialHostMapLibreInteractionIntegration.test","testGeoDirectoryAndCanvasSelectionShareSourceFeature"],
+  ["ui.renderer.bulkDisclosure.lateSections","@/__tests__/rendererPanelDisclosure.test","testRendererBulkDisclosureIncludesLateSections"],
+  ["ui.mainPanel.research.bulkDisclosure","@/__tests__/researchPanelDisclosure.test","testResearchPanelBulkDisclosure"],
+  ["ui.mainPanel.settings.bulkDisclosureWithSearch","@/__tests__/researchPanelDisclosure.test","testSettingsBulkDisclosureWithSearch"],
+  ["ui.design.tokens.bulkDisclosure","@/__tests__/researchPanelDisclosure.test","testDesignTokenPanelBulkDisclosure"],
 ]

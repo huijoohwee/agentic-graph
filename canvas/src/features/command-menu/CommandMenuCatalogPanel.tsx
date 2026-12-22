@@ -2,7 +2,6 @@ import React from 'react'
 import { AtSign, Hash, Slash, type LucideIcon } from 'lucide-react'
 import { useCanvasKeyTypeValueStaticRowProps } from '@/features/panels/ui/canvasKeyTypeValueRuntime'
 import {
-  KeyTypeValueHeader,
   KeyTypeValueSectionStack,
 } from 'grph-shared/react/keyTypeValueLayout'
 import { KeyTypeValueStaticRow } from 'grph-shared/react/keyTypeValueRow'
@@ -125,7 +124,7 @@ export function CommandMenuReferenceCatalog({
         </section>
       </header>
       <section data-kg-command-menu-catalog="1">
-        <KeyTypeValueHeader keyLabel="Command" typeLabel="Prefix" valueLabel="Group / description" />
+
         <KeyTypeValueSectionStack>
         {commandMenuCatalogGroups.map(group => (
           group.actions.map(action => (

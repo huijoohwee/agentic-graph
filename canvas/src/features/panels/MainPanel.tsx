@@ -1,4 +1,4 @@
-import { PanelTabHeader } from 'agentic-design-system/react/panels'
+import { ExpandCollapseAllButton, PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import MainPanelFrame from '@/features/panels/ui/MainPanelFrame'
 import HeaderActions from '@/features/panels/ui/HeaderActions'
@@ -12,7 +12,7 @@ import { useActiveGraphData } from '@/hooks/useActiveGraphData'
 import { hashScopedStringArraySignature, hashSignatureParts } from '@/lib/hash/signature'
 import { buildScopedGraphSemanticKey } from '@/lib/graph/semanticKey'
 import { getCachedGraphLookup } from '@/lib/graph/lookupCache'
-import { uiToolbarRowScrollInlineClassName, uiToolbarRowScrollJustifyBetweenClassName } from '@/features/toolbar/ui/toolbarStyles'
+import { uiToolbarRowScrollInlineClassName } from '@/features/toolbar/ui/toolbarStyles'
 import { UI_RESPONSIVE_INLINE_STATUS_CHIP_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 import {
   MAIN_PANEL_TABS,
@@ -139,6 +139,7 @@ export default function MainPanel({
   onPinToggle?: () => void
 }) {
   const [searchOpen, setSearchOpen] = React.useState(false)
+  const researchSections = usePanelDisclosureGroup()
   const [search, setSearch] = React.useState('')
   const [tab, setTab] = React.useState<MainPanelTabKey>(() =>
     requestedTab && isMainPanelTabKey(requestedTab) ? requestedTab : 'help',
@@ -212,7 +213,6 @@ export default function MainPanel({
   const activeSharedActions = isSharedMainPanelTabKey(tab) ? sharedActionsByTab[tab] : null
   const searchVisible = searchOpen && mainPanelTabSupportsSearch(tab)
   const searchPlaceholder = activeTabMeta.searchPlaceholder || UI_LABELS.search
-  const footerLabel = activeTabMeta.footerLabel
 
   const traversalChip = React.useMemo(() => {
     const summary = traversalSummary
@@ -249,7 +249,7 @@ export default function MainPanel({
       searchVisible,
       searchQuery: search,
       searchPlaceholder: searchPlaceholder || null,
-      footerLabel: footerLabel || null,
+      footerLabel: null,
       traversalChip,
       sharedActions: activeSharedActions
         ? {
@@ -269,7 +269,6 @@ export default function MainPanel({
     activeSharedActions,
     activeTabMeta.label,
     activeTabMeta.searchable,
-    footerLabel,
     search,
     searchOpen,
     searchPlaceholder,
@@ -310,7 +309,21 @@ export default function MainPanel({
         if (collapsed) onRestore?.()
       }}
       tabIdBase="main-panel"
-      rightSlot={
+      rightSlot={<>
+        {traversalChip && (
+          <section className={`${uiToolbarRowScrollInlineClassName} gap-x-1 gap-y-0.5 ${UI_RESPONSIVE_INLINE_STATUS_CHIP_CLASSNAME} rounded border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`} aria-label={UI_LABELS.graphTraversal}>
+            <span className="font-semibold mr-1">{UI_LABELS.graphTraversal}</span>
+            <span className="mr-1">{traversalChip.modeLabel}</span>
+            <span className="mx-0.5">•</span>
+            <span className={panelTypography.monospaceTextClass}>{traversalChip.edgesLabel}</span>
+            {traversalChip.nodesLabel && (
+              <>
+                <span className="mx-0.5">•</span>
+                <span className={panelTypography.monospaceTextClass}>{traversalChip.nodesLabel}</span>
+              </>
+            )}
+          </section>
+        )}
         <HeaderActions
           onMinimize={collapsed ? undefined : onMinimize}
           onRestore={collapsed ? onRestore : undefined}
@@ -343,26 +356,7 @@ export default function MainPanel({
                 : !activeSharedActions?.reset
           }
         />
-      }
-      footer={(
-        <footer className={`${uiToolbarRowScrollJustifyBetweenClassName} w-full gap-1 ${UI_THEME_TOKENS.text.secondary} ${panelTypography.panelTextClass}`}>
-          <p className="min-w-0 flex-1 truncate">{footerLabel}</p>
-          {traversalChip && (
-            <section className={`${uiToolbarRowScrollInlineClassName} gap-x-1 gap-y-0.5 ${UI_RESPONSIVE_INLINE_STATUS_CHIP_CLASSNAME} rounded border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`} aria-label={UI_LABELS.graphTraversal}>
-              <span className="font-semibold mr-1">{UI_LABELS.graphTraversal}</span>
-              <span className="mr-1">{traversalChip.modeLabel}</span>
-              <span className="mx-0.5">•</span>
-              <span className={panelTypography.monospaceTextClass}>{traversalChip.edgesLabel}</span>
-              {traversalChip.nodesLabel && (
-                <>
-                  <span className="mx-0.5">•</span>
-                  <span className={panelTypography.monospaceTextClass}>{traversalChip.nodesLabel}</span>
-                </>
-              )}
-            </section>
-          )}
-        </footer>
-      )}
+      </>}
     >
       <section className="h-full" aria-label="Main panel content">
         <section className="h-full min-h-0" role="tabpanel" id="main-panel-help-panel" aria-labelledby="main-panel-help-tab" hidden={tab !== 'help'}>
@@ -384,7 +378,18 @@ export default function MainPanel({
               hidden={tab !== tabKey}
             >
               {tab === tabKey && (
-                <MainPanelBody header={<PanelTabHeader title={activeTabMeta.label} />}>
+                <MainPanelBody header={<PanelTabHeader
+                  title={activeTabMeta.label}
+                  actions={activeSharedActions?.collapseAll && activeSharedActions.expandAll ? (
+                    <ExpandCollapseAllButton
+                      allCollapsed={activeSharedActions.allCollapsed === true}
+                      onExpandAll={activeSharedActions.expandAll}
+                      onCollapseAll={activeSharedActions.collapseAll}
+                      titleExpand="Expand all sections"
+                      titleCollapse="Collapse all sections"
+                    />
+                  ) : undefined}
+                />}>
                   <section
                     className={`h-full min-h-0 ${UI_THEME_TOKENS.text.secondary}`}
                     data-kg-anchor={UI_ANCHORS.settingsPanel}
@@ -412,13 +417,13 @@ export default function MainPanel({
           hidden={tab !== 'research'}
         >
           {tab === 'research' && (
-            <MainPanelBody header={<PanelTabHeader title={activeTabMeta.label} />}>
+            <PanelDisclosureGroup group={researchSections.group}><MainPanelBody header={<PanelTabHeader title={activeTabMeta.label} actions={researchSections.hasSections ? <ExpandCollapseAllButton allCollapsed={researchSections.allCollapsed} onCollapseAll={researchSections.collapseAll} onExpandAll={researchSections.expandAll} /> : undefined} />}>
               <section className={`h-full min-h-0 ${UI_THEME_TOKENS.text.secondary}`}>
                 <React.Suspense fallback={null}>
                   <ResearchCompilerViewLazy searchQuery={search} />
                 </React.Suspense>
               </section>
-            </MainPanelBody>
+            </MainPanelBody></PanelDisclosureGroup>
           )}
         </section>
         <section

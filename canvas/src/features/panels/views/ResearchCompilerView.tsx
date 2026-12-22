@@ -22,7 +22,7 @@ import { MainPanelField, observedFieldHelp } from '../ui/MainPanelField'
 import { MainPanelIconButton } from '../ui/MainPanelIconButton'
 import { MainPanelTypeIcon } from '../ui/mainPanelHelpIconLibrary'
 import CollapsibleSection from '../ui/CollapsibleSection'
-import { KeyTypeValueHeader, KeyTypeValueSectionStack } from 'grph-shared/react/keyTypeValueLayout'
+import { KeyTypeValueSectionStack } from 'grph-shared/react/keyTypeValueLayout'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 
 const TOKEN_BUDGETS = [
@@ -109,7 +109,7 @@ export default function ResearchCompilerView({ searchQuery = '' }: { searchQuery
   const observed = (label: string, value: React.ReactNode, type = 'string') => <MainPanelField key={label} label={label} type={type} help={observedFieldHelp('Researcher', label, 'review the compiler result before staging any graph change')}>{value}</MainPanelField>
   return (
     <section className={`h-full min-h-0 overflow-y-auto ${typography.panelTextClass}`} data-kg-research-compiler-panel="1" aria-label="Research compiler">
-      <KeyTypeValueHeader />
+
       <KeyTypeValueSectionStack>
         <CollapsibleSection headingAs="h3" title="Request" defaultCollapsed={false} flushTop>
           <MainPanelField label="Thesis prompt" help={{ role: 'Researcher', actions: ['describe the thesis to evaluate'], outcome: 'scope compilation to a question grounded in the selected sources', value: { key: 'thesisPrompt', type: 'string', defaultValue: DEFAULT_RESEARCH_PROMPT, impact: 'Sets the question compiled from selected workspace sources.' } }}>
@@ -122,7 +122,7 @@ export default function ResearchCompilerView({ searchQuery = '' }: { searchQuery
             <MainPanelIconButton iconKey="action.run" label={pending ? 'Running' : 'Compile'} onClick={runCompile} disabled={pending || requestModel.issues.length > 0} data-kg-research-compile-action="1" />
           </MainPanelField>
         </CollapsibleSection>
-        <CollapsibleSection headingAs="h3" title="Source Files" defaultCollapsed={false} actions={<span className={typography.microLabelClass}>{requestModel.selectedSourceCount} selected</span>}>
+        <CollapsibleSection headingAs="h3" title={<>Source Files <span className="agentic-toolbar-status">{requestModel.selectedSourceCount} selected</span></>} defaultCollapsed={false}>
           <section aria-label="Research source selection" data-kg-research-source-list="1">
             {filteredSourceFiles.slice(0, 12).map(file => {
               const id = String(file.id || '')
@@ -140,7 +140,7 @@ export default function ResearchCompilerView({ searchQuery = '' }: { searchQuery
             {observed('Candidates', `${resultSummary.candidateNodeCount} nodes / ${resultSummary.candidateEdgeCount} edges`)}
             {observed('Cache hits', resultSummary.cacheHits, 'number')}
             {observed('Active graph mutated', String(resultSummary.activeGraphMutated), 'boolean')}
-            {resultSummary.error ? <p role="alert" className="mt-2 text-red-600">{resultSummary.error}</p> : null}
+            {resultSummary.error ? <p role="alert" className="agentic-panel-section-content text-red-600">{resultSummary.error}</p> : null}
           </section>
         </CollapsibleSection>
         {candidateNodes.length > 0 ? <CollapsibleSection headingAs="h3" title="Review" defaultCollapsed={false} actions={<MainPanelIconButton iconKey="action.review" label="Stage" onClick={buildReview} />}>

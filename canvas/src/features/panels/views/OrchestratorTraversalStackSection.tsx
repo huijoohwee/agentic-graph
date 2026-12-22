@@ -157,7 +157,7 @@ export function OrchestratorTraversalSection({
           collapsed={presetsCollapsed}
           onToggle={setPresetsCollapsed}
         >
-          <section className={`mb-1 ${UI_THEME_TOKENS.text.secondary}`}>
+          <section className="agentic-panel-section-description">
             {UI_COPY.orchestratorTraversalPresetsIntro(getOrchestratorSectionListLabel())}
           </section>
           <Tooltip

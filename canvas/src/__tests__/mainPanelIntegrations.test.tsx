@@ -1,3 +1,4 @@
+import { assertIntegrationsDisclosure } from './helpers/mainPanelIntegrationsDisclosure'
 import { readMenuOptions, selectMenuValue } from './helpers/semanticMenu'
 import React, { act } from 'react'
 import fs from 'node:fs'
@@ -39,7 +40,7 @@ import {
   assertMcpHubSurfacesApiNativeBrowserMcpConfig,
   assertMcpHubSurfacesGrabMapsMcpConfig,
   assertMcpHubSurfacesOpenAiMcpConfig,
-  assertMcpHubMaintainsKeyTypeValueHeader,
+  assertMcpHubOmitsKeyTypeValueHeader,
 } from '@/__tests__/helpers/mainPanelMcpExpectations'
 const waitForFrames = async (raf: ((cb: (ts: number) => void) => number) | undefined, count = 3) => {
   void raf
@@ -118,13 +119,11 @@ export async function testIntegrationsHubReusesSettingsEntryList() {
     const container = doc.createElement('section')
     doc.body.appendChild(container)
     root = createRoot(container as unknown as HTMLElement)
-    await renderAndFlush(root, React.createElement(IntegrationsHubView), anyWindow.requestAnimationFrame, 3)
+    let actions: { collapseAll?: () => void; expandAll?: () => void; allCollapsed?: boolean } | undefined
+    await renderAndFlush(root, React.createElement(IntegrationsHubView, { onRegisterActions: next => { actions = next } }), anyWindow.requestAnimationFrame, 3)
     const text = container.textContent || ''
     if (/deer[ -]?flow/i.test(text)) throw new Error('retired gateway must not appear in Integrations')
     const expectedTokens = [
-      'Key',
-      'Type',
-      'Value',
       'Chat',
       'Open FloatingPanel Chat UI',
       'chatProvider',
@@ -201,6 +200,7 @@ export async function testIntegrationsHubReusesSettingsEntryList() {
     if (text.includes('Global Reset')) {
       throw new Error('expected integrations hub reuse to omit global reset section')
     }
+    await assertIntegrationsDisclosure(container, actions)
   } finally {
     try {
       await unmountAndFlush(root)
@@ -1045,7 +1045,7 @@ export async function testMcpHubKtvHeaderMaintainsKeyTypeValue() {
     root = createRoot(container as unknown as HTMLElement)
     await renderAndFlush(root, React.createElement(McpHubView), anyWindow.requestAnimationFrame, 4)
 
-    assertMcpHubMaintainsKeyTypeValueHeader(container)
+    assertMcpHubOmitsKeyTypeValueHeader(container)
     assertMcpHubRendersConfigurableValueControls(container)
     assertMcpHubSurfacesOpenAiMcpConfig(container)
   } finally {

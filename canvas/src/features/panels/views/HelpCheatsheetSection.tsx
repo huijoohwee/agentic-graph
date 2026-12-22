@@ -1,6 +1,5 @@
 import React from 'react'
 import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
-import { KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME } from 'grph-shared/ui/keyTypeValueRows'
 import Tooltip from 'agentic-design-system/react/hover'
 import { HELP_STEP_COPY } from '@/features/panels/config'
 import {
@@ -8,8 +7,6 @@ import {
   type MainPanelHelpCheatsheetText,
 } from '@/features/panels/mainPanelHelpCheatsheet'
 import { HELP_CHEATSHEET_ALIGNMENT_TOOLTIP, UI_ANCHORS, UI_COPY, UI_LABELS } from '@/lib/config'
-import { useGraphStore } from '@/hooks/useGraphStore'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import {
   HelpKtvMutedText,
   HelpKtvRow,
@@ -35,12 +32,6 @@ const EMPTY_CHEATSHEET_TEXT: MainPanelHelpCheatsheetText = {
 }
 
 export function HelpCheatsheetSection({ collapsed, onToggle }: HelpCheatsheetSectionProps) {
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME,
-  )
-  const uiPanelTextFontClass = useGraphStore(
-    s => s.uiPanelTextFontClass || 'font-sans',
-  )
 
   const behaviorRows = React.useMemo<BehaviorRow[]>(
     () => [
@@ -115,7 +106,7 @@ export function HelpCheatsheetSection({ collapsed, onToggle }: HelpCheatsheetSec
       onToggle={onToggle}
     >
       {HELP_STEP_COPY.cheatsheet.descriptionShort && (
-        <section className={`${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.secondary} mb-2`}>
+        <section className="agentic-panel-section-description">
           {HELP_STEP_COPY.cheatsheet.descriptionShort}
         </section>
       )}

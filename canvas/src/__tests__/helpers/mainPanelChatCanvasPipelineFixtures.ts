@@ -44,7 +44,7 @@ export const buildMainPanelSnapshot = (activeTab: string): LocalMainPanelSurface
   searchVisible: true,
   searchQuery: 'agent ready',
   searchPlaceholder: 'Search',
-  footerLabel: activeTab,
+  footerLabel: null,
   traversalChip: null,
   sharedActions: {
     hasApply: true,

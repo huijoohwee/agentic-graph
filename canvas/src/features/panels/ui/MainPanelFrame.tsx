@@ -3,8 +3,6 @@ import { createPortal } from 'react-dom'
 import { SharedPanelTypographyContext } from '@/lib/ui/panelTypography'
 import { usePanelStack } from '@/lib/ui/usePanelStack'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import { UI_RESPONSIVE_PANEL_HEADER_ROW_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 import { UI_SELECTORS } from '@/lib/config'
 import MainPanelContainer from './MainPanelContainer'
 import TabHeader, { type TabIconComponent } from './TabHeader'
@@ -51,7 +49,6 @@ interface MainPanelFrameProps {
   activeTab?: string
   onTabChange?: (key: string) => void
   tabIdBase?: string
-  footer?: React.ReactNode
   tabIconByKey?: Partial<Record<string, TabIconComponent>>
 }
 
@@ -71,15 +68,8 @@ export default function MainPanelFrame({
   activeTab,
   onTabChange,
   tabIdBase,
-  footer,
   tabIconByKey,
 }: MainPanelFrameProps) {
-  const uiHeaderRowHeightClass = useGraphStore(
-    s => s.uiHeaderRowHeightClass || UI_RESPONSIVE_PANEL_HEADER_ROW_CLASSNAME,
-  )
-  const uiHeaderRowPaddingClass = useGraphStore(
-    s => s.uiHeaderRowPaddingClass || 'py-1',
-  )
   const clickTimeoutRef = React.useRef<number | null>(null)
 
   React.useEffect(() => () => {
@@ -146,17 +136,6 @@ export default function MainPanelFrame({
         <main className="flex-1 min-h-0 min-w-0 max-w-full overflow-hidden">
           {children}
         </main>
-        {footer ? (
-          <footer
-            className={[
-              `FooterBar border-t ${UI_THEME_TOKENS.panel.divider}`,
-              uiHeaderRowHeightClass,
-              uiHeaderRowPaddingClass,
-            ].join(' ')}
-          >
-            {footer}
-          </footer>
-        ) : null}
       </section>
     </MainPanelContainer>
   )

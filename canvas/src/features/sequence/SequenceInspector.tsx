@@ -16,6 +16,6 @@ export function SequenceInspector() {
       detail: `${sequenceParticipantLabel(model, event.from)} → ${sequenceParticipantLabel(model, event.to)} · ${event.kind}${event.protocol ? ` · ${event.protocol}` : ''}`,
       meta: `Source line ${event.line}${event.branches.length ? ` · ${event.branches.map(id => model.branches.find(branch => branch.id === id)!.label).join(' / ')}` : ''}`,
     }))}
-    beforeItems={<><SequenceBranches />{model.diagnostics.map((diagnostic, index) => <p key={index} role="alert">Line {diagnostic.line}: {diagnostic.message}</p>)}</>}
+    beforeItems={<>{model.branches.length > 0 && <section className="agentic-panel-section-content"><SequenceBranches /></section>}{model.diagnostics.map((diagnostic, index) => <p key={index} className="agentic-panel-section-content" role="alert">Line {diagnostic.line}: {diagnostic.message}</p>)}</>}
     footer={<LearningOfflineControls purpose="workspace" />} />
 }

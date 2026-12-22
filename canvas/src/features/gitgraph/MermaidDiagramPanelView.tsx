@@ -309,7 +309,7 @@ export function MermaidDiagramPanelView({
         data-kg-mermaid-diagram-empty="1"
       >
         <PanelTabHeader title={title} actions={headerActions} />
-        <section className="agentic-panel-tab-body">{emptyLabel}</section>
+        <section className="agentic-panel-tab-body"><p className="agentic-panel-section-description">{emptyLabel}</p></section>
       </section>
     )
   }

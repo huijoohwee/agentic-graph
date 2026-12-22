@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
+import ts from 'typescript'
 
 const styles = new URL('../styles/', import.meta.url)
 const pin = JSON.parse(fs.readFileSync(new URL('shared-ui-profile.pin.json', styles), 'utf8'))
@@ -144,6 +145,44 @@ test('headless typography metadata and KTV layout are projections of the pinned 
 })
 
 
+test('Direct panel paragraphs and fields use the shared content owners', () => {
+  const src = new URL('../', import.meta.url), offenders = []
+  for (const file of fs.readdirSync(src, { recursive: true })) {
+    if (!file.endsWith('.tsx') || file.includes('__tests__')) continue
+    const text = fs.readFileSync(new URL(file, src), 'utf8')
+    if (!text.includes('CollapsibleSection') && !text.includes('agentic-panel-tab-body')) continue
+    const ast = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const direct = node => {
+      if (!node) return
+      if (ts.isJsxExpression(node) || ts.isParenthesizedExpression(node)) return direct(node.expression)
+      if (ts.isConditionalExpression(node)) { direct(node.whenTrue); direct(node.whenFalse); return }
+      if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return direct(node.right)
+      if (ts.isJsxFragment(node)) { node.children.forEach(direct); return }
+      if (ts.isJsxElement(node)) {
+        const tag = node.openingElement.tagName.getText(ast), opening = node.openingElement.getText(ast)
+        if ((tag === 'p' && !opening.includes('agentic-panel-section-description') && !opening.includes('agentic-panel-section-content')) ||
+          (opening.includes('UI_THEME_TOKENS.status.') && opening.includes('agentic-panel-section-description')) ||
+          (tag === 'label' && !opening.includes('agentic-panel-section-content') && !opening.includes('App-toolbar__btn'))) {
+          offenders.push(`${file}:${ast.getLineAndCharacterOfPosition(node.pos).line + 1}`)
+        }
+      }
+    }
+    const visit = node => {
+      if (ts.isJsxElement(node) && (node.openingElement.tagName.getText(ast) === 'CollapsibleSection' || node.openingElement.getText(ast).includes('agentic-panel-tab-body'))) node.children.forEach(direct)
+      ts.forEachChild(node, visit)
+    }
+    visit(ast)
+  }
+  assert.deepEqual(offenders, [])
+})
+
+test('Help section descriptions use the shared panel alignment owner', () => {
+  for (const name of ['Shortcuts', 'CommandMenu', 'Icons', 'WorkflowLinks', 'Cheatsheet', 'PanelTour']) {
+    const text = fs.readFileSync(new URL(`../features/panels/views/Help${name}Section.tsx`, import.meta.url), 'utf8')
+    assert.match(text, /descriptionShort && \(\s*<(?:p|section) className="agentic-panel-section-description"/, name)
+  }
+})
+
 test('legacy renderer fields reuse the KTV adapter and palette and renderer sections reuse the selected inset', () => {
   const rows = fs.readFileSync(new URL('../lib/ui/responsiveControlRows.tsx', import.meta.url), 'utf8')
   assert.ok(rows.includes('<CanvasKeyTypeValueStaticRow'))
@@ -151,10 +190,17 @@ test('legacy renderer fields reuse the KTV adapter and palette and renderer sect
   assert.ok(rows.includes("'aria-labelledby': labelId"), 'Original accessible control names must survive the adapter')
   const palette = fs.readFileSync(new URL('../features/toolbar/ui/RendererPaletteSettings.tsx', import.meta.url), 'utf8')
   assert.doesNotMatch(palette, /uiToolbarSettingsPanelBodyClassName|agentic-panel-section-body/)
+  const sectionCss = fs.readFileSync(fileURLToPath(import.meta.resolve('agentic-design-system/sections.css')), 'utf8')
+  assert.match(sectionCss, /\.agentic-panel-section-description\s*\{/, 'The pinned Design System must provide panel description styling')
+  assert.match(sectionCss, /\.agentic-panel-section-content\b/, 'The pinned Design System must provide panel content alignment')
+  assert.match(palette, /agentic-panel-section-description/)
   assert.ok(palette.includes('CanvasKeyTypeValueStaticRow as KeyTypeValueStaticRow'))
   assert.ok(!palette.includes('densityClassName='), 'Palette and legacy controls must use the same row runtime')
   const toolbarStyles = fs.readFileSync(new URL('../features/toolbar/ui/toolbarStyles.ts', import.meta.url), 'utf8')
-  assert.ok(toolbarStyles.includes("uiToolbarSettingsPanelBodyClassName = 'agentic-panel-section-body'"))
+  assert.doesNotMatch(toolbarStyles, /uiToolbarSettingsPanelBodyClassName/)
+  const renderer = fs.readFileSync(new URL('../features/toolbar/ToolbarToolMenuRendererView.tsx', import.meta.url), 'utf8')
+  assert.ok(renderer.includes('<WorkspaceTableModeControlLazy />'))
+  assert.doesNotMatch(renderer, /uiToolbarSettingsPanelBodyClassName|agentic-panel-section-body/)
   assert.doesNotMatch(toolbarCss, /--kg-toolbar-settings-panel-body-padding-(?:inline|block)\s*:/)
 })
 
@@ -177,6 +223,7 @@ test('Graph styles cannot redeclare the shared control or dashboard styles', () 
     if (!file.endsWith('.css') || file === shared) continue
     const css = fs.readFileSync(new URL(file, src), 'utf8')
     assert.doesNotMatch(css, /--agentic-(?:control-selected-|base-dashboard-|dashboard-(?!top-inset\b))[\w-]+\s*:|\.agentic-(?:control-selected|toggle-group|dashboard-[\w-]+)\b/, file)
+    assert.doesNotMatch(css, /\.agentic-(?:panel-tab-header|panel-expand-collapse-all)\b/, file)
     if (css.includes('--agentic-dashboard-top-inset')) assert.equal(file, 'styles/responsive-canvas-toolbar.css', 'only the canvas safe-area integration may supply the shared shell inset')
   }
   const canvasToolbar = fs.readFileSync(new URL('../styles/responsive-canvas-toolbar.css', import.meta.url), 'utf8')
@@ -225,4 +272,70 @@ test('Mission uses the Design System dashboard renderer and Base widget board', 
   assert.match(missionOverview, /<DashboardPrimitive kind="text">Native mission source/)
   assert.match(missionOverview, /<pre data-dashboard-primitive="text"/)
   assert.match(source('components/DashboardCanvas/dashboardWidgetLayout.ts'), /export \{ dashboardWidgetRows, dashboardColumnStyle \} from '@agentic-base\/views-react\/dashboard'/)
+})
+
+test('panel views omit KTV column headers and use shared title actions', () => {
+  const features = new URL('../features/', import.meta.url)
+  for (const file of fs.readdirSync(features, { recursive: true })) {
+    if (!file.endsWith('.tsx')) continue
+    const source = ts.createSourceFile(file, fs.readFileSync(new URL(file, features), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const visit = node => {
+      if ((ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === 'KeyTypeValueHeader') ||
+          (ts.isJsxSelfClosingElement(node) && node.tagName.getText(source) === 'KeyTypeValueHeader')) {
+        assert.fail(`${file}: panel KTV column headers are not used`)
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(source)
+  }
+  const mainPanel = fs.readFileSync(new URL('panels/MainPanel.tsx', features), 'utf8')
+  assert.match(mainPanel, /<PanelTabHeader[\s\S]*?actions=\{activeSharedActions\?\.collapseAll/)
+  assert.match(mainPanel, /<ExpandCollapseAllButton[\s\S]*?onExpandAll=\{activeSharedActions\.expandAll\}/)
+  const geo = fs.readFileSync(new URL('../../../gympgrph/src/GeospatialPanelHost.tsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(geo, /keyNode="Key"|typeNode="Type"|valueNode="Value"/)
+})
+
+test('History and Version Graph use shared panel content and MainPanel has no footer', () => {
+  const source = file => fs.readFileSync(new URL('../features/' + file, import.meta.url), 'utf8')
+  const history = source('panels/views/HistoryView.tsx')
+  assert.ok(history.includes("import { PanelTabHeader, SettingsSectionHeader } from 'agentic-design-system/react/panels'"))
+  for (const name of ['Recent Files', 'Edit History', 'Chat']) assert.ok(history.includes(`title="${name}"`), name)
+  assert.match(history, /SettingsSectionHeader headingAs="h3" title=\{UI_LABELS\.log\}/)
+  assert.equal((history.match(/className="agentic-panel-section-description" role="status"/gu) ?? []).length, 3)
+  assert.doesNotMatch(history, /className="agentic-panel-title"|px-3 py-2/)
+  const version = source('document-versioning/DocumentVersionGitGraphPanel.tsx')
+  assert.match(version, /className="agentic-panel-section-description" role="status">\{emptyLabel\}/)
+  assert.match(version, /className="agentic-panel-section-content"><pre/)
+  const frame = source('panels/ui/MainPanelFrame.tsx')
+  const panel = source('panels/MainPanel.tsx')
+  assert.doesNotMatch(frame, /FooterBar|footer\?: React\.ReactNode/)
+  assert.doesNotMatch(applicationCss + toolbarCss, /\.FooterBar\b/)
+  assert.doesNotMatch(source('panels/mainPanelTabs.ts'), /footerLabel|MAIN_PANEL_FOOTER_LABEL_BY_TAB/)
+  assert.doesNotMatch(panel, /footer=\{|<footer\b/)
+  assert.match(panel, /rightSlot=\{<>[\s\S]*?traversalChip[\s\S]*?<HeaderActions/)
+  assert.match(panel, /footerLabel: null/)
+  const timeline = source('gitgraph/TimelineBottomPanelView.tsx')
+  assert.match(timeline, /className="agentic-panel-section-description" role="status">No authored XR scene/)
+  assert.doesNotMatch(timeline, /compact \? 'gap-1 p-2' : 'gap-2 p-3'/)
+  for (const file of ['evidence-analysis/SourceGeospatialTimelinePanel.tsx', 'python-learning/WarehouseTimelinePanel.tsx', 'supply-chain/SupplyChainTimelinePanel.tsx']) {
+    assert.match(source(file), /SettingsSectionHeader/, file)
+    assert.doesNotMatch(source(file), /<header className="[^"]*px-3[^"]*text-xs/, file)
+  }
+})
+
+test('Geo directory and Commerce content reuse shared panel and control roles', () => {
+  const read = file => fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8')
+  const geo = read('features/maps/LocalPoiDirectory.tsx')
+  assert.match(geo, /SettingsSectionHeader id="local-poi-directory-title" headingAs="h3"/)
+  assert.match(geo, /className="agentic-panel-section-description"/)
+  assert.ok(geo.includes('className="agentic-panel-section-content space-y-[var(--agentic-panel-gap)]"'))
+  assert.doesNotMatch(geo, /bg-black\/20|border-white\/20|p-2 space-y-3 text-xs/)
+  const view = read('lib/toolbar/ToolbarToolMenuGeoView.tsx')
+  assert.match(view, /agentic-panel-section-content grid/)
+  assert.doesNotMatch(view, /p-3 text-xs/)
+  const commerce = read('features/panels/views/CommerceTransferRehearsal.tsx')
+  assert.match(commerce, /SettingsSectionHeader headingAs="h3" title="Availability"/)
+  assert.match(commerce, /agentic-panel-section-content grid min-w-0 grid-cols-1/)
+  assert.match(commerce, /<PanelTextInput aria-label="Demo amount/)
+  assert.doesNotMatch(commerce, /fieldClass|<h2 className="agentic-panel-title"/)
 })

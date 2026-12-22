@@ -17,7 +17,6 @@ import { FlowchartRendererSettings } from '@/features/toolbar/ui/FlowchartRender
 import { RadarGalaxyRendererSettings } from '@/features/toolbar/ui/RadarGalaxyRendererSettings'
 import { EdgeTypesRendererSettings } from '@/features/toolbar/ui/EdgeTypesRendererSettings'
 import { RendererGraphTopologySummary } from '@/features/toolbar/ui/RendererGraphTopologySummary'
-import { uiToolbarSettingsPanelBodyClassName } from '@/features/toolbar/ui/toolbarStyles'
 import type { GraphSchema } from '@/lib/graph/schema'
 import { readGlobalEdgeType, type GlobalEdgeType, withGlobalEdgeType } from '@/lib/graph/edgeTypes'
 import { readLayoutMode2d, type LayoutMode2d } from '@/lib/graph/layoutMode'
@@ -47,7 +46,6 @@ export function ToolbarToolMenuRendererView(props: {
   const {
     canvasRenderMode,
     canvas2dRenderer,
-    graphData,
     toolId, setToolId,
     schema,
     setSchema,
@@ -55,7 +53,6 @@ export function ToolbarToolMenuRendererView(props: {
     useShallow(s => ({
       canvasRenderMode: s.canvasRenderMode,
       canvas2dRenderer: s.canvas2dRenderer,
-      graphData: s.graphData,
       toolId: s.graphEditorToolId, setToolId: s.setGraphEditorToolId,
       schema: s.schema,
       setSchema: s.setSchema,
@@ -120,7 +117,7 @@ export function ToolbarToolMenuRendererView(props: {
   const showFlowchartUi = canvasRenderMode === '2d' && isFlowchartCanvas2dRenderer(canvas2dRenderer)
   const showRadarGalaxyUi = !inspectionGraph && canvasRenderMode === '2d' && isD3Like2dRenderer(canvas2dRenderer)
   const { allCollapsed, setAll, disclosure } = useRendererPanelState({
-    source: 'floatingPanel', topology: Boolean(inspectionGraph || graphData), tuning: !inspectionGraph, radar: showRadarGalaxyUi, flowchart: showFlowchartUi, design: showDesignWireframeUi,
+    source: 'floatingPanel', topology: true, tuning: !inspectionGraph, radar: showRadarGalaxyUi, flowchart: showFlowchartUi, design: showDesignWireframeUi,
   })
   const allowLayoutModeSelection = !!inspectionGraph || isD3Like2dRenderer(canvas2dRenderer)
 
@@ -160,12 +157,11 @@ export function ToolbarToolMenuRendererView(props: {
         <ExpandCollapseAllButton allCollapsed={allCollapsed} onExpandAll={() => setAll(false)} onCollapseAll={() => setAll(true)} />
       } />
       <div className="agentic-panel-tab-body">
-        <RendererGraphTopologySummary graph={inspectionGraph ?? undefined} {...disclosure('topology')} />
-        <section className={uiToolbarSettingsPanelBodyClassName}>
+        <RendererGraphTopologySummary graph={inspectionGraph ?? undefined} {...disclosure('topology')}>
           <React.Suspense fallback={null}>
             <WorkspaceTableModeControlLazy />
           </React.Suspense>
-        </section>
+        </RendererGraphTopologySummary>
         <section aria-label="Renderer settings">
           <CollapsibleSection headingAs="h3" title="Appearance" {...disclosure('appearance')}>
             <RendererPaletteSettings />

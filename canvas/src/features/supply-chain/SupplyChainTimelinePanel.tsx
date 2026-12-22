@@ -1,3 +1,4 @@
+import { SettingsSectionHeader } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -89,11 +90,10 @@ export function SupplyChainTimelinePanel({ compact = false }: { compact?: boolea
   }] : [], [chooseConsignment, showEvents])
 
   return <section className="flex h-full min-h-0 flex-col overflow-hidden" aria-label="Supply chain shared Timeline" data-supply-chain-shared-timeline="true">
-    <header className="flex shrink-0 items-center gap-2 border-b border-slate-100 px-3 py-1.5 text-xs">
-      <strong>Network movement timeline</strong>
-      <span className="text-slate-500">{selectedConsignment.reference} · {projection.latestEvent?.title || 'Scenario ready'} · {formatClock(timeSeconds)}</span>
-      <span className="ml-auto text-slate-400">Synthetic sample · read-only</span>
-    </header>
+    <SettingsSectionHeader headingAs="h3" title="Network movement timeline" actionsClassName="min-w-0 max-w-[70%]" actions={<>
+      <span>{selectedConsignment.reference} · {projection.latestEvent?.title || 'Scenario ready'} · {formatClock(timeSeconds)}</span>
+      <span>Synthetic sample · read-only</span>
+    </>} />
     <div className="min-h-0 flex-1 overflow-hidden">
       <GanttTimelineTransportPanel code={timelineCode} compact={compact} clockActive editable={false} commandAdapter={READ_ONLY_GANTT_TIMELINE_COMMAND_ADAPTER} mode="workflow" publishPlaybackRequest={false} runtimeDocumentKey={TRANSPORT_DOCUMENT_KEY} runtimeDurationSeconds={SCENARIO.durationSeconds} runtimeFrameRate={1} timelineInsertedLanes={timelineLanes} />
     </div>

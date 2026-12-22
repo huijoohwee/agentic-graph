@@ -75,7 +75,7 @@ export function AgenticRagNodeInspectorSection({
         </section>
       )}
       {!selectedAgenticNode && (
-        <section className={`text-xs ${UI_THEME_TOKENS.text.tertiary} space-y-[2px]`}>
+        <section className="agentic-panel-section-description space-y-[2px]">
           <section>
             {ORCHESTRATOR_AGENTIC_COPY.nodeInspectorEmptyIntro}
           </section>

@@ -269,10 +269,6 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-responsive-panel-header-secondary') ||
     !responsiveToolbarCssText.includes('--kg-responsive-panel-header-secondary-max-width') ||
     !responsiveToolbarCssText.includes('.kg-responsive-panel-header-secondary--wide') ||
-    !responsiveToolbarCssText.includes('.kg-design-panel-header-row') ||
-    !responsiveToolbarCssText.includes('--kg-design-panel-header-row-padding-inline') ||
-    !responsiveToolbarCssText.includes('.kg-design-panel-search-block') ||
-    !responsiveToolbarCssText.includes('--kg-design-panel-search-block-padding-inline') ||
     !responsiveToolbarCssText.includes('.kg-design-panel-search-field') ||
     !responsiveToolbarCssText.includes('--kg-design-panel-search-field-padding-inline') ||
     !responsiveToolbarCssText.includes('.kg-design-panel-content') ||
@@ -404,25 +400,25 @@ export function assertPhase2(fixture: SourceFixture) {
   }
 
   if (
-    !toolbarStylesText.includes('uiToolbarSettingsPanelBodyClassName') ||
+    toolbarStylesText.includes('uiToolbarSettingsPanelBodyClassName') ||
     !toolbarStylesText.includes('uiToolbarSettingsPanelSubsectionClassName') ||
     !toolbarStylesText.includes('uiToolbarSettingsPanelFooterClassName') ||
     !toolbarStylesText.includes('uiToolbarSettingsPanelActionGroupClassName') ||
     !toolbarStylesText.includes('uiToolbarSettingsPanelTextActionClassName') ||
-    !responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-body') ||
+    responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-body') ||
     !responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-subsection') ||
     !responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-footer') ||
     !responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-action-group') ||
     !responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-text-action') ||
-    !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-body-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-body-gap') ||
+    responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-body-padding-inline') ||
+    responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-body-gap') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-subsection-padding-block-start') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-subsection-gap') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-footer-gap') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-action-group-gap') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-text-action-min-height') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-text-action-padding-inline') ||
-    !toolbarSettingsPanelBodyTexts.every(text => text.includes('uiToolbarSettingsPanelBodyClassName')) ||
+    !toolbarSettingsPanelBodyTexts.every(text => text.includes('<CollapsibleSection') && !text.includes('uiToolbarSettingsPanelBodyClassName')) ||
     !layoutModeRendererSettingsText.includes('uiToolbarSettingsPanelSubsectionClassName') ||
     !layoutModeRendererSettingsText.includes('uiToolbarSettingsPanelFooterClassName') ||
     !layoutModeRendererSettingsText.includes('uiToolbarSettingsPanelActionGroupClassName') ||
@@ -433,7 +429,7 @@ export function assertPhase2(fixture: SourceFixture) {
     layoutModeRendererSettingsText.includes('px-2 py-1 rounded') ||
     flowchartRendererSettingsText.includes('0.5rem, env(safe-area-inset-bottom)')
   ) {
-    throw new Error('expected toolbar renderer/settings panel body spacing to live in the shared toolbar settings panel body owner')
+    throw new Error('expected toolbar renderer/settings sections to use the shared panel owner without duplicate body spacing')
   }
 
   if (
@@ -469,8 +465,8 @@ export function assertPhase2(fixture: SourceFixture) {
     !designLayersPanelText.includes('UI_RESPONSIVE_DESIGN_PANEL_REORDER_ROW_CLASSNAME') ||
     designPanelTexts.some(text =>
       [
-        'UI_RESPONSIVE_DESIGN_PANEL_HEADER_ROW_CLASSNAME',
-        'UI_RESPONSIVE_DESIGN_PANEL_SEARCH_BLOCK_CLASSNAME',
+        'agentic-panel-section-header',
+        'agentic-panel-section-content',
         'UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME',
         'UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME',
         'UI_RESPONSIVE_DESIGN_PANEL_ROW_ACTION_CLASSNAME',

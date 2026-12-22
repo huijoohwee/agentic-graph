@@ -25,7 +25,6 @@ type SettingsSectionsProps = {
   applyUiPanelDensityPreset: (preset: 'comfortable' | 'compact') => void
   descriptors: SettingsSectionDescriptor[]
   expanded: string | null
-  normalizedQuery: string
   rowActions: SettingsRowActions
   rowRefs: SettingsRowRefs
   rowStatus: SettingsRowStatusState
@@ -49,7 +48,7 @@ function SettingsSectionIntro({
   if (!sectionMeta && !description) return null
   const highlights = description?.highlights || []
   return (
-    <section className={`mb-2 min-w-0 max-w-full space-y-1 text-xs ${UI_THEME_TOKENS.text.secondary}`}>
+    <section className="agentic-panel-section-description space-y-1">
       {sectionMeta ? (
         <section className="flex min-w-0 max-w-full flex-wrap items-center gap-1">
           <button
@@ -100,7 +99,6 @@ export function SettingsSections({
   applyUiPanelDensityPreset,
   descriptors,
   expanded,
-  normalizedQuery,
   rowActions,
   rowRefs,
   rowStatus,
@@ -153,10 +151,7 @@ export function SettingsSections({
         collapsed={collapsed}
         flushTop={flushFirstSectionTop && shouldFlushKeyTypeValueSectionTop(index)}
         stickyOffset={stickyOffset}
-        onToggle={next => {
-          if (normalizedQuery) return
-          toggleArea(area, next)
-        }}
+        onToggle={next => toggleArea(area, next)}
       >
         <SettingsSectionIntro
           description={sectionDescription}

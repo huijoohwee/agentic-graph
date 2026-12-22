@@ -58,7 +58,6 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
   const storyboardWidgetFloatingPanelView = readUtf8(path.resolve(root, 'src', 'features', 'storyboard-widget-manager', 'StoryboardWidgetFloatingPanelView.tsx'))
   const canvasEditableKeyTypeValueRow = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'CanvasEditableKeyTypeValueRow.tsx'))
   const canvasKeyTypeValueCompatibility = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'canvasKeyTypeValueCompatibility.ts'))
-  const canvasKeyTypeValueHeader = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'canvasKeyTypeValueHeader.tsx'))
   const canvasKeyTypeValueMarkdownBridge = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'canvasKeyTypeValueMarkdownBridge.tsx'))
   const canvasKeyTypeValueRowAdapter = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'canvasKeyTypeValueRowAdapter.tsx'))
   const canvasKeyTypeValueRuntime = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'canvasKeyTypeValueRuntime.ts'))
@@ -315,14 +314,6 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     throw new Error('Expected the canvas static-row compatibility owner and shared row prop shape to live in a dedicated compatibility-row module')
   }
   if (
-    !canvasKeyTypeValueHeader.includes("from 'grph-shared/react/keyTypeValueLayout'")
-    || !canvasKeyTypeValueHeader.includes("from '@/features/panels/ui/canvasKeyTypeValueMarkdownBridge'")
-    || !canvasKeyTypeValueHeader.includes('export interface CanvasKeyTypeValueHeaderProps')
-    || !canvasKeyTypeValueHeader.includes('export function KeyTypeValueHeader')
-  ) {
-    throw new Error('Expected the canvas header compatibility owner to live in a dedicated header module')
-  }
-  if (
     !canvasSimpleKeyValueRow.includes("from 'grph-shared/react/keyTypeValueRow'")
     || !canvasSimpleKeyValueRow.includes("from '@/features/panels/ui/canvasKeyTypeValueRuntime'")
     || !canvasSimpleKeyValueRow.includes('export interface SimpleKeyValueRowProps')
@@ -350,9 +341,6 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
   if (
     !canvasKeyTypeValueCompatibility.includes("from '@/features/panels/ui/canvasKeyTypeValueMarkdownBridge'") ||
     !canvasKeyTypeValueCompatibility.includes('export { renderKeyTypeValueMarkdownSigilBridgeNode }') ||
-    !canvasKeyTypeValueCompatibility.includes("from '@/features/panels/ui/canvasKeyTypeValueHeader'") ||
-    !canvasKeyTypeValueCompatibility.includes('export { KeyTypeValueHeader }') ||
-    !canvasKeyTypeValueCompatibility.includes('CanvasKeyTypeValueHeaderProps') ||
     !canvasKeyTypeValueCompatibility.includes("from '@/features/panels/ui/canvasSimpleKeyValueRow'") ||
     !canvasKeyTypeValueCompatibility.includes('export { SimpleKeyValueRow }') ||
     !canvasKeyTypeValueCompatibility.includes('SimpleKeyValueRowProps') ||
@@ -372,7 +360,7 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     !canvasKeyTypeValueCompatibility.includes("from '@/features/panels/ui/canvasKeyTypeValueRowAdapter'") ||
     !canvasKeyTypeValueCompatibility.includes('export { KeyTypeValueRow }')
   ) {
-    throw new Error('Expected the dedicated canvas KTV compatibility entrypoint to isolate row adapter ownership, simple-row ownership, header ownership, value-cell ownership, static-row ownership, markdown-sigil rendering, and runtime/default helpers behind dedicated modules while re-exporting them for compatibility')
+    throw new Error('Expected the dedicated canvas KTV compatibility entrypoint to isolate row adapter ownership, simple-row ownership, value-cell ownership, static-row ownership, markdown-sigil rendering, and runtime/default helpers behind dedicated modules while re-exporting them for compatibility')
   }
   if (
     !canvasSimpleKeyValueRow.includes('SharedSimpleKeyValueRow')
@@ -446,19 +434,12 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
   ) {
     throw new Error('Expected SettingsEntryRow Value cells to avoid section metadata/description assist nodes')
   }
-  if (!canvasKeyTypeValueHeader.includes('export function KeyTypeValueHeader') || !sharedKtvLayout.includes('actions?: ReactNode')) {
-    throw new Error('Expected KTV sticky headers to be centralized through the shared KTV React layout action slot')
-  }
   if (
-    !canvasKeyTypeValueCompatibility.includes("from 'grph-shared/ui/keyTypeValueRows'")
-    || !canvasKeyTypeValueHeader.includes("from 'grph-shared/react/keyTypeValueLayout'")
-    || !canvasKeyTypeValueHeader.includes('SharedKeyTypeValueHeader')
-    || !canvasKeyTypeValueCompatibility.includes("from '@/features/panels/ui/canvasKeyTypeValueHeader'")
-    || !canvasKeyTypeValueCompatibility.includes('export { KeyTypeValueHeader }')
+    canvasKeyTypeValueCompatibility.includes('canvasKeyTypeValueHeader')
     || !canvasKeyTypeValueCompatibility.includes("export { KeyTypeValueSectionStack } from 'grph-shared/react/keyTypeValueLayout'")
     || !canvasKeyTypeValueCompatibility.includes('shouldFlushKeyTypeValueSectionTop')
   ) {
-    throw new Error('Expected the dedicated canvas KTV compatibility entrypoint to re-export the header compatibility owner while delegating the structural shell to grph-shared')
+    throw new Error('Expected the canvas KTV compatibility entrypoint to delegate row structure without a panel header variant')
   }
   if (
     !canvasKeyTypeValueCompatibility.includes('KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME')
@@ -477,14 +458,10 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
   for (const [consumerName, consumerSource] of [
     ['Workspace actions', workspaceActionsPanel],
     ['Field settings panel', fieldSettingsPanel],
-    ['Help command menu', helpCommandMenuSection],
     ['Settings runtime', settingsViewRuntime],
     ['Field samples panel', fieldSamplesPanel],
     ['Graph fields list', graphFieldsListPanel],
-    ['Help shortcuts', helpShortcutsSection],
-    ['Help panel tour', helpPanelTourSection],
     ['Help icons', helpIconsSection],
-    ['Help cheatsheet', helpCheatsheetSection],
     ['Help workflow links', helpWorkflowLinksSection],
     ['MainPanel section header', mainPanelSectionHeader],
     ['MainPanel graph fields header', mainPanelGraphFieldsHeader],
@@ -593,9 +570,6 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     throw new Error('Expected MainPanel/FloatingPanel section headers to reuse the shared KTV typography hierarchy')
   }
   for (const [consumerName, consumerSource] of [
-    ['Help Panel Tour', helpPanelTourSection],
-    ['Help Shortcuts', helpShortcutsSection],
-    ['Help Cheatsheet', helpCheatsheetSection],
     ['Help Icons', helpIconsSection],
     ['Help Workflow Links', helpWorkflowLinksSection],
     ['Settings runtime', settingsViewRuntime],
@@ -703,8 +677,8 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
   ) {
     throw new Error('Expected the shared KTV header Value cell to preserve responsive value alignment')
   }
-  if (!settingsView.includes('<KeyTypeValueHeader') || !collaborationView.includes('<KeyTypeValueHeader')) {
-    throw new Error('Expected Settings and Collaboration KTV headers to reuse the shared KeyTypeValueHeader')
+  if (settingsView.includes('<KeyTypeValueHeader') || collaborationView.includes('<KeyTypeValueHeader')) {
+    throw new Error('Expected Settings and Collaboration to omit KTV column headers')
   }
   if (settingsView.includes('absolute right-0 top-1/2') || collaborationView.includes('absolute right-0 top-1/2')) {
     throw new Error('Expected KTV header expand/collapse controls to live in the shared header action slot instead of overlaying the Value column')
@@ -1092,8 +1066,8 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
       throw new Error(`Expected ${tabKey} doc Value to stay concise rather than embedding verbose UI prose`)
     }
   }
-  if (!helpSections.includes('<KeyTypeValueHeader')) {
-    throw new Error('Expected MainPanel Help to reuse the shared KTV column header')
+  if (helpSections.includes('<KeyTypeValueHeader')) {
+    throw new Error('Expected MainPanel Help to omit the KTV column header')
   }
   if (
     !helpKtvLayout.includes("from 'grph-shared/react/keyTypeValueRow'")
@@ -1457,25 +1431,8 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     }
   }
 
-  if (
-    !settingsViewConstants.includes('SETTINGS_VIEW_MODE_CONFIG_BY_MODE')
-    || !settingsViewConstants.includes('SETTINGS_MCP_KTV_HEADER_LABELS')
-    || !settingsViewConstants.includes('mcp: { ktvHeaderLabels: SETTINGS_MCP_KTV_HEADER_LABELS }')
-  ) {
-    throw new Error('Expected SettingsView mode config to own the MCP KTV header labels instead of a renderer-local Value label')
-  }
-  const forbiddenMcpHeaderLabelSnippets = [
-    ['valueLabel: ', "'Config'"].join(''),
-    ['valueLabel: ', '"Config"'].join(''),
-  ]
-  if (forbiddenMcpHeaderLabelSnippets.some(snippet => settingsViewConstants.includes(snippet))) {
-    throw new Error('Expected MCP KTV header labels to preserve the shared KeyTypeValue vocabulary; MCP rows may configure Value cells, not rename Value to Config')
-  }
-  if (
-    !settingsView.includes('resolveSettingsKtvHeaderLabels(mode)')
-    || !settingsView.includes('valueLabel={ktvHeaderLabels.valueLabel}')
-  ) {
-    throw new Error('Expected SettingsView to render KTV header labels from resolved mode config')
+  if (settingsViewConstants.includes('KTV_HEADER_LABELS') || settingsView.includes('<KeyTypeValueHeader')) {
+    throw new Error('Expected Settings panels to omit KTV header labels and their obsolete configuration')
   }
   if (
     !settingsViewRuntime.includes("import type { SettingsViewMode } from './settingsView.constants'")

@@ -166,7 +166,7 @@ export function CitySimPanelProjection({
     >
       <CollapsibleSection
         headingAs="h3" defaultCollapsed={false} stickyHeader={false}
-        title={<span className="inline-flex items-center gap-1"><ProjectionIcon surface={surface} />{copy.title}</span>}
+        title={<span className="inline-flex items-center gap-1">{copy.title}<ProjectionIcon surface={surface} /></span>}
         actions={
           <button
             type="button"
@@ -180,9 +180,9 @@ export function CitySimPanelProjection({
           </button>
         }
       >
-        <p className={UI_THEME_TOKENS.text.tertiary}>Local-only · $0 default path</p>
+        <p className="agentic-panel-section-description">Local-only · $0 default path</p>
         <p
-          className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}
+          className="agentic-panel-section-description"
           data-kg-city-sim-input-source={
             surface === 'motionControl' ? snapshot.lastInput?.source : undefined
           }
@@ -194,12 +194,12 @@ export function CitySimPanelProjection({
             ? 'City POIs, zones, player, and route are available in the shared Geo+XR world.'
             : projectionStatus(surface, snapshot)}
         </p>
-        <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+        <p className="agentic-panel-section-description">
           {copy.ownership}
         </p>
         {error ? (
           <p
-            className={cn('break-words text-xs', UI_THEME_TOKENS.status.error)}
+            className={cn('agentic-panel-section-content', UI_THEME_TOKENS.status.error)}
             role="alert"
             data-kg-city-sim-projection-error="1"
           >

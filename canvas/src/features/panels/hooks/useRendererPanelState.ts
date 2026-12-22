@@ -34,7 +34,7 @@ function useRendererPreference(key: LsStorageKey, initial: boolean, id: RenderSe
 }
 
 /** Graph owns the preference keys and the sections available in each renderer. */
-export function useRendererPanelState({ source, tuning, radar, flowchart, design, topology }: {
+export function useRendererPanelState({ source, radar, flowchart, design, topology }: {
   source: RenderSectionToggleSource; tuning: boolean; radar: boolean; flowchart: boolean; design: boolean; topology?: boolean
 }) {
   const sections = {
@@ -61,9 +61,9 @@ export function useRendererPanelState({ source, tuning, radar, flowchart, design
   if (radar) visible.push(sections.radar)
   if (flowchart) visible.push(sections.flowchart)
   if (design) visible.push(sections.design)
-  // Children of Layout follow the same bulk action, including before their first mount.
-  const affected = tuning ? [...visible, sections.links, sections.layout, sections.globeEffects,
-    sections.backgroundFog, sections.starfield, sections.camera, sections.selection] : visible
+  // A section may become available after asynchronous renderer or graph hydration.
+  // Apply the action to every owned preference, including currently hidden sections.
+  const affected = Object.values(sections)
   const setAll = (collapsed: boolean) => {
     for (const [current, set] of affected) if (current !== collapsed) set(collapsed)
   }

@@ -223,20 +223,8 @@ export async function testHistoryViewRendersSharedLogActionsAndDispatchesUiRunti
     })
     await tick()
 
-    const historyChooser = (Array.from(dom.window.document.querySelectorAll('button')) as HTMLButtonElement[]).find(
-      button => button.getAttribute('aria-label')?.startsWith('History section:'),
-    )
-    if (!historyChooser) throw new Error('expected History section chooser')
-
-    await act(async () => {
-      historyChooser.click()
-      await tick()
-    })
-
-    const logTab = (Array.from(dom.window.document.querySelectorAll('button')) as HTMLButtonElement[]).find(
-      button => button.textContent?.trim() === 'Log',
-    )
-    if (!logTab) throw new Error('expected Log option')
+    const logTab = dom.window.document.getElementById('history-log-tab') as HTMLButtonElement | null
+    if (!logTab || logTab.getAttribute('role') !== 'tab') throw new Error('expected the shared History Log tab')
 
     await act(async () => {
       logTab.click()

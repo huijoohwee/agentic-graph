@@ -86,15 +86,9 @@ export default function MediaNodesSection({
       collapsed={collapsed}
       onToggle={onToggle}
     >
-      <p>{copy.descriptionShort}</p>
+      <p className="agentic-panel-section-description">{copy.descriptionShort}</p>
       {!graph || totalCount === 0 ? (
-        <section
-          className={[
-            uiPanelMicroLabelTextSizeClass,
-            uiPanelTextFontClass,
-            UI_THEME_TOKENS.text.secondary,
-          ].join(' ')}
-        >
+        <section className="agentic-panel-section-description">
           No media-capable nodes detected in the current GraphData.
         </section>
       ) : (

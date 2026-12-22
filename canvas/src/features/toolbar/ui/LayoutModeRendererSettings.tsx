@@ -141,7 +141,7 @@ export function LayoutModeRendererSettings(props: {
             ? 'Layout mode for the retained read-only D3 inspection.'
             : 'Global layout mode shared across 2D/3D renderers and semantic views.'} />
         <section className={uiToolbarSettingsPanelSubsectionClassName}>
-          <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+          <section className="agentic-panel-section-description">
             {props.inspection ? 'Fit fill applies to the retained D3 viewport. Reference dimensions apply to the workspace canvas.' : 'Shared fit frame for Pin, Fit to View, Fit to Screen, and Zoom to Selection. Frame is clamped upstream against the live viewport.'}
           </section>
           <ResponsiveNumberRow
@@ -177,7 +177,7 @@ export function LayoutModeRendererSettings(props: {
         </section>
         {showFrontmatterFlowControls ? (
           <section className={uiToolbarSettingsPanelSubsectionClassName}>
-            <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+            <section className="agentic-panel-section-description">
               Frontmatter Storyboard Widget fit controls. Lower proxy values fit a denser overlay footprint and make the on-screen collective larger.
             </section>
             <ResponsiveNumberRow
@@ -209,7 +209,7 @@ export function LayoutModeRendererSettings(props: {
                 </span>
               </ResponsiveControlRow>
             ))}
-            <section className={uiToolbarSettingsPanelFooterClassName}>
+            <section className={`agentic-panel-section-content ${uiToolbarSettingsPanelFooterClassName}`}>
               <span className={`text-xs ${UI_THEME_TOKENS.text.tertiary}`}>
                 Adaptive frontmatter defaults
               </span>

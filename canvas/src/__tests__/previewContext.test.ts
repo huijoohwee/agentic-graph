@@ -93,8 +93,13 @@ export async function testPreviewVoiceLocalLifecycle() {
   const button = (label: string) => Array.from(container.querySelectorAll('button')).find(value => value.textContent === label)!
   try {
     await render('# First document')
-    assert.equal(container.querySelectorAll('select option').length, 1)
-    assert.equal(container.querySelector('option')?.textContent, 'Local · en')
+    const voice = container.querySelector<HTMLButtonElement>('button[data-agentic-select]')!
+    assert.equal(voice.dataset.value, 'local')
+    await act(async () => voice.click())
+    const choices = dom.window.document.querySelectorAll('[role="menuitemradio"]')
+    assert.equal(choices.length, 1)
+    assert.equal(choices[0]?.getAttribute('aria-label'), 'Local · en')
+    await act(async () => voice.click())
     assert.equal(container.querySelector('textarea')?.value, 'First document')
     await act(async () => button('Play preview').click())
     assert.equal(spoken.length, 1)

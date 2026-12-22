@@ -1,3 +1,4 @@
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import React, { useEffect, useRef, useState } from 'react'
 import { getLocalStorage, resolveBrowserStorageKey } from '@/lib/persistence'
 import { LearningOfflineControls } from '@/features/python-learning/LearningOfflineControls'
@@ -90,8 +91,8 @@ export default function TradingTickerFixture({ provider = false }: { provider?: 
   }
 
   return (
-    <section aria-label={title} className="min-w-0 space-y-2 border-b p-2 text-sm">
-      <h3 className="font-semibold">{title}</h3>
+    <CollapsibleSection headingAs="h3" title={title} defaultCollapsed={false}>
+      <section aria-label={title} className="agentic-panel-section-content grid gap-[var(--agentic-control-padding-block)]">
       <label className="block">{provider ? 'Open signed provider receipt' : 'Open synthetic receipt'}
         <input type="file" accept=".json,application/json" className="block max-w-full py-1" onChange={event => {
           const file = event.currentTarget.files?.[0]
@@ -103,7 +104,7 @@ export default function TradingTickerFixture({ provider = false }: { provider?: 
       {quote && <div aria-live="polite" className="min-w-0 space-y-1">
         <p>{offline ? 'Offline replay' : 'Saved on this device'} · {signed ? signed.provider : 'Synthetic quote'}</p>
         <p className="font-semibold">{quote.symbol} · {quote.price} {quote.currency}</p>
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
           <dt>Market time</dt><dd className="break-words">{quote.market_time_utc ?? 'Unknown'}</dd>
           <dt>Captured</dt><dd className="break-words">{quote.observed_utc}</dd>
           <dt>Age at capture</dt><dd>{quote.market_time_utc
@@ -112,12 +113,15 @@ export default function TradingTickerFixture({ provider = false }: { provider?: 
           <dt>Ledger revision</dt><dd>{quote.ledger_revision}</dd>
           {signed && <><dt>Replay until</dt><dd>{signed.retain_until_utc}</dd></>}
         </dl>
-        <details className="text-xs"><summary>Receipt details</summary>
-          <p className="break-all">Request ID {quote.request_id}</p>
-          <p className="break-all">SHA-256 {'digest' in quote ? quote.digest : quote.result_digest}</p>
-        </details>
         <LearningOfflineControls purpose="workspace" />
       </div>}
-    </section>
+      </section>
+      {quote && <CollapsibleSection headingAs="h4" title="Receipt details" defaultCollapsed>
+        <section className="agentic-panel-section-content">
+          <p className="break-all">Request ID {quote.request_id}</p>
+          <p className="break-all">SHA-256 {'digest' in quote ? quote.digest : quote.result_digest}</p>
+        </section>
+      </CollapsibleSection>}
+    </CollapsibleSection>
   )
 }
