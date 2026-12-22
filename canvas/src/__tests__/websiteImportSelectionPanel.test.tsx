@@ -14,7 +14,8 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import { MAIN_PANEL_TABS } from '@/features/panels/mainPanelTabs'
 import { sourceUrl, sourceEntry } from './websiteImportSelectionPanel.testSupport'
 
-function apiNativeNoSession(target: unknown): Response | null {
+function auxiliarySessionResponse(target: unknown): Response | null {
+  if (String(target) === '/__workspace_project/session') return new Response('{}', { status: 503 })
   return String(target) === 'http://localhost:6969/v1/sessions'
     ? new Response(JSON.stringify({ sessions: [] }), { status: 200 })
     : null
@@ -25,7 +26,6 @@ function SourceFilesHarness({ activePath = sourceEntry.path, onSelectFile = () =
     toggleExpanded={() => {}} onSelectFile={onSelectFile} onSelectFolder={() => {}} sourcesByPath={{ [sourceEntry.path]: { kind: 'url', url: sourceUrl } }}
     onCreateNewFile={() => {}} onRevealInFinder={() => {}} onClearFile={() => {}} onRenameEntry={() => {}} onDeleteEntry={() => {}} /></>
 }
-
 async function openFileActions(host: HTMLElement, name = 'imported.md') {
   await act(async () => host.querySelector<HTMLButtonElement>(`button[aria-label="File ${name}"]`)!.dispatchEvent(
     new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 100, clientY: 100 })))
@@ -47,7 +47,7 @@ test('idle Source Files checkbox discovers selected website pages before swappin
   const host = document.createElement('section'), root = createRoot(host)
   const requests: string[] = []
   globalThis.fetch = (async target => {
-    const noSession = apiNativeNoSession(target)
+    const noSession = auxiliarySessionResponse(target)
     if (noSession) return noSession
     requests.push(String(target))
     return new Response(JSON.stringify({ ok: true, pages: [{ url: sourceUrl, path: '/library/' }, { url: sourceUrl + 'one', path: '/library/one' }], limited: false }))
@@ -77,7 +77,7 @@ test('first checkbox retries an empty discovery without losing the selected webs
   const host = document.createElement('section'), root = createRoot(host)
   let requests = 0
   globalThis.fetch = (async target => {
-    const noSession = apiNativeNoSession(target)
+    const noSession = auxiliarySessionResponse(target)
     if (noSession) return noSession
     return new Response(JSON.stringify({ ok: true, pages: ++requests === 1 ? [] : [{ url: sourceUrl, path: '/library/' }], limited: false }))
   }) as typeof fetch
@@ -104,7 +104,7 @@ test('one Source Files tree supports folder selection, collapse and read-only di
   const root = createRoot(host), source = sourceUrl
   const requests: string[] = [], resolutions: Array<string[] | null> = [], opened: string[] = []
   globalThis.fetch = (async url => {
-    const noSession = apiNativeNoSession(url)
+    const noSession = auxiliarySessionResponse(url)
     if (noSession) return noSession
     requests.push(String(url))
     return new Response(JSON.stringify({ ok: true, pages: [source, source + 'a', source + 'b'].map(url => ({ url, path: new URL(url).pathname })), limited: false }))
@@ -287,7 +287,7 @@ test('file row imports only its selected pages through the existing workspace br
   let importedResolve!: () => void
   const importedReady = new Promise<void>(resolve => { importedResolve = resolve })
   globalThis.fetch = (async target => {
-    const noSession = apiNativeNoSession(target)
+    const noSession = auxiliarySessionResponse(target)
     if (noSession) return noSession
     requests.push(String(target))
     return new Response(JSON.stringify({ ok: true, pages: [{ url: url + 'one', path: '/library/one' }], limited: false }))
@@ -322,7 +322,7 @@ test('Source Files restores page checkboxes after restart without importing unti
   let importedResolve!: () => void
   const importedReady = new Promise<void>(resolve => { importedResolve = resolve })
   globalThis.fetch = (async target => {
-    const noSession = apiNativeNoSession(target)
+    const noSession = auxiliarySessionResponse(target)
     if (noSession) return noSession
     requests.push(String(target))
     return new Response(JSON.stringify({ ok: true, pages: [{ url: sourceUrl + 'one', path: '/library/one' }], limited: false }))
@@ -415,7 +415,7 @@ test('Launch indexes a previously saved source and imports only the confirmed 50
   const imported: string[][] = []
   let discoveryRequests = 0
   globalThis.fetch = (async target => {
-    const noSession = apiNativeNoSession(target)
+    const noSession = auxiliarySessionResponse(target)
     if (noSession) return noSession
     assert.equal(String(target), '/__website_import/discover'); discoveryRequests++
     return Response.json({ ok: true, pages: urls.map(url => ({ url, path: new URL(url).pathname })) })
@@ -440,7 +440,7 @@ test('large discovery inventories recover filtered pagination without network wo
   const { restore } = await initJsdomHarness(), previousFetch = globalThis.fetch
   const host = document.createElement('section'), root = createRoot(host)
   let requests = 0
-  globalThis.fetch = (async () => { requests++; throw new Error('Pagination must stay local') }) as typeof fetch
+  globalThis.fetch = (async target => { const session = auxiliarySessionResponse(target); if (session) return session; requests++; throw new Error('Pagination must stay local') }) as typeof fetch
   try {
     const pages = Array.from({ length: 650 }, (_, index) => ({ url: sourceUrl + `item-${index}`, path: `/library/item-${index}` }))
     const session = { id: 990, url: sourceUrl, sourcePath: sourceEntry.path, pages, selected: new Set<string>(), visited: new Set<string>(), busy: false, error: '', limited: false, query: '' }
@@ -526,7 +526,7 @@ test('cancel retains saved and discovered rows through document switches and res
   const { restore } = await initJsdomHarness(), previousFetch = globalThis.fetch
   let requests = 0, refreshing = false, signal: AbortSignal | undefined, completeRefresh!: (response: Response) => void
   globalThis.fetch = (async (_target, init) => {
-    const noSession = apiNativeNoSession(_target)
+    const noSession = auxiliarySessionResponse(_target)
     if (noSession) return noSession
     assert.equal(String(_target), '/__website_import/discover'); assert.equal(init?.method, 'POST'); assert.deepEqual(JSON.parse(String(init?.body)), { rootUrl: sourceUrl, url: sourceUrl }); assert.ok(init?.signal && !init.signal.aborted)
     requests++; if (!refreshing) return new Response(JSON.stringify({ ok: true, pages: [sourceUrl, sourceUrl + 'new'].map(url => ({ url, path: new URL(url).pathname })), limited: false }))
@@ -569,7 +569,7 @@ test('Launch callback does not discard discovery on import completion or restart
   const { restore } = await initJsdomHarness(), previousFetch = globalThis.fetch
   let requests = 0, beforeImportCalls = 0, imports = 0, pending!: Promise<unknown>
   globalThis.fetch = (async target => {
-    const noSession = apiNativeNoSession(target)
+    const noSession = auxiliarySessionResponse(target)
     if (noSession) return noSession
     requests++
     return new Response(JSON.stringify({ ok: true, pages: [{ url: sourceUrl + 'new', path: '/library/new' }], limited: false }))
