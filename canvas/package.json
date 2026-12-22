@@ -109,7 +109,7 @@
     "@turf/helpers": "^7.2.0",
     "@types/d3": "^7.4.3",
     "@vladmandic/human": "^3.3.6",
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#08b873f59b4ed729e5b8075ec24a5246bb2e047e",
+    "agentic-design-system": "github:huijoohwee/agentic-design-system#03405d454c8bcd4c44ce778b65ac13f3052958d2",
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/faab27a5bae87e72faaa2165e4804fb0a22e7e23",
     "agentic-geo": "https://codeload.github.com/huijoohwee/agentic-geo/tar.gz/0c4dd24cff59ad2dc27833896d0a7b58868ad4f8",
     "agentic-trading-platform": "https://codeload.github.com/huijoohwee/agentic-trading-platform/tar.gz/6570aff0de298a1a7c3bd3d63147cbb02b2159fb",
