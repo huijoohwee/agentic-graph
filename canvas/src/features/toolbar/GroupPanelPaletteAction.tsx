@@ -8,13 +8,13 @@ import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { uiToolbarColumnMenuListClassName } from '@/features/toolbar/ui/toolbarStyles'
 import { GROUP_PANEL_INVOCATION } from '@/features/group-panel/groupPanelContract.mjs'
 
-export function GroupPanelPaletteAction(props: { active: boolean }) {
+export function GroupPanelPaletteAction(props: { active: boolean; flushTop?: boolean }) {
   const panelTypography = usePanelTypography()
   const grouping = useSelectionGrouping({ active: props.active })
   return (
     <aside aria-label="Group Panel controls">
-      <CollapsibleSection headingAs="h3" title="Group Panels" defaultCollapsed={false}>
-        <p className={`${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}>
+      <CollapsibleSection headingAs="h3" title="Group Panels" defaultCollapsed={false} flushTop={props.flushTop}>
+        <p className="agentic-panel-section-description">
           Select two or more cards, panels, or Group Panels to create a nested frame.
         </p>
         <nav aria-label="Group Panel palette items">
@@ -38,13 +38,13 @@ export function GroupPanelPaletteAction(props: { active: boolean }) {
               </PanelMenuItem>
             </li>
           </menu>
-          <p className={`px-1 pt-1 ${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}>
+          <p className="agentic-panel-section-description">
             <code>{GROUP_PANEL_INVOCATION.command}</code>{' · '}
             <code>{GROUP_PANEL_INVOCATION.semantic}</code>{' · '}
             <code>{GROUP_PANEL_INVOCATION.binding}</code>{' · '}
             <code>{GROUP_PANEL_INVOCATION.qualifier}</code>
           </p>
-          <p className={`px-1 ${panelTypography.microLabelClass} ${UI_THEME_TOKENS.text.secondary}`}>
+          <p className="agentic-panel-section-description">
             WebMCP · agentic-graph.control_local_group_panel
           </p>
         </nav>

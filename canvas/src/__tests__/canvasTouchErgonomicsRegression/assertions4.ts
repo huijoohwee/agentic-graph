@@ -32,13 +32,13 @@ export function assertPhase4(fixture: SourceFixture) {
 
   if (
     !mainPanelText.includes('UI_RESPONSIVE_INLINE_STATUS_CHIP_CLASSNAME') ||
-    !settingsViewText.includes('header.getBoundingClientRect().height') ||
-    !settingsViewText.includes('stickyOffset="var(--kg-settings-chrome-block-size, 0px)"') ||
+    settingsViewText.includes('header.getBoundingClientRect().height') ||
+    !settingsViewText.includes('stickyOffset="0px"') ||
     settingsViewText.includes('UI_RESPONSIVE_PANEL_STICKY_OVERLAP_CLASSNAME') ||
     mainPanelText.includes(staleInlineStatusChipPaddingClass()) ||
     settingsViewText.includes(stalePanelStickyOverlapClass())
   ) {
-    throw new Error('expected shared status chips and section clearance measured from the Settings header')
+    throw new Error('expected shared status chips and flush Settings section clearance')
   }
 
   if (

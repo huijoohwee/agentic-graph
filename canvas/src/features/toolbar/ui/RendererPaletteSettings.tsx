@@ -41,7 +41,7 @@ export function RendererPaletteSettings() {
 
   return (
     <>
-      <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+      <section className="agentic-panel-section-description">
         <Tooltip
           content={RENDERER_PALETTE_LIFECYCLE_TOOLTIP}
           maxWidthPx={260}

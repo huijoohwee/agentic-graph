@@ -36,8 +36,8 @@ export default function PreviewMediaCatalog({ items, models = false }: { items: 
             </button>
           </li>
         })}
-      </ul> : <p role="status">{items.length ? 'No current media matches this search.' : models ? 'No 3D models in the current document or selection.' : 'No media in the current document or selection.'}</p>}
-      {visible.length > 100 ? <p role="status">Showing the first 100 matches. Search to narrow the results.</p> : null}
+      </ul> : <p className="agentic-panel-section-description" role="status">{items.length ? 'No current media matches this search.' : models ? 'No 3D models in the current document or selection.' : 'No media in the current document or selection.'}</p>}
+      {visible.length > 100 ? <p className="agentic-panel-section-description" role="status">Showing the first 100 matches. Search to narrow the results.</p> : null}
     </section>
   )
 }

@@ -349,7 +349,7 @@ export const testFloatingPanelRemovesDesignLayersViewAfterWorkflowManagerConsoli
   ) {
     throw new Error('Expected FloatingPanel Media names to be inline-editable through graph and markdown owners')
   }
-  if (!commandCatalogPanelText.includes('KeyTypeValueHeader') || !commandCatalogPanelText.includes('KeyTypeValueStaticRow') || !commandCatalogPanelText.includes('KeyTypeValueSectionStack')) {
+  if (commandCatalogPanelText.includes('<KeyTypeValueHeader') || !commandCatalogPanelText.includes('KeyTypeValueStaticRow') || !commandCatalogPanelText.includes('KeyTypeValueSectionStack')) {
     throw new Error('Expected MainPanel Help Command Menu catalog to keep using shared KTV primitives')
   }
   if (commandCatalogPanelText.includes('data-kg-media-ktv-layout')) {

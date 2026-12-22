@@ -223,7 +223,7 @@ export default function SkillsCommandsView({
       aria-label="Skills & Commands"
     >
       <p
-        className={cn('mb-1 text-xs', catalogVerified ? UI_THEME_TOKENS.text.tertiary : UI_THEME_TOKENS.text.secondary)}
+        className={cn('agentic-panel-section-content', catalogVerified ? UI_THEME_TOKENS.text.tertiary : UI_THEME_TOKENS.text.secondary)}
         role={catalogVerified || grammarCatalog.hydration.status === 'loading' || grammarCatalog.hydration.status === 'idle' ? 'status' : 'alert'}
         data-kg-floating-panel-skills-commands-catalog-proof={catalogVerified ? 'verified' : grammarCatalog.hydration.status}
       >

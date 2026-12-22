@@ -198,10 +198,11 @@ export async function testMainPanelCommerceRendersAgenticCommerceAndStripeSurfac
     }
     await act(async () => { await waitForTasks(2) })
     for (const anchor of ['commerce-overview', 'commerce-transfer', 'commerce-activity', 'commerce-developer']) {
-      if (!container.querySelector(`[aria-label="Commerce sections"] a[href="#${anchor}"]`) || !container.querySelector(`#${anchor}`)) {
-        throw new Error(`expected keyboard-reachable Commerce section ${anchor}`)
+      if (!container.querySelector(`#${anchor}`)) {
+        throw new Error(`expected Commerce section ${anchor}`)
       }
     }
+    if (container.querySelector('[aria-label="Commerce sections"]')) throw new Error('expected no duplicate Commerce navigation')
     if (!container.textContent?.includes('Real transfer unavailable') || !container.textContent.includes('Simulation only')) {
       throw new Error('expected the Commerce rehearsal to distinguish local simulation from provider readiness')
     }
@@ -219,6 +220,21 @@ export async function testMainPanelCommerceRendersAgenticCommerceAndStripeSurfac
     if (commerceTransferRehearsalStore.getSnapshot().activity.length !== 1
       || !container.textContent?.includes('no money moved')) {
       throw new Error('expected one clearly simulated activity record')
+    }
+    const bulk = container.querySelector('#main-panel-commerce-panel .agentic-panel-expand-collapse-all') as HTMLButtonElement | null
+    if (!bulk) throw new Error('expected Commerce bulk disclosure action')
+    if (bulk.dataset.collapsed === 'true') await act(async () => { bulk.click(); await waitForTasks(2) })
+    await act(async () => { bulk.click(); await waitForTasks(2) })
+    for (const id of ['commerce-overview', 'commerce-transfer', 'commerce-activity', 'commerce-developer']) {
+      const toggle = container.querySelector(`#${id} .agentic-panel-section-toggle`) as HTMLButtonElement | null
+      if (!toggle || toggle.getAttribute('aria-expanded') !== 'false') throw new Error(`expected ${id} to collapse`)
+    }
+    if (bulk.dataset.collapsed !== 'true') throw new Error('expected Commerce action to offer expansion after collapse')
+    await act(async () => { bulk.click(); await waitForTasks(2) })
+    for (const id of ['commerce-overview', 'commerce-transfer', 'commerce-activity', 'commerce-developer']) {
+      if (container.querySelector(`#${id} .agentic-panel-section-toggle`)?.getAttribute('aria-expanded') !== 'true') {
+        throw new Error(`expected ${id} to expand`)
+      }
     }
   } finally {
     try {

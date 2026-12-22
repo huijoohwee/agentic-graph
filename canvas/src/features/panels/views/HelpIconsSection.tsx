@@ -16,7 +16,6 @@ import {
 } from '@/features/panels/mainPanelHelpIconTexts';
 import { useGraphStore } from '@/hooks/useGraphStore';
 import { uiToolbarButtonMutedClassName } from '@/features/toolbar/ui/toolbarStyles';
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens';
 import {
   MAIN_PANEL_TYPE_ICON_KEYS,
   getMainPanelTypeIconMeta,
@@ -41,6 +40,7 @@ interface HelpIconsSectionProps {
   collapsed: boolean;
   onToggle: (next: boolean) => void;
   onOpenSettingsTab: () => void;
+  children?: React.ReactNode;
 }
 
 const EMPTY_HELP_ICON_TEXT: MainPanelHelpIconText = {
@@ -50,7 +50,7 @@ const EMPTY_HELP_ICON_TEXT: MainPanelHelpIconText = {
   details: [],
 };
 
-export function HelpIconsSection({ collapsed, onToggle, onOpenSettingsTab }: HelpIconsSectionProps) {
+export function HelpIconsSection({ collapsed, onToggle, onOpenSettingsTab, children }: HelpIconsSectionProps) {
   const uiPanelKeyValueTextSizeClass = useGraphStore(
     s => s.uiPanelKeyValueTextSizeClass || KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME,
   );
@@ -110,7 +110,7 @@ export function HelpIconsSection({ collapsed, onToggle, onOpenSettingsTab }: Hel
         id={UI_ANCHORS.graphFieldsIcons}
       >
         {HELP_STEP_COPY.icons.descriptionShort && (
-          <section className={`${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.secondary} mb-2`}>
+          <section className="agentic-panel-section-description">
             {HELP_STEP_COPY.icons.descriptionShort}
           </section>
         )}
@@ -167,6 +167,7 @@ export function HelpIconsSection({ collapsed, onToggle, onOpenSettingsTab }: Hel
             />
           ))}
         </HelpKtvRows>
+        {children}
       </CollapsibleSection>
     </section>
   );

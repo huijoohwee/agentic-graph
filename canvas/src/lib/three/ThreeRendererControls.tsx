@@ -4,9 +4,9 @@ import { readThreeRendererBackend, requestThreeRendererBackend, subscribeThreeRe
 
 export function ThreeRendererControls() {
   const state = React.useSyncExternalStore(subscribeThreeRendererBackend, readThreeRendererBackend, readThreeRendererBackend)
-  return <section className="grid min-w-0 gap-2 rounded border p-2" aria-label="3D renderer">
+  return <section className="agentic-panel-section-content grid min-w-0 gap-[var(--agentic-menu-gap)]" aria-label="3D renderer">
     <label>Rendering backend
-      <PanelSelect className="mt-1 min-h-11 w-full rounded border bg-transparent px-2" aria-label="3D renderer"
+      <PanelSelect className="mt-1 w-full" aria-label="3D renderer"
         value={state.requested} onValueChange={selectedValueInput => requestThreeRendererBackend(selectedValueInput)}>
         <option value="webgl">WebGL · compatible default</option>
         <option value="webgpu">WebGPU · optional device rendering</option>

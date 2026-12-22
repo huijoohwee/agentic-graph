@@ -1,4 +1,4 @@
-import { CollapsibleSection, SettingsSectionHeader } from 'agentic-design-system/react/panels'
+import { CollapsibleSection, PanelDisclosureGroup, SettingsSectionHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { inspectXrSharedAssetControls, readXrSharedAssetControlRevision, subscribeXrSharedAssetControlRuntime } from './xrSharedAssetControlRuntime'
 import {
@@ -166,7 +166,7 @@ function AnimationPresetCard({
         <CollapsibleSection headingAs="h3" id={detailsId} flushTop stickyHeader={false}
           collapsed={collapsed} onToggle={onToggle}
           title={<span data-kg-animation-card-row="title" data-kg-animation-card-toggle={preset.id}>{preset.label}</span>}>
-          <section className="grid gap-1 text-xs" data-kg-animation-card-details={preset.id}>
+          <section className="agentic-panel-section-content grid gap-1" data-kg-animation-card-details={preset.id}>
             <p className={UI_THEME_TOKENS.text.secondary}>Compatible: {preset.compatibleAssetIds.length ? preset.compatibleAssetIds.join(', ') : preset.compatibleCategories.join(', ') || 'graph cast'}</p>
             <p className={UI_THEME_TOKENS.text.tertiary}>Deterministic procedural pose/path · native agentic-graph runtime · no external animation asset.</p>
             {!compatible ? <p className="text-amber-700 dark:text-amber-300">Choose a compatible cast target to apply this preset.</p> : null}
@@ -252,7 +252,8 @@ export function XrAnimationFloatingPanelView({ children }: React.PropsWithChildr
   const xrV2DemoActive = isXrV2RunReadyDemoActive(markdownDocumentName, markdownDocumentText)
   const visiblePresets = React.useMemo(() => XR_ANIMATION_PRESETS.filter(preset => matchesFloatingPanelCatalogSearch(search.normalizedSearchQuery, [preset.id, preset.label, preset.kind, preset.description, ...preset.keywords])), [search.normalizedSearchQuery])
   const visibleKeys = React.useMemo(() => visiblePresets.map(preset => preset.id), [visiblePresets])
-  const { allCollapsed, collapseAll, collapsedKeys, expandAll, setCollapsed } = useCollapsibleSectionGroup(visibleKeys)
+  const { collapsedKeys, setCollapsed } = useCollapsibleSectionGroup(visibleKeys)
+  const sections = usePanelDisclosureGroup()
   const visibleCharacter = visiblePresets.filter(preset => preset.kind === 'character-motion')
   const visiblePaths = visiblePresets.filter(preset => preset.kind === 'action-path')
   const selectedTrack = runtime.plan.cast.find(track => track.actorId === selectedActorId)
@@ -284,7 +285,7 @@ export function XrAnimationFloatingPanelView({ children }: React.PropsWithChildr
 
   const panelDisabled = !sceneReady || !selectedActorId || !humanControlsEnabled
   return (
-    <section
+    <PanelDisclosureGroup group={sections.group}><section
       className={floatingPanelCatalogSurfaceClassName()}
       aria-label="Animation"
       data-kg-animation-floating-panel="1"
@@ -303,9 +304,9 @@ export function XrAnimationFloatingPanelView({ children }: React.PropsWithChildr
             <button type="button" className="App-toolbar__btn" disabled={!sceneReady || !humanControlsEnabled} onClick={() => toastResult(controlHumanAnimation({ operation: timelinePlaying ? 'pause' : 'play' }))} data-kg-animation-playback={timelinePlaying ? 'pause' : 'play'}>{timelinePlaying ? 'Pause' : 'Play'}</button>
             <button type="button" className="App-toolbar__btn" disabled={!sceneReady || !humanControlsEnabled || !selectedTrack?.animation} onClick={clearSelectedAnimation} data-kg-animation-clear="selected-actor">Clear</button>
             <button type="button" className="App-toolbar__btn" disabled={!sceneReady} onClick={exportPackage} data-kg-animation-export="motion-reference">Export</button>
-            <ExpandCollapseAllButton allCollapsed={allCollapsed} onExpandAll={expandAll} onCollapseAll={collapseAll} titleExpand="Expand All animation cards" titleCollapse="Collapse All animation cards" />
           </>
         )}
+        trailingActions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} titleExpand="Expand All animation cards" titleCollapse="Collapse All animation cards" /> : undefined}
         searchControl={<FloatingPanelCatalogSearchControl id="xr-animation-search" buttonLabel="Search animation presets" panelLabel="Animation preset search" placeholder="Search motions and paths" state={search} />}
       />
       <CinematicControlModeSelect />
@@ -340,7 +341,7 @@ export function XrAnimationFloatingPanelView({ children }: React.PropsWithChildr
         {xrV2DemoActive ? <XrV2WorkspaceReadinessPanel /> : null}
         <FlightSimTrainingSurfaceProjection surface="animation" />
       </section>
-    </section>
+    </section></PanelDisclosureGroup>
   )
 }
 

@@ -320,6 +320,7 @@ export function testStoryboardWidgetDiagramSelectionBridgeMatchesSemanticRows() 
 export function testStoryboardWidgetFloatingPanelReusesSharedFloatingPanelAndKtvChrome() {
   const root = process.cwd()
   const toolbarText = readFileSync(resolve(root, 'src', 'lib', 'toolbar', 'ToolbarToolMenu.impl.tsx'), 'utf8')
+  const toolbarTabsText = readFileSync(resolve(root, 'src', 'features', 'toolbar', 'FloatingPanelViewTabs.tsx'), 'utf8')
   const iconLibraryText = readFileSync(resolve(root, 'src', 'features', 'panels', 'ui', 'mainPanelHelpIconLibrary.tsx'), 'utf8')
   const viewTypeText = readFileSync(resolve(root, 'src', 'hooks', 'store', 'store-types', 'graph-state-chat-import.ts'), 'utf8')
   const uiSliceText = readFileSync(resolve(root, 'src', 'hooks', 'store', 'uiSliceInitialState.ts'), 'utf8')
@@ -357,8 +358,9 @@ export function testStoryboardWidgetFloatingPanelReusesSharedFloatingPanelAndKtv
     throw new Error('expected StoryboardWidget floating panel icon to reuse the shared icon library mapping')
   }
   if (!toolbarText.includes('StoryboardWidgetFloatingPanelViewLazy')
-    || !toolbarText.includes("FLOATING_PANEL_TYPE_ICON_BY_VIEW.storyboardWidget")
-    || !toolbarText.includes("view: 'storyboardWidget'")
+    || !toolbarText.includes('<FloatingPanelViewTabs')
+    || !toolbarTabsText.includes("FLOATING_PANEL_TYPE_ICON_BY_VIEW.storyboardWidget")
+    || !toolbarTabsText.includes("view: 'storyboardWidget'")
     || !toolbarText.includes("floatingPanelView === 'storyboardWidget'")) {
     throw new Error('expected StoryboardWidget floating panel to be registered through the shared toolbar FloatingPanel wiring')
   }
@@ -372,7 +374,7 @@ export function testStoryboardWidgetFloatingPanelReusesSharedFloatingPanelAndKtv
     || configRenderText.includes("if (id === 'storyboardWidget') return 'storyboardWidget'")) {
     throw new Error('expected StoryboardWidget Run All to keep its always-mounted canvas runtime consumer')
   }
-  if (!panelText.includes('KeyTypeValueHeader')
+  if (panelText.includes('<KeyTypeValueHeader')
     || !panelText.includes('KeyTypeValueStaticRow')
     || !panelText.includes('KeyTypeValueSectionStack')
     || !panelText.includes('buildStoryboardWidgetPortRows')

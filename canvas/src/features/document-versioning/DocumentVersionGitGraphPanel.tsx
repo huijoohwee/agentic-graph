@@ -142,7 +142,7 @@ export function DocumentVersionGitGraphPanel({
         data-kg-document-version-gitgraph-empty="1"
       >
         <PanelTabHeader title="Version Graph" />
-        <div className="agentic-panel-tab-body">{emptyLabel}</div>
+        <div className="agentic-panel-tab-body"><p className="agentic-panel-section-description" role="status">{emptyLabel}</p></div>
       </section>
     )
   }
@@ -201,9 +201,9 @@ export function DocumentVersionGitGraphPanel({
               </span>
               <time className={`min-w-0 truncate ${UI_THEME_TOKENS.text.tertiary}`} title={formatTimestamp(selectedVersion.timestamp)}>{formatTimestamp(selectedVersion.timestamp)}</time>
             </>} />
-            <pre className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] px-3 pb-2 font-mono text-xs leading-4 ${UI_THEME_TOKENS.text.primary}`}>
+            <div className="agentic-panel-section-content"><pre className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] pb-2 font-mono text-xs leading-4 ${UI_THEME_TOKENS.text.primary}`}>
               {selectedPatchText}
-            </pre>
+            </pre></div>
           </section>
         ) : null}
       </div>

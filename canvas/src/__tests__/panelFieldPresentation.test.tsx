@@ -10,7 +10,6 @@ import { createRoot } from 'react-dom/client'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { CanvasEditableKeyTypeValueRow } from '@/features/panels/ui/CanvasEditableKeyTypeValueRow'
-import { KeyTypeValueHeader } from '@/features/panels/ui/canvasKeyTypeValueHeader'
 import { PanelLabeledRangeField } from '@/features/panels/ui/PanelLabeledRangeField'
 import { PanelInlineLabeledRangeRow } from '@/features/panels/ui/PanelInlineLabeledRangeRow'
 import { PanelLabeledRangeCard } from '@/features/panels/ui/PanelLabeledRangeCard'
@@ -29,7 +28,6 @@ export async function testPanelFieldsShareOnePresentationAndKeepInteractions() {
   function Fields() {
     const [value, setValue] = useState(2)
     return <>
-      <KeyTypeValueHeader />
       <PanelCode className="text-lg" data-role-code>revision-id</PanelCode>
       <HelpKtvCode className="text-lg" data-role-help-code>WASD</HelpKtvCode>
       <HelpKtvMutedText className="text-lg">Supporting help</HelpKtvMutedText>
@@ -59,7 +57,7 @@ export async function testPanelFieldsShareOnePresentationAndKeepInteractions() {
     assert.equal(host.querySelector('[data-role-help-code]')?.textContent, 'WASD', 'help forwards semantic attributes')
     for (const caption of host.querySelectorAll('small')) assert(caption.classList.contains('font-serif') && caption.classList.contains('text-xs'), 'supporting help and schema hints share the caption role')
     const rows = Array.from(host.querySelectorAll<HTMLElement>('[data-panel-field-row]'))
-    assert.equal(rows.length, 11, 'header and ten fields share the exact central row')
+    assert.equal(rows.length, 10, 'fields share the exact central row')
     for (const row of rows) {
       assert(row.classList.contains('agentic-ktv-row'), row.className)
       assert.equal(row.children.length, 3, 'every field preserves key/type/value columns')

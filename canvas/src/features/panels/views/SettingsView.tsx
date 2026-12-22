@@ -1,10 +1,9 @@
 import React from 'react'
+import { PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
 import {
-  KeyTypeValueHeader,
   KeyTypeValueSectionStack,
 } from 'grph-shared/react/keyTypeValueLayout'
-import ExpandCollapseAllButton from '@/features/panels/ui/ExpandCollapseAllButton'
 import {
   uiDangerButtonClassName,
   uiToolbarToggleActiveClassName,
@@ -27,7 +26,6 @@ import {
   INTEGRATIONS_SECTION_META,
   MAPS_SECTION_META,
   MCP_SECTION_META,
-  resolveSettingsKtvHeaderLabels,
   type SectionMeta,
   type SettingsViewMode,
 } from './settingsView.constants'
@@ -72,6 +70,7 @@ export default function SettingsView({
   requestedAnchorSeq,
   onRegisterActions,
   mode = 'all',
+  precedingSections = false,
 }: {
   searchQuery: string
   requestedAnchorId?: string
@@ -85,7 +84,16 @@ export default function SettingsView({
     allCollapsed?: boolean
   }) => void
   mode?: SettingsViewMode
+  precedingSections?: boolean
 }) {
+  const sections = usePanelDisclosureGroup()
+  const [baseActions, setBaseActions] = React.useState<Parameters<NonNullable<typeof onRegisterActions>>[0] | null>(null)
+  const registerBaseActions = React.useCallback((next: Parameters<NonNullable<typeof onRegisterActions>>[0]) => {
+    setBaseActions(previous => previous && Object.keys(next).every(key => previous[key as keyof typeof next] === next[key as keyof typeof next]) ? previous : next)
+  }, [])
+  React.useEffect(() => {
+    if (baseActions) onRegisterActions?.({ ...baseActions, collapseAll: sections.collapseAll, expandAll: sections.expandAll, allCollapsed: !sections.hasSections || sections.allCollapsed })
+  }, [onRegisterActions, baseActions, sections.collapseAll, sections.expandAll, sections.hasSections, sections.allCollapsed])
   const [paymentsProviderId, setPaymentsProviderId] = React.useState<string>(DEFAULT_PAYMENT_PROVIDER_ID)
   const {
     expanded,
@@ -105,16 +113,21 @@ export default function SettingsView({
     renderInput,
     collapsedByArea,
     groupByArea,
-    allCollapsed,
-    collapseAll,
-    expandAll,
     normalizedQuery,
     toggleArea,
     uiPanelKeyValueTextSizeClass,
     values,
     setValues,
     dirtyRef,
-  } = useSettingsView({ searchQuery, onRegisterActions, mode, paymentsProviderId })
+  } = useSettingsView({ searchQuery, onRegisterActions: registerBaseActions, mode, paymentsProviderId })
+  const [searchFolds, setSearchFolds] = React.useState<{ query: string; areas: Record<string, boolean> }>({ query: '', areas: {} })
+  const readCollapsed = React.useCallback((area: string) => normalizedQuery
+    ? searchFolds.query === normalizedQuery && !!searchFolds.areas[area]
+    : !!collapsedByArea[area], [collapsedByArea, normalizedQuery, searchFolds])
+  const setAreaCollapsed = React.useCallback((area: string, next: boolean) => {
+    if (!normalizedQuery) return toggleArea(area, next)
+    setSearchFolds(previous => ({ query: normalizedQuery, areas: { ...(previous.query === normalizedQuery ? previous.areas : {}), [area]: next } }))
+  }, [normalizedQuery, toggleArea])
   const [isRestoringWorkspace, setIsRestoringWorkspace] = React.useState(false)
   const pushUiToast = useGraphStore(s => s.pushUiToast)
 
@@ -137,22 +150,7 @@ export default function SettingsView({
   }, [isRestoringWorkspace, pushUiToast])
   const uiIconScale = useGraphStore(s => s.uiIconScale)
   const uiIconStrokeWidth = useGraphStore(s => s.uiIconStrokeWidth)
-  const settingsHeaderRef = React.useRef<HTMLElement>(null)
-  React.useLayoutEffect(() => {
-    const header = settingsHeaderRef.current
-    const stack = header?.parentElement
-    if (!header || !stack) return
-    const measure = () => stack.style.setProperty('--kg-settings-chrome-block-size', `${header.getBoundingClientRect().height}px`)
-    measure()
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : undefined
-    observer?.observe(header, { box: 'border-box' })
-    return () => {
-      observer?.disconnect()
-      stack.style.removeProperty('--kg-settings-chrome-block-size')
-    }
-  }, [])
   const headerHasToolbarStrip = mode === 'all' || mode === 'payments'
-  const ktvHeaderLabels = React.useMemo(() => resolveSettingsKtvHeaderLabels(mode), [mode])
   const settingsTypeIconSizeClass = getIconSizeClass(uiIconScale)
   const normalizedChatProvider = React.useMemo(
     () => String(values.chatProvider || '').trim() || CHAT_DEFAULT_PROVIDER,
@@ -304,7 +302,7 @@ export default function SettingsView({
   const sectionDescriptors = React.useMemo<SettingsSectionDescriptor[]>(() => {
     const descriptors = groupByArea.map(([area, entries]) => ({
       area,
-      collapsed: normalizedQuery ? false : !!collapsedByArea[area],
+      collapsed: readCollapsed(area),
       entries,
       sectionMeta:
         INTEGRATIONS_SECTION_META[area]
@@ -315,7 +313,7 @@ export default function SettingsView({
     if (mode === 'all' && matchesCrossDeviceIdentityQuery(normalizedQuery)) {
       descriptors.unshift({
         area: CROSS_DEVICE_IDENTITY_SETTINGS_AREA,
-        collapsed: normalizedQuery ? false : !!collapsedByArea[CROSS_DEVICE_IDENTITY_SETTINGS_AREA],
+        collapsed: readCollapsed(CROSS_DEVICE_IDENTITY_SETTINGS_AREA),
         entries: [],
         sectionMeta: undefined,
         showDensityPresets: false,
@@ -324,7 +322,7 @@ export default function SettingsView({
     if (mode === 'all' && matchesDocumentStorageSyncQuery(normalizedQuery)) {
       descriptors.splice(descriptors[0]?.area === CROSS_DEVICE_IDENTITY_SETTINGS_AREA ? 1 : 0, 0, {
         area: DOCUMENT_STORAGE_SYNC_SETTINGS_AREA,
-        collapsed: normalizedQuery ? false : !!collapsedByArea[DOCUMENT_STORAGE_SYNC_SETTINGS_AREA],
+        collapsed: readCollapsed(DOCUMENT_STORAGE_SYNC_SETTINGS_AREA),
         entries: [],
         sectionMeta: undefined,
         showDensityPresets: false,
@@ -333,14 +331,14 @@ export default function SettingsView({
     if (mode === 'all' && matchesCanvasEmbedQuery(normalizedQuery)) {
       descriptors.push({
         area: CANVAS_EMBED_SETTINGS_AREA,
-        collapsed: normalizedQuery ? false : !!collapsedByArea[CANVAS_EMBED_SETTINGS_AREA],
+        collapsed: readCollapsed(CANVAS_EMBED_SETTINGS_AREA),
         entries: [],
         sectionMeta: undefined,
         showDensityPresets: false,
       })
     }
     return descriptors
-  }, [collapsedByArea, groupByArea, mode, normalizedQuery])
+  }, [groupByArea, mode, normalizedQuery, readCollapsed])
   const shouldRenderSourceFileManagementRows = React.useCallback((area: string) => {
     return mode === 'all'
       && area === 'Source File Management'
@@ -387,7 +385,7 @@ export default function SettingsView({
     )
   }, [normalizedQuery, setValues, shouldRenderSourceFileManagementRows, values])
   return (
-    <article className="min-h-full flex flex-col space-y-0">
+    <PanelDisclosureGroup group={sections.group}><article className="min-h-full flex flex-col space-y-0">
       <input
         ref={agenticOsLocalImportInputRef}
         type="file"
@@ -452,21 +450,6 @@ export default function SettingsView({
         </datalist>
       )}
       <section className="space-y-0">
-        <KeyTypeValueHeader
-          headerRef={settingsHeaderRef}
-          keyLabel={ktvHeaderLabels.keyLabel}
-          typeLabel={ktvHeaderLabels.typeLabel}
-          valueLabel={ktvHeaderLabels.valueLabel}
-          actions={(
-            <ExpandCollapseAllButton
-              allCollapsed={allCollapsed}
-              onExpandAll={expandAll}
-              onCollapseAll={collapseAll}
-              titleExpand="Expand all sections"
-              titleCollapse="Collapse all sections"
-            />
-          )}
-        />
         <KeyTypeValueSectionStack>
           {flowDetailsRuntime.status === 'unavailable' && (
             <section
@@ -520,13 +503,14 @@ export default function SettingsView({
             </section>
           )}
           {mode === 'all' && (
-            <WorkspaceTableModeControl />
+            <CollapsibleSection headingAs="h3" title="Workspace editor" defaultCollapsed={false} flushTop>
+              <WorkspaceTableModeControl />
+            </CollapsibleSection>
           )}
           <SettingsSections
             applyUiPanelDensityPreset={applyUiPanelDensityPreset}
             descriptors={sectionDescriptors}
             expanded={expanded}
-            normalizedQuery={normalizedQuery}
             rowActions={settingsRowActions}
             rowRefs={settingsRowRefs}
             rowStatus={settingsRowStatus}
@@ -534,17 +518,16 @@ export default function SettingsView({
             getAreaIntroItemCount={getSettingsAreaIntroItemCount}
             renderAreaIntro={renderSettingsAreaIntro}
             setExpanded={setExpanded}
-            flushFirstSectionTop={!headerHasToolbarStrip}
-            stickyOffset="var(--kg-settings-chrome-block-size, 0px)"
-            toggleArea={toggleArea}
+            flushFirstSectionTop={!headerHasToolbarStrip && !precedingSections}
+            stickyOffset="0px"
+            toggleArea={setAreaCollapsed}
             values={values}
           />
           {mode === 'all' && (
             <CollapsibleSection
               headingAs="h3"
               title="Resets and data"
-              collapsed={false}
-              onToggle={() => void 0}
+              defaultCollapsed={false}
               className={UI_COLOR_DANGER_RED_BORDER}
             >
               <section className={`space-y-1 text-xs ${UI_THEME_TOKENS.text.primary}`}>
@@ -576,6 +559,6 @@ export default function SettingsView({
           )}
         </KeyTypeValueSectionStack>
       </section>
-    </article>
+    </article></PanelDisclosureGroup>
   )
 }

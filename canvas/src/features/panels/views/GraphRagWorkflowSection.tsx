@@ -35,9 +35,8 @@ export interface AgenticContextGraphContextUrlRowProps {
 
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 
-const graphRagWorkflowSummaryClassName = `space-y-0.5 text-xs ${UI_THEME_TOKENS.text.secondary}`
-const graphRagWorkflowRowClassName = `border-b ${UI_THEME_TOKENS.panel.divider}`
-const graphRagWorkflowSummaryContentClassName = `flex min-w-0 flex-wrap items-center gap-1 text-xs ${UI_THEME_TOKENS.text.secondary} w-full`
+const graphRagWorkflowSummaryClassName = `min-w-0 ${UI_THEME_TOKENS.text.secondary}`
+const graphRagWorkflowSummaryContentClassName = `flex min-w-0 flex-wrap items-center gap-[var(--agentic-control-padding-block)] ${UI_THEME_TOKENS.text.secondary} w-full`
 const graphRagWorkflowDelimiterClassName = UI_THEME_TOKENS.text.tertiary
 
 export function AgenticContextGraphContextUrlRow({
@@ -165,7 +164,6 @@ export function GraphRagWorkflowSection({
     >
       <KeyTypeValueStaticRow
         layout="keyValue"
-        className={graphRagWorkflowRowClassName}
         keyNode={<span className="break-words">{UI_COPY.graphRagWorkflowRowLabel}</span>}
         valueNode={(
           <Tooltip
@@ -258,7 +256,7 @@ export function GraphRagWorkflowSection({
         onToggle={onToggleTracingCollapsed}
         stickyOffset="1.5rem"
       >
-        <section className={`space-y-2 text-xs ${UI_THEME_TOKENS.text.secondary}`}>
+        <section className="agentic-panel-section-description space-y-2">
           <section>
             {UI_COPY.graphRagWorkflowLastTraversalLabel}{' '}
             {lastTraversal

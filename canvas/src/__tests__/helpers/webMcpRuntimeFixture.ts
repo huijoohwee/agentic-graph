@@ -112,7 +112,7 @@ export const publishMockWebMcpLocalSurfaceSnapshots = (): void => {
     searchVisible: true,
     searchQuery: 'browser api',
     searchPlaceholder: 'Search settings',
-    footerLabel: 'MCP',
+    footerLabel: null,
     traversalChip: { modeLabel: 'AgenticRAG', edgesLabel: '1 edge', nodesLabel: '2 nodes' },
     sharedActions: {
       hasApply: true,

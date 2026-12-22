@@ -19,7 +19,7 @@ export function DesignWireframeSettings(props: { collapsed?: boolean; onToggle?:
   return (
     <CollapsibleSection title="Design wireframe" headingAs="h3" collapsed={props.collapsed} onToggle={props.onToggle} defaultCollapsed={false} stickyHeader={false}>
       <>
-        <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+        <section className="agentic-panel-section-description">
           Controls for webpage source-url wireframes (layout fidelity, grouping cues, label readability).
         </section>
         <ToggleRow label="Show edges" value={settings.showEdges} onChange={v => setSettings({ showEdges: v })} />

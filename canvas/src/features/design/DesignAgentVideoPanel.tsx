@@ -14,8 +14,6 @@ import { UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME } from '@/lib/ui/responsiveE
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
 
-const DESIGN_AGENT_VIDEO_METRIC_GRID_CLASS_NAME = 'grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4'
-
 const formatTimelineSeconds = (ms: number): string => {
   const seconds = Math.max(0, Math.round(ms / 100) / 10)
   return `${seconds.toFixed(seconds % 1 === 0 ? 0 : 1)}s`
@@ -129,7 +127,7 @@ export function DesignAgentVideoPanel({ active }: { active: boolean }) {
           <span>{rendering ? 'Rendering' : 'Render MP4'}</span>
         </button>
       }>
-        <dl className={DESIGN_AGENT_VIDEO_METRIC_GRID_CLASS_NAME}>
+        <dl className="agentic-panel-metric-grid">
           {[
             ['Engine', stagedArtifact.renderSpec.engineHint || 'canvas-2d'],
             ['Frames', Math.ceil((stagedArtifact.renderSpec.durationMs / 1000) * stagedArtifact.renderSpec.fps)],
@@ -138,16 +136,16 @@ export function DesignAgentVideoPanel({ active }: { active: boolean }) {
             ['Assets', stagedArtifact.manifest.assets.length],
             ['Output', previewUrl ? 'video/mp4' : 'staged'],
           ].map(([label, value]) => (
-            <section key={String(label)} className={cn('rounded border px-2 py-1', UI_THEME_TOKENS.panel.border)}>
+            <section key={String(label)} className={cn('agentic-panel-section-content rounded border py-[var(--agentic-control-padding-block)]', UI_THEME_TOKENS.panel.border)}>
               <dt className={UI_THEME_TOKENS.text.tertiary}>{label}</dt>
               <dd className={cn('m-0 mt-0.5 truncate font-mono text-xs', UI_THEME_TOKENS.text.primary)}>{value}</dd>
             </section>
           ))}
         </dl>
-        <section className="grid min-w-0 gap-x-2 xl:grid-cols-2" aria-label="Agent video workspace">
+        <section className="min-w-0" aria-label="Agent video workspace">
           <CollapsibleSection headingAs="h4" defaultCollapsed={false} stickyHeader={false}
             title={<span className="inline-flex items-center gap-1"><FileCode className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden />Workspace files</span>}>
-            <ol className="grid min-w-0 gap-1" aria-label="Design video workspace files">
+            <ol className="agentic-panel-section-content grid min-w-0 gap-1" aria-label="Design video workspace files">
               {stagedArtifact.manifest.workspaceFiles.map(file => (
                 <li key={file.path} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
                   <span className={cn('font-mono text-xs uppercase', UI_THEME_TOKENS.text.tertiary)}>{file.kind}</span>
@@ -159,7 +157,7 @@ export function DesignAgentVideoPanel({ active }: { active: boolean }) {
           </CollapsibleSection>
           <CollapsibleSection headingAs="h4" defaultCollapsed={false} stickyHeader={false}
             title={<span className="inline-flex items-center gap-1"><ListTree className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden />Compositions</span>}>
-            <ol className="grid min-w-0 gap-1" aria-label="Design video compositions">
+            <ol className="agentic-panel-section-content grid min-w-0 gap-1" aria-label="Design video compositions">
               {stagedArtifact.manifest.compositions.slice(0, 6).map(composition => (
                 <li key={composition.id} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
                   <span className={cn('font-mono text-xs', UI_THEME_TOKENS.text.tertiary)}>{composition.trackIndex}</span>
@@ -173,7 +171,7 @@ export function DesignAgentVideoPanel({ active }: { active: boolean }) {
           </CollapsibleSection>
           <CollapsibleSection headingAs="h4" defaultCollapsed={false} stickyHeader={false}
             title={<span className="inline-flex items-center gap-1"><Images className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden />Assets</span>}>
-            <ol className="grid min-w-0 gap-1" aria-label="Design video assets">
+            <ol className="agentic-panel-section-content grid min-w-0 gap-1" aria-label="Design video assets">
               {stagedArtifact.manifest.assets.slice(0, 6).map(asset => (
                 <li key={asset.id} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
                   <span className={cn('font-mono text-xs', UI_THEME_TOKENS.text.tertiary)}>{asset.kind}</span>
@@ -184,7 +182,7 @@ export function DesignAgentVideoPanel({ active }: { active: boolean }) {
           </CollapsibleSection>
           <CollapsibleSection headingAs="h4" defaultCollapsed={false} stickyHeader={false}
             title={<span className="inline-flex items-center gap-1"><Rows3 className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden />Timeline lanes</span>}>
-            <ol className="grid min-w-0 gap-1" aria-label="Design video timeline tracks">
+            <ol className="agentic-panel-section-content grid min-w-0 gap-1" aria-label="Design video timeline tracks">
               {stagedArtifact.manifest.timelineLanes.flatMap(lane => lane.tracks.slice(0, 6).map(track => (
                 <li key={`${lane.id}:${track.id}`} className={cn('grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded border px-2 py-1', UI_THEME_TOKENS.panel.border)}>
                   <span className={cn('font-mono text-xs', UI_THEME_TOKENS.text.tertiary)}>{track.trackIndex}</span>

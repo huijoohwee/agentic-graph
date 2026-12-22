@@ -1,14 +1,12 @@
 import React from 'react'
 import { PanelCode } from '@/features/panels/ui/PanelText';
 import CollapsibleSection from '@/features/panels/ui/CollapsibleSection';
-import { KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME } from 'grph-shared/ui/keyTypeValueRows'
 import { HELP_STEP_COPY } from '@/features/panels/config';
 import {
   loadMainPanelHelpShortcutTexts,
   type MainPanelHelpShortcutText,
 } from '@/features/panels/mainPanelHelpShortcuts'
 import { UI_COPY } from '@/lib/config';
-import { useGraphStore } from '@/hooks/useGraphStore';
 import {
   uiPrimaryPillActiveClassName,
   uiToolbarButtonMutedClassName,
@@ -65,12 +63,6 @@ export function HelpShortcutsSection({
   onLaunchSpotlight,
   flushTop = false,
 }: HelpShortcutsSectionProps) {
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME,
-  );
-  const uiPanelTextFontClass = useGraphStore(
-    s => s.uiPanelTextFontClass || 'font-sans',
-  );
 
   const shortcutsText = React.useMemo(() => shortcuts.join('\n'), [shortcuts]);
   const normalizedQuery = React.useMemo(() => normalizeText(searchQuery).trim(), [searchQuery])
@@ -124,13 +116,13 @@ export function HelpShortcutsSection({
       flushTop={flushTop}
     >
       {HELP_STEP_COPY.shortcuts.descriptionShort && (
-        <p className={`${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.secondary} mb-2`}>
+        <p className="agentic-panel-section-description">
           {HELP_STEP_COPY.shortcuts.descriptionShort}
         </p>
       )}
 
       <section className="mb-3" aria-label="Shortcut precedence rules">
-        <p className={`${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.secondary} mb-1`}>
+        <p className="agentic-panel-section-description">
           Precedence rules
         </p>
         <HelpKtvRows>
@@ -153,7 +145,7 @@ export function HelpShortcutsSection({
 
       <section aria-label="Canvas shortcuts" className="mb-3">
         <header className="flex items-center justify-between gap-2 mb-2">
-          <p className={`${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.secondary}`}>
+          <p className="agentic-panel-section-description">
             Canvas shortcuts
           </p>
           <nav aria-label="Shortcut categories" className="flex flex-wrap gap-1">
@@ -218,7 +210,7 @@ export function HelpShortcutsSection({
 
       <section aria-label="3D and XR shortcuts" className="mb-3" data-kg-help-xr-shortcuts="1">
         <header className="mb-2">
-          <p className={`${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.secondary}`}>
+          <p className="agentic-panel-section-description">
             3D / XR shortcuts
           </p>
         </header>
@@ -264,7 +256,7 @@ export function HelpShortcutsSection({
 
       {otherShortcuts.length > 0 && (
         <section aria-label="Other shortcuts" className="mb-3">
-          <p className={`${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.secondary} mb-1`}>
+          <p className="agentic-panel-section-description">
             Other shortcuts
           </p>
           <HelpKtvRows>

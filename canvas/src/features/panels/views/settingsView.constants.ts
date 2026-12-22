@@ -38,41 +38,12 @@ import { MIROMIND_MCP_DOC_AREA, MIROMIND_MCP_DOCS_URL } from './miromindMcpApiDo
 import { AGENTIC_OS_VDEOXPLN_DOC_AREA } from './vdeoxplnMcpApiDocs'
 import { VIDEODB_MCP_DOC_AREA, VIDEODB_MCP_DOCS_URL } from './videodbMcpApiDocs'
 import { STRIPE_MCP_DOCS_URL } from 'grph-shared/payments/stripeMcpSsot'
-import { KTV_DEFAULT_HEADER_LABELS, type KtvHeaderLabels } from 'grph-shared/ui/keyTypeValueRows'
 
 export const SETTINGS_REGISTRY_BY_KEY = new Map(settingsRegistry.map(setting => [setting.key, setting] as const))
 export const ACTIVE_WORKSPACE_SYNC_MAX_ATTEMPTS = 8
 export const ACTIVE_WORKSPACE_SYNC_RETRY_MS = 250
 
 export type SettingsViewMode = 'all' | 'integrations' | 'payments' | 'maps' | 'mcp'
-
-export type SettingsKtvHeaderLabels = KtvHeaderLabels
-
-export type SettingsViewModeConfig = Readonly<{
-  ktvHeaderLabels: SettingsKtvHeaderLabels
-}>
-
-export const SETTINGS_DEFAULT_KTV_HEADER_LABELS: SettingsKtvHeaderLabels = KTV_DEFAULT_HEADER_LABELS
-
-export const SETTINGS_MCP_KTV_HEADER_LABELS: SettingsKtvHeaderLabels = {
-  ...SETTINGS_DEFAULT_KTV_HEADER_LABELS,
-  valueLabel: SETTINGS_DEFAULT_KTV_HEADER_LABELS.valueLabel,
-}
-
-export const SETTINGS_VIEW_MODE_CONFIG_BY_MODE: Readonly<Record<SettingsViewMode, SettingsViewModeConfig>> = {
-  all: { ktvHeaderLabels: SETTINGS_DEFAULT_KTV_HEADER_LABELS },
-  integrations: { ktvHeaderLabels: SETTINGS_DEFAULT_KTV_HEADER_LABELS },
-  payments: { ktvHeaderLabels: SETTINGS_DEFAULT_KTV_HEADER_LABELS },
-  maps: { ktvHeaderLabels: SETTINGS_DEFAULT_KTV_HEADER_LABELS },
-  mcp: { ktvHeaderLabels: SETTINGS_MCP_KTV_HEADER_LABELS },
-}
-
-export function resolveSettingsKtvHeaderLabels(mode: SettingsViewMode): SettingsKtvHeaderLabels {
-  return (
-    SETTINGS_VIEW_MODE_CONFIG_BY_MODE[mode]
-    || SETTINGS_VIEW_MODE_CONFIG_BY_MODE.all
-  ).ktvHeaderLabels
-}
 
 export type SectionMeta = Readonly<{
   docsUrl?: string

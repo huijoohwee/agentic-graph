@@ -37,15 +37,17 @@ export const testGeospatialPanelCompositionSplit = () => {
     'coercePanelTypography',
     'Expected Geo panel composition to derive typography from the shared contract',
   )
-  for (const marker of ['GeoPanelKtvRow', 'GeospatialPanelDisplayControls', 'GeospatialPanelDatasetControls']) {
+  for (const marker of ['GeospatialPanelDisplayControls', 'GeospatialPanelDatasetControls']) {
     expectSourceMarker(
       sourceByOwner.host,
       marker,
       `Expected GeospatialPanelHost to compose ${marker}`,
     )
   }
+  expectSourceMarker(sourceByOwner.display, 'GeoPanelKtvRow', 'Expected display controls to compose shared Geo KTV rows')
+  expectSourceMarker(sourceByOwner.ui, 'className="agentic-panel-section-header"', 'Expected Geo section headings to reuse the shared panel header')
   for (const marker of ['keyNode="Key"', 'typeNode="Type"', 'valueNode="Value"']) {
-    expectSourceMarker(sourceByOwner.host, marker, `Expected Geo panel header marker ${marker}`)
+    if (sourceByOwner.host.includes(marker)) throw new Error(`Expected Geo panel to omit header marker ${marker}`)
   }
   expectSourceMarker(
     sourceByOwner.ui,

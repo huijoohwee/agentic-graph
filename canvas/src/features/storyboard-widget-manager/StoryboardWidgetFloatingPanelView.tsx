@@ -1,4 +1,4 @@
-import { PanelTabHeader, SettingsSectionHeader } from 'agentic-design-system/react/panels'
+import { CollapsibleSection, ExpandCollapseAllButton, PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { ArrowDownToDot, ArrowUpFromDot } from 'lucide-react'
 import { HorizontalResizeSeparatorHr } from '@/components/ui/VerticalResizeSeparatorHr'
@@ -7,9 +7,7 @@ import {
   useCanvasKeyTypeValueRuntime,
   useCanvasKeyTypeValueStaticRowProps,
 } from '@/features/panels/ui/canvasKeyTypeValueRuntime'
-import { KTV_STATUS_TEXT_CLASS_NAME } from 'grph-shared/ui/keyTypeValueRows'
 import {
-  KeyTypeValueHeader,
   KeyTypeValueSectionStack,
 } from 'grph-shared/react/keyTypeValueLayout'
 import { KeyTypeValueStaticRow } from 'grph-shared/react/keyTypeValueRow'
@@ -129,7 +127,7 @@ function StoryboardWidgetPortDetailRows({ row }: { row: StoryboardWidgetPortRow 
 
   if (!row) {
     return (
-      <section className={cn('px-1 py-2', KTV_STATUS_TEXT_CLASS_NAME)} data-kg-storyboard-widget-port-detail-empty="1">
+      <section className="agentic-panel-section-description" data-kg-storyboard-widget-port-detail-empty="1">
         Select an input or output row.
       </section>
     )
@@ -142,7 +140,7 @@ function StoryboardWidgetPortDetailRows({ row }: { row: StoryboardWidgetPortRow 
       data-kg-storyboard-widget-port-detail-node-id={row.nodeId}
       data-kg-storyboard-widget-port-detail-port-key={row.portKey}
     >
-      <KeyTypeValueHeader keyLabel="Property" typeLabel="Type" valueLabel="Value" />
+
       <KeyTypeValueSectionStack>
         <KeyTypeValueStaticRow
           {...compactStaticRowProps}
@@ -181,6 +179,7 @@ function StoryboardWidgetPortDetailRows({ row }: { row: StoryboardWidgetPortRow 
 }
 
 export function StoryboardWidgetFloatingPanelView() {
+  const sections = usePanelDisclosureGroup()
   const compactStaticRowProps = useCanvasKeyTypeValueStaticRowProps('compact')
   const graphData = useActiveGraphRenderData(true)
   const summary = React.useMemo(() => buildStoryboardWidgetPortRows(graphData), [graphData])
@@ -253,15 +252,15 @@ export function StoryboardWidgetFloatingPanelView() {
     })
   }, [readCurrentSplitHeightsPx])
 
-  const rowsPaneStyle = splitHeightsPx
+  const rowsPaneStyle = totalCount === 0 ? { flex: '0 0 auto' } : splitHeightsPx
     ? { flex: `0 0 ${splitHeightsPx.rows}px` }
     : { flex: '1 1 62%' }
-  const detailsPaneStyle = splitHeightsPx
+  const detailsPaneStyle = totalCount === 0 ? { flex: '1 1 auto' } : splitHeightsPx
     ? { flex: `1 1 ${splitHeightsPx.details}px` }
     : { flex: '0 1 38%' }
 
   return (
-    <section
+    <PanelDisclosureGroup group={sections.group}><section
       className="agentic-panel-tab-layout"
       aria-label="Storyboard Widget inputs and outputs"
       data-kg-storyboard-widget-floating-panel="1"
@@ -269,77 +268,83 @@ export function StoryboardWidgetFloatingPanelView() {
       data-kg-storyboard-widget-input-count={summary.inputCount}
       data-kg-storyboard-widget-output-count={summary.outputCount}
     >
-      <PanelTabHeader title="Storyboard Widget" subtitle={<span data-kg-storyboard-widget-port-summary="1">
-        {summary.inputCount} inputs, {summary.outputCount} outputs, {summary.connectedCount} connected
-      </span>} />
-      <section className="agentic-panel-tab-body" data-kg-storyboard-widget-port-split="1">
-        <section
-          ref={rowsPaneRef}
-          className="min-h-0 overflow-hidden"
-          style={rowsPaneStyle}
-          data-kg-storyboard-widget-port-list-pane="1"
-        >
-          <section ref={listRef} className={cn(UI_RESPONSIVE_FLOATING_PANEL_SCROLL_CLASSNAME, 'h-full min-h-0 px-1 pb-2')} data-kg-storyboard-widget-port-list="1">
-            <KeyTypeValueHeader keyLabel="Node" typeLabel="Port" valueLabel="Key / edges" />
-            {totalCount > 0 ? (
-              <KeyTypeValueSectionStack>
-                {summary.rows.map(row => (
-                  <StoryboardWidgetPortRowView
-                    key={row.key}
-                    row={row}
-                    selected={selectedRowKey === row.key}
-                    selectionActive={!!selectedRowKey}
-                    onSelect={handleSelectRow}
-                    staticRowProps={compactStaticRowProps}
-                  />
-                ))}
-              </KeyTypeValueSectionStack>
-            ) : (
-              <section className={cn('px-1 py-2', KTV_STATUS_TEXT_CLASS_NAME)}>
-                No Storyboard Widget inputs or outputs.
+      <PanelTabHeader title="Storyboard Widget" actions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onCollapseAll={sections.collapseAll} onExpandAll={sections.expandAll} /> : undefined} />
+      <section className="agentic-panel-tab-body" data-agentic-tab-viewport="true">
+        <section className="flex min-h-0 flex-col">
+          <p className="agentic-panel-section-description" data-kg-storyboard-widget-port-summary="1">
+            {summary.inputCount} inputs, {summary.outputCount} outputs, {summary.connectedCount} connected
+          </p>
+          <section className="flex min-h-0 flex-1 flex-col" data-kg-storyboard-widget-port-split="1">
+            <section
+              ref={rowsPaneRef}
+              className="min-h-0 overflow-hidden"
+              style={rowsPaneStyle}
+              data-kg-storyboard-widget-port-list-pane="1"
+            >
+              <section ref={listRef} className={cn(UI_RESPONSIVE_FLOATING_PANEL_SCROLL_CLASSNAME, 'h-full min-h-0')} data-kg-storyboard-widget-port-list="1">
+
+                {totalCount > 0 ? (
+                  <KeyTypeValueSectionStack>
+                    {summary.rows.map(row => (
+                      <StoryboardWidgetPortRowView
+                        key={row.key}
+                        row={row}
+                        selected={selectedRowKey === row.key}
+                        selectionActive={!!selectedRowKey}
+                        onSelect={handleSelectRow}
+                        staticRowProps={compactStaticRowProps}
+                      />
+                    ))}
+                  </KeyTypeValueSectionStack>
+                ) : (
+                  <section className="agentic-panel-section-description">
+                    No Storyboard Widget inputs or outputs.
+                  </section>
+                )}
               </section>
-            )}
+            </section>
+            <HorizontalResizeSeparatorHr
+              ref={resizeHandleRef}
+              ariaLabel="Resize Storyboard Widget rows and details"
+              className="kg-storyboard-widget-floating-panel-split-resize"
+              data-kg-storyboard-widget-port-split-resize="1"
+              tabIndex={0}
+            />
+            <section
+              ref={detailsPaneRef}
+              className={cn(UI_RESPONSIVE_FLOATING_PANEL_SCROLL_CLASSNAME, 'min-h-0')}
+              style={detailsPaneStyle}
+              data-kg-storyboard-widget-port-detail-panel="1"
+            >
+              <CollapsibleSection headingAs="h3" title="Details" defaultCollapsed={false} actions={
+                selectedRow && <output className={cn('truncate text-xs', UI_THEME_TOKENS.text.secondary)}>
+                  {selectedRow.connectedEdgeCount} edges
+                </output>
+              }>
+                <VideoAgentValidationImportControls
+                  runtimeInput={graphData}
+                  optionMode="import"
+                  importUrlFallback={importUrlFallback}
+                  importUrlOpts={STORYBOARD_VIDEO_AGENT_VALIDATION_IMPORT_OPTIONS}
+                  containerClassName="agentic-panel-section-content grid gap-[var(--agentic-control-padding-block)]"
+                  fieldClassName="agentic-form-control w-full min-w-0"
+                  textAreaClassName="agentic-form-control w-full min-w-0 resize-y"
+                  actionClassName="agentic-toolbar-item"
+                  containerAriaLabel="Storyboard Widget video-agent validation import controls"
+                  docPathAriaLabel="Storyboard Widget video-agent validation document path"
+                  urlsAriaLabel="Storyboard Widget video-agent validation import URLs"
+                  actionsAriaLabel="Storyboard Widget video-agent validation URL actions"
+                  optionAriaLabel={option => `Import validation ${option.label}`}
+                  optionButtonLabel={option => `Import ${option.label}`}
+                  showFieldLabels
+                  storyboardWidgetDataHook
+                />
+                <StoryboardWidgetPortDetailRows row={selectedRow} />
+              </CollapsibleSection>
+            </section>
           </section>
         </section>
-        <HorizontalResizeSeparatorHr
-          ref={resizeHandleRef}
-          ariaLabel="Resize Storyboard Widget rows and details"
-          className="kg-storyboard-widget-floating-panel-split-resize"
-          data-kg-storyboard-widget-port-split-resize="1"
-          tabIndex={0}
-        />
-        <section
-          ref={detailsPaneRef}
-          className={cn(UI_RESPONSIVE_FLOATING_PANEL_SCROLL_CLASSNAME, 'min-h-0 px-1 pb-2 pt-1')}
-          style={detailsPaneStyle}
-          data-kg-storyboard-widget-port-detail-panel="1"
-        >
-          <SettingsSectionHeader headingAs="h3" title="Details" actions={
-            selectedRow && <output className={cn('truncate text-xs', UI_THEME_TOKENS.text.secondary)}>
-              {selectedRow.connectedEdgeCount} edges
-            </output>
-          } />
-          <VideoAgentValidationImportControls
-            runtimeInput={graphData}
-            optionMode="import"
-            importUrlFallback={importUrlFallback}
-            importUrlOpts={STORYBOARD_VIDEO_AGENT_VALIDATION_IMPORT_OPTIONS}
-            containerClassName={cn('grid gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg, UI_THEME_TOKENS.text.secondary)}
-            fieldClassName={cn('min-h-8 min-w-0 rounded border px-2 py-1 text-xs', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.text)}
-            textAreaClassName={cn('min-h-16 min-w-0 rounded border px-2 py-1 text-xs', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.text)}
-            actionClassName={cn('min-h-8 rounded border px-2 text-xs', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
-            containerAriaLabel="Storyboard Widget video-agent validation import controls"
-            docPathAriaLabel="Storyboard Widget video-agent validation document path"
-            urlsAriaLabel="Storyboard Widget video-agent validation import URLs"
-            actionsAriaLabel="Storyboard Widget video-agent validation URL actions"
-            optionAriaLabel={option => `Import validation ${option.label}`}
-            optionButtonLabel={option => `Import ${option.label}`}
-            showFieldLabels
-            storyboardWidgetDataHook
-          />
-          <StoryboardWidgetPortDetailRows row={selectedRow} />
-        </section>
       </section>
-    </section>
+    </section></PanelDisclosureGroup>
   )
 }

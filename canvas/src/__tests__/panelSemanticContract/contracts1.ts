@@ -153,7 +153,7 @@ export const testPanelShellUsesResponsiveRowScrolling = () => {
     !toolbarStyles.includes('uiToolbarAreaStackClassName') ||
     !toolbarStyles.includes('uiToolbarAreaActionRowClassName') ||
     !toolbarStyles.includes('uiToolbarAreaWrapActionRowClassName') ||
-    !toolbarStyles.includes('uiToolbarSettingsPanelBodyClassName') ||
+    toolbarStyles.includes('uiToolbarSettingsPanelBodyClassName') ||
     !toolbarStyles.includes('uiToolbarSettingsPanelSubsectionClassName') ||
     !toolbarStyles.includes('uiToolbarSettingsPanelFooterClassName') ||
     !toolbarStyles.includes('uiToolbarSettingsPanelActionGroupClassName') ||
@@ -161,7 +161,6 @@ export const testPanelShellUsesResponsiveRowScrolling = () => {
     !responsiveCss.includes('.kg-toolbar-area-stack') ||
     !responsiveCss.includes('.kg-toolbar-area-action-row') ||
     !responsiveCss.includes('--kg-toolbar-area-action-row-gap') ||
-    !toolbarStyles.includes("uiToolbarSettingsPanelBodyClassName = 'agentic-panel-section-body'") ||
     !responsiveCss.includes('.kg-toolbar-settings-panel-subsection') ||
     !responsiveCss.includes('.kg-toolbar-settings-panel-footer') ||
     !responsiveCss.includes('.kg-toolbar-settings-panel-action-group') ||

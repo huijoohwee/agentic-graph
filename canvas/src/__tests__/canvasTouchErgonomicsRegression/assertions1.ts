@@ -276,8 +276,6 @@ export function assertPhase1(fixture: SourceFixture) {
     !responsiveElementClassesText.includes('UI_RESPONSIVE_PANEL_HEADER_ACTIONS_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_PANEL_HEADER_SECONDARY_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_WIDE_PANEL_HEADER_SECONDARY_CLASSNAME') ||
-    !responsiveElementClassesText.includes('UI_RESPONSIVE_DESIGN_PANEL_HEADER_ROW_CLASSNAME') ||
-    !responsiveElementClassesText.includes('UI_RESPONSIVE_DESIGN_PANEL_SEARCH_BLOCK_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_DESIGN_PANEL_CONTENT_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME') ||

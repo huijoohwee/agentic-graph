@@ -1,6 +1,5 @@
 import React from 'react'
 import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import type { GraphSchema } from '@/lib/graph/schema'
 import {
@@ -156,7 +155,7 @@ export function EdgeTypesRendererSettings(props: {
   return (
     <CollapsibleSection title="Edge Types" headingAs="h3" collapsed={props.collapsed} onToggle={props.onToggle} defaultCollapsed={false} stickyHeader={false}>
       <>
-        <section className={`text-xs ${UI_THEME_TOKENS.text.secondary} leading-snug`}>
+        <section className="agentic-panel-section-description">
           Applies globally to Flowchart, Flow Canvas, Design, Storyboard Widget, document modes, 2D/3D/geospatial surfaces, and Text/Image/Video widgets. Default is Bezier with animated blue edges.
         </section>
         <ResponsiveSelectRow

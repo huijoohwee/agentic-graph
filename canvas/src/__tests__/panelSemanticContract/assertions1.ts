@@ -151,8 +151,10 @@ export function assertPhase1(fixture: SourceFixture) {
   }
 
   if (
-    !responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_HEADER_ROW_CLASSNAME') ||
-    !responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_SEARCH_BLOCK_CLASSNAME') ||
+    responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_HEADER_ROW_CLASSNAME') ||
+    responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_SEARCH_BLOCK_CLASSNAME') ||
+    responsiveCss.includes('.kg-design-panel-header-row') ||
+    responsiveCss.includes('.kg-design-panel-search-block') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_CONTENT_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME') ||
@@ -160,10 +162,6 @@ export function assertPhase1(fixture: SourceFixture) {
     !responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_TREE_ROW_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_ROW_ACTION_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_REORDER_ROW_CLASSNAME') ||
-    !responsiveCss.includes('.kg-design-panel-header-row') ||
-    !responsiveCss.includes('--kg-design-panel-header-row-padding-inline') ||
-    !responsiveCss.includes('.kg-design-panel-search-block') ||
-    !responsiveCss.includes('--kg-design-panel-search-block-padding-inline') ||
     !responsiveCss.includes('.kg-design-panel-search-field') ||
     !responsiveCss.includes('--kg-design-panel-search-field-padding-inline') ||
     !responsiveCss.includes('.kg-design-panel-content') ||
@@ -184,8 +182,8 @@ export function assertPhase1(fixture: SourceFixture) {
     !designLayersPanel.includes('UI_RESPONSIVE_DESIGN_PANEL_REORDER_ROW_CLASSNAME') ||
     designPanelTexts.some(text =>
       [
-        'UI_RESPONSIVE_DESIGN_PANEL_HEADER_ROW_CLASSNAME',
-        'UI_RESPONSIVE_DESIGN_PANEL_SEARCH_BLOCK_CLASSNAME',
+        'agentic-panel-section-header',
+        'agentic-panel-section-content',
         'UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME',
         'UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME',
         'UI_RESPONSIVE_DESIGN_PANEL_ROW_ACTION_CLASSNAME',

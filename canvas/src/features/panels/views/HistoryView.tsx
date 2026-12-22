@@ -1,4 +1,4 @@
-import { PanelTabHeader } from 'agentic-design-system/react/panels'
+import { PanelTabHeader, SettingsSectionHeader } from 'agentic-design-system/react/panels'
 import { openWorkspaceProjectHome } from '@/features/workspace-project/WorkspaceProjectSource'
 import { selectAgentRunSource } from '@/features/agent-ready/agentRunInspectionStore'
 import React from 'react'
@@ -386,16 +386,14 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
       >
         {tab === 'history' && filteredRecent.length > 0 && (
           <section>
-            <h3 className="agentic-panel-title">
-              Recent Files
-            </h3>
+            <SettingsSectionHeader headingAs="h3" title="Recent Files" />
             <ul className="space-y-1">
               {filteredRecent.map(f => {
                 const Icon = getFileIcon(f.type)
                 return (
                   <li
                     key={f.id}
-                    className={`px-3 py-2 text-inherit flex items-center gap-3 rounded hover:${UI_THEME_TOKENS.table.rowHover} group`}
+                    className={`agentic-panel-section-content py-2 text-inherit flex items-center gap-3 rounded hover:${UI_THEME_TOKENS.table.rowHover} group`}
                   >
                     <Icon className={`${iconSizeClass} ${UI_THEME_TOKENS.text.secondary}`} strokeWidth={uiIconStrokeWidth} role="img" aria-label={`${f.type} file`} />
                     <section className="min-w-0 flex-1">
@@ -416,11 +414,9 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
 
         {tab === 'history' && (
           <section>
-          <h3 className="agentic-panel-title">
-            Edit History
-          </h3>
+          <SettingsSectionHeader headingAs="h3" title="Edit History" />
           {filteredHistory.length === 0 ? (
-            <section className={`px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.tertiary}`}>{UI_COPY.historyNoHistoryYet}</section>
+            <p className="agentic-panel-section-description" role="status">{UI_COPY.historyNoHistoryYet}</p>
           ) : (
             <ul className="space-y-1">
               {filteredHistory.map((h) => {
@@ -429,7 +425,7 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
                 return (
                 <li
                   key={h.id}
-                  className={`group px-3 py-2 text-inherit flex items-center justify-between rounded ${
+                  className={`agentic-panel-section-content group py-2 text-inherit flex items-center justify-between rounded ${
                     isSelected ? uiSelectedRowStateClassName(true) : `hover:${UI_THEME_TOKENS.table.rowHover}`
                   }`}
                 >
@@ -466,11 +462,9 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
 
         {tab === 'log' && (
           <section>
-            <h3 className="agentic-panel-title">
-              {UI_LABELS.log}
-            </h3>
+            <SettingsSectionHeader headingAs="h3" title={UI_LABELS.log} />
             {hasRelayLogEntries ? (
-              <section className="mb-2 flex items-center gap-2">
+              <section className="agentic-panel-section-content mb-2 flex items-center gap-2">
                 <button
                   type="button"
                   data-kg-history-log-filter="all"
@@ -490,28 +484,28 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
               </section>
             ) : null}
             {filteredLog.length === 0 ? (
-              <section className={`px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.tertiary}`}>No log entries.</section>
+              <p className="agentic-panel-section-description" role="status">No log entries.</p>
             ) : (
               <section className={`rounded border ${UI_THEME_TOKENS.panel.border} overflow-hidden`}>
                 <table className="w-full text-inherit" aria-label="History Log Table">
                   <thead className={`${UI_THEME_TOKENS.panel.bg} border-b ${UI_THEME_TOKENS.panel.border}`}>
                     <tr>
-                      <th className={`text-left px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Timestamp</th>
-                      <th className={`text-left px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Message</th>
-                      <th className={`text-left px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Source</th>
-                      <th className={`text-left px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Kind</th>
+                      <th className={`text-left agentic-panel-section-content py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Timestamp</th>
+                      <th className={`text-left agentic-panel-section-content py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Message</th>
+                      <th className={`text-left agentic-panel-section-content py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Source</th>
+                      <th className={`text-left agentic-panel-section-content py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Kind</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredLog.map(row => (
                       <tr key={row.id} className={`hover:${UI_THEME_TOKENS.table.rowHover}`}>
-                        <td className={`px-3 py-2 align-top text-inherit ${UI_THEME_TOKENS.text.tertiary} whitespace-nowrap`}>{formatTimestamp(row.tsMs)}</td>
-                        <td className={`px-3 py-2 align-top ${UI_THEME_TOKENS.text.primary} break-words`}>
+                        <td className={`agentic-panel-section-content py-2 align-top text-inherit ${UI_THEME_TOKENS.text.tertiary} whitespace-nowrap`}>{formatTimestamp(row.tsMs)}</td>
+                        <td className={`agentic-panel-section-content py-2 align-top ${UI_THEME_TOKENS.text.primary} break-words`}>
                           <section>{row.message}</section>
                           <UiActionButtons actions={row.actions} className="mt-2" />
                         </td>
-                        <td className={`px-3 py-2 align-top text-inherit ${UI_THEME_TOKENS.text.tertiary} whitespace-nowrap`}>{row.source || ''}</td>
-                        <td className={`px-3 py-2 align-top text-inherit ${UI_THEME_TOKENS.text.secondary} whitespace-nowrap`}>{row.kind}</td>
+                        <td className={`agentic-panel-section-content py-2 align-top text-inherit ${UI_THEME_TOKENS.text.tertiary} whitespace-nowrap`}>{row.source || ''}</td>
+                        <td className={`agentic-panel-section-content py-2 align-top text-inherit ${UI_THEME_TOKENS.text.secondary} whitespace-nowrap`}>{row.kind}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -522,20 +516,18 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
         )}
         {tab === 'chat' && (
           <section>
-            <h3 className="agentic-panel-title">
-              Chat
-            </h3>
+            <SettingsSectionHeader headingAs="h3" title="Chat" />
             {filteredChatLogs.length === 0 ? (
-              <section className={`px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.tertiary}`}>No chat entries.</section>
+              <p className="agentic-panel-section-description" role="status">No chat entries.</p>
             ) : (
               <section className={`rounded border ${UI_THEME_TOKENS.panel.border} overflow-hidden`}>
                 <table className="w-full text-inherit" aria-label="Chat Exchange Table">
                   <thead className={`${UI_THEME_TOKENS.panel.bg} border-b ${UI_THEME_TOKENS.panel.border}`}>
                     <tr>
-                      <th className={`text-left px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>User Request / AI Response</th>
-                      <th className={`text-left px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Snippet</th>
-                      <th className={`text-left px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Timestamp</th>
-                      <th className={`text-left px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Status</th>
+                      <th className={`text-left agentic-panel-section-content py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>User Request / AI Response</th>
+                      <th className={`text-left agentic-panel-section-content py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Snippet</th>
+                      <th className={`text-left agentic-panel-section-content py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Timestamp</th>
+                      <th className={`text-left agentic-panel-section-content py-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -544,11 +536,11 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
                       return (
                         <React.Fragment key={row.id}>
                           <tr className={`hover:${UI_THEME_TOKENS.table.rowHover}`}>
-                            <td className={`px-3 py-2 align-top ${UI_THEME_TOKENS.text.primary} break-words`}>
+                            <td className={`agentic-panel-section-content py-2 align-top ${UI_THEME_TOKENS.text.primary} break-words`}>
                               <section className="font-medium">User: {row.request || '—'}</section>
                               <section className={`mt-1 ${UI_THEME_TOKENS.text.secondary}`}>AI: {row.response || '—'}</section>
                             </td>
-                            <td className="px-3 py-2 align-top">
+                            <td className="agentic-panel-section-content py-2 align-top">
                               <button
                                 type="button"
                                 className={`App-toolbar__btn text-inherit ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
@@ -560,12 +552,12 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
                               </button>
                               <section className={`mt-1 text-inherit ${UI_THEME_TOKENS.text.tertiary}`}>{row.snippet || '—'}</section>
                             </td>
-                            <td className={`px-3 py-2 align-top text-inherit ${UI_THEME_TOKENS.text.tertiary} whitespace-nowrap`}>{formatTimestamp(row.tsMs)}</td>
-                            <td className={`px-3 py-2 align-top text-inherit ${UI_THEME_TOKENS.text.secondary} whitespace-nowrap`}>{row.status}</td>
+                            <td className={`agentic-panel-section-content py-2 align-top text-inherit ${UI_THEME_TOKENS.text.tertiary} whitespace-nowrap`}>{formatTimestamp(row.tsMs)}</td>
+                            <td className={`agentic-panel-section-content py-2 align-top text-inherit ${UI_THEME_TOKENS.text.secondary} whitespace-nowrap`}>{row.status}</td>
                           </tr>
                           {isExpanded && (
                             <tr className={`${UI_THEME_TOKENS.panel.bg}`}>
-                              <td colSpan={4} className={`px-3 py-2 text-inherit ${UI_THEME_TOKENS.text.primary} border-t ${UI_THEME_TOKENS.panel.border}`}>
+                              <td colSpan={4} className={`agentic-panel-section-content py-2 text-inherit ${UI_THEME_TOKENS.text.primary} border-t ${UI_THEME_TOKENS.panel.border}`}>
                                 <section className="space-y-2">
                                   <section>
                                     <section className={`font-semibold ${UI_THEME_TOKENS.text.secondary}`}>User Request</section>

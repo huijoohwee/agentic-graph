@@ -1,7 +1,6 @@
 import React from 'react';
 import type { HelpStepKey } from '@/features/panels/config';
 import {
-  KeyTypeValueHeader,
   KeyTypeValueSectionStack,
 } from 'grph-shared/react/keyTypeValueLayout';
 import { shouldFlushKeyTypeValueSectionTop } from 'grph-shared/ui/keyTypeValueRows';
@@ -24,6 +23,7 @@ interface HelpSectionsProps {
   onLaunchSpotlight: () => void;
   onOpenStoryboardWidgetManagerTab: () => void;
   onOpenSettingsTab: () => void;
+  iconExtras?: React.ReactNode;
 }
 
 export function HelpSections({
@@ -36,10 +36,11 @@ export function HelpSections({
   onLaunchSpotlight,
   onOpenStoryboardWidgetManagerTab,
   onOpenSettingsTab,
+  iconExtras,
 }: HelpSectionsProps) {
   return (
     <section className="mt-0" aria-label="Help sections">
-      <KeyTypeValueHeader />
+
       <KeyTypeValueSectionStack>
         <HelpShortcutsSection
           collapsed={collapsedBySection.shortcuts}
@@ -76,7 +77,7 @@ export function HelpSections({
           collapsed={collapsedBySection.icons}
           onToggle={next => onToggleSection('icons', next)}
           onOpenSettingsTab={onOpenSettingsTab}
-        />
+        >{iconExtras}</HelpIconsSection>
       </KeyTypeValueSectionStack>
     </section>
   );

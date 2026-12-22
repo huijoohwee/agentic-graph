@@ -47,13 +47,13 @@ export function LearningOfflineControls({ purpose = 'learning' }: { purpose?: 'l
     url.searchParams.set('openEditorWorkspace', '1'); location.assign(url.href)
   }
   return <CollapsibleSection headingAs="h3" title={`Offline ${label}`} stickyHeader={false}>
-    <p>{purpose === 'workspace' ? 'Install the application assets while connected. Save your editable source in this browser workspace before reopening, then verify the saved source after reopening offline. The previous complete installation is retained for recovery; browser storage can still be evicted.' : studio ? 'Install the application assets while connected. Save the editable scene source separately and verify it after reopening. The previous complete installation is retained for recovery; browser storage can still be evicted.' : 'Install the application assets while connected. Source and debriefs stay in this browser. The previous complete installation is retained for recovery; browser storage can still be evicted.'}</p>
+    <p className="agentic-panel-section-description">{purpose === 'workspace' ? 'Install the application assets while connected. Save your editable source in this browser workspace before reopening, then verify the saved source after reopening offline. The previous complete installation is retained for recovery; browser storage can still be evicted.' : studio ? 'Install the application assets while connected. Save the editable scene source separately and verify it after reopening. The previous complete installation is retained for recovery; browser storage can still be evicted.' : 'Install the application assets while connected. Source and debriefs stay in this browser. The previous complete installation is retained for recovery; browser storage can still be evicted.'}</p>
     <nav aria-label="Offline installation controls" className="flex min-w-0 flex-wrap items-center gap-2 p-2">
       <button className={buttonClass} disabled={busy} onClick={() => void act('install')}>Install offline {label}</button>
       <button className={buttonClass} disabled={busy} onClick={() => void act('verify')}>Verify installation</button>
       <button className={buttonClass} disabled={busy} onClick={() => void act('recover')}>Recover previous installation</button>
       <button className={buttonClass} disabled={busy || !evidence} onClick={open}>Open verified offline workspace</button>
     </nav>
-    {notice ? <p role="status">{notice}</p> : null}
+    {notice ? <p className="agentic-panel-section-description" role="status">{notice}</p> : null}
   </CollapsibleSection>
 }

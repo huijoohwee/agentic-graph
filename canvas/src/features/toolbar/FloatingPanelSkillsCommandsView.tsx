@@ -253,20 +253,20 @@ export function FloatingPanelSkillsCommandsView({
     >
       <div ref={headerHost} />
       <section className="agentic-skills-body" tabIndex={-1} data-kg-floating-panel-catalog-body="skills-commands" data-kg-floating-panel-skills-commands-list="1" aria-label="Skills & Commands catalog">
-        {selectionError ? <p role="alert">{selectionError}</p> : null}
+        {selectionError ? <p className="agentic-panel-section-content" role="alert">{selectionError}</p> : null}
         {mcpTarget.status === 'loading' ? (
-          <p role="status" data-kg-floating-panel-skills-commands-mcp-feedback="loading">
+          <p className="agentic-panel-section-description" role="status" data-kg-floating-panel-skills-commands-mcp-feedback="loading">
             Resolving source-backed invocation…
           </p>
         ) : null}
         {mcpTarget.status === 'blocked' ? (
-          <p role="alert" data-kg-floating-panel-skills-commands-mcp-feedback="blocked">
+          <p className="agentic-panel-section-content" role="alert" data-kg-floating-panel-skills-commands-mcp-feedback="blocked">
             {mcpTarget.error || 'Source-backed invocation resolution failed.'}
           </p>
         ) : null}
         {mcpTarget.status === 'ready' && targetTokens?.length ? (
           <section
-            className="grid gap-1"
+            className="agentic-panel-section-content grid gap-[var(--agentic-menu-gap)]"
             data-kg-floating-panel-skills-commands-mcp-feedback="ready"
             data-agentic-graph-invocation-selection="ready"
           >

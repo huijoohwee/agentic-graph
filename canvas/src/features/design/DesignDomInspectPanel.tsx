@@ -1,4 +1,5 @@
 import React from 'react'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { useShallow } from 'zustand/react/shallow'
 import { FileCode } from 'lucide-react'
 
@@ -53,10 +54,9 @@ function KeyValueRow(props: { k: string; v: string | number | null }) {
 
 function Section(props: { title: string; children: React.ReactNode }) {
   return (
-    <section className={cn('px-3 py-2 border-b last:border-b-0', UI_THEME_TOKENS.panel.border)} aria-label={props.title}>
-      <section className={cn('text-xs font-semibold', UI_THEME_TOKENS.text.primary)}>{props.title}</section>
-      <section className="mt-1">{props.children}</section>
-    </section>
+    <CollapsibleSection headingAs="h3" title={props.title} defaultCollapsed={false}>
+      <section className="agentic-panel-section-content">{props.children}</section>
+    </CollapsibleSection>
   )
 }
 
@@ -146,20 +146,19 @@ export default function DesignDomInspectPanel({ active }: { active: boolean }) {
 
   return (
     <section className={cn(UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME, UI_THEME_TOKENS.panel.bg)} aria-label="Inspect" data-main-panel-no-drag="true">
-      <section className={cn('px-3 py-2 border-b flex items-center gap-2', UI_THEME_TOKENS.panel.border)} aria-label="Inspect header">
-        <FileCode className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-        <span className={cn('min-w-0 truncate text-xs font-semibold', UI_THEME_TOKENS.text.primary)}>Inspect</span>
+      <header className="agentic-panel-section-header" aria-label="Inspect header">
+        <h3 className="agentic-panel-section-title flex items-center gap-[var(--agentic-control-padding-inline)]"><FileCode className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />Inspect</h3>
         <span className={cn('ml-auto text-xs font-mono', UI_THEME_TOKENS.text.tertiary)}>
           {hasLayout ? coerceString(selectedNodeId) || '—' : '—'}
         </span>
-      </section>
+      </header>
 
       {!hasLayout ? (
-        <p className={cn('p-3 text-sm', UI_THEME_TOKENS.text.secondary)}>
+        <p className="agentic-panel-section-description">
           Switch to Design renderer on a webpage-backed document to inspect computed tokens.
         </p>
       ) : !node ? (
-        <p className={cn('p-3 text-sm', UI_THEME_TOKENS.text.secondary)}>Select a frame to inspect.</p>
+        <p className="agentic-panel-section-description">Select a frame to inspect.</p>
       ) : (
         <section className={cn('h-full overflow-y-auto', panelTypography.fontClass)} aria-label="Inspect content">
           <Section title="Identity">

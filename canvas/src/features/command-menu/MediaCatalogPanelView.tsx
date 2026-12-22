@@ -1,6 +1,7 @@
 import { useToolbarIconClass } from '@/hooks/useToolbarIconClass'
 import { MediaCatalogLayoutControls } from './MediaCatalogLayoutControls'
 import React from 'react'
+import { ExpandCollapseAllButton, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import { Plus } from 'lucide-react'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import type { CommandMenuRichMediaItem } from '@/lib/command-menu/commandMenuRichMediaInventory'
@@ -138,6 +139,7 @@ export function MediaCatalogPanelView({
 }: MediaCatalogPanelViewProps) {
   const iconClass = useToolbarIconClass()
   const search = useFloatingPanelCatalogSearch()
+  const disclosure = usePanelDisclosureGroup()
   const xrSurfaceActive = useGraphStore(state => state.canvasRenderMode === '3d' && state.canvas3dMode === 'xr')
   const xrSimulationWorkbenchOpenRevision = React.useSyncExternalStore(
     subscribeXrSimulationWorkbenchOpenRequest,
@@ -178,7 +180,7 @@ export function MediaCatalogPanelView({
   }), [mediaItemCount])
   const { style: animationStyle, ...animationAttributes } = animationState.attributes
   return (
-    <section
+    <PanelDisclosureGroup group={disclosure.group}><section
       className={floatingPanelCatalogSurfaceClassName()}
       aria-label="Media"
       data-kg-floating-panel-catalog-list="media"
@@ -267,6 +269,7 @@ export function MediaCatalogPanelView({
             toggleDataAttributes={{ 'data-kg-media-search-toggle': '1' }}
           />
         )}
+        trailingActions={disclosure.hasSections ? <ExpandCollapseAllButton allCollapsed={disclosure.allCollapsed} onExpandAll={disclosure.expandAll} onCollapseAll={disclosure.collapseAll} /> : null}
       />
       <section ref={panelRef} className={floatingPanelCatalogBodyClassName()} data-kg-floating-panel-catalog-body="media" data-kg-city-sim-panel-scroll-owner="media">
         {children}
@@ -426,7 +429,7 @@ export function MediaCatalogPanelView({
           </>
         )}
       </section>
-    </section>
+    </section></PanelDisclosureGroup>
   )
 }
 

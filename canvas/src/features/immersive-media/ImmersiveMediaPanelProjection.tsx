@@ -353,7 +353,7 @@ export function ImmersiveMediaPanelProjection({
     >
       <CollapsibleSection
         headingAs="h3" defaultCollapsed={false} stickyHeader={false}
-        title={<span className="inline-flex items-center gap-1"><SurfaceIcon surface={surface} />{copy.title}</span>}
+        title={<span className="inline-flex items-center gap-1">{copy.title}<SurfaceIcon surface={surface} /></span>}
         actions={
           <span className="flex shrink-0 gap-1">
             <button
@@ -371,10 +371,10 @@ export function ImmersiveMediaPanelProjection({
           </span>
         }
       >
-        <p className={UI_THEME_TOKENS.text.tertiary}>{copy.subtitle} · local $0 default</p>
-        <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>{snapshot.description}</p>
+        <p className="agentic-panel-section-description">{copy.subtitle} · local $0 default</p>
+        <p className="agentic-panel-section-description">{snapshot.description}</p>
         <nav
-          className="flex flex-wrap gap-1"
+          className="agentic-panel-section-content flex flex-wrap gap-1"
           aria-label="Custom immersive navigation"
           aria-busy={transitioning}
           data-kg-immersive-media-navbar="custom"
@@ -430,10 +430,10 @@ export function ImmersiveMediaPanelProjection({
             <Clapperboard className="h-3 w-3" aria-hidden="true" /> Transition
           </button>
         </nav>
-        <SurfaceControls surface={surface} />
+        <section className="agentic-panel-section-content"><SurfaceControls surface={surface} /></section>
         <p
           className={cn(
-            'min-h-4 rounded px-1 py-0.5 text-xs',
+            'agentic-panel-section-content min-h-4 rounded py-0.5',
             snapshot.error ? UI_THEME_TOKENS.status.error : UI_THEME_TOKENS.text.secondary,
           )}
           role={snapshot.error ? 'alert' : 'status'}

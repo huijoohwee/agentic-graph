@@ -39,7 +39,7 @@ import {
   assertMcpHubSurfacesApiNativeBrowserMcpConfig,
   assertMcpHubSurfacesGrabMapsMcpConfig,
   assertMcpHubSurfacesOpenAiMcpConfig,
-  assertMcpHubMaintainsKeyTypeValueHeader,
+  assertMcpHubOmitsKeyTypeValueHeader,
 } from '@/__tests__/helpers/mainPanelMcpExpectations'
 const waitForFrames = async (raf: ((cb: (ts: number) => void) => number) | undefined, count = 3) => {
   void raf
@@ -118,13 +118,11 @@ export async function testIntegrationsHubReusesSettingsEntryList() {
     const container = doc.createElement('section')
     doc.body.appendChild(container)
     root = createRoot(container as unknown as HTMLElement)
-    await renderAndFlush(root, React.createElement(IntegrationsHubView), anyWindow.requestAnimationFrame, 3)
+    let actions: { collapseAll?: () => void; expandAll?: () => void; allCollapsed?: boolean } | undefined
+    await renderAndFlush(root, React.createElement(IntegrationsHubView, { onRegisterActions: next => { actions = next } }), anyWindow.requestAnimationFrame, 3)
     const text = container.textContent || ''
     if (/deer[ -]?flow/i.test(text)) throw new Error('retired gateway must not appear in Integrations')
     const expectedTokens = [
-      'Key',
-      'Type',
-      'Value',
       'Chat',
       'Open FloatingPanel Chat UI',
       'chatProvider',
@@ -201,6 +199,18 @@ export async function testIntegrationsHubReusesSettingsEntryList() {
     if (text.includes('Global Reset')) {
       throw new Error('expected integrations hub reuse to omit global reset section')
     }
+    const toggle = (name: string) => [...container.querySelectorAll<HTMLButtonElement>('button.agentic-panel-section-toggle')]
+      .find(button => button.textContent?.trim().startsWith(name))
+    await act(async () => { actions?.collapseAll?.() })
+    for (const name of ['OpenAI-compatible audio', 'Trading ticker fixture', 'Chat']) {
+      if (toggle(name)?.getAttribute('aria-expanded') !== 'false') throw new Error(`expected ${name} to collapse`)
+    }
+    if (toggle('Chat')?.closest('.agentic-panel-section')?.getAttribute('data-agentic-flush-top') !== 'false') {
+      throw new Error('expected a shared separator before the first settings section')
+    }
+    if (!actions?.allCollapsed) throw new Error('expected the Integrations bulk action to reflect all sections')
+    await act(async () => { actions?.expandAll?.() })
+    if (toggle('OpenAI-compatible audio')?.getAttribute('aria-expanded') !== 'true') throw new Error('expected audio to expand')
   } finally {
     try {
       await unmountAndFlush(root)
@@ -1045,7 +1055,7 @@ export async function testMcpHubKtvHeaderMaintainsKeyTypeValue() {
     root = createRoot(container as unknown as HTMLElement)
     await renderAndFlush(root, React.createElement(McpHubView), anyWindow.requestAnimationFrame, 4)
 
-    assertMcpHubMaintainsKeyTypeValueHeader(container)
+    assertMcpHubOmitsKeyTypeValueHeader(container)
     assertMcpHubRendersConfigurableValueControls(container)
     assertMcpHubSurfacesOpenAiMcpConfig(container)
   } finally {

@@ -101,17 +101,17 @@ export function FlightSimTrainingSurfaceProjection({
       data-kg-flight-training-control-authority={training.envelope.controlAuthority.toFixed(4)}
     >
       <CollapsibleSection headingAs="h3" defaultCollapsed={false} stickyHeader={false}
-        title={<span className="inline-flex items-center gap-1"><Plane className="size-3.5" aria-hidden />Flight Training · {training.missionTitle}</span>}
+        title={<span className="inline-flex items-center gap-1">Flight Training · {training.missionTitle}<Plane className="size-3.5" aria-hidden /></span>}
         actions={<output>{training.available ? `${training.score}/100 · ${training.grade}` : 'Unavailable'}</output>}
       >
-        <p className={UI_THEME_TOKENS.text.tertiary}>{SURFACE_ROLE[surface]}</p>
-        <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>
+        <p className="agentic-panel-section-description">{SURFACE_ROLE[surface]}</p>
+        <p className="agentic-panel-section-description">
           {training.coachingCue}
         </p>
 
         {surface === 'motion-control' ? (
           <p
-            className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}
+            className="agentic-panel-section-description"
             data-kg-flight-training-motion-controls="connected-handoff"
           >
             Start Motion Control, then return to Flight Sim: lean forward/back for pitch,
@@ -120,7 +120,7 @@ export function FlightSimTrainingSurfaceProjection({
           </p>
         ) : null}
 
-        {training.available ? <section className="grid grid-cols-3 gap-1 text-xs" aria-label="Flight training outcomes">
+        {training.available ? <section className="agentic-panel-section-content grid grid-cols-3 gap-1" aria-label="Flight training outcomes">
           <span><b>Route</b><br />{training.routeProgress}%</span>
           <span><b>Stable</b><br />{training.stabilityPercent}%</span>
           <span><b>Energy</b><br />{training.energyPercent}%</span>
@@ -128,12 +128,12 @@ export function FlightSimTrainingSurfaceProjection({
 
         <output
           className={cn(
-            'rounded border px-2 py-1 text-xs font-semibold',
+            'agentic-panel-section-content font-semibold',
             training.envelope.severity === 'warning'
-              ? 'border-rose-400/40 text-rose-300'
+              ? UI_THEME_TOKENS.status.error
               : training.envelope.severity === 'caution'
-                ? 'border-amber-400/40 text-amber-300'
-                : 'border-cyan-400/40 text-cyan-300',
+                ? UI_THEME_TOKENS.status.warning
+                : UI_THEME_TOKENS.status.info,
           )}
           aria-label="Flight envelope status"
         >
@@ -142,10 +142,10 @@ export function FlightSimTrainingSurfaceProjection({
           {' · '}control {Math.round(training.envelope.controlAuthority * 100)}%
         </output>
 
-        <label className="grid gap-1 text-xs">
+        <label className="agentic-panel-section-content grid gap-1">
           <span>Training mission</span>
           <PanelSelect
-            className="min-w-0 rounded border bg-transparent px-1 py-1 text-xs"
+            className="min-w-0"
             value={training.missionId}
             disabled={selectionLocked}
             onValueChange={selectedValueInput => selectTraining('mission', selectedValueInput)}
@@ -158,10 +158,10 @@ export function FlightSimTrainingSurfaceProjection({
           </PanelSelect>
         </label>
 
-        <label className="grid gap-1 text-xs">
+        <label className="agentic-panel-section-content grid gap-1">
           <span>Practice failure</span>
           <PanelSelect
-            className="min-w-0 rounded border bg-transparent px-1 py-1 text-xs"
+            className="min-w-0"
             value={training.failureId}
             disabled={selectionLocked}
             onValueChange={selectedValueInput => selectTraining('failure', selectedValueInput)}
@@ -174,11 +174,11 @@ export function FlightSimTrainingSurfaceProjection({
           </PanelSelect>
         </label>
 
-        <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+        <p className="agentic-panel-section-description">
           {training.available ? `${training.terrain} · ${training.night ? 'night lighting' : 'day lighting'} · ${training.airspeedReliable ? 'airspeed reliable' : 'airspeed unreliable'}` : 'Training profile unavailable.'}
         </p>
 
-        <div className="flex flex-wrap gap-1">
+        <div className="agentic-panel-section-content flex flex-wrap gap-[var(--agentic-menu-gap)]">
           <button
             type="button"
             className="App-toolbar__btn"
@@ -211,7 +211,7 @@ export function FlightSimTrainingSurfaceProjection({
           </button>
         </div>
 
-        <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+        <p className="agentic-panel-section-description">
           Systems: {training.systemsChecklist.join(' · ')}
         </p>
       </CollapsibleSection>

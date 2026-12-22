@@ -217,7 +217,7 @@ export const readRendererHighlightTokens = (
     .slice(0, 8)
 }
 
-export function RendererGraphTopologySummary({ graph, collapsed, onToggle }: { graph?: GraphData; collapsed?: boolean; onToggle?: (collapsed: boolean) => void } = {}) {
+export function RendererGraphTopologySummary({ graph, collapsed, onToggle, children }: { graph?: GraphData; collapsed?: boolean; onToggle?: (collapsed: boolean) => void; children?: React.ReactNode } = {}) {
   const activeGraph = useActiveGraphRenderData()
   const graphData = graph ?? activeGraph
   const selectedNodeId = useGraphStore(s => s.selectedNodeId || null)
@@ -243,12 +243,12 @@ export function RendererGraphTopologySummary({ graph, collapsed, onToggle }: { g
     [topologyGraph],
   )
 
-  if (!summary) return null
+  if (!summary && !children) return null
 
   return (
     <section aria-label="Graph topology">
-      <CollapsibleSection headingAs="h3" title="Graph topology" collapsed={collapsed} onToggle={onToggle} defaultCollapsed={false} stickyHeader={false}>
-        <section className={RENDERER_GRAPH_TOPOLOGY_STATS_GRID_CLASS_NAME}>
+      <CollapsibleSection headingAs="h3" title="Graph topology" collapsed={collapsed} onToggle={onToggle} defaultCollapsed={false} stickyHeader={false} flushTop>
+        {summary && <section className={RENDERER_GRAPH_TOPOLOGY_STATS_GRID_CLASS_NAME}>
           <SimpleKeyValueRow label="Nodes">{formatCount(summary.nodeCount)}</SimpleKeyValueRow>
           <SimpleKeyValueRow label="Edges">{formatCount(summary.edgeCount)}</SimpleKeyValueRow>
           <SimpleKeyValueRow label="Connected">{formatCount(summary.connectedNodeCount)}</SimpleKeyValueRow>
@@ -258,7 +258,7 @@ export function RendererGraphTopologySummary({ graph, collapsed, onToggle }: { g
           ) : null}
           <SimpleKeyValueRow label="Types"><span className="truncate" title={compactCounts(summary.topNodeTypes)}>{compactCounts(summary.topNodeTypes)}</span></SimpleKeyValueRow>
           <SimpleKeyValueRow label="Labels"><span className="truncate" title={compactCounts(summary.topEdgeLabels)}>{compactCounts(summary.topEdgeLabels)}</span></SimpleKeyValueRow>
-        </section>
+        </section>}
         {rendererHighlights.length > 0 ? (
           <section className="mt-2">
             <section className={`mb-1 text-xs font-medium ${UI_THEME_TOKENS.text.secondary}`}>
@@ -291,6 +291,7 @@ export function RendererGraphTopologySummary({ graph, collapsed, onToggle }: { g
           </section>
         ) : null}
         <RendererDocumentMetadataSummary entries={documentMetadataTokens} />
+        {children}
       </CollapsibleSection>
     </section>
   )

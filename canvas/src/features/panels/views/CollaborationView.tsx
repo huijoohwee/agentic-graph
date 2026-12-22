@@ -11,10 +11,8 @@ import {
   shouldFlushKeyTypeValueSectionTop,
 } from 'grph-shared/ui/keyTypeValueRows'
 import {
-  KeyTypeValueHeader,
   KeyTypeValueSectionStack,
 } from 'grph-shared/react/keyTypeValueLayout'
-import ExpandCollapseAllButton from '@/features/panels/ui/ExpandCollapseAllButton'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { UI_SECTION_CHIP_CHROME_CLASS_NAME, getUiSectionChipClassName } from '@/lib/ui/sectionChipChrome'
 import { getIconSizeClass } from '@/lib/ui/icons'
@@ -151,20 +149,6 @@ export default function CollaborationView({ searchQuery, onRegisterActions }: Co
   const noteClassName = KTV_STATUS_TEXT_CLASS_NAME
   const statusButtonClassName = getUiSectionChipClassName('primary')
   const secondaryStatusButtonClassName = getUiSectionChipClassName('secondary')
-
-  const renderHeader = (
-    <KeyTypeValueHeader
-      actions={(
-        <ExpandCollapseAllButton
-          allCollapsed={allCollapsed}
-          onExpandAll={expandAll}
-          onCollapseAll={collapseAll}
-          titleExpand="Expand all sections"
-          titleCollapse="Collapse all sections"
-        />
-      )}
-    />
-  )
 
   const sessionRows = [
     matchesQuery('Display name', displayName, 'peer') && (
@@ -512,7 +496,6 @@ export default function CollaborationView({ searchQuery, onRegisterActions }: Co
 
   return (
     <article className="min-h-full flex flex-col space-y-0">
-      {renderHeader}
       <KeyTypeValueSectionStack>
         {sectionDescriptors.map((section, index) => (
           <CollapsibleSection

@@ -19,6 +19,7 @@ import {
   type LocalPoiDirectoryDataset,
 } from '@/features/geospatial/localPoiDirectoryRuntime'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
+import { uiSelectedRowStateClassName } from 'grph-shared/ui/selectedRowClasses'
 
 function downloadLocalFile(name: string, contents: string, mimeType: string): void {
   const url = URL.createObjectURL(new Blob([contents], { type: mimeType }))
@@ -244,35 +245,32 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
   }
 
   return (
-    <section
-      className={`p-2 space-y-3 text-xs ${UI_THEME_TOKENS.text.primary}`}
-      aria-labelledby="local-poi-directory-title"
-    >
-      <SettingsSectionHeader title={<h3 id="local-poi-directory-title" className="agentic-panel-title">Local POI Directory</h3>} />
-        <p className="opacity-70">
+    <section aria-labelledby="local-poi-directory-title">
+      <SettingsSectionHeader id="local-poi-directory-title" headingAs="h3" title="Local POI Directory" />
+        <p className="agentic-panel-section-description">
           {isSyntheticSourcePreview
             ? 'Showing the synthetic places embedded in the selected demo document. This read-only preview creates no operator attestations or release manifest.'
             : 'Load an operator-reviewed GeoJSON file locally. Accepted points appear on the shared Geo map and can be selected from this directory.'}
         </p>
       <PanelDisclosure id={importId} title="Load operator-reviewed local GeoJSON" expanded={importExpanded}
         onExpandedChange={setImportExpanded} stickyHeader={false}>
-        <div className="mt-3 space-y-3">
+        <div className="agentic-panel-section-content space-y-[var(--agentic-panel-gap)]">
           <div className="grid grid-cols-1 gap-2">
             <label className="grid gap-1" htmlFor="local-poi-source">
               <span>Data source</span>
-              <PanelTextInput id="local-poi-source" value={source} onChange={event => setSource(event.target.value)} disabled={loading} className="rounded border border-white/20 bg-black/20 px-2 py-1" />
+              <PanelTextInput id="local-poi-source" value={source} onChange={event => setSource(event.target.value)} disabled={loading} />
             </label>
             <label className="grid gap-1" htmlFor="local-poi-license">
               <span>License</span>
-              <PanelTextInput id="local-poi-license" value={license} onChange={event => setLicense(event.target.value)} disabled={loading} className="rounded border border-white/20 bg-black/20 px-2 py-1" />
+              <PanelTextInput id="local-poi-license" value={license} onChange={event => setLicense(event.target.value)} disabled={loading} />
             </label>
             <label className="grid gap-1" htmlFor="local-poi-attribution">
               <span>Required attribution</span>
-              <PanelTextInput id="local-poi-attribution" value={attribution} onChange={event => setAttribution(event.target.value)} disabled={loading} className="rounded border border-white/20 bg-black/20 px-2 py-1" />
+              <PanelTextInput id="local-poi-attribution" value={attribution} onChange={event => setAttribution(event.target.value)} disabled={loading} />
             </label>
           </div>
 
-          <fieldset className="grid gap-2 rounded border border-white/15 p-2">
+          <fieldset className={`grid gap-2 rounded border p-2 ${UI_THEME_TOKENS.panel.border}`}>
             <legend className="px-1">Operator review</legend>
             <label className="flex items-start gap-2">
               <input type="checkbox" checked={rightsAttested} onChange={event => setRightsAttested(event.target.checked)} disabled={loading} />
@@ -291,7 +289,7 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
               <span>Point records marked precision=exact may be shown at exact coordinates in this local preview.</span>
             </label>
           </fieldset>
-          <p className="opacity-70">Parsing, review, and export stay on this device. These attestations are recorded in the manifest; they do not verify legal rights or authorize public release.</p>
+          <p className={UI_THEME_TOKENS.text.secondary}>Parsing, review, and export stay on this device. These attestations are recorded in the manifest; they do not verify legal rights or authorize public release.</p>
 
           <label className="grid gap-1" htmlFor="local-poi-file">
             <span>GeoJSON FeatureCollection (maximum 500 kB)</span>
@@ -304,18 +302,18 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
               className="w-full"
             />
           </label>
-          <p className="opacity-70">
+          <p className={UI_THEME_TOKENS.text.secondary}>
             Place records need id (source:id), name, category (shop, store, f&amp;b, plantation, or property), region, updated date, and precision=exact. Region polygons need role=region and precision=coarse. Source and license_ref use the review fields when omitted. Coarse point records are withheld until a generalization rule is defined.
           </p>
-          <p className="opacity-70">Metadata and approvals are captured when the file is loaded. Change them before selecting the file.</p>
+          <p className={UI_THEME_TOKENS.text.secondary}>Metadata and approvals are captured when the file is loaded. Change them before selecting the file.</p>
         </div>
       </PanelDisclosure>
 
-      {loading ? <p role="status">Reading and validating locally…</p> : null}
-      {error ? <p role="alert" className="text-red-300">{error}</p> : null}
+      {loading ? <p className="agentic-panel-section-description" role="status">Reading and validating locally…</p> : null}
+      {error ? <p role="alert" className="agentic-panel-section-content text-red-700 dark:text-red-300">{error}</p> : null}
 
       {featureCollection ? (
-        <>
+        <section className="agentic-panel-section-content space-y-[var(--agentic-panel-gap)]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <label className="grid gap-1" htmlFor="local-poi-search">
               <span>Search places and regions</span>
@@ -325,12 +323,12 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
                 value={query}
                 onChange={event => setQuery(event.target.value)}
                 autoComplete="off"
-                className="rounded border border-white/20 bg-black/20 px-2 py-1"
+
               />
             </label>
             <label className="grid gap-1" htmlFor="local-poi-category">
               <span>Category</span>
-              <SemanticSelect id="local-poi-category" value={category} onValueChange={value => setCategory(value)} className="rounded border border-white/20 bg-black/20 px-2 py-1">
+              <SemanticSelect id="local-poi-category" value={category} onValueChange={value => setCategory(value)}>
                 <option value="all">All categories</option>
                 {categories.map(value => <option key={value} value={value}>{value}</option>)}
               </SemanticSelect>
@@ -338,11 +336,11 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
           </div>
 
           <p aria-live="polite">{matches.length} matching features. Region polygons stay on the map as coarse context.</p>
-          <div className="max-h-40 overflow-auto rounded border border-white/15" aria-label="Search results">
+          <div className={`max-h-40 overflow-auto rounded border ${UI_THEME_TOKENS.panel.border}`} aria-label="Search results">
             {visibleMatches.length > 0 ? visibleMatches.map(feature => feature.properties.localPoiRole === 'region' ? (
-              <div key={String(feature.id)} className="border-b border-white/10 px-2 py-2">
+              <div key={String(feature.id)} className={`border-b px-2 py-2 ${UI_THEME_TOKENS.panel.border}`}>
                 <span className="block font-medium">{feature.properties.name}</span>
-                <span className="opacity-70">Coarse region context · not a selectable place</span>
+                <span className={UI_THEME_TOKENS.text.secondary}>Coarse region context · not a selectable place</span>
               </div>
             ) : (
               <button
@@ -350,13 +348,13 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
                 type="button"
                 aria-pressed={selectedId === feature.id}
                 onClick={() => selectFeature(feature.id ?? null)}
-                className={`block w-full border-b border-white/10 px-2 py-2 text-left hover:bg-white/10 ${selectedId === feature.id ? 'bg-white/10' : ''}`}
+                className={`block w-full border-b px-2 py-2 text-left ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.button.hoverBg} ${selectedId === feature.id ? uiSelectedRowStateClassName(true) : ''}`}
               >
                 <span className="block font-medium">{feature.properties.name}</span>
-                <span className="opacity-70">{feature.properties.category} · place</span>
+                <span className={UI_THEME_TOKENS.text.secondary}>{feature.properties.category} · place</span>
               </button>
-            )) : <p className="p-2 opacity-70">No local matches.</p>}
-            {matches.length > visibleMatches.length ? <p className="p-2 opacity-70">Showing the first 50 results. Narrow the search to find a place.</p> : null}
+            )) : <p className={`p-2 ${UI_THEME_TOKENS.text.secondary}`}>No local matches.</p>}
+            {matches.length > visibleMatches.length ? <p className={`p-2 ${UI_THEME_TOKENS.text.secondary}`}>Showing the first 50 results. Narrow the search to find a place.</p> : null}
           </div>
 
           {selectedFeature ? (
@@ -368,7 +366,7 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
 
           {dataset ? (
             <>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 rounded border border-white/15 p-2">
+              <dl className={`grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 rounded border p-2 ${UI_THEME_TOKENS.panel.border}`}>
                 <dt>Source</dt><dd>{dataset.manifest.source}</dd>
                 <dt>License</dt><dd>{dataset.manifest.license}</dd>
                 <dt>Attribution</dt><dd>{dataset.manifest.attribution}</dd>
@@ -382,29 +380,29 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
                 <button
                   type="button"
                   onClick={() => downloadLocalFile('geostack-allowlisted.geojson', JSON.stringify(dataset.featureCollection), 'application/geo+json')}
-                  className="rounded border border-white/20 px-2 py-2 hover:bg-white/10"
+                  className="App-toolbar__btn"
                 >
                   Download allowlisted GeoJSON
                 </button>
                 <button
                   type="button"
                   onClick={() => downloadLocalFile('geostack-manifest.json', `${JSON.stringify(dataset.manifest, null, 2)}\n`, 'application/json')}
-                  className="rounded border border-white/20 px-2 py-2 hover:bg-white/10"
+                  className="App-toolbar__btn"
                 >
                   Download provenance manifest
                 </button>
                 <button
                   type="button"
                   onClick={() => publishLocalPoiDirectoryDataset(null)}
-                  className="rounded border border-white/20 px-2 py-2 hover:bg-white/10"
+                  className="App-toolbar__btn"
                 >
                   Clear local dataset
                 </button>
               </div>
-              <p className="opacity-70">The allowlisted file stays in this browser session until cleared, replaced, or refreshed. Downloads do not publish or deploy data.</p>
+              <p className={UI_THEME_TOKENS.text.secondary}>The allowlisted file stays in this browser session until cleared, replaced, or refreshed. Downloads do not publish or deploy data.</p>
             </>
           ) : isSyntheticSourcePreview ? (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 rounded border border-white/15 p-2">
+            <dl className={`grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 rounded border p-2 ${UI_THEME_TOKENS.panel.border}`}>
               <dt>Source</dt><dd>geostack-synthetic-demo</dd>
               <dt>License</dt><dd>generated-demo-data</dd>
               <dt>Attribution</dt><dd>{featureCollection.attribution}</dd>
@@ -412,7 +410,7 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
               <dt>Review status</dt><dd>Embedded synthetic demo; no operator attestation</dd>
             </dl>
           ) : null}
-        </>
+        </section>
       ) : null}
     </section>
   )

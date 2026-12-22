@@ -37,27 +37,18 @@ export const testSourceFilesDbUsesPersistedCollectionStoreForRuntimeQueries = ()
 }
 
 export const testGeospatialPanelHostIsNotEmpty = () => {
-  const hostPath = path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'GeospatialPanelHost.tsx')
-  const text = readUtf8(hostPath)
-  if (!text.includes("from 'grph-shared/ui/keyTypeValueRows'")) throw new Error('Expected GeospatialPanelHost to reuse the shared KTV row class contract')
-  if (!text.includes('coercePanelTypography')) throw new Error('Expected GeospatialPanelHost to derive KTV typography from the shared panel typography contract')
-  if (!text.includes('GeoPanelKtvRow')) throw new Error('Expected GeospatialPanelHost to render geospatial controls as KTV rows')
-  if (!text.includes('KTV_KEY_TYPE_VALUE_GRID_CLASS_NAME')) throw new Error('Expected GeospatialPanelHost KTV rows to share the MainPanel key/type/value grid')
-  if (!text.includes('keyNode="Key"') || !text.includes('typeNode="Type"') || !text.includes('valueNode="Value"')) throw new Error('Expected GeospatialPanelHost to render the KTV header')
-  if (!text.includes('renderTypeIcon?: (args: { typeLabel: string }) => React.ReactNode')) throw new Error('Expected GeospatialPanelHost to accept an upstream KTV Type icon renderer')
-  if (!text.includes('GeoPanelTypeIconRenderContext') || !text.includes('renderTypeIcon({ typeLabel })')) throw new Error('Expected GeospatialPanelHost Type cells to render icons through the upstream MainPanel icon renderer')
-  if (text.includes("from 'lucide-react'")) throw new Error('Expected GeospatialPanelHost to avoid local icon imports and reuse the MainPanel Help icon library renderer')
-  if (!text.includes('GeoPanelSection title="Basemap"') || !text.includes('keyNode="Style URL"')) throw new Error('Expected GeospatialPanelHost to render basemap style controls')
-  if (!text.includes('Fit to data')) throw new Error('Expected GeospatialPanelHost to render fit controls')
-  if (!text.includes('Use current location')) throw new Error('Expected GeospatialPanelHost to render current-location control')
-  const display = readUtf8(path.join(path.dirname(hostPath),'GeospatialPanelDisplayControls.tsx'))
-  if (!display.includes('geoViews.map(') || !display.includes('aria-label={view.accessibleLabel}'))
-    throw new Error('Expected each supported geographic view and its accessible name from the Geo registry')
-  if (!text.includes('Apply Point Style')) throw new Error('Expected GeospatialPanelHost to expose point style apply control')
-  if (!text.includes('Reset Point Style')) throw new Error('Expected GeospatialPanelHost to expose point style reset control')
-  if (text.includes('GeoViewModeChoice') || text.includes('geospatialPanelCardClassName') || text.includes('grid grid-cols-1 gap-2 sm:grid-cols-6')) {
-    throw new Error('Expected GeospatialPanelHost to avoid stale card/grid geospatial panel layout paths')
+  const directory = path.resolve(process.cwd(), '..', 'gympgrph', 'src')
+  const host = readUtf8(path.join(directory, 'GeospatialPanelHost.tsx'))
+  const ui = readUtf8(path.join(directory, 'geospatialPanelUi.tsx'))
+  const display = readUtf8(path.join(directory, 'GeospatialPanelDisplayControls.tsx'))
+  if (!host.includes('coercePanelTypography') || !host.includes('GeoPanelTypeIconProvider')) throw new Error('Expected the Geo host to pass shared panel typography and icons to its sections')
+  if (!ui.includes("from 'agentic-design-system/react/ktv'") || !ui.includes('<KeyTypeValueRow')) throw new Error('Expected Geo rows to reuse the shared KTV owner')
+  if (host.includes('keyNode="Key"') || host.includes('typeNode="Type"') || host.includes('valueNode="Value"')) throw new Error('Expected the Geo panel to omit the KTV column header')
+  if (!ui.includes('GeoPanelTypeIconRenderContext') || !ui.includes('renderTypeIcon({ typeLabel })')) throw new Error('Expected Geo Type cells to use the upstream icon renderer')
+  for (const marker of ['GeoPanelSection title="Basemap"', 'keyNode="Style URL"', 'Fit to data', 'Use current location', 'Apply Point Style', 'Reset Point Style', 'geoViews.map(', 'aria-label={view.accessibleLabel}']) {
+    if (!display.includes(marker)) throw new Error(`Expected Geo display controls to include ${marker}`)
   }
+  if (host.includes("from 'lucide-react'") || host.includes('GeoViewModeChoice') || host.includes('geospatialPanelCardClassName')) throw new Error('Expected Geo to use the shared panel and icon owners')
 }
 
 export const testGeospatialHostSupportsCurrentLocationViewportRequests = () => {

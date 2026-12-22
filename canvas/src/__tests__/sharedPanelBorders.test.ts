@@ -71,7 +71,7 @@ export function testSharedPanelBordersForbidLegacyVariants() {
   assert.doesNotMatch(separator, /aria-hidden|<div|bg-\[color:var\(--kg-(?:border|divider)\)\]/)
   assert.match(separator, /tabIndex=\{0\}/)
   assert.match(read('lib/ui/panelFormControls.tsx'), /UI_THEME_TOKENS.border.outline/)
-  assert.match(read('lib/ui/dropdownMenu.tsx'), /from '@agentic-base\/views-react\/controls'/)
+  assert.match(read('lib/ui/dropdownMenu.tsx'), /from 'agentic-design-system\/react\/dropdown'/)
   assert.doesNotMatch(read('lib/ui/dropdownMenu.tsx'), /UI_THEME_TOKENS.border.outline/)
   const mainPanel = read('features/panels/ui/MainPanelContainer.tsx')
   const bottomPanel = read('features/strybldr/StrybldrTimelineBottomPanel.tsx')

@@ -23,6 +23,7 @@ import {
 } from '@/features/agentic-os/agenticOsRemoteGrammarClient'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 import { mountReactRoot, unmountReactRoot, waitForFrames, waitForNextFrame } from '@/tests/lib/reactRootHarness'
+import { DESIGN_SYSTEM_INLINE_CHIP_CLASS, DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS } from '@/lib/ui/designSystemInlineChip'
 
 type InputHarnessWindow = Window & typeof globalThis
 
@@ -133,8 +134,8 @@ export async function testFloatingPanelSkillsCommandsViewRendersSlashInvokableSk
     }
     if (
       superagentSlash?.getAttribute('data-kg-agentic-os-invocation-chip') !== '1' ||
-      !superagentSlash?.className.includes('kg-responsive-element-row') ||
-      !superagentSlash.className.includes('inline-flex')
+      !superagentSlash?.classList.contains(DESIGN_SYSTEM_INLINE_CHIP_CLASS) ||
+      !superagentSlash.querySelector(`.${DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS}`)
     ) {
       throw new Error('Expected Skills & Commands Agentic OS command tokens to reuse the shared responsive invocation chip')
     }

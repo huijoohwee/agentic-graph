@@ -1,6 +1,5 @@
 import React from 'react'
 import { PanelTabHeader } from 'agentic-design-system/react/panels'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { MARKDOWN_DATA_VIEW_COPY } from '@/lib/config-copy/markdownDataViewCopy'
 import { WorkspaceDataViewSettingsPanel } from './WorkspaceDataViewSettingsPanel'
 import { useWorkspaceDataViewFloatingBinding } from './workspaceDataViewFloatingStore'
@@ -13,7 +12,7 @@ export function WorkspaceDataViewFloatingPanelView() {
       <section className="agentic-panel-tab-layout" aria-label={MARKDOWN_DATA_VIEW_COPY.viewSettingsLabel}>
         <PanelTabHeader title={MARKDOWN_DATA_VIEW_COPY.viewLabel} />
         <div className="agentic-panel-tab-body">
-          <p className={UI_THEME_TOKENS.text.secondary}>
+          <p className="agentic-panel-section-description">
             Open a table, multi-dimensional table, kanban, Calendar, or geospatial Viewer surface to edit View settings here.
           </p>
         </div>

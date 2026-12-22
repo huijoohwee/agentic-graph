@@ -512,7 +512,7 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
         />
       )} />
       <div className="agentic-panel-tab-body">
-        {props.viewConfig.recoveryError && <p role="alert">{props.viewConfig.recoveryError} Settings are read-only until recovered.</p>}
+        {props.viewConfig.recoveryError && <p className="agentic-panel-section-content" role="alert">{props.viewConfig.recoveryError} Settings are read-only until recovered.</p>}
         {settings}
       </div>
     </section>

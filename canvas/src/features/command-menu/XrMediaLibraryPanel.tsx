@@ -289,7 +289,7 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
         id="xr-media-regional-poi-detail-assets"
       >
         <section className="grid gap-2" aria-label="Regional procedural POI detail assets" data-kg-media-xr-poi-detail-assets="1">
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+          <p className="agentic-panel-section-description">
             Local scale details accompany the selected regional profile; mapped facility footprints remain the spatial reference.
           </p>
           {visiblePoiDetailAssets.map(asset => (
@@ -331,7 +331,7 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
           {presentation === 'full' && subjectView === 'catalog' ? <section className="grid grid-cols-1 gap-1">{visibleAssets.map(asset => <XrAssetRow key={asset.id} asset={asset} disabled={!sceneReady} selectedSubjectId={selectedSubjectId} subjectLabel={nextLabel} transition={assetTransitions[asset.id] || 'linear'} onTransitionChange={transition => setAssetTransitions(current => ({ ...current, [asset.id]: transition }))} onPlace={placeAsset} onSwap={runInvocation} />)}</section> : null}
           {(presentation === 'outliner' || subjectView === 'scene') ? (
             <section className="grid gap-2 border-t pt-2" aria-label="Placed XR subjects" data-kg-media-xr-placed-subjects="subjects-props">
-              {!visibleSubjects.length && !stageObjects.length ? <p className="text-xs opacity-70">No matching subjects in this scene. Add from the library or change the filter.</p> : null}
+              {!visibleSubjects.length && !stageObjects.length ? <p className="agentic-panel-section-description">No matching subjects in this scene. Add from the library or change the filter.</p> : null}
               {visibleSubjects.map(subject => {
                 const subjectAsset = XR_SCENE_LIBRARY_ASSETS.find(asset => asset.id === subject.assetId)
                 const motionTargetSelected = runtime.selectedShotTargetId === subject.id

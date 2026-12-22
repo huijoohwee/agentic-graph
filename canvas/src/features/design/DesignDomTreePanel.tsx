@@ -11,9 +11,7 @@ import { getIconSizeClass } from '@/lib/ui'
 import {
   UI_RESPONSIVE_DESIGN_PANEL_CONTENT_CLASSNAME,
   UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME,
-  UI_RESPONSIVE_DESIGN_PANEL_HEADER_ROW_CLASSNAME,
   UI_RESPONSIVE_DESIGN_PANEL_ROW_ACTION_CLASSNAME,
-  UI_RESPONSIVE_DESIGN_PANEL_SEARCH_BLOCK_CLASSNAME,
   UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME,
   UI_RESPONSIVE_DESIGN_PANEL_TREE_ROW_CLASSNAME,
   UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME,
@@ -189,8 +187,8 @@ export default function DesignDomTreePanel({ active }: { active: boolean }) {
 
   return (
     <section className={cn(UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME, UI_THEME_TOKENS.panel.bg)} aria-label="DOM Tree" data-main-panel-no-drag="true">
-      <section className={cn(UI_RESPONSIVE_DESIGN_PANEL_HEADER_ROW_CLASSNAME, UI_THEME_TOKENS.panel.border)} aria-label="DOM Tree header">
-        <span className={cn('min-w-0 truncate text-xs font-semibold', UI_THEME_TOKENS.text.primary)}>DOM Tree</span>
+      <header className="agentic-panel-section-header" aria-label="DOM Tree header">
+        <h3 className="agentic-panel-section-title">DOM Tree</h3>
         <span className={cn('text-xs font-mono', UI_THEME_TOKENS.text.tertiary)}>
           {hasLayout ? Object.keys(designRendererGraphNodesById || {}).length : 0}
         </span>
@@ -204,15 +202,15 @@ export default function DesignDomTreePanel({ active }: { active: boolean }) {
         >
           <Target className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
         </button>
-      </section>
+      </header>
 
       {!hasLayout ? (
-        <p className={cn('p-3 text-sm', UI_THEME_TOKENS.text.secondary)}>
+        <p className="agentic-panel-section-description">
           Switch to Design renderer on a webpage-backed document to populate the DOM tree.
         </p>
       ) : (
         <>
-          <label className={UI_RESPONSIVE_DESIGN_PANEL_SEARCH_BLOCK_CLASSNAME} aria-label="DOM search">
+          <label className="agentic-panel-section-content block" aria-label="DOM search">
             <span className={cn(panelTypography.microLabelClass, UI_THEME_TOKENS.text.secondary)}>Search</span>
             <span className={cn(UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.border)}>
               <Search className={cn(iconSizeClass, UI_THEME_TOKENS.text.tertiary)} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />

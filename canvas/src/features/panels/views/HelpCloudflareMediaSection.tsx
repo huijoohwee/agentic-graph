@@ -10,7 +10,6 @@ import {
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
 import {
-  KeyTypeValueHeader,
   KeyTypeValueSectionStack,
 } from 'grph-shared/react/keyTypeValueLayout'
 import { KeyTypeValueStaticRow } from 'grph-shared/react/keyTypeValueRow'
@@ -98,12 +97,12 @@ export function HelpCloudflareMediaSection({ collapsed, onToggle }: HelpCloudfla
       onToggle={onToggle}
     >
       {HELP_STEP_COPY.cloudflareMedia.descriptionShort && (
-        <section className={cn('mb-2 text-xs', UI_THEME_TOKENS.text.secondary)}>
+        <section className="agentic-panel-section-description">
           {HELP_STEP_COPY.cloudflareMedia.descriptionShort}
         </section>
       )}
       <section aria-label="Cloudflare media storage runtime" data-kg-main-panel-cloudflare-media-section="1">
-        <KeyTypeValueHeader keyLabel="Service" typeLabel="Owner" valueLabel="Runtime contract / docs" />
+
         <KeyTypeValueSectionStack>
           {CLOUDFLARE_MEDIA_ASSET_SYNC_SERVICES.map(service => (
             <CloudflareMediaAssetServiceRow

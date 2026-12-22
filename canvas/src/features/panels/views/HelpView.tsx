@@ -77,12 +77,59 @@ export default function HelpView({ searchQuery }: HelpViewProps) {
     />
   );
 
+  const iconExtras = (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV && (
+    <section>
+      <HelpKtvRows aria-label="Help dev rows">
+        <HelpKtvRow
+          keyNode="Dev Diagnostics"
+          iconKey="ktv.type.static"
+          valueNode={(
+            <HelpKtvValueStack>
+              {devDiagnosticsText.value ? <HelpKtvMutedText>{devDiagnosticsText.value}</HelpKtvMutedText> : null}
+            </HelpKtvValueStack>
+          )}
+        />
+        <HelpKtvRow
+          keyNode="Icon Scale"
+          iconKey="mainPanel.settings"
+          valueNode={(
+            <HelpKtvValueStack>
+              <HelpKtvActionGroup>
+                <button
+                  type="button"
+                  className={`App-toolbar__btn ${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.secondary}`}
+                  onClick={handleOpenSettingsTab}
+                  data-kg-anchor={UI_ANCHORS.settingsUiIconScale}
+                >
+                  {UI_COPY.openSettingsUiDensityIconsButtonCompact}
+                </button>
+              </HelpKtvActionGroup>
+              <HelpKtvMutedText>
+                {iconScalePreviewText.value || 'Icon scale preview'}
+                {`: ${uiIconScale}`}
+              </HelpKtvMutedText>
+            </HelpKtvValueStack>
+          )}
+        />
+        <HelpKtvRow
+          keyNode="Semantic Layer"
+          iconKey="ktv.type.static"
+          valueNode={(
+            <HelpKtvValueStack>
+              {semanticLayerText.value ? <HelpKtvMutedText>{semanticLayerText.value}</HelpKtvMutedText> : null}
+            </HelpKtvValueStack>
+          )}
+        />
+      </HelpKtvRows>
+    </section>
+  );
+
   return (
     <MainPanelBody header={header} scrollRef={scrollRef}>
       <article
         className={
           [
-            'min-h-0 flex flex-col py-2',
+            'min-h-0 flex flex-col',
             UI_THEME_TOKENS.text.secondary,
             uiPanelKeyValueTextSizeClass,
             uiPanelTextFontClass,
@@ -99,53 +146,8 @@ export default function HelpView({ searchQuery }: HelpViewProps) {
           onLaunchSpotlight={launch}
           onOpenStoryboardWidgetManagerTab={handleOpenStoryboardWidgetManagerTab}
           onOpenSettingsTab={handleOpenSettingsTab}
+          iconExtras={iconExtras}
         />
-        {(import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV && (
-          <section className="mt-2">
-            <HelpKtvRows aria-label="Help dev rows">
-              <HelpKtvRow
-                keyNode="Dev Diagnostics"
-                iconKey="ktv.type.static"
-                valueNode={(
-                  <HelpKtvValueStack>
-                    {devDiagnosticsText.value ? <HelpKtvMutedText>{devDiagnosticsText.value}</HelpKtvMutedText> : null}
-                  </HelpKtvValueStack>
-                )}
-              />
-              <HelpKtvRow
-                keyNode="Icon Scale"
-                iconKey="mainPanel.settings"
-                valueNode={(
-                  <HelpKtvValueStack>
-                    <HelpKtvActionGroup>
-                      <button
-                        type="button"
-                        className={`App-toolbar__btn ${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.secondary}`}
-                        onClick={handleOpenSettingsTab}
-                        data-kg-anchor={UI_ANCHORS.settingsUiIconScale}
-                      >
-                        {UI_COPY.openSettingsUiDensityIconsButtonCompact}
-                      </button>
-                    </HelpKtvActionGroup>
-                    <HelpKtvMutedText>
-                      {iconScalePreviewText.value || 'Icon scale preview'}
-                      {`: ${uiIconScale}`}
-                    </HelpKtvMutedText>
-                  </HelpKtvValueStack>
-                )}
-              />
-              <HelpKtvRow
-                keyNode="Semantic Layer"
-                iconKey="ktv.type.static"
-                valueNode={(
-                  <HelpKtvValueStack>
-                    {semanticLayerText.value ? <HelpKtvMutedText>{semanticLayerText.value}</HelpKtvMutedText> : null}
-                  </HelpKtvValueStack>
-                )}
-              />
-            </HelpKtvRows>
-          </section>
-        )}
       </article>
     </MainPanelBody>
   );

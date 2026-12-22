@@ -305,7 +305,7 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
         headerClassName="z-20"
         {...disclosure('presets')}
       >
-        <p>{RENDER_PANEL_SECTION_COPY.presetsAndTuning.descriptionShort}</p>
+        <p className="agentic-panel-section-description">{RENDER_PANEL_SECTION_COPY.presetsAndTuning.descriptionShort}</p>
         <LayoutModeRendererSettings embedded {...layoutSettings} inspection={inspection} />
         <section>
           <KeyTypeValueSectionStack>
@@ -500,10 +500,10 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
         toolbarAligned
         {...disclosure('codebaseIndex')}
       >
-        <p>{RENDER_PANEL_SECTION_COPY.codebaseIndexPipeline.descriptionShort}</p>
+        <p className="agentic-panel-section-description">{RENDER_PANEL_SECTION_COPY.codebaseIndexPipeline.descriptionShort}</p>
         <section
           className={[
-            `flex items-center gap-2 ${UI_THEME_TOKENS.text.tertiary}`,
+            `agentic-panel-section-content flex items-center gap-2 ${UI_THEME_TOKENS.text.tertiary}`,
             uiPanelKeyValueTextSizeClass,
             uiPanelTextFontClass,
           ].join(' ')}

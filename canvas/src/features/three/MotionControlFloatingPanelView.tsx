@@ -1,3 +1,4 @@
+import { ExpandCollapseAllButton, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { Camera, Cpu, ShieldCheck, VideoOff } from 'lucide-react'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -182,6 +183,7 @@ const readXrCanOfferUserActions = () => readXrV2WorkspaceReadiness().canOfferUse
 const readXrCapabilityTier = () => readXrV2WorkspaceReadiness().capabilityTier
 
 export function MotionControlFloatingPanelView({ children }: React.PropsWithChildren = {}) {
+  const sections = usePanelDisclosureGroup()
   const documentName = useGraphStore(store => store.markdownDocumentName)
   const documentText = useGraphStore(store => store.markdownDocumentText)
   const xrV2DemoActive = isXrV2RunReadyDemoActive(documentName, documentText)
@@ -361,7 +363,7 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
   const canStop = startPending || runtimeBusy || state.cameraActive
     || capture.sources.length > 0 || capture.recording.status === 'recording' || peerSharing.enabled
   return (
-    <section
+    <PanelDisclosureGroup group={sections.group}><section
       className={floatingPanelCatalogSurfaceClassName()}
       aria-label="Motion Control"
       data-kg-motion-control-floating-panel="1"
@@ -375,6 +377,7 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
         title="Motion Control"
         subtitle={xrV2DemoActive ? 'Pose input · XR spatial capture remains separate' : 'Local camera pose → XR'}
         actionsLabel="Motion Control actions"
+        trailingActions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} /> : undefined}
         dataAttributes={{ 'data-kg-motion-control-header': '1' }}
         actions={<>
           {xrV2DemoActive ? (
@@ -516,7 +519,7 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
           <p className="flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Frames are neither uploaded nor persisted.</p>
         </section>
       </section>
-    </section>
+    </section></PanelDisclosureGroup>
   )
 }
 

@@ -10,11 +10,9 @@ import { usePanelTypography } from '@/lib/ui/panelTypography'
 import { getIconSizeClass } from '@/lib/ui'
 import {
   UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME,
-  UI_RESPONSIVE_DESIGN_PANEL_HEADER_ROW_CLASSNAME,
   UI_RESPONSIVE_DESIGN_PANEL_LIST_ROW_CLASSNAME,
   UI_RESPONSIVE_DESIGN_PANEL_REORDER_ROW_CLASSNAME,
   UI_RESPONSIVE_DESIGN_PANEL_ROW_ACTION_CLASSNAME,
-  UI_RESPONSIVE_DESIGN_PANEL_SEARCH_BLOCK_CLASSNAME,
   UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME,
   UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses'
@@ -156,20 +154,18 @@ export default function DesignLayersPanel({ active }: { active: boolean }) {
   if (!active) {
     return (
       <section className={cn(UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME, UI_THEME_TOKENS.panel.bg)} aria-label="Design Layers" data-main-panel-no-drag="true">
-        <section className={cn(UI_RESPONSIVE_DESIGN_PANEL_HEADER_ROW_CLASSNAME, UI_THEME_TOKENS.panel.border)} aria-label="Design Layers header">
-          <Layers className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-          <span className={cn('min-w-0 truncate text-xs font-semibold', UI_THEME_TOKENS.text.primary)}>{UI_LABELS.layerMode}</span>
-        </section>
-        <p className={cn('p-3 text-sm', UI_THEME_TOKENS.text.secondary)}>Switch to Design renderer to view layers.</p>
+        <header className="agentic-panel-section-header" aria-label="Design Layers header">
+          <h3 className="agentic-panel-section-title flex items-center gap-[var(--agentic-control-padding-inline)]"><Layers className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />{UI_LABELS.layerMode}</h3>
+        </header>
+        <p className="agentic-panel-section-description">Switch to Design renderer to view layers.</p>
       </section>
     )
   }
 
   return (
     <section className={cn(UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME, UI_THEME_TOKENS.panel.bg)} aria-label="Design Layers" data-main-panel-no-drag="true">
-      <section className={cn(UI_RESPONSIVE_DESIGN_PANEL_HEADER_ROW_CLASSNAME, UI_THEME_TOKENS.panel.border)} aria-label="Design Layers header">
-        <Layers className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-        <span className={cn('min-w-0 truncate text-xs font-semibold', UI_THEME_TOKENS.text.primary)}>{UI_LABELS.layerMode}</span>
+      <header className="agentic-panel-section-header" aria-label="Design Layers header">
+        <h3 className="agentic-panel-section-title flex items-center gap-[var(--agentic-control-padding-inline)]"><Layers className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />{UI_LABELS.layerMode}</h3>
         <span className={cn('text-xs font-mono', UI_THEME_TOKENS.text.tertiary)}>
           {visibleCount}/{nodes.length}
         </span>
@@ -213,9 +209,9 @@ export default function DesignLayersPanel({ active }: { active: boolean }) {
         >
           <Focus className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
         </button>
-      </section>
+      </header>
 
-      <label className={UI_RESPONSIVE_DESIGN_PANEL_SEARCH_BLOCK_CLASSNAME} aria-label="Layers search">
+      <label className="agentic-panel-section-content block" aria-label="Layers search">
         <span className={cn(panelTypography.microLabelClass, UI_THEME_TOKENS.text.secondary)}>{UI_LABELS.search}</span>
         <span className={cn(UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.border)}>
           <Search className={cn(iconSizeClass, UI_THEME_TOKENS.text.tertiary)} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />

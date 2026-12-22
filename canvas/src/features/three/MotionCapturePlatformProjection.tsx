@@ -197,7 +197,7 @@ export function MotionCapturePlatformProjection({
     }
     return (
       <section
-        className="agentic-collection-item mx-1 mb-2 text-xs" data-layout="card"
+        className="agentic-collection-item" data-layout="card"
         aria-label="Media motion capture runtime"
         data-kg-motion-capture-projection={variant}
         data-kg-motion-capture-runtime-ready={captureSurfaceActive ? '1' : '0'}
@@ -240,8 +240,8 @@ export function MotionCapturePlatformProjection({
           {evidence.researchReady ? 'Research-ready evidence' : 'Not research-ready'}
         </span>}
       >
-        <p className={UI_THEME_TOKENS.text.tertiary}>Provider-neutral · derived landmarks only</p>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs" aria-label="Motion capture session evidence">
+        <p className="agentic-panel-section-description">Provider-neutral · derived landmarks only</p>
+        <dl className="agentic-panel-section-content grid grid-cols-2 gap-x-3 gap-y-1" aria-label="Motion capture session evidence">
           <dt className={UI_THEME_TOKENS.text.tertiary}>Session</dt><dd>{shortOpaqueId(session.sessionId)}</dd>
           <dt className={UI_THEME_TOKENS.text.tertiary}>Quality tier</dt><dd>{tierLabel(evidence.tier)}</dd>
           <dt className={UI_THEME_TOKENS.text.tertiary}>Sources / synced</dt><dd>{evidence.activeSourceCount} / {evidence.synchronizedSourceCount}</dd>
@@ -252,7 +252,7 @@ export function MotionCapturePlatformProjection({
 
         <section className="grid gap-1" aria-label="Motion capture sources" data-kg-motion-capture-sources={session.sources.length}>
           {session.sources.length === 0 ? (
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Start Motion Control to register the built-in, session-scoped source. Peer and hardware adapters register through the same runtime contract.</p>
+            <p className="agentic-panel-section-description">Start Motion Control to register the built-in, session-scoped source. Peer and hardware adapters register through the same runtime contract.</p>
           ) : session.sources.map((source, index) => (
             <article key={source.sourceId} className={cn('grid gap-1 rounded border p-1.5 text-xs', UI_THEME_TOKENS.panel.border)} data-kg-motion-capture-source={index + 1}>
               <span className="flex flex-wrap items-center justify-between gap-1">
@@ -267,7 +267,7 @@ export function MotionCapturePlatformProjection({
               </span>
             </article>
           ))}
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Research readiness requires a validated SI-frame manifest; manual calibration status never qualifies it.</p>
+          <p className="agentic-panel-section-description">Research readiness requires a validated SI-frame manifest; manual calibration status never qualifies it.</p>
         </section>
 
         <label className={cn('App-toolbar__btn w-fit cursor-pointer', recording.status === 'recording' || Boolean(pendingAction) ? 'pointer-events-none opacity-50' : '')} data-kg-motion-capture-research-evidence="import">
@@ -293,7 +293,7 @@ export function MotionCapturePlatformProjection({
           <button type="button" className="App-toolbar__btn" disabled={!exportReady || Boolean(pendingAction)} onClick={() => void exportRecording('csv')} data-kg-motion-capture-export="csv"><Download className="h-3 w-3" aria-hidden="true" /> CSV</button>
         </section>
 
-        <label className={cn('flex items-start gap-2 text-xs', UI_THEME_TOKENS.text.secondary)}>
+        <label className={cn('agentic-panel-section-content flex items-start gap-2', UI_THEME_TOKENS.text.secondary)}>
           <PanelCheckbox checked={peerSharing.enabled} disabled={!captureSurfaceActive || !peerSharing.available} onChange={event => {
             const enabled = event.currentTarget.checked
             runAction('peer-sharing', () => {
@@ -304,8 +304,8 @@ export function MotionCapturePlatformProjection({
           <span><b className="flex items-center gap-1"><Network className="h-3 w-3" aria-hidden="true" /> Peer-derived sharing</b>{peerStatus}. Derived observations only; no frames, raw tensors, stable device IDs, or endpoints.</span>
         </label>
 
-        {evidence.warnings.length > 0 ? <p className={cn('text-xs', UI_THEME_TOKENS.status.warning)} data-kg-motion-capture-warnings="1">Evidence: {evidence.warnings.map(warningLabel).join(' · ')}</p> : null}
-        <p className={cn('flex items-center gap-1 text-xs', UI_THEME_TOKENS.text.tertiary)}><ShieldCheck className="h-3 w-3" aria-hidden="true" /> Recording and export stay browser-local and bounded.</p>
+        {evidence.warnings.length > 0 ? <p className={cn('agentic-panel-section-content', UI_THEME_TOKENS.status.warning)} data-kg-motion-capture-warnings="1">Evidence: {evidence.warnings.map(warningLabel).join(' · ')}</p> : null}
+        <p className="agentic-panel-section-description flex items-center gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" /> Recording and export stay browser-local and bounded.</p>
       </CollapsibleSection>
     </section>
   )

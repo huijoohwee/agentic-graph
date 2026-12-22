@@ -16,7 +16,6 @@ import {
 } from '@/lib/config';
 import { useGraphStore } from '@/hooks/useGraphStore';
 import { uiToolbarButtonMutedClassName } from '@/features/toolbar/ui/toolbarStyles';
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens';
 import {
   HelpKtvActionGroup,
   HelpKtvInlineGroup,
@@ -146,7 +145,7 @@ export function HelpWorkflowLinksSection({
       onToggle={onToggle}
     >
       {HELP_STEP_COPY.workflowLinks.descriptionShort && (
-        <section className={`${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.secondary} mb-2`}>
+        <section className="agentic-panel-section-description">
           {HELP_STEP_COPY.workflowLinks.descriptionShort}
         </section>
       )}

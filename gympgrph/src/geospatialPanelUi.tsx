@@ -11,7 +11,6 @@ type GeoPanelKtvRowProps = {
   valueNode: React.ReactNode
   panelTypography: PanelTypography
   isActive?: boolean
-  header?: boolean
   align?: 'center' | 'start'
 }
 
@@ -57,41 +56,29 @@ export function GeoPanelKtvRow(props: GeoPanelKtvRowProps): React.ReactElement {
     keyNode,
     typeNode,
     valueNode,
-    panelTypography,
     isActive = false,
-    header = false,
     align = 'center',
   } = props
   const renderTypeIcon = React.useContext(GeoPanelTypeIconRenderContext)
-  const activeClass = header
-    ? ''
-    : isActive
-      ? UI_THEME_TOKENS.table.rowSelected
-      : UI_THEME_TOKENS.table.rowHoverHighlight
+  const activeClass = isActive ? UI_THEME_TOKENS.table.rowSelected : UI_THEME_TOKENS.table.rowHoverHighlight
   const renderedTypeNode = React.useMemo(() => {
-    if (header || !renderTypeIcon || typeof typeNode !== 'string') return typeNode
+    if (!renderTypeIcon || typeof typeNode !== 'string') return typeNode
     const typeLabel = typeNode.trim()
     if (!typeLabel) return typeNode
     return renderTypeIcon({ typeLabel }) ?? typeNode
-  }, [header, renderTypeIcon, typeNode])
+  }, [renderTypeIcon, typeNode])
   return <KeyTypeValueRow keyNode={keyNode} typeNode={renderedTypeNode} valueNode={valueNode} align={align}
     className={activeClass}
-    keyClassName={header ? UI_THEME_TOKENS.text.secondary + ' font-semibold' : UI_THEME_TOKENS.text.primary}
+    keyClassName={UI_THEME_TOKENS.text.primary}
     typeClassName={UI_THEME_TOKENS.text.secondary} valueClassName={UI_THEME_TOKENS.text.secondary} />
 }
 
 export function GeoPanelSection(props: GeoPanelSectionProps): React.ReactElement {
-  const { title, panelTypography, children } = props
+  const { title, children } = props
   return (
-    <section className="space-y-0.5" aria-label={`Geo ${title}`}>
-      <h3 className={[
-        'px-1 pt-2 pb-1 font-semibold',
-        panelTypography.microLabelClass,
-        UI_THEME_TOKENS.text.secondary,
-      ].join(' ')}>
-        {title}
-      </h3>
-      <section className="space-y-0.5" aria-label={`${title} settings`}>{children}</section>
+    <section className="agentic-panel-section" data-agentic-flush-top="false" aria-label={`Geo ${title}`}>
+      <header className="agentic-panel-section-header"><h3 className="agentic-panel-section-title">{title}</h3></header>
+      <section aria-label={`${title} settings`}>{children}</section>
     </section>
   )
 }

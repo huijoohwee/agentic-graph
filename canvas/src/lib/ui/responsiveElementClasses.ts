@@ -502,11 +502,7 @@ export const UI_RESPONSIVE_PANEL_HEADER_SECONDARY_CLASSNAME = 'kg-responsive-pan
 
 export const UI_RESPONSIVE_WIDE_PANEL_HEADER_SECONDARY_CLASSNAME = 'kg-responsive-panel-header-secondary kg-responsive-panel-header-secondary--wide'
 
-export const UI_RESPONSIVE_DESIGN_PANEL_HEADER_ROW_CLASSNAME = 'kg-design-panel-header-row flex items-center'
-
 export const UI_RESPONSIVE_DESIGN_CANVAS_EDITOR_CHROME_CLASSNAME = 'kg-design-canvas-editor-chrome pointer-events-none absolute z-30 flex min-w-0 items-start gap-2'
-
-export const UI_RESPONSIVE_DESIGN_PANEL_SEARCH_BLOCK_CLASSNAME = 'kg-design-panel-search-block block'
 
 export const UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME = 'kg-design-panel-search-field flex items-center rounded border'
 
