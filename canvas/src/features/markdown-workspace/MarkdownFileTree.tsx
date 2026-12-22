@@ -14,7 +14,7 @@ const SharedDeleteDialogShell = React.lazy(() => import('agentic-design-system/r
   .then(({ DialogShell }) => ({ default: DialogShell })))
 const SharedDeleteDialogActionButton = React.lazy(() => import('agentic-design-system/react/panels')
   .then(({ DialogActionButton }) => ({ default: DialogActionButton })))
-import { DirectoryTreeBranch, DirectoryTreeRow, DirectoryTreeDisclosure, DirectoryTreeFileButton, DirectoryTreeChildren } from '@/lib/ui/DirectoryTreeControls'
+import { TreeScope, TreeRow, TreeDisclosure, TreeFileButton } from 'agentic-design-system/react/tree'
 import { formatMediaTimestampSeconds } from 'grph-shared/rich-media/providers'
 import { SAVED_FRAME_PAGE_SIZE, VIDEO_FRAME_FILE_RE } from '@/lib/rich-media/videoFrameAssets'
 import { normalizeImportUrlInput } from '@/lib/url'
@@ -62,9 +62,30 @@ const buildTree = (entries: WorkspaceEntry[]): Node => {
       const time = (child: WorkspaceEntry) => Number(VIDEO_FRAME_FILE_RE.exec(child.name)?.[2]?.replace('_', '.') || 0)
       kids.sort((a, b) => time(a) - time(b))
     }
-    return { entry, children: kids.map(walk) }
+    const children = kids.map(walk)
+    return { entry, children }
   }
   return walk(root)
+}
+
+function treePage(node: Node, pages: Record<string, number>) {
+  const paged = Boolean(node.entry.kind === 'folder' && node.entry.savedAsset && node.children.length > SAVED_FRAME_PAGE_SIZE)
+  const lastPage = Math.max(0, Math.ceil(node.children.length / SAVED_FRAME_PAGE_SIZE) - 1)
+  const page = Math.min(pages[node.entry.path] || 0, lastPage)
+  const start = page * SAVED_FRAME_PAGE_SIZE
+  return { paged, lastPage, page, start, children: paged ? node.children.slice(start, start + SAVED_FRAME_PAGE_SIZE) : node.children }
+}
+
+function visibleTreeRows(root: Node, expanded: Set<string>, pages: Record<string, number>) {
+  const rows: { key: string; depth: number }[] = []
+  const visit = (node: Node, depth: number) => {
+    if (node !== root) rows.push({ key: node.entry.path, depth })
+    if (node === root || expanded.has(node.entry.path)) {
+      treePage(node, pages).children.forEach(child => visit(child, node === root ? 0 : depth + 1))
+    }
+  }
+  visit(root, 0)
+  return rows
 }
 
 export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
@@ -126,6 +147,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
   const [framePages, setFramePages] = React.useState<Record<string, number>>({})
   const panelTypography = usePanelTypography()
   const tree = React.useMemo(() => buildTree(entries), [entries])
+  const visibleRows = React.useMemo(() => visibleTreeRows(tree, expandedPaths, framePages), [tree, expandedPaths, framePages])
   const [contextMenu, setContextMenu] = React.useState<{ x: number; y: number; entry: WorkspaceEntry; detailsOpen?: boolean } | null>(null)
   const contextPanelRef = React.useRef<HTMLElement | null>(null)
   const contextOverlayGroup = React.useId()
@@ -231,16 +253,12 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
     const isExpanded = expandedPaths.has(entry.path)
     const isActive = (preview?.path || activePath) === entry.path
     const entryLeading = !entry.savedAsset && renderEntryLeading?.(entry)
-    const selectionFolder = isFolder && Boolean(entryLeading)
     const fileRight = !entry.savedAsset && renderFileRight?.({ entry, isActive })
     const isWorkspaceSeedsAuthorityRoot = isAgenticGraphWorkspaceSeedsRootPath(entry.path)
     const frame = entry.savedAsset && !isFolder ? VIDEO_FRAME_FILE_RE.exec(entry.name) : null
     const frameTime = frame?.[2]?.replace('_', '.')
     const frameLabel = frame && frameTime && `${formatMediaTimestampSeconds(Number(frameTime))}${frameTime.includes('.') ? '.' + frameTime.split('.')[1] : ''} · ${frame[3]?.toUpperCase()}`
-    const paged = Boolean(isFolder && entry.savedAsset && node.children.length > SAVED_FRAME_PAGE_SIZE)
-    const lastPage = Math.max(0, Math.ceil(node.children.length / SAVED_FRAME_PAGE_SIZE) - 1)
-    const page = Math.min(framePages[entry.path] || 0, lastPage)
-    const start = page * SAVED_FRAME_PAGE_SIZE
+    const { paged, lastPage, page, start, children } = treePage(node, framePages)
     const setPage = (next: number) => setFramePages(current => ({ ...current, [entry.path]: next }))
     const selectEntry = () => {
       if (entry.savedAsset) {
@@ -263,19 +281,16 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
     }
 
     return (
-      <DirectoryTreeBranch key={entry.path}>
-        <DirectoryTreeRow depth={depth} label={isFolder ? `Folder ${entry.name}` : `File ${entry.name}`}>
-          {entryLeading ? <span className="ml-1 inline-flex shrink-0">{entryLeading}</span> : isFolder
-            ? <DirectoryTreeDisclosure name={entry.name} path={entry.path} expanded={isExpanded} onToggle={() => toggleExpanded(entry.path)} />
-            : <DirectoryTreeFileButton name={entry.name} path={entry.path} selected={isActive} onSelect={selectEntry} onContextMenu={openContextMenu} />}
+      <li key={entry.path} className="list-none">
+        <TreeRow rowKey={entry.path} onSelectAncestor={onSelectFolder} label={isFolder ? `Folder ${entry.name}` : `File ${entry.name}`}>
+          {!isFolder && entryLeading ? entryLeading : isFolder
+            ? <TreeDisclosure name={entry.name} expanded={isExpanded} onToggle={() => toggleExpanded(entry.path)} />
+            : <TreeFileButton name={entry.name} selected={isActive} onSelect={selectEntry} onContextMenu={openContextMenu} />}
           <MarkdownFileTreeRowButton
-            ariaLabel={selectionFolder ? `${isExpanded ? 'Collapse' : 'Expand'} folder ${entry.name}` : isFolder ? `Folder ${entry.name}` : `File ${entry.name}`}
+            ariaLabel={isFolder ? `Folder ${entry.name}` : `File ${entry.name}`}
             title={contentUnavailable ? `${entry.path} — Content not saved. Use Import page to open it.` : entry.path}
-            indent={0}
             isActive={isActive}
-            ariaExpanded={selectionFolder ? isExpanded : undefined}
-            textClassName={panelTypography.panelTextClass}
-            onClick={selectionFolder ? () => toggleExpanded(entry.path) : contentUnavailable ? openContextMenu : selectEntry}
+            onClick={contentUnavailable ? openContextMenu : selectEntry}
             onContextMenu={openContextMenu}
           >
             <span className={`truncate${contentUnavailable ? ' opacity-50' : ''}`}>{frameLabel || entry.name || (isFolder ? 'folder' : 'file')}</span>
@@ -284,6 +299,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
                 className={`${UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME} opacity-80`} />
             ) : null}
           </MarkdownFileTreeRowButton>
+          {isFolder ? entryLeading : null}
           <button
             type="button"
             aria-label={`More actions for ${entry.name}`}
@@ -296,27 +312,26 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
             <MoreHorizontal className={UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME} aria-hidden="true" />
           </button>
           {fileRight ? <span className="shrink-0" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>{fileRight}</span> : null}
-        </DirectoryTreeRow>
+        </TreeRow>
         {isFolder && isExpanded && entry.savedAsset && 'status' in entry.savedAsset && entry.savedAsset.status &&
           <p role="status" className={panelTypography.panelTextClass}>{entry.savedAsset.status}</p>}
         {isFolder && isExpanded && node.children.length > 0 ? (
-          <DirectoryTreeChildren name={entry.name} path={entry.path} depth={depth} onSelect={selectEntry}>
+          <section aria-label={`Contents of folder ${entry.name}`}>
             {paged && <nav aria-label="Saved frame pages" className={`flex items-center justify-end gap-2 px-2 ${panelTypography.panelTextClass}`}>
               <button type="button" aria-label="Previous frames" disabled={!page} onClick={() => setPage(page - 1)}>‹</button>
               <span aria-live="polite">{start + 1}–{Math.min(start + SAVED_FRAME_PAGE_SIZE, node.children.length)} of {node.children.length}</span>
               <button type="button" aria-label="Next frames" disabled={page === lastPage} onClick={() => setPage(page + 1)}>›</button>
             </nav>}
-            <ul className="list-none m-0 p-0">{(paged ? node.children.slice(start, start + SAVED_FRAME_PAGE_SIZE) : node.children)
-              .map(child => renderNode(child, depth + 1))}</ul>
-          </DirectoryTreeChildren>
+            <ul className="list-none m-0 p-0">{children.map(child => renderNode(child, depth + 1))}</ul>
+          </section>
         ) : null}
-      </DirectoryTreeBranch>
+      </li>
     )
   }
 
   return (
     <nav className={UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_LIST_CLASSNAME} aria-label="Source files">
-      {renderNode(tree, 0)}
+      <TreeScope rows={visibleRows} selectedKey={preview?.path || activePath}>{renderNode(tree, 0)}</TreeScope>
       {preview && <React.Suspense fallback={null}><MediaLightbox open kind="image" src={preview.url}
         alt={preview.name} title={preview.path} onClose={() => setPreview(null)} /></React.Suspense>}
       {deleteTarget && <React.Suspense fallback={null}><SharedDeleteDialogShell open title="Remove workspace entry?" onClose={() => answerDelete(null)} footer={<>

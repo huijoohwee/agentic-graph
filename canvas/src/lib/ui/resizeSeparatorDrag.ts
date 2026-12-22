@@ -1,5 +1,4 @@
 import { startPointerDrag } from 'grph-shared/dom/pointerDrag'
-import { createRafValueScheduler } from '@/lib/react/rafValueScheduler'
 
 export type ResizeSeparatorDragCursor = 'col-resize' | 'row-resize'
 
@@ -32,8 +31,6 @@ export function bindResizeSeparatorDragRuntime<TValue>(args: {
     shouldStart,
   } = args
 
-  const rafSetPreview = createRafValueScheduler<TValue>(value => setPreviewValue(value))
-
   const canStart = (ev: PointerEvent): boolean => {
     if (ev.button !== undefined && ev.button !== 0) return false
     return shouldStart ? shouldStart(ev) : true
@@ -57,7 +54,6 @@ export function bindResizeSeparatorDragRuntime<TValue>(args: {
       startValue, startClientX: 0, startClientY: 0,
       currentClientX: deltaX, currentClientY: deltaY, deltaX, deltaY,
     })
-    rafSetPreview.cancel()
     setPreviewValue(next)
     commitValue(next)
   }
@@ -84,15 +80,14 @@ export function bindResizeSeparatorDragRuntime<TValue>(args: {
           deltaY: mv.clientY - startClientY,
         })
         pending = next
-        rafSetPreview.schedule(next)
+        // startPointerDrag already coalesces moves to one animation frame.
+        setPreviewValue(next)
       },
       onEnd: () => {
-        rafSetPreview.flush()
         setPreviewValue(pending)
         commitValue(pending)
       },
       onCancel: () => {
-        rafSetPreview.flush()
         setPreviewValue(pending)
         commitValue(pending)
       },
@@ -102,7 +97,6 @@ export function bindResizeSeparatorDragRuntime<TValue>(args: {
   resizeHandleEl.addEventListener('pointerdown', onDown)
   resizeHandleEl.addEventListener('keydown', onKeyDown)
   return () => {
-    rafSetPreview.cancel()
     resizeHandleEl.removeEventListener('pointerdown', onDown)
     resizeHandleEl.removeEventListener('keydown', onKeyDown)
   }

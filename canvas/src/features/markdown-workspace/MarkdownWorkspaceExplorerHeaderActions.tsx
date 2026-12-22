@@ -28,7 +28,7 @@ export function MarkdownWorkspaceExplorerHeaderActions(props: MarkdownWorkspaceE
           </ExplorerToolbarIconButton>
         </li>}
         <li className="list-none">
-          <ExplorerToolbarIconButton ariaLabel="Refresh" title="Refresh" onClick={onRefresh}>
+          <ExplorerToolbarIconButton ariaLabel="Refresh" title="Refresh source files or active source" onClick={onRefresh}>
             <RefreshCcw className={explorerHeaderActionIconClassName} />
           </ExplorerToolbarIconButton>
         </li>

@@ -25,6 +25,11 @@ export async function testMarkdownFileTreeFolderClickDoesNotClearSelection() {
       { path: '/', parentPath: null, kind: 'folder', name: '', updatedAtMs: 1 },
       { path: '/folder', parentPath: '/', kind: 'folder', name: 'folder', updatedAtMs: 1 },
       { path: '/folder/file.md', parentPath: '/folder', kind: 'file', name: 'file.md', text: '# ok', updatedAtMs: 1 },
+      { path: '/folder/other.md', parentPath: '/folder', kind: 'file', name: 'other.md', text: '# other', updatedAtMs: 1 },
+      { path: '/folder/z.md', parentPath: '/folder', kind: 'file', name: 'z.md', text: '# z', updatedAtMs: 1 },
+      { path: '/folder/sub', parentPath: '/folder', kind: 'folder', name: 'sub', updatedAtMs: 1 },
+      { path: '/folder/sub/a.md', parentPath: '/folder/sub', kind: 'file', name: 'a.md', text: '# a', updatedAtMs: 1 },
+      { path: '/folder/sub/b.md', parentPath: '/folder/sub', kind: 'file', name: 'b.md', text: '# b', updatedAtMs: 1 },
     ]
 
     const selectedFolders: WorkspacePath[] = []
@@ -46,17 +51,35 @@ export async function testMarkdownFileTreeFolderClickDoesNotClearSelection() {
     if (selectedFolders.join() !== '/folder' || folder.getAttribute('aria-current') !== 'page') throw Error('Folder name must select its folder')
     if (expandedCalls.length) throw Error('Folder selection must not also toggle expansion')
     const disclosure = container.querySelector('button[aria-label="Expand folder folder"]') as HTMLButtonElement
-    if (!disclosure.classList.contains('kg-data-view-icon-action--sm') || disclosure.classList.contains('self-stretch')) throw Error('Disclosure must be square, independent of row height')
+    if (!disclosure.classList.contains('agentic-tree-disclosure') || disclosure.classList.contains('self-stretch')) throw Error('Disclosure must be square, independent of row height')
     await act(async () => { disclosure.click() })
     if (expandedCalls.join() !== '/folder' || disclosure.getAttribute('aria-expanded') !== 'true') throw Error('Disclosure must expand children')
     if (!container.querySelector('button[aria-label="File file.md"]')) throw Error('Expanded folder must reveal its file')
     if (folder.getAttribute('aria-current') !== 'page' || selectedFolders.length !== 1) throw Error('Disclosure must preserve selection')
     if (selectFileCalls.length) throw Error('Folder controls must not open a file')
-    const guide = container.querySelector('button[aria-label="Select folder folder from hierarchy guide"]') as HTMLButtonElement
-    if (!guide?.querySelector('svg[role="img"]')) throw Error('Hierarchy guide must expose a named image inside a real control')
+    const guideSelector = 'button[aria-label="Select ancestor /folder from hierarchy guide"]'
+    const rowGuide = (name: string) => container.querySelector(`[data-directory-tree-path="/folder/${name}"] ${guideSelector}`)
+    await act(async () => { (container.querySelector('button[aria-label="File other.md"]') as HTMLButtonElement).click() })
+    if (!rowGuide('file.md') || !rowGuide('other.md') || rowGuide('z.md')) throw Error('Selected row must connect to its folder and stop the guide there')
+    const lastRow = container.querySelector('button[aria-label="File z.md"]') as HTMLButtonElement
+    await act(async () => { lastRow.dispatchEvent(new dom.window.MouseEvent('pointerover', { bubbles: true })) })
+    if (!rowGuide('z.md')) throw Error('Hover must extend the guide to the hovered row')
+    await act(async () => { lastRow.dispatchEvent(new dom.window.MouseEvent('pointerout', { bubbles: true })) })
+    if (rowGuide('z.md')) throw Error('Leaving the tree must remove the hover-only guide')
+    const guide = rowGuide('other.md') as HTMLButtonElement
+    if (!guide.querySelector('[role="img"]')) throw Error('Hierarchy guide must expose a named image inside a real control')
     await act(async () => { guide.click() })
     if (selectedFolders.join() !== '/folder,/folder' || expandedCalls.join() !== '/folder') throw Error('Hierarchy guide must select its parent without changing expansion')
-    if (container.querySelector('div, [aria-hidden="true"], button button')) throw Error('Tree affordances must use semantic, visible controls without nested buttons')
+    if (container.querySelector('button button')) throw Error('Tree affordances must not nest buttons')
+    await act(async () => { (container.querySelector('button[aria-label="Expand folder sub"]') as HTMLButtonElement).click() })
+    await act(async () => { (container.querySelector('button[aria-label="File b.md"]') as HTMLButtonElement).click() })
+    const nestedRow = (name: string) => container.querySelector(`[data-directory-tree-path="/folder/sub/${name}"]`)
+    const nestedGuide = 'button[aria-label="Select ancestor /folder/sub from hierarchy guide"]'
+    for (const name of ['a.md', 'b.md']) {
+      if (!nestedRow(name)?.querySelector(guideSelector) || !nestedRow(name)?.querySelector(nestedGuide)) throw Error('Nested selection must connect both ancestors')
+    }
+    await act(async () => { (container.querySelector('button[aria-label="Collapse folder sub"]') as HTMLButtonElement).click() })
+    if (container.querySelector(guideSelector) || container.querySelector(nestedGuide)) throw Error('Hidden selections must not extend guides through visible rows')
   } finally {
     try {
       root?.unmount()

@@ -1,5 +1,5 @@
 import React from 'react'
-import { ChevronDown, ChevronRight, GripVertical } from 'lucide-react'
+import { GripVertical } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 
 export function MarkdownTocDropMarkers(props: {
@@ -33,19 +33,6 @@ export function MarkdownTocDropMarkers(props: {
         </span>
       ) : null}
     </>
-  )
-}
-
-export function MarkdownTocExpandGlyph(props: {
-  isExpanded: boolean
-  className: string
-  strokeWidth?: number
-}) {
-  const { isExpanded, className, strokeWidth } = props
-  return isExpanded ? (
-    <ChevronDown className={className} strokeWidth={strokeWidth} aria-hidden="true" />
-  ) : (
-    <ChevronRight className={className} strokeWidth={strokeWidth} aria-hidden="true" />
   )
 }
 

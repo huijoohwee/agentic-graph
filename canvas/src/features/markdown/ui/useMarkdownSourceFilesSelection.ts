@@ -56,6 +56,12 @@ export function useMarkdownSourceFilesSelection(args: {
     [onSelectedFolderPathChange],
   )
 
+  const selectAncestorFolder = React.useCallback((path: string) => {
+    const nextPath = normalizeMarkdownSourceFolderPath(path)
+    setSelectedSourceFolderPath(nextPath)
+    onSelectedFolderPathChange?.(nextPath)
+  }, [onSelectedFolderPathChange])
+
   const selectFile = React.useCallback(
     (args: { fileId: string; path: string }) => {
       const parentPath = resolveMarkdownSourceParentFolderPath(args.path)
@@ -81,6 +87,7 @@ export function useMarkdownSourceFilesSelection(args: {
     selectedSourceFolderPath,
     setExpandedSourceFolderPaths,
     selectFolder,
+    selectAncestorFolder,
     selectFile,
   }
 }

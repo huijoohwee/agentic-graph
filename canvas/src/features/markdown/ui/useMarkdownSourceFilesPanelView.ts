@@ -4,7 +4,6 @@ import { useMarkdownSourceFilesRowProps } from './useMarkdownSourceFilesRowProps
 export function useMarkdownSourceFilesPanelView(args: {
   expandedSourceFolderPaths: ReadonlySet<string>
   selectedSourceFolderPath: string
-  uiPanelTextFontClass: string
   iconClassName: string
   canWrite: boolean
   onSelectFolder: (path: string) => void
@@ -16,7 +15,6 @@ export function useMarkdownSourceFilesPanelView(args: {
   const {
     expandedSourceFolderPaths,
     selectedSourceFolderPath,
-    uiPanelTextFontClass,
     iconClassName,
     canWrite,
     onSelectFolder,
@@ -37,16 +35,11 @@ export function useMarkdownSourceFilesPanelView(args: {
     onAfterReorderSourceFiles,
   })
 
-  const treeIndentBasePx = 6
-  const treeIndentStepPx = 12
   const buildRowProps = useMarkdownSourceFilesRowProps({
     expandedSourceFolderPaths,
     selectedSourceFolderPath,
     dragOverSourceFileId,
-    uiPanelTextFontClass,
     iconClassName,
-    indentBasePx: treeIndentBasePx,
-    indentStepPx: treeIndentStepPx,
     canWrite,
     onSelectFolder,
     onSelectFile,

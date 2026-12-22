@@ -6,10 +6,7 @@ export function useMarkdownSourceFilesRowProps(args: {
   expandedSourceFolderPaths: ReadonlySet<string>
   selectedSourceFolderPath: string
   dragOverSourceFileId: string | null
-  uiPanelTextFontClass: string
   iconClassName: string
-  indentBasePx: number
-  indentStepPx: number
   canWrite: boolean
   onSelectFolder: (path: string) => void
   onSelectFile: (args: { fileId: string; path: string }) => void
@@ -24,10 +21,7 @@ export function useMarkdownSourceFilesRowProps(args: {
     expandedSourceFolderPaths,
     selectedSourceFolderPath,
     dragOverSourceFileId,
-    uiPanelTextFontClass,
     iconClassName,
-    indentBasePx,
-    indentStepPx,
     canWrite,
     onSelectFolder,
     onSelectFile,
@@ -45,10 +39,7 @@ export function useMarkdownSourceFilesRowProps(args: {
       expanded: node.kind === 'folder' && expandedSourceFolderPaths.has(node.path),
       isSelectedFolder: node.kind === 'folder' && selectedSourceFolderPath === node.path,
       dragOverSourceFileId,
-      uiPanelTextFontClass,
       iconClassName,
-      indentBasePx,
-      indentStepPx,
       canWrite,
       onSelectFolder,
       onSelectFile,
@@ -77,13 +68,10 @@ export function useMarkdownSourceFilesRowProps(args: {
       handleDragStart,
       handleDrop,
       iconClassName,
-      indentBasePx,
-      indentStepPx,
       onDeleteFile,
       onSelectFile,
       onSelectFolder,
       selectedSourceFolderPath,
-      uiPanelTextFontClass,
     ],
   )
 }

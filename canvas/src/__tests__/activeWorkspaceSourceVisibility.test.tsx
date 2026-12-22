@@ -63,12 +63,13 @@ test('active source remains identifiable and can be revealed through filtering a
     await act(async () => endPdfUrlImport(pdfImportId!))
     assert.equal(host.querySelector('[data-testid="pdf-url-import-status"]'), null)
     const reveal = host.querySelector<HTMLButtonElement>('button[aria-label="Reveal active file in Source Files"]')!
-    const refreshSourceFiles = host.querySelector<HTMLButtonElement>('button[aria-label="Refresh Source Files"]')!
+    const refreshSourceFiles = host.querySelector<HTMLButtonElement>('nav[aria-label="Explorer actions"] button[aria-label="Refresh"]')!
     assert.equal(host.querySelector('[aria-label="Active source file"]'), null, 'the duplicate full-path strip is removed')
     assert.ok(reveal.closest('nav[aria-label="Explorer actions"]'), 'reveal uses the shared Explorer header')
     assert.equal(reveal.title, activePath, 'the complete source identity remains available in the tooltip')
     assert.equal(reveal.textContent, '', 'reveal is an icon action')
-    assert.ok(refreshSourceFiles.closest('nav[aria-label="Source Files actions"]'), 'source files refresh is anchored to the Source Files header')
+    assert.equal(host.querySelector('[aria-label="Refresh Source Files"]'), null, 'the Source Files header has no duplicate refresh')
+    assert.equal(host.querySelectorAll('button[aria-label="Refresh"]').length, 1, 'Explorer has one refresh action')
     await act(async () => refreshSourceFiles.click())
     assert.equal(refreshes, 1, 'source files refresh button must reuse the explorer refresh handler')
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -120,7 +121,7 @@ test('active pdf workspace note routes explorer refresh through source refresh',
         onOpenBacklink={() => {}} onTocReorder={() => {}} onCreateNewFile={() => {}} onRefresh={() => { refresh += 1 }}
         canRefreshActiveFromSource={false} onRefreshActiveFromSource={() => { refreshFromSource += 1 }} onRevealInFinder={() => {}}
         onClearFile={() => {}} onRenameEntry={() => {}} onDeleteEntry={() => {}} />))
-    const refreshButton = host.querySelector<HTMLButtonElement>('button[aria-label="Refresh Source Files"]')!
+    const refreshButton = host.querySelector<HTMLButtonElement>('nav[aria-label="Explorer actions"] button[aria-label="Refresh"]')!
     await act(async () => refreshButton.click())
     assert.equal(refresh, 0)
     assert.equal(refreshFromSource, 1)

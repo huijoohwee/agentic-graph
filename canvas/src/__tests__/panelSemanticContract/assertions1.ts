@@ -90,7 +90,8 @@ export function assertPhase1(fixture: SourceFixture) {
   }
 
   if (
-    narrowToolbarDropdowns.some(text => !text.includes('UI_RESPONSIVE_NARROW_TOOLBAR_DROPDOWN_WIDTH_CLASSNAME')) ||
+    narrowToolbarDropdowns.some(text => text.includes('ToolbarDropdownSelect')
+      ? !text.includes('UI_RESPONSIVE_NARROW_TOOLBAR_DROPDOWN_WIDTH_CLASSNAME') : !text.includes('PanelTabHeader')) ||
     narrowToolbarDropdowns.some(text => text.includes('menuWidthClass="w-56"')) ||
     slimToolbarDropdowns.some(text => !text.includes('UI_RESPONSIVE_SLIM_TOOLBAR_DROPDOWN_WIDTH_CLASSNAME')) ||
     slimToolbarDropdowns.some(text => text.includes('menuWidthClass="w-44"')) ||
@@ -144,7 +145,8 @@ export function assertPhase1(fixture: SourceFixture) {
 
   if (
     !floatingSubpanels[0].includes('agentic-panel-tab-layout') ||
-    floatingSubpanels.slice(1).some(text => !text.includes('UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME')) ||
+    !floatingSubpanels[1].includes('SettingsSectionHeader') ||
+    floatingSubpanels.slice(2).some(text => !text.includes('UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME')) ||
     floatingSubpanels.some(text => text.includes('min-w-56'))
   ) {
     throw new Error('Expected floating props and design subpanels to reuse the shared responsive subpanel width owner')
@@ -177,7 +179,7 @@ export function assertPhase1(fixture: SourceFixture) {
     !responsiveCss.includes('.kg-design-panel-reorder-row') ||
     !responsiveCss.includes('--kg-design-panel-reorder-row-gap') ||
     !designDomTreePanel.includes('UI_RESPONSIVE_DESIGN_PANEL_CONTENT_CLASSNAME') ||
-    !designDomTreePanel.includes('UI_RESPONSIVE_DESIGN_PANEL_TREE_ROW_CLASSNAME') ||
+    !['TreeScope', 'TreeRow', 'TreeDisclosure', 'TreeLabel', 'agentic-design-system/react/tree'].every(owner => designDomTreePanel.includes(owner)) ||
     !designLayersPanel.includes('UI_RESPONSIVE_DESIGN_PANEL_LIST_ROW_CLASSNAME') ||
     !designLayersPanel.includes('UI_RESPONSIVE_DESIGN_PANEL_REORDER_ROW_CLASSNAME') ||
     designPanelTexts.some(text =>
@@ -186,9 +188,9 @@ export function assertPhase1(fixture: SourceFixture) {
         'agentic-panel-section-content',
         'UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME',
         'UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME',
-        'UI_RESPONSIVE_DESIGN_PANEL_ROW_ACTION_CLASSNAME',
       ].some(owner => !text.includes(owner))
     ) ||
+    !designLayersPanel.includes('UI_RESPONSIVE_DESIGN_PANEL_ROW_ACTION_CLASSNAME') ||
     designPanelTexts.some(text =>
       [
         'px-3 py-2 border-b flex items-center gap-2',

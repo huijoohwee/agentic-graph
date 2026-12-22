@@ -76,14 +76,9 @@ export const runMarkdownTests = async (results: TestResult[]) => {
     const mod = await modWorkspaceSeedReseedAfterStorageWipe()
     await mod.testWorkspaceEnsureSeedReseedsAfterStorageWipeWhenNotUserCleared()
   })
-  await execTest(results, 'markdownExplorer.outlineAndBacklinks', async () => {
-    const mod = await modMarkdownExplorerWorkspaceFs()
-    await mod.testMarkdownOutlineAndBacklinks()
-  })
-  await execTest(results, 'markdownFileTree.folderClickKeepsSelection', async () => {
-    const mod = await modMarkdownFileTreeFolderClick()
-    await mod.testMarkdownFileTreeFolderClickDoesNotClearSelection()
-  })
+  await execTest(results, 'markdownExplorer.outlineAndBacklinks', async () => (await modMarkdownExplorerWorkspaceFs()).testMarkdownOutlineAndBacklinks())
+  await execTest(results, 'markdownFileTree.folderClickKeepsSelection', async () => (await modMarkdownFileTreeFolderClick()).testMarkdownFileTreeFolderClickDoesNotClearSelection())
+  await execTest(results, 'markdownTocTreeRow.sharedDisclosure', async () => (await import('@/__tests__/markdownTocTreeRow.test')).testMarkdownTocTreeRowUsesSharedExplorerTocShell())
   await execTest(results, 'markdownFileTree.excludesLegacyRootsKeepsCanonicalArtifacts', async () => {
     const mod = await modMarkdownFileTreeFolderClick()
     await mod.testMarkdownFileTreeExcludesLegacyRootsAndKeepsCanonicalArtifacts()

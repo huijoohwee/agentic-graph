@@ -176,7 +176,7 @@ export function testHeavyFeatureSurfacesUseTargetedLazyLoadingGates() {
   if (!monacoTextEditorText.includes("cursorSurroundingLinesStyle: settings.monacoCursorSurroundingLinesStyleEnabled ? 'all' : 'default'")) {
     throw new Error('expected MonacoTextEditor to wire cursorSurroundingLinesStyle through MainPanel capability settings')
   }
-  if (!monacoTextEditorText.includes('cursorHeight: settings.monacoCursorHeightEnabled ? 1.2 : 1')) {
+  if (!monacoTextEditorText.includes('const MONACO_LINE_HEIGHT_PX = 18') || !monacoTextEditorText.includes('cursorHeight: settings.monacoCursorHeightEnabled ? MONACO_LINE_HEIGHT_PX : MONACO_LINE_HEIGHT_PX - 2')) {
     throw new Error('expected MonacoTextEditor to wire cursorHeight through MainPanel capability settings')
   }
   if (!monacoTextEditorText.includes('stickyScroll: { enabled: settings.monacoStickyScrollEnabled }')) {

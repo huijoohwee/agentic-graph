@@ -2,12 +2,13 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { bindResizeSeparatorDragRuntime } from '@/lib/ui/resizeSeparatorDrag'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
+import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 
 export function testSharedPanelBordersForbidLegacyVariants() {
   const read = (name: string) => fs.readFileSync(`src/${name}`, 'utf8')
   const chrome = read('index.css')
   const responsive = read('styles/responsive-toolbar.css')
-  const borders = read('styles/shared-borders.css')
+  const borders = read('styles/shared-borders.css') + read('styles/workspace-explorer.css')
   const timeline = read('components/timeline/TimelineTransportControls.css')
   const gantt = read('components/timeline/TimelineTransportControlsMermaidGantt.css')
   const player = read('components/timeline/TimelineTransportPlayer.css')
@@ -53,6 +54,16 @@ export function testSharedPanelBordersForbidLegacyVariants() {
   assert.match(read('styles/kgTokens.generated.css'), /--kg-surface-border-width: 1px/)
   assert.doesNotMatch(borders, /--kg-surface-border-width\s*:/)
   assert.match(borders, /\[data-kg-workspace-left-pane\]:has\(\+ \.kg-resize-separator\) \.kg-markdown-workspace-shell\s*\{\s*border-right-width: 0/)
+  assert.match(borders, /\.kg-workspace-overlay-pane\s*\{\s*position: absolute/)
+  assert.match(borders, /\.kg-workspace-overlay-resize\s*\{\s*position: absolute/)
+  const documentDock = borders.match(/\.kg-markdown-workspace-shell\[data-kg-explorer-open\] > \.kg-markdown-workspace-document\s*\{([^}]*)\}/)?.[1]
+  assert.ok(documentDock, 'workspace document reserves the Explorer dock')
+  assert.match(documentDock, /padding-left: min\(var\(--kg-workspace-overlay-width\), var\(--kg-workspace-explorer-dock-width\)\)/)
+  assert.doesNotMatch(documentDock, /(?:^|;)\s*(?:left|width|transform)\s*:/)
+  assert.match(read('pages/Canvas.tsx'), /kg-workspace-overlay-pane/)
+  assert.match(read('pages/Canvas.tsx'), /kg-workspace-overlay-resize/)
+  assert.match(read('features/markdown-workspace/MarkdownWorkspaceExplorer.tsx'), /kg-workspace-overlay-pane/)
+  assert.match(read('lib/markdown-workspace-runtime/MarkdownWorkspaceRuntime.impl.tsx'), /kg-workspace-overlay-resize/)
   assert.match(borders, /background-image: linear-gradient\(var\(--kg-border\), var\(--kg-border\)\)/)
   assert.match(borders, /\.kg-workspace-section-header\s*\{\s*border-bottom: var\(--kg-surface-border\)/)
   assert.doesNotMatch(borders, /--kg-workspace-divider/)
@@ -128,4 +139,36 @@ export function testResizeSeparatorKeyboardUsesBoundedDragOwner() {
   assert.equal(committed, 4)
   unbind()
   assert.equal(listeners.size, 0)
+  testResizeSeparatorPointerPreviewUsesOneFrame()
+}
+
+function testResizeSeparatorPointerPreviewUsesOneFrame() {
+  const { dom, restore } = initJsdomHarness()
+  const handle = dom.window.document.createElement('hr')
+  dom.window.document.body.append(handle)
+  const frames = new Map<number, FrameRequestCallback>()
+  let frameId = 0, value = 100, committed = 0
+  dom.window.requestAnimationFrame = callback => { frames.set(++frameId, callback); return frameId }
+  dom.window.cancelAnimationFrame = id => { frames.delete(id) }
+  const unbind = bindResizeSeparatorDragRuntime({
+    resizeHandleEl: handle, cursor: 'col-resize', readCurrentValue: () => value,
+    setPreviewValue: next => { value = next }, commitValue: next => { committed = next },
+    resolveNextValueFromPointerDrag: ({ startValue, deltaX }) => startValue + deltaX,
+  })
+  const pointer = (type: string, x: number, buttons: number) =>
+    new dom.window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons, clientX: x })
+  try {
+    handle.dispatchEvent(pointer('pointerdown', 10, 1))
+    dom.window.dispatchEvent(pointer('pointermove', 30, 1))
+    dom.window.dispatchEvent(pointer('pointermove', 40, 1))
+    assert.equal(frames.size, 1)
+    const [id, callback] = [...frames][0]!
+    frames.delete(id); callback(0)
+    assert.equal(value, 130, 'preview follows the latest pointer in the first frame')
+    assert.equal(committed, 0)
+    dom.window.dispatchEvent(pointer('pointermove', 50, 1))
+    dom.window.dispatchEvent(pointer('pointerup', 50, 0))
+    assert.equal(committed, 140, 'release flushes the last pending move')
+    assert.equal(frames.size, 0)
+  } finally { unbind(); restore() }
 }

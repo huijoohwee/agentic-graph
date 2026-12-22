@@ -8,7 +8,7 @@ import type { WorkspacePath } from '@/features/workspace-fs/types'
 import { useMarkdownExplorerStore } from '@/features/markdown-explorer/store'
 import type { MarkdownWorkspaceLayoutMode } from '@/features/markdown-explorer/workspaceUi'
 import { VerticalResizeSeparatorHr } from '@/components/ui/VerticalResizeSeparatorHr'
-import { MarkdownWorkspaceExplorer } from '@/features/markdown-workspace/MarkdownWorkspaceExplorer'
+import { MarkdownWorkspaceExplorer, markdownExplorerOverlayWidth } from '@/features/markdown-workspace/MarkdownWorkspaceExplorer'
 import { MarkdownWorkspaceMain } from '@/features/markdown-workspace/main/MarkdownWorkspaceMain'
 import { isMarkdownPath, SIDEBAR_MAX_PX, SIDEBAR_MIN_PX } from '@/features/markdown-workspace/markdownWorkspaceUtils'
 import { useWorkspaceFileActions, useWorkspaceStatusHelpers } from '@/features/markdown-workspace/useWorkspaceFileActions'
@@ -35,6 +35,7 @@ import { useSourceFilesPocketBaseYjsCollaborationRuntime } from '@/features/sour
 import { useMarkdownWorkspaceCollaborationRuntimeBridge } from './useMarkdownWorkspaceCollaborationRuntimeBridge'
 import { useMarkdownWorkspaceStreamingSelectionLock } from './useMarkdownWorkspaceStreamingSelectionLock'; import { useMarkdownWorkspaceOpenSourceFilesEvent } from './useMarkdownWorkspaceOpenSourceFilesEvent'
 const EMPTY_STRING_ARRAY: string[] = []
+const MemoizedWorkspaceProjectDocumentSurface = React.memo(WorkspaceProjectDocumentSurface)
 export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites?: boolean } = {}) {
   const missionDocument = useAgentRunWorkspaceDocument()
   const { localProject, showMissionDashboard } = useWorkspaceProjectSurface(missionDocument.sourcePath)
@@ -114,39 +115,24 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
     effectiveBottomSurfaceCollapsed,
   })
   const {
-    entries,
-    setEntries,
-    sourcesByPath,
-    setSourcesByPath,
-    loading,
-    setLoading,
-    loadError,
-    setLoadError,
-    search,
-    setSearch,
-    sidebarWidthPx,
-    setSidebarWidthPx,
-    explorerOpen,
-    setExplorerOpen,
-    sourceFilesCollapsed,
-    setSourceFilesCollapsed,
-    tocCollapsed,
-    setTocCollapsed,
-    backlinksCollapsed,
-    setBacklinksCollapsed,
-    markdownWordWrap,
-    setMarkdownWordWrap,
-    markdownTextHighlight,
-    setMarkdownTextHighlight,
+    entries, setEntries,
+    sourcesByPath, setSourcesByPath,
+    loading, setLoading,
+    loadError, setLoadError,
+    search, setSearch,
+    sidebarWidthPx, setSidebarWidthPx,
+    explorerOpen, setExplorerOpen,
+    sourceFilesCollapsed, setSourceFilesCollapsed,
+    tocCollapsed, setTocCollapsed,
+    backlinksCollapsed, setBacklinksCollapsed,
+    markdownWordWrap, setMarkdownWordWrap,
+    markdownTextHighlight, setMarkdownTextHighlight,
     folderModeContract, setFolderModeContract,
-    layoutMode,
-    setLayoutMode,
-    expandedPaths,
-    setExpandedPaths,
+    layoutMode, setLayoutMode,
+    expandedPaths, setExpandedPaths,
     patchWorkspaceEntryInlineText,
     editorRef,
-    resizeHandleEl,
-    setResizeHandleEl,
+    resizeHandleEl, setResizeHandleEl,
     workspaceRootRef,
     presentationApiRef,
     highlightedLineRange, setHighlightedLineRange,
@@ -174,6 +160,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
     activePathRef,
     layoutModeRef,
   } = bootstrapState
+  const explorerDockWidthPx = resolveWorkspaceExplorerDefaultWidthPx({ minPx: SIDEBAR_MIN_PX, maxPx: SIDEBAR_MAX_PX })
   const status = useWorkspaceStatusHelpers()
   const { setStatusInfo, setStatusError, setStatusProgress } = status
   const setStatusWithAutoClear = React.useCallback(
@@ -190,7 +177,8 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
     if (!workspaceEditorOverlayOpen || wasOpen) return
     setLayoutMode('split')
     setExplorerOpen(true)
-    setSidebarWidthPx(resolveWorkspaceExplorerDefaultWidthPx({ minPx: SIDEBAR_MIN_PX, maxPx: SIDEBAR_MAX_PX }))
+    const width = resolveWorkspaceExplorerDefaultWidthPx({ minPx: SIDEBAR_MIN_PX, maxPx: SIDEBAR_MAX_PX })
+    setSidebarWidthPx(width)
   }, [workspaceEditorOverlayOpen])
   const widgetState = useMarkdownWorkspaceWidgetMode({
     active,
@@ -488,7 +476,9 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
   return (
     <section
       ref={workspaceRootRef}
-      className={`kg-markdown-workspace-shell flex-1 w-full h-full min-h-0 flex overflow-hidden rounded border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg}`}
+      className={`kg-markdown-workspace-shell relative flex-1 w-full h-full min-h-0 flex overflow-hidden rounded border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg}`}
+      data-kg-explorer-open={explorerOpen ? 'true' : undefined}
+      style={{ '--kg-workspace-overlay-width': markdownExplorerOverlayWidth(sidebarWidthPx, SIDEBAR_MIN_PX, SIDEBAR_MAX_PX), '--kg-workspace-explorer-dock-width': `${explorerDockWidthPx}px` } as React.CSSProperties}
       aria-label="Markdown Workspace"
     >
       {explorerOpen ? (
@@ -535,12 +525,13 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
             ref={setResizeHandleEl}
             ariaLabel="Resize explorer"
             visualStyle="line"
-            className="kg-markdown-workspace-explorer-resize"
+            className="kg-markdown-workspace-explorer-resize kg-workspace-overlay-resize z-20"
           />
         </>
       ) : null}
-      <WorkspaceProjectDocumentSurface project={localProject} showMissionDashboard={showMissionDashboard}>
-      <MarkdownWorkspaceMain
+      <div className="kg-markdown-workspace-document flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <MemoizedWorkspaceProjectDocumentSurface project={localProject} showMissionDashboard={showMissionDashboard}>
+      {localProject || showMissionDashboard ? null : <MarkdownWorkspaceMain
         key={missionDocument.sourcePath || 'authored'}
         themeMode={themeMode}
         uiPanelTextFontClass={uiPanelTextFontClass}
@@ -591,8 +582,9 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
         widgetModeActive={widgetState.contentMode === 'widget'}
         onViewerInlineEditStateChange={activeState => viewShell.handleViewerInlineEditStateChange(activeState, setViewerInlineEditActive)}
         {...missionDocument.mainProps}
-      />
-      </WorkspaceProjectDocumentSurface>
+      />}
+      </MemoizedWorkspaceProjectDocumentSurface>
+      </div>
     </section>
   )
 }

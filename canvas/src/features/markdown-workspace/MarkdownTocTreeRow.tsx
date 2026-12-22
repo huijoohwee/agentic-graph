@@ -1,27 +1,19 @@
 import React from 'react'
-import { FileText, Folder } from 'lucide-react'
+import { DesignIcon, TreeDisclosure, TreeSlot, TreeLabel } from 'agentic-design-system/react/tree'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import { MarkdownTocDropMarkers, MarkdownTocExpandGlyph, MarkdownTocReorderHandle } from '@/features/markdown/ui/MarkdownTocChrome'
+import { MarkdownTocDropMarkers, MarkdownTocReorderHandle } from '@/features/markdown/ui/MarkdownTocChrome'
 import { readMarkdownSigilDisplayText } from '@/lib/markdown/markdownSigil'
-import {
-  UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME,
-  UI_RESPONSIVE_COMPACT_LIST_ROW_CLASSNAME,
-} from '@/lib/ui/responsiveElementClasses'
+import { UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 import { renderMarkdownSigilInlineText } from '@/lib/ui/MarkdownSigilText'
-import { uiSelectedRowStateClassName } from 'grph-shared/ui/selectedRowClasses'
 
 type MarkdownTocTreeRowProps = {
   itemId: string
   text: string
   headingNumber: string
-  indent: number
   hasChildren: boolean
   isExpanded: boolean
   isActive: boolean
-  isDragging: boolean
   dragState: 'none' | 'top' | 'bottom'
-  uiPanelTextFontClass: string
-  uiPanelKeyValueTextSizeClass: string
   onClick: () => void
   onDragStart: React.DragEventHandler<HTMLButtonElement>
   onDragEnd: React.DragEventHandler<HTMLButtonElement>
@@ -32,14 +24,10 @@ export function MarkdownTocTreeRow(props: MarkdownTocTreeRowProps) {
     itemId,
     text,
     headingNumber,
-    indent,
     hasChildren,
     isExpanded,
     isActive,
-    isDragging,
     dragState,
-    uiPanelTextFontClass,
-    uiPanelKeyValueTextSizeClass,
     onClick,
     onDragStart,
     onDragEnd,
@@ -50,24 +38,20 @@ export function MarkdownTocTreeRow(props: MarkdownTocTreeRowProps) {
     <>
       <MarkdownTocDropMarkers dragState={dragState} />
 
-      <button
-        type="button"
+      {hasChildren
+        ? <TreeDisclosure name={displayText} kind="heading" expanded={isExpanded} onToggle={onClick} />
+        : <TreeSlot><DesignIcon name="FileText" /></TreeSlot>}
+
+      <TreeLabel
         data-toc-id={itemId}
-        className={`flex-1 min-w-0 flex items-center gap-1 rounded ${UI_RESPONSIVE_COMPACT_LIST_ROW_CLASSNAME} ${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg} ${uiPanelTextFontClass} ${isDragging ? 'opacity-50' : ''} ${uiSelectedRowStateClassName(isActive)}`}
-        style={{ paddingLeft: 6 + indent }}
+        aria-current={isActive ? 'page' : undefined}
         onClick={onClick}
         aria-label={`Heading ${displayText}`}
         title={displayText}
       >
-        {hasChildren ? (
-          <MarkdownTocExpandGlyph isExpanded={isExpanded} className={UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME} />
-        ) : (
-          <span className={UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME} aria-hidden="true" />
-        )}
-        {hasChildren ? <Folder className={UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME} aria-hidden="true" /> : <FileText className={UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME} aria-hidden="true" />}
         <span className={`shrink-0 tabular-nums ${UI_THEME_TOKENS.text.secondary}`}>{headingNumber}</span>
         <span className="truncate">{renderMarkdownSigilInlineText(text)}</span>
-      </button>
+      </TreeLabel>
 
       <MarkdownTocReorderHandle
         ariaLabel="Reorder heading"

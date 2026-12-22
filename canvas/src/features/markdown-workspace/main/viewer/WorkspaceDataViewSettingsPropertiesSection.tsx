@@ -1,7 +1,8 @@
 import { SemanticSelect } from '@/lib/ui/SemanticSelect'
 import { DataViewAction } from './WorkspaceDataViewSettingsActions'
 import React from 'react'
-import { ChevronDown, ChevronRight, Copy, Eye, EyeOff, Link2, Search, Trash2 } from 'lucide-react'
+import { Copy, Eye, EyeOff, Link2, Search, Trash2 } from 'lucide-react'
+import { TreeChevron as DisclosureChevron } from 'agentic-design-system/react/tree'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { UI_FOCUS_RING } from '@/lib/ui/focusRing'
 import { defaultColumnTypeForInferredKind, MARKDOWN_DATA_VIEW_COLUMN_TYPE_OPTIONS, isColumnTypeEditable, type MarkdownDataViewColumnType } from '@/features/markdown/ui/markdownDataViewColumnType'
@@ -368,7 +369,7 @@ export function WorkspaceDataViewSettingsPropertiesSection(props: {
                     aria-label={isExpanded ? 'Collapse property details' : 'Expand property details'}
                     aria-expanded={isExpanded}
                   >
-                    {isExpanded ? <ChevronDown className={icon14} aria-hidden="true" /> : <ChevronRight className={icon14} aria-hidden="true" />}
+                    <DisclosureChevron expanded={isExpanded} />
                   </button>
                 </section>
               </section>
@@ -494,7 +495,7 @@ export function WorkspaceDataViewSettingsPropertiesSection(props: {
                           aria-label={isExpanded ? 'Collapse property details' : 'Expand property details'}
                           aria-expanded={isExpanded}
                         >
-                          {isExpanded ? <ChevronDown className={icon14} aria-hidden="true" /> : <ChevronRight className={icon14} aria-hidden="true" />}
+                          <DisclosureChevron expanded={isExpanded} />
                         </button>
                       </section>
                     </section>
