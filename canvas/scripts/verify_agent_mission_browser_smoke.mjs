@@ -165,7 +165,7 @@ async function verifyWorkspace(label, revoke = false) {
       const root = tree.getByRole('treeitem', { name: /^prepare-listing/ })
       const selectedSpan = tree.getByRole('treeitem', { name: /^draft · tool · completed/ })
       assert.equal(await selectedSpan.getAttribute('aria-selected'), 'true')
-      assert.ok(await tree.locator('[data-span-guide]').count() > 0)
+      assert.ok(await tree.locator('.agentic-tree-guide:visible').count() > 0)
       await evidence.getByPlaceholder('Search spans by name, kind or status').fill('')
       const count = await tree.getByRole('treeitem').count()
       await root.focus(); await root.press('ArrowLeft')
