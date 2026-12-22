@@ -304,7 +304,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
             type="button"
             aria-label={`More actions for ${entry.name}`}
             title={`More actions for ${entry.name}`}
-            className={`inline-flex ${UI_RESPONSIVE_DATA_VIEW_ICON_ACTION_SMALL_CLASSNAME} shrink-0 items-center justify-center rounded ${UI_THEME_TOKENS.focus.primaryRing} ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
+            className={`inline-flex size-[var(--agentic-control-height)] shrink-0 items-center justify-center rounded ${UI_THEME_TOKENS.focus.primaryRing} ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
             onClick={openContextMenu}
             onContextMenu={openContextMenu}
             onMouseDown={event => event.stopPropagation()}
