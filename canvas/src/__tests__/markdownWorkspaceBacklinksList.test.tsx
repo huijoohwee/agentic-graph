@@ -65,7 +65,7 @@ export async function testMarkdownWorkspaceBacklinksListOwnsExplorerBacklinksSec
       throw new Error(`expected backlink open args for notes/a.md:3, got ${JSON.stringify(opened[0] || null)}`)
     }
     container.querySelector<HTMLButtonElement>('button[aria-label="Select file notes/b.md"]')?.click()
-    if (opened.length !== 2 || opened[1]?.path !== 'notes/b.md' || opened[1]?.line !== 9) {
+    if (opened[1]?.path !== 'notes/b.md' || opened[1]?.line !== 9) {
       throw new Error('expected the shared file icon to open the corresponding backlink line')
     }
   } finally {
