@@ -376,7 +376,7 @@
     "@x402/core": "^2.13.0",
     "@x402/evm": "^2.13.0",
     "@x402/hono": "^2.13.0",
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#41c65f73bba157bf5c6c591848272af08aff5ca1",
+    "agentic-design-system": "github:huijoohwee/agentic-design-system#2bdc9c688c7f9c3303eb0ba2d0e0b5d9cad5d472",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.13.14",
     "js-yaml": "^4.3.2",
