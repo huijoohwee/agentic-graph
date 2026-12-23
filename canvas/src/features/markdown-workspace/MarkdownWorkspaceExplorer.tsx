@@ -388,7 +388,6 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
           <MarkdownWorkspaceBacklinksList
             activePath={activePath}
             backlinks={backlinks}
-            textSizeClass={panelTypography.textSizeClass}
             panelTextClass={panelTypography.panelTextClass}
             onOpenBacklink={onOpenBacklink}
           />

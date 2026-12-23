@@ -47,7 +47,7 @@ export function MarkdownWorkspaceTocTree(props: MarkdownWorkspaceTocTreeProps) {
             onReorder={onReorder}
           />
           {hasChildren && isExpanded ? (
-            <ul className="list-none m-0 p-0">{item.children.map(child => renderNode(child))}</ul>
+            <ul className="agentic-tree">{item.children.map(child => renderNode(child))}</ul>
           ) : null}
         </li>
       )

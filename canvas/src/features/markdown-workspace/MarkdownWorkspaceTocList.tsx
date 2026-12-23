@@ -28,7 +28,7 @@ export function MarkdownWorkspaceTocList(props: MarkdownWorkspaceTocListProps) {
       className={UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_LIST_CLASSNAME}
       aria-label="Table of contents"
     >
-      <ul className="list-none m-0 p-0">{children}</ul>
+      <ul className="agentic-tree">{children}</ul>
     </nav>
   )
 }
