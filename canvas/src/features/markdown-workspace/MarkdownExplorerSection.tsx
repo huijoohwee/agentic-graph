@@ -1,8 +1,6 @@
 import React from 'react'
 import 'agentic-design-system/toolbar.css'
-import { TreeSlot, TreeChevron } from 'agentic-design-system/react/tree'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
+import { TreeSectionHeader } from 'agentic-design-system/react/tree'
 import {
   UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_SECTION_BODY_CLASSNAME,
   UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_SECTION_CLASSNAME,
@@ -23,7 +21,7 @@ export function MarkdownExplorerSection(props: {
   right?: React.ReactNode
   children: React.ReactNode
 }) {
-  const { title, collapsed, setCollapsed, sectionRef, sectionStyle, scrollMode = 'auto', resizeAfter = false, right, children } = props
+  const { title, collapsed, setCollapsed, sectionRef, sectionStyle, scrollMode = 'auto', right, children } = props
   const sectionScrollClassName = collapsed
     ? ''
     : scrollMode === 'primary'
@@ -32,47 +30,14 @@ export function MarkdownExplorerSection(props: {
         ? UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_SECTION_SCROLL_SECONDARY_CLASSNAME
         : ''
 
-  const onKeyDown = React.useCallback(
-    (e: React.KeyboardEvent<HTMLElement>) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault()
-        setCollapsed(!collapsed)
-      }
-    },
-    [collapsed, setCollapsed],
-  )
-
   return (
     <section
       ref={sectionRef}
-      className={`${UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_SECTION_CLASSNAME} ${sectionScrollClassName} ${collapsed || resizeAfter ? '' : `border-b last:border-b-0 ${UI_THEME_TOKENS.panel.border}`}`}
+      className={`${UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_SECTION_CLASSNAME} ${sectionScrollClassName}`}
       style={sectionStyle}
       aria-label={title}
     >
-      <header
-        className={[
-          'kg-workspace-section-header agentic-sticky-header z-20 w-full flex items-center justify-between',
-          UI_THEME_TOKENS.button.text,
-          UI_THEME_TOKENS.button.hoverBg,
-        ].join(' ')}
-        aria-label={`${title} header`}
-        data-agentic-sticky="true"
-      >
-        <button
-          type="button"
-          className="flex items-center min-w-0 flex-1"
-          onClick={() => setCollapsed(!collapsed)}
-          onKeyDown={e => onKeyDown(e as unknown as React.KeyboardEvent<HTMLElement>)}
-          aria-expanded={!collapsed}
-        >
-          <TreeSlot><TreeChevron expanded={!collapsed} /></TreeSlot>
-          <span className={`${UI_TEXT_TRUNCATE} agentic-tree-section-label`}>{title}</span>
-        </button>
-
-        <nav className="flex items-center gap-1 shrink-0" aria-label={`${title} actions`}>
-          {right}
-        </nav>
-      </header>
+      <TreeSectionHeader title={title} expanded={!collapsed} onToggle={() => setCollapsed(!collapsed)} actions={right} />
       {!collapsed ? (
         <section className={`${UI_RESPONSIVE_MARKDOWN_WORKSPACE_EXPLORER_SECTION_BODY_CLASSNAME} pb-1`} aria-label={`${title} content`}>
           {children}
