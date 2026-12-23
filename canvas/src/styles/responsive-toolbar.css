@@ -1956,15 +1956,6 @@
     flex: 0 0 auto;
   }
 
-  .kg-menu-option-row {
-    gap: var(--kg-menu-option-row-gap, 0.5rem);
-    border-radius: var(--kg-menu-option-row-radius, 0.25rem);
-    padding-inline: var(--kg-menu-option-row-padding-inline, 0.5rem);
-    padding-block: var(--kg-menu-option-row-padding-block, 0.25rem);
-    font-size: var(--agentic-font-size-body);
-    line-height: var(--agentic-line-height-body);
-  }
-
   .kg-menu-icon-action {
     display: inline-flex;
     align-items: center;

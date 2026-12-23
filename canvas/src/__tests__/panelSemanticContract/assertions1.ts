@@ -42,8 +42,8 @@ export function assertPhase1(fixture: SourceFixture) {
     throw new Error('Expected shared responsive CSS to bound toolbar and column menus')
   }
 
-  if (!responsiveCss.includes('.kg-menu-option-row') || !responsiveCss.includes('--kg-menu-option-row-padding-inline')) {
-    throw new Error('Expected shared responsive CSS to own toolbar dropdown option row and hint sizing')
+  if (!responsiveElementClasses.includes('agentic-form-control agentic-menu-option') || responsiveCss.includes('--kg-menu-option-row-')) {
+    throw new Error('Expected toolbar dropdown options to use shared menu controls')
   }
 
   if (!responsiveCss.includes('.kg-column-header-filter-editor') || !responsiveCss.includes('.kg-column-header-filter-label') || !responsiveCss.includes('--kg-column-header-filter-label-width') || !responsiveCss.includes('.kg-column-header-filter-field') || !/\.kg-column-header-filter-field\s*\{[^}]*height:\s*var\(--kg-control-height, 28px\)/.test(responsiveCss) || !responsiveCss.includes('--kg-column-header-filter-field-padding-inline') || !responsiveCss.includes('.kg-column-header-filter-action') || !/\.kg-column-header-filter-action\s*\{[^}]*height:\s*var\(--kg-control-height, 28px\)/.test(responsiveCss) || !responsiveCss.includes('--kg-column-header-filter-action-padding-inline') || !responsiveCss.includes('.kg-column-header-type-value') || !responsiveCss.includes('--kg-column-header-type-value-max-width') || !responsiveCss.includes('.kg-type-menu') || !responsiveCss.includes('.kg-data-view-filter-menu')) {

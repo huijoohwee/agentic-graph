@@ -91,16 +91,6 @@
     margin-inline: var(--kg-workspace-split-divider-gap, 0.25rem);
   }
 
-  .kg-launch-menu-root {
-    padding: var(--kg-launch-menu-pad, 0.25rem);
-    gap: var(--kg-launch-menu-gap, 0.25rem);
-  }
-
-  .kg-launch-menu-item {
-    padding-block: var(--kg-launch-menu-item-pad-y, 0.375rem);
-    padding-inline: var(--kg-launch-menu-item-pad-x, 0.5rem);
-  }
-
   .kg-truncate {
     display: block;
     min-width: 0;

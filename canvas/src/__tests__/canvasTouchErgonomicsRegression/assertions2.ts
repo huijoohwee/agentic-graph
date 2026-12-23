@@ -66,8 +66,7 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-toolbar-dropdown-menu--compact') ||
     !responsiveToolbarCssText.includes('.kg-toolbar-dropdown-menu--slim') ||
     !responsiveToolbarCssText.includes('.kg-toolbar-dropdown-menu--tiny') ||
-    !responsiveToolbarCssText.includes('.kg-menu-option-row') ||
-    !responsiveToolbarCssText.includes('--kg-menu-option-row-padding-inline') ||
+    responsiveToolbarCssText.includes('--kg-menu-option-row-') ||
     !responsiveToolbarCssText.includes('.kg-launch-menu-root') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-dropdown-width') ||
     !responsiveToolbarCssText.includes('.kg-markdown-geo-panel-empty') ||
