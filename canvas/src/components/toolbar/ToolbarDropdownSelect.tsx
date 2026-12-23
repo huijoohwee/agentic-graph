@@ -1,4 +1,5 @@
 import React from 'react'
+import { TreeRow, TreeScope } from 'agentic-design-system/react/tree'
 import { SurfaceSeparator } from '@/components/ui/SurfaceSeparator'
 import { ChevronDown, LockKeyhole } from 'lucide-react'
 import IconButton from '@/components/IconButton'
@@ -241,41 +242,48 @@ export function ToolbarDropdownSelect<T extends ToolbarDropdownOptionBase>({
                     {option.children && option.children.length > 0 && isExpanded ? (
                       <menu
                         id={childrenId}
-                        className="kg-toolbar-dropdown-children kg-click-expand-menu-children mt-1 m-0 flex flex-col gap-1 list-none"
+                        className="kg-toolbar-dropdown-children agentic-menu-items agentic-menu-section-children"
                       >
-                        {option.children.map(childRaw => {
-                          const child = childRaw as T
-                          const isChildActive = child.isActive === undefined ? child.id === value : child.isActive
-                          return (
-                            <li key={child.id} className="list-none">
-                              <button
-                                type="button"
-                                className={dropdownMenuOptionClassName(isChildActive)}
-                                data-kg-toolbar-option="true"
-                                aria-disabled={child.disabled || undefined}
-                                aria-label={child.title}
-                                onClick={() => {
-                                  if (child.disabled) return
-                                  closeMenuNow()
-                                  onSelect(child.id)
-                                  onSelectComplete?.(child.id)
-                                }}
-                                title={optionHelp(child)}
-                                aria-description={optionHelp(child)}
-                              >
-                                {renderOptionContent ? (
-                                  renderOptionContent(child)
-                                ) : (
-                                  <>
-                                    <span className="truncate">{child.rowLabel || child.title}</span>
-                                    {child.valueLabel ? <SelectableRowValue label={child.rowLabel || child.title} value={child.valueLabel} /> : null}
-                                  </>
-                                )}
-                                {child.disabled ? unavailable : null}
-                              </button>
-                            </li>
-                          )
-                        })}
+                        <TreeScope
+                          rows={[{ key: option.id, depth: 0 }, ...option.children.map(child => ({ key: child.id, depth: 1 }))]}
+                          selectedKey={option.children.find(child => child.isActive === undefined ? child.id === value : child.isActive)?.id}
+                        >
+                          {option.children.map(childRaw => {
+                            const child = childRaw as T
+                            const isChildActive = child.isActive === undefined ? child.id === value : child.isActive
+                            return (
+                              <li key={child.id}>
+                                <TreeRow rowKey={child.id} label={child.title} onSelectAncestor={() => focusOptionAtIndex(index)}>
+                                  <button
+                                    type="button"
+                                    className={`agentic-tree-label ${dropdownMenuOptionClassName(isChildActive)}`}
+                                    data-kg-toolbar-option="true"
+                                    aria-disabled={child.disabled || undefined}
+                                    aria-label={child.title}
+                                    onClick={() => {
+                                      if (child.disabled) return
+                                      closeMenuNow()
+                                      onSelect(child.id)
+                                      onSelectComplete?.(child.id)
+                                    }}
+                                    title={optionHelp(child)}
+                                    aria-description={optionHelp(child)}
+                                  >
+                                    {renderOptionContent ? (
+                                      renderOptionContent(child)
+                                    ) : (
+                                      <>
+                                        <span className="truncate">{child.rowLabel || child.title}</span>
+                                        {child.valueLabel ? <SelectableRowValue label={child.rowLabel || child.title} value={child.valueLabel} /> : null}
+                                      </>
+                                    )}
+                                    {child.disabled ? unavailable : null}
+                                  </button>
+                                </TreeRow>
+                              </li>
+                            )
+                          })}
+                        </TreeScope>
                       </menu>
                     ) : null}
                   </li>
