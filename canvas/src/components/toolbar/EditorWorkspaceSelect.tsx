@@ -1,8 +1,7 @@
 import React from 'react'
 import { SurfaceSeparator } from '@/components/ui/SurfaceSeparator'
 import { useShallow } from 'zustand/react/shallow'
-import { Database, Link2, SaveAll } from 'lucide-react'
-import { DesignIcon } from 'agentic-design-system/react/panels'
+import { Database, FileCode, Link2, SaveAll } from 'lucide-react'
 import { UI_COPY, UI_LABELS } from '@/lib/config'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { ToolbarDropdownSelect } from '@/components/toolbar/ToolbarDropdownSelect'
@@ -37,6 +36,7 @@ type Option = {
   key: EditorWorkspaceOptionKey
   label: string
   tooltip: string
+  Icon: React.ComponentType<React.SVGProps<SVGSVGElement>>
 }
 
 export function EditorWorkspaceSelect({ iconSizeClass, iconStrokeWidth, ensureBaselineUnlocked }: EditorWorkspaceSelectProps) {
@@ -70,6 +70,7 @@ export function EditorWorkspaceSelect({ iconSizeClass, iconStrokeWidth, ensureBa
           key: 'editor' as const,
           label: WORKSPACE_TABLE_TOOLBAR_UI.editorLabel,
           tooltip: WORKSPACE_TABLE_TOOLBAR_UI.editorOffTooltip,
+          Icon: FileCode,
         },
       ] satisfies Option[],
     [],
@@ -179,6 +180,7 @@ export function EditorWorkspaceSelect({ iconSizeClass, iconStrokeWidth, ensureBa
         id: option.key,
         title: option.label,
         tooltip: option.tooltip,
+        Icon: option.Icon,
       }))}
       title={triggerTitle}
       tooltipContent={triggerTooltip}
@@ -186,11 +188,11 @@ export function EditorWorkspaceSelect({ iconSizeClass, iconStrokeWidth, ensureBa
       onSelect={id => apply(id)}
       onTriggerClick={handleTriggerClick}
       renderButtonContent={() =>
-        <DesignIcon name="Square" />
+        <FileCode role="img" aria-label="Editor Workspace" className={iconSizeClass} strokeWidth={iconStrokeWidth} />
       }
       renderOptionContent={option => (
         <>
-          <DesignIcon name="Square" />
+          <option.Icon role="img" aria-label={option.title} className={iconSizeClass} strokeWidth={iconStrokeWidth} />
           <span className="truncate">{option.title}</span>
         </>
       )}
