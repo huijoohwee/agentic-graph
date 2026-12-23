@@ -5,6 +5,7 @@ import CollapsibleSection from '../ui/CollapsibleSection'
 import { KeyTypeValueSectionStack } from 'grph-shared/react/keyTypeValueLayout'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import SettingsView from '@/features/panels/views/SettingsView'
+import GatewayIntegrationCatalog from './GatewayIntegrationCatalog'
 import { CommerceTransferRehearsal } from './CommerceTransferRehearsal'
 import { AGENTIC_COMMERCE_MAIN_PANEL_READINESS, AGENTIC_COMMERCE_ROUTE_PATHS } from 'grph-shared/payments/agenticCommerceSsot'
 import {
@@ -25,7 +26,7 @@ type CommerceHubActions = {
 
 const COMMERCE_SECTIONS = [
   ...AGENTIC_COMMERCE_MAIN_PANEL_READINESS.sections.map(section => `readiness:${section.id}`),
-  'transfer', 'activity', 'payments', 'developer',
+  'transfer', 'activity', 'payments', 'developer', 'gateway-contracts',
 ]
 
 const CommerceRouteReadiness = ({ collapsedKeys, setCollapsed }: {
@@ -92,6 +93,7 @@ export default function CommerceHubView({
   return (
     <>
       <CommerceRouteReadiness collapsedKeys={collapsedKeys} setCollapsed={setCollapsed} />
+      <GatewayIntegrationCatalog facets={['commerce']} searchQuery={searchQuery} headingAs="h2" collapsed={collapsedKeys.has('gateway-contracts')} onToggle={next => setCollapsed('gateway-contracts', next)} />
       <CommerceTransferRehearsal collapsedKeys={collapsedKeys} setCollapsed={setCollapsed} />
       <CollapsibleSection headingAs="h2" title="Payments" collapsed={collapsedKeys.has('payments')} onToggle={next => setCollapsed('payments', next)}>
       <SettingsView

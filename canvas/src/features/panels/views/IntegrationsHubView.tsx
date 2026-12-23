@@ -1,6 +1,7 @@
 import React from 'react'
 import { CollapsibleSection, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import SettingsView from '@/features/panels/views/SettingsView'
+import GatewayIntegrationCatalog, { gatewayCatalogEntries } from './GatewayIntegrationCatalog'
 import TradingTickerFixture from './TradingTickerFixture'
 import TradingCalendarFixture from './TradingCalendarFixture'
 import TradingProviderCoverage from './TradingProviderCoverage'
@@ -36,6 +37,7 @@ export default function IntegrationsHubView({
     if (settingsActions) onRegisterActions?.({ ...settingsActions, collapseAll, expandAll, allCollapsed: (!sections.hasSections || sections.allCollapsed) && (settingsActions.allCollapsed ?? true) })
   }, [onRegisterActions, settingsActions, collapseAll, expandAll, sections.hasSections, sections.allCollapsed])
   const query = searchQuery.trim().toLowerCase()
+  const gateway = gatewayCatalogEntries(['api', 'sdk', 'plugins'], query).length > 0
   const audio = 'openai-compatible local audio voice studio transcription speech'.includes(query)
   const ticker = !query || 'trading ticker fixture synthetic quote read.ticker receipt moomoo'.includes(query)
   const providerTicker = !query || 'trading ticker provider signed quote read.ticker receipt moomoo'.includes(query)
@@ -51,6 +53,7 @@ export default function IntegrationsHubView({
   }
   return (
     <PanelDisclosureGroup group={sections.group}>
+      {gateway && <GatewayIntegrationCatalog facets={['api', 'sdk', 'plugins']} searchQuery={searchQuery} />}
       {audio && (
         <CollapsibleSection headingAs="h3" title="OpenAI-compatible audio" defaultCollapsed={false} flushTop>
           <p className="agentic-panel-section-description">Use a local server in Voice Studio to transcribe a file or generate speech.</p>
@@ -69,7 +72,7 @@ export default function IntegrationsHubView({
         requestedAnchorId={requestedAnchorId}
         requestedAnchorSeq={requestedAnchorSeq}
         mode="integrations"
-        precedingSections={audio || ticker || providerTicker || calendar || coverage}
+        precedingSections={gateway || audio || ticker || providerTicker || calendar || coverage}
         onRegisterActions={registerSettingsActions}
       />
     </PanelDisclosureGroup>
