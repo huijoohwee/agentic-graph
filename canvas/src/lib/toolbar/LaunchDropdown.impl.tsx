@@ -141,20 +141,9 @@ export function LaunchDropdown({
     }
   }, [onClose, pushUiToast])
 
-  const menuItemClass = cn(
-    UI_RESPONSIVE_LAUNCH_MENU_ROW_CLASSNAME,
-    'gap-2 rounded text-sm',
-    UI_THEME_TOKENS.text.primary,
-    UI_THEME_TOKENS.button.hoverBg,
-  )
+  const menuItemClass = UI_RESPONSIVE_LAUNCH_MENU_ROW_CLASSNAME
   const menuIconClass = cn(UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME, 'shrink-0')
-  const menuRootClass = cn(
-    'kg-launch-menu-root flex flex-col list-none m-0',
-    UI_THEME_TOKENS.panel.bg,
-    'border',
-    UI_THEME_TOKENS.panel.border,
-    'rounded shadow-[var(--kg-shadow-overlay)]',
-  )
+  const menuRootClass = 'agentic-menu kg-launch-menu-root'
 
   const fallbackExportActions = React.useMemo(
     () => ({
