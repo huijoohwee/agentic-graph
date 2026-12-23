@@ -223,13 +223,13 @@ jobs:
           persist-credentials: false
 
       - name: Enforce shared owner reuse
-        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@58e4089b0dc0644bc32b7cf09575ccffa2e96c4b
+        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@28271f83bb9248d4be2d5d574de65bc6868cefea
         with:
           baseline: 48deb82e7c4680becacb928c2b3ce4ed0d8724e6
           checkout: agentic-graph
 
       - name: Qualify registered fleet reuse
-        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@58e4089b0dc0644bc32b7cf09575ccffa2e96c4b
+        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@28271f83bb9248d4be2d5d574de65bc6868cefea
         with:
           checkout: agentic-graph
 
