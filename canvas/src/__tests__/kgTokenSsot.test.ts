@@ -14,6 +14,8 @@ export const testKgTokenSsotIndexCssDefinesAllVars = () => {
   const root = process.cwd()
   const cssPath = path.resolve(root, 'src', 'index.css')
   const cssText = readUtf8(cssPath)
+  assert.equal(cssText.match(/@import 'agentic-design-system\/graph-theme\.css';/gu)?.length, 1, 'Load the shared Graph theme mapping')
+  assert.doesNotMatch(cssText, /--agentic-theme-[\w-]+\s*:/u, 'Shared theme mappings belong to Design System')
   if (!cssText.includes("@import './styles/kgTokens.generated.css'")) throw new Error('Expected index.css to load the generated token owner')
   const tokenCssText = readUtf8(path.resolve(root, 'src', 'styles', 'kgTokens.generated.css'))
   const vars = extractKgCssVarsFromCssText(cssText + '\n' + tokenCssText)
