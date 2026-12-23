@@ -16,7 +16,6 @@ export async function testMarkdownWorkspaceBacklinksListOwnsExplorerBacklinksSec
         React.createElement(MarkdownWorkspaceBacklinksList, {
           activePath: 'docs/current.md',
           backlinks: [],
-          textSizeClass: 'text-xs',
           panelTextClass: 'text-xs',
           onOpenBacklink: args => {
             opened.push(args)
@@ -41,7 +40,6 @@ export async function testMarkdownWorkspaceBacklinksListOwnsExplorerBacklinksSec
             { fromPath: 'notes/a.md', line: 3, lineText: 'See [[current]]' },
             { fromPath: 'notes/b.md', line: 9, lineText: '[current](docs/current.md)' },
           ],
-          textSizeClass: 'text-xs',
           panelTextClass: 'text-xs',
           onOpenBacklink: args => {
             opened.push(args)
@@ -56,12 +54,19 @@ export async function testMarkdownWorkspaceBacklinksListOwnsExplorerBacklinksSec
     if (!nav.className.includes('kg-markdown-workspace-explorer-list') || nav.className.includes('overflow-auto')) {
       throw new Error(`expected backlinks navigation to use the shared Explorer list owner without a nested scroll class, got ${JSON.stringify(nav.className)}`)
     }
-    const buttons = container.querySelectorAll('button')
+    const buttons = container.querySelectorAll('button.agentic-tree-label')
     if (buttons.length !== 2) throw new Error(`expected 2 backlink rows, got ${String(buttons.length)}`)
+    if (!nav.querySelector('ul.agentic-tree > li > .agentic-tree-row .agentic-tree-label')) {
+      throw new Error('expected backlinks to use the shared tree list and row')
+    }
     buttons[0]?.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
     if (opened.length !== 1) throw new Error(`expected first backlink click once, got ${String(opened.length)}`)
     if (opened[0]?.path !== 'notes/a.md' || opened[0]?.line !== 3) {
       throw new Error(`expected backlink open args for notes/a.md:3, got ${JSON.stringify(opened[0] || null)}`)
+    }
+    container.querySelector<HTMLButtonElement>('button[aria-label="Select file notes/b.md"]')?.click()
+    if (opened.length !== 2 || opened[1]?.path !== 'notes/b.md' || opened[1]?.line !== 9) {
+      throw new Error('expected the shared file icon to open the corresponding backlink line')
     }
   } finally {
     await act(async () => {
