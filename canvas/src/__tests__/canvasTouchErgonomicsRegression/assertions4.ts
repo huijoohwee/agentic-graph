@@ -1,5 +1,18 @@
 import { staleCompactChipPaddingClass, staleInlineChipPaddingClass, staleBracketMicroChipPaddingClass, staleInlineStatusChipPaddingClass, stalePanelStickyOverlapClass, staleDataViewSmallActionSizingClass, staleDataViewDefaultActionSizingClass, staleDataViewDefaultActionPaddingFirstClass, staleDataViewPropertyRowPaddingClass, staleDataViewSearchFormSizingClass, staleDataViewSmallIconSizingClass, staleDataViewDefaultIconSizingClass, staleDataViewSmallIconWidthFirstClass, staleDataViewDefaultIconWidthFirstClass, staleSmallIconActionHeightFirstClass, staleMediaOverlaySmallActionSizingClass, staleMediaOverlayDefaultActionSizingClass, staleMenuIconActionSizingClass, staleColumnHeaderFilterActionSizingClass, staleColumnHeaderFilterFieldSizingClass, staleSmallIconActionSizingClass, staleSpotlightActionButtonPaddingClasses, stalePreviewZoomControlButtonPaddingClass, stalePreviewZoomControlsFixedHeightClass, type SourceFixture } from './sourceFixture'
 
+export function assertSharedMenuSpacing(responsiveElementClassesText: string, responsiveToolbarCssText: string) {
+  if (
+    responsiveElementClassesText.includes('kg-touch-menu-row') ||
+    !responsiveElementClassesText.includes('agentic-form-control agentic-menu-option') ||
+    !responsiveElementClassesText.includes('UI_RESPONSIVE_LAUNCH_MENU_ROW_CLASSNAME') ||
+    !responsiveElementClassesText.includes('kg-launch-menu-item') ||
+    /\.kg-menu-row\s*\{[^}]*(?:height|padding-block)/u.test(responsiveToolbarCssText) ||
+    responsiveToolbarCssText.includes('.kg-touch-menu-row')
+  ) {
+    throw new Error('expected menu rows to use the shared Design System control geometry without local spacing overrides')
+  }
+}
+
 export function assertPhase4(fixture: SourceFixture) {
   const { toolbarText, toolMenuText, paywallOverlayText, graphDataTableBodyText, graphFieldsSamplesPanelText, mainPanelText, orchestratorTraversalPanelsText, traversalSequenceGraphRagEditorsListsText, traversalSequenceGraphRagEditorsQueryText, agenticRagContextSectionText, parserSectionsText, helpKtvLayoutText, renderSettingsSectionText, plainTextInputEditorText, markdownDataViewInlineTextCellEditorText, statusBadgeText, errorFeedbackText, tabHeaderText, mainPanelFrameText, mainPanelContainerText, collapsibleSectionText, collapsibleSubsectionText, mainPanelSettingsPanelShellText, settingsRegistryUiText, uiSliceInitialStateText, uiSliceCoreActionsText, settingsFallbackDetailsText, settingsEntryRowInputText, settingsSpecialValueNodeText, canvasKeyTypeValueValueCellText, embeddedWorkspaceShellText, markdownDataViewMultiTagSelectText, threeSizingAndWidthControlsText, grabMapsDiscoveryWidgetSectionText, responsiveControlRowsText, flowchartRendererControlsText, flowchartRendererSettingsText, radarGalaxyRendererSettingsText, designWireframeSettingsText, layoutModeRendererSettingsText, edgeTypesRendererSettingsText, designInspectorPanelText, dataViewToolbarButtonText, widgetEditorActionsToolbarText, mainPanelStoryboardWidgetManagerHeaderText, storyboardWidgetPanelChromeText, canvasArrangeActionBarText, flowCanvasInteractionRuntimeText, graphCanvasArrangeToolbarText, designCanvasArrangeActionBarText, canvasPerformanceReadoutOverlayText, performanceAutomationReadoutText, canvasPerformancePanelText, markdownMetricsDevOverlayText, designCanvasEditorChromeText, designCanvasWebpageStatusPanelText, designFloatingPanelText, storyboardCanvasText, graphEditorOverlayText, graphEditorRightPanelText, graphEditorToolRailText, markdownInlineMenusText, markdownSelectionToolbarText, dateCellEditorText, flowMappingRowsTableText, expandCollapseAllButtonText, floatingMenuStylesText, columnHeaderMenuText, columnHeaderPropertyTypeMenuText, typeMenuText, workspaceDataViewFilterMenuText, workspaceDataViewSettingsPropertiesText, workspaceDataViewSettingsPrimitivesText, workspaceDataViewSettingsFilterText, workspaceDataViewSettingsSortText, markdownDataViewChipsText, markdownDataViewTableViewText, markdownDataViewKanbanCardText, markdownDataViewKanbanGroupText, previewOverlayText, zoomPanViewportText, previewGalleryText, markdownWorkspaceFileTreeText, workspaceDataViewHeaderText, markdownYouTubeTimestampPreviewText, geoJsonGeoPanelRendererText, markdownInlineRendererText, markdownTableBlockText, safeHtmlRendererText, markdownInlineMediaDownloadText, markdownMediaWrapperText, markdownSlidePartsText, threeGraphXrText, graphHoverTooltipText, launchSpotlightTourCardText, launchSpotlightStatusCardText, settingsViewText, rendererPaletteSettingsText, rendererHoverSettingsText, responsiveElementClassesText, responsiveToolbarCssText } = fixture
   if (
@@ -258,18 +271,6 @@ export function assertPhase4(fixture: SourceFixture) {
     rendererHoverSettingsText.includes('flex items-center gap-1 text-xs')
   ) {
     throw new Error('expected renderer hover checkbox labels to use the shared responsive label row owner')
-  }
-
-  if (!responsiveElementClassesText.includes('kg-touch-menu-row') || responsiveElementClassesText.includes('min-h-[var(--kg-touch-target)]')) {
-    throw new Error('expected touch menu row height to be CSS-policy driven, not forced into every desktop dropdown row')
-  }
-
-  if (!responsiveElementClassesText.includes('UI_RESPONSIVE_LAUNCH_MENU_ROW_CLASSNAME') || !responsiveElementClassesText.includes('kg-launch-menu-item') || !responsiveElementClassesText.includes('kg-touch-menu-row')) {
-    throw new Error('expected Launch menu rows to reuse the shared mobile touch-row policy')
-  }
-
-  if (!responsiveToolbarCssText.includes('.kg-touch-menu-row') || !responsiveToolbarCssText.includes('min-height: var(--kg-control-height, 28px);') || !responsiveToolbarCssText.includes('min-height: var(--kg-touch-target, 44px);')) {
-    throw new Error('expected touch menu rows to use compact desktop height and mobile touch height from shared CSS')
   }
 
   if (
