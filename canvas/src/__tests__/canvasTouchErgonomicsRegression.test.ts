@@ -2,7 +2,7 @@ import { createToolbarFixture, path, readUtf8 } from './canvasTouchErgonomicsReg
 import { assertPhase1 } from './canvasTouchErgonomicsRegression/assertions1'
 import { assertPhase2 } from './canvasTouchErgonomicsRegression/assertions2'
 import { assertPhase3 } from './canvasTouchErgonomicsRegression/assertions3'
-import { assertPhase4 } from './canvasTouchErgonomicsRegression/assertions4'
+import { assertPhase4, assertSharedMenuSpacing } from './canvasTouchErgonomicsRegression/assertions4'
 import { assertPhase5 } from './canvasTouchErgonomicsRegression/assertions5'
 import { assertPhase6 } from './canvasTouchErgonomicsRegression/assertions6'
 
@@ -19,11 +19,15 @@ export function testToolbarTouchErgonomicsStaySourceDriven() {
 
 export function testCanvasTouchTargetsStayLargeAndViewportSuppressesBrowserGestures() {
   const root = process.cwd()
+  assertSharedMenuSpacing(
+    readUtf8(path.resolve(root, 'src/lib/ui/responsiveElementClasses.ts')),
+    readUtf8(path.resolve(root, 'src/styles/responsive-toolbar.css')),
+  )
   const dropdownText = readUtf8(path.resolve(root, 'src/components/toolbar/ToolbarDropdownSelect.tsx'))
   const viewportText = readUtf8(path.resolve(root, 'src/components/CanvasViewport.tsx'))
 
   if (
-    !dropdownText.includes('dropdownMenuOptionClassName') || !readUtf8(path.resolve(root, 'src/lib/ui/dropdownMenu.tsx')).includes('UI_RESPONSIVE_TOUCH_MENU_OPTION_ROW_CLASSNAME') ||
+    !dropdownText.includes('dropdownMenuOptionClassName') || !readUtf8(path.resolve(root, 'src/lib/ui/dropdownMenu.tsx')).includes('menuOptionClassName as dropdownMenuOptionClassName') ||
     !dropdownText.includes('UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME') ||
     !dropdownText.includes('toolbarDropdownChevronClassName')
   ) {

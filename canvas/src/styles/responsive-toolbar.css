@@ -1877,7 +1877,6 @@
     max-inline-size: calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - var(--kg-toolbar-dropdown-inline-clearance, 1rem));
   }
 
-  .kg-menu-row { height: var(--kg-control-height, 28px); min-height: var(--kg-control-height, 28px); padding-block: 0; }
   .kg-toolbar-dropdown-option-value { min-width: 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .kg-click-expand-menu-children {
@@ -2062,9 +2061,6 @@
   }
 
 
-  .kg-touch-menu-row {
-    min-height: var(--kg-control-height, 28px);
-  }
 
   .kg-import-url-preset-action {
     display: inline-flex;
@@ -2482,9 +2478,6 @@
       scroll-padding-inline: 0.5rem;
     }
 
-    .kg-touch-menu-row {
-      min-height: var(--kg-control-height, 28px);
-    }
 
     .App-toolbar--touch-row-scroll {
       scroll-padding-inline: 0.5rem;

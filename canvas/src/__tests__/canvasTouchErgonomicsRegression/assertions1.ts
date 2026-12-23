@@ -156,7 +156,6 @@ export function assertPhase1(fixture: SourceFixture) {
     !responsiveElementClassesText.includes('UI_RESPONSIVE_DATA_VIEW_TABLE_VALUE_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_DATA_VIEW_TABLE_PROGRESS_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_MENU_OPTION_ROW_CLASSNAME') ||
-    !responsiveElementClassesText.includes('UI_RESPONSIVE_TOUCH_MENU_OPTION_ROW_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_WIDE_TOOLBAR_DROPDOWN_PANEL_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_EXTRA_WIDE_TOOLBAR_DROPDOWN_WIDTH_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_NARROW_TOOLBAR_DROPDOWN_WIDTH_CLASSNAME') ||

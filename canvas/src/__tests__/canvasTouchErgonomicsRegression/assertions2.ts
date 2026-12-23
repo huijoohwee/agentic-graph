@@ -380,7 +380,7 @@ export function assertPhase2(fixture: SourceFixture) {
     storyboardWidgetInspectorTabsText.includes('menuWidthClass="w-40"') ||
     !searchPanelText.includes('UI_RESPONSIVE_WIDE_TOOLBAR_DROPDOWN_PANEL_CLASSNAME') ||
     !searchPanelText.includes('UI_RESPONSIVE_TOOLBAR_FIELD_CLASSNAME') ||
-    !toolbarDropdownSelectText.includes('dropdownMenuOptionClassName') || !readUtf8(path.resolve(root, 'src/lib/ui/dropdownMenu.tsx')).includes('UI_RESPONSIVE_TOUCH_MENU_OPTION_ROW_CLASSNAME') ||
+    !toolbarDropdownSelectText.includes('dropdownMenuOptionClassName') || !readUtf8(path.resolve(root, 'src/lib/ui/dropdownMenu.tsx')).includes('menuOptionClassName as dropdownMenuOptionClassName') ||
     !editorWorkspaceSelectText.includes('UI_RESPONSIVE_MENU_OPTION_ROW_CLASSNAME') ||
     !launchDropdownText.includes('kg-launch-menu-root') ||
     !launchDropdownText.includes('UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME') ||
