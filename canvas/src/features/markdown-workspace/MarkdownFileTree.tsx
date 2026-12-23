@@ -14,7 +14,7 @@ const SharedDeleteDialogShell = React.lazy(() => import('agentic-design-system/r
   .then(({ DialogShell }) => ({ default: DialogShell })))
 const SharedDeleteDialogActionButton = React.lazy(() => import('agentic-design-system/react/panels')
   .then(({ DialogActionButton }) => ({ default: DialogActionButton })))
-import { TreeScope, TreeRow, TreeDisclosure, TreeFileButton } from 'agentic-design-system/react/tree'
+import { TreeScope, TreeRow, TreeDisclosure, TreeFileButton, TreeAction } from 'agentic-design-system/react/tree'
 import { formatMediaTimestampSeconds } from 'grph-shared/rich-media/providers'
 import { SAVED_FRAME_PAGE_SIZE, VIDEO_FRAME_FILE_RE } from '@/lib/rich-media/videoFrameAssets'
 import { normalizeImportUrlInput } from '@/lib/url'
@@ -300,17 +300,15 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
             ) : null}
           </MarkdownFileTreeRowButton>
           {isFolder ? entryLeading : null}
-          <button
-            type="button"
+          <TreeAction
             aria-label={`More actions for ${entry.name}`}
             title={`More actions for ${entry.name}`}
-            className={`inline-flex size-[var(--agentic-control-height)] shrink-0 items-center justify-center rounded ${UI_THEME_TOKENS.focus.primaryRing} ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
             onClick={openContextMenu}
             onContextMenu={openContextMenu}
             onMouseDown={event => event.stopPropagation()}
           >
-            <MoreHorizontal className={UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME} aria-hidden="true" />
-          </button>
+            <MoreHorizontal className="agentic-icon" aria-hidden="true" />
+          </TreeAction>
           {fileRight ? <span className="shrink-0" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>{fileRight}</span> : null}
         </TreeRow>
         {isFolder && isExpanded && entry.savedAsset && 'status' in entry.savedAsset && entry.savedAsset.status &&
