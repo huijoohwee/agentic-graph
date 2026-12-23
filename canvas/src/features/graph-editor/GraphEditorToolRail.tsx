@@ -5,7 +5,7 @@ import { Download, Upload } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import {
   UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME,
-  UI_RESPONSIVE_MENU_ROW_CLASSNAME,
+  UI_RESPONSIVE_MENU_OPTION_ROW_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses'
 import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
 import { exportGraphEditorJson, importGraphEditorJsonLocal } from '@/features/graph-editor/editorIo'
@@ -37,7 +37,7 @@ export function GraphEditorToolRail(props: {
             <button
               key={id}
               type="button"
-              className={`${UI_RESPONSIVE_MENU_ROW_CLASSNAME} gap-2 rounded-lg px-2 py-2 text-xs transition ${isActive ? uiSelectedRowStateClassName(true) : `${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}`}
+              className={`${UI_RESPONSIVE_MENU_OPTION_ROW_CLASSNAME} rounded-lg text-xs transition ${isActive ? uiSelectedRowStateClassName(true) : `${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}`}
               onClick={() => onSelectTool(id)}
               aria-label={`Tool: ${t.label} (${t.hotkey})`}
               aria-pressed={isActive}
@@ -63,7 +63,7 @@ export function GraphEditorToolRail(props: {
                 <button
                   key={t.id}
                   type="button"
-                  className={`${UI_RESPONSIVE_MENU_ROW_CLASSNAME} gap-2 rounded-lg px-2 py-2 text-xs transition ${isActive ? uiSelectedRowStateClassName(true) : `${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}`}
+                  className={`${UI_RESPONSIVE_MENU_OPTION_ROW_CLASSNAME} rounded-lg text-xs transition ${isActive ? uiSelectedRowStateClassName(true) : `${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}`}
                   onClick={() => t.activate?.()}
                   aria-label={`Tool: ${t.label}${t.hotkey ? ` (${t.hotkey})` : ''}`}
                   disabled={disabled || !t.activate}
@@ -84,7 +84,7 @@ export function GraphEditorToolRail(props: {
       <section className="flex flex-col p-1">
         <button
           type="button"
-          className={`${UI_RESPONSIVE_MENU_ROW_CLASSNAME} gap-2 rounded-lg px-2 py-2 text-xs transition ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
+          className={`${UI_RESPONSIVE_MENU_OPTION_ROW_CLASSNAME} rounded-lg text-xs transition ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
           onClick={() => {
             void importGraphEditorJsonLocal()
           }}
@@ -96,7 +96,7 @@ export function GraphEditorToolRail(props: {
         </button>
         <button
           type="button"
-          className={`${UI_RESPONSIVE_MENU_ROW_CLASSNAME} gap-2 rounded-lg px-2 py-2 text-xs transition ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
+          className={`${UI_RESPONSIVE_MENU_OPTION_ROW_CLASSNAME} rounded-lg text-xs transition ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
           onClick={() => {
             exportGraphEditorJson()
           }}

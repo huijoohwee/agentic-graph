@@ -447,7 +447,8 @@ export function assertPhase4(fixture: SourceFixture) {
   }
 
   if (
-    !graphEditorToolRailText.includes('UI_RESPONSIVE_MENU_ROW_CLASSNAME') ||
+    !graphEditorToolRailText.includes('UI_RESPONSIVE_MENU_OPTION_ROW_CLASSNAME') ||
+    graphEditorToolRailText.includes('px-2 py-2') ||
     !graphEditorToolRailText.includes('UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME') ||
     !graphEditorToolRailText.includes('graphEditorToolRailIconClassName') ||
     !graphEditorToolRailText.includes('UI_TEXT_TRUNCATE') ||
