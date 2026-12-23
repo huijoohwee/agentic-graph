@@ -262,6 +262,12 @@ select:not([multiple]):not([size]:not([size="1"])) option {
   outline-offset: calc(-1 * var(--agentic-control-border-width)); box-shadow: none;
 }
 .agentic-menu-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-inline-size: 0; }
+.agentic-menu-section-description {
+  display: inline-flex; align-items: center; flex: none;
+  padding-inline: var(--agentic-control-padding-block); border: var(--agentic-panel-control-border, var(--agentic-control-border));
+  border-radius: var(--agentic-control-radius); color: var(--agentic-base-text-secondary, GrayText);
+  font-size: var(--agentic-font-size-small, .875em); line-height: var(--agentic-line-height-body);
+}
 .agentic-menu-mark { inline-size: var(--agentic-icon-size-default); flex: 0 0 auto; text-align: center; }
 .agentic-select-source { display: none !important; }
 .agentic-select-trigger { background: var(--agentic-base-surface, var(--agentic-theme-panel-bg, Canvas)); color: var(--agentic-base-text-primary, var(--agentic-panel-foreground, var(--agentic-theme-text-primary, CanvasText))); color-scheme: inherit; display: inline-flex; align-items: center; gap: var(--agentic-control-padding-inline); inline-size: 100%; text-align: start; }
