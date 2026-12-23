@@ -87,8 +87,10 @@ export function testFlowWidgetPaletteConsolidatesMediaWidgetsIntoRichMediaPanel(
     throw new Error('expected widget palette entries to render card layouts instead of registry metadata descriptions')
   }
   for (const snippet of [
-    'data-kg-widget-palette-layout={variant.id}',
-    'data-kg-widget-palette-aspect-ratio={variant.aspectRatio}',
+    "from 'agentic-design-system/react/panels'",
+    '<CollectionCardPreview',
+    "'data-kg-widget-palette-layout': variant.id",
+    "'data-kg-widget-palette-aspect-ratio': variant.aspectRatio",
     "data-kg-widget-palette-layout-slot={props.output ? 'output' : 'media'}",
     "props.output ? 'Add output'",
     '<RichMediaLayout />',

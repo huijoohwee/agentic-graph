@@ -1,4 +1,5 @@
 import React from 'react'
+import { CollectionCardPreview } from 'agentic-design-system/react/panels'
 
 import type {
   WidgetPaletteLayoutKind,
@@ -7,11 +8,6 @@ import type {
 
 const MINI_SURFACE_CLASS_NAME =
   'min-h-0 overflow-hidden rounded border border-[color:var(--kg-border)] bg-[color:var(--kg-panel-bg)]/70'
-
-const FRAME_CLASS_NAME_BY_ASPECT = {
-  '16:9': 'aspect-[16/9] w-full',
-  '9:16': 'mx-auto aspect-[9/16] w-[56.25%]',
-} as const
 
 function LayoutSkeleton() {
   return (
@@ -133,22 +129,16 @@ function LayoutByKind(props: { layoutKind: WidgetPaletteLayoutKind }) {
 export function WidgetPaletteCardLayoutPreview(props: { variant: Pick<WidgetPaletteLayoutVariant, 'id' | 'label' | 'aspectRatio' | 'layoutKind'> }) {
   const { variant } = props
   return (
-    <article
-      className="min-w-0 overflow-hidden"
-      data-kg-widget-palette-layout={variant.id}
+    <CollectionCardPreview
+      title={variant.label}
+      aspectRatio={variant.aspectRatio}
+      cardProps={{ 'data-kg-widget-palette-layout': variant.id }}
+      previewProps={{
+        'aria-label': `${variant.label} ${variant.aspectRatio} layout`,
+        'data-kg-widget-palette-aspect-ratio': variant.aspectRatio,
+      }}
     >
-      <header className="agentic-collection-title">
-        {variant.label}
-      </header>
-      <section className="p-1.5">
-        <section
-          className={`agentic-collection-preview ${FRAME_CLASS_NAME_BY_ASPECT[variant.aspectRatio]} overflow-hidden`}
-          aria-label={`${variant.label} ${variant.aspectRatio} layout`}
-          data-kg-widget-palette-aspect-ratio={variant.aspectRatio}
-        >
-          <LayoutByKind layoutKind={variant.layoutKind} />
-        </section>
-      </section>
-    </article>
+      <LayoutByKind layoutKind={variant.layoutKind} />
+    </CollectionCardPreview>
   )
 }
