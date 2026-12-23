@@ -1,4 +1,4 @@
-/* Generated from agentic-design-system Graph profile; origin agentic-graph@746dd7042a23c4b64492026d41a4c2819f477cb9; profile sha256 31c443f1d69714a10d8b5d658a3b42475e534d6134f94fcc55e6775604c13b1b. Do not edit. */
+/* Generated from agentic-design-system Graph profile; origin agentic-graph@746dd7042a23c4b64492026d41a4c2819f477cb9; profile sha256 c3d425ae650d22d2cf34612c816c4a34f28f6c3c7b88a001e3e65a1526f849cf. Do not edit. */
 :root {
   --kg-font-sans: var(--agentic-font-sans);
   --kg-font-mono: var(--agentic-font-mono);
@@ -107,10 +107,6 @@
   --kg-workspace-surface-margin-left: 0rem;
   --kg-workspace-surface-gap: 0.25rem;
   --kg-workspace-split-divider-gap: 0.25rem;
-  --kg-launch-menu-pad: 0.25rem;
-  --kg-launch-menu-gap: 0.25rem;
-  --kg-launch-menu-item-pad-y: 0.375rem;
-  --kg-launch-menu-item-pad-x: 0.5rem;
   --kg-canvas-viewport-edge-gap: 0.5rem;
   --kg-safe-top: env(safe-area-inset-top, 0px);
   --kg-safe-right: env(safe-area-inset-right, 0px);
