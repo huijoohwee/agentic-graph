@@ -36,6 +36,17 @@ export async function testCompactToolbarMenuHelpAndDisabledActions() {
     assert.equal(disabled.textContent, 'Multi-dimensional Table', 'No inline descriptions, badges or repeated hints')
     assert.match(disabled.getAttribute('aria-description')!, /2D Renderer → select Multi-dimensional Table → Structured table view/)
     assert.match(disabled.getAttribute('aria-description')!, /Default: Storyboard/)
+    const dashboard = document.querySelector<HTMLButtonElement>('button[aria-label="Dashboard"]')!
+    Simulate.focus(dashboard); await tick()
+    const guide = document.querySelector<HTMLButtonElement>('button[aria-label="Select ancestor renderer:menu from hierarchy guide"]')
+    assert.ok(guide, 'Expanded choices reuse the shared hierarchy guide')
+    const parent = document.querySelector<HTMLButtonElement>('button[aria-label="2D Renderer"]')!
+    const originalFocus = parent.focus
+    let guideFocusedParent = false
+    parent.focus = () => { guideFocusedParent = true }
+    Simulate.click(guide)
+    assert.equal(guideFocusedParent, true, 'The hierarchy guide returns focus to its section')
+    parent.focus = originalFocus
     Simulate.click(disabled); assert.deepEqual(selected, [], 'Unavailable actions must never dispatch')
     disabled.dispatchEvent(new dom.window.FocusEvent('focusin', { bubbles: true })); await tick()
     const tip = document.querySelector('[role="tooltip"]')!
@@ -43,7 +54,6 @@ export async function testCompactToolbarMenuHelpAndDisabledActions() {
     assert.ok(!document.querySelector('menu')!.contains(tip), 'Reuse the unclipped portal tooltip')
     let focused = false
     disabled.focus = () => { focused = true }
-    const parent = document.querySelector<HTMLButtonElement>('button[aria-label="2D Renderer"]')!
     let stolenFocus = false
     parent.focus = () => { stolenFocus = true }
     render([...options]); await tick()
