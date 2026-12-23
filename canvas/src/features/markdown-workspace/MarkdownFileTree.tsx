@@ -242,7 +242,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
     }
     if (isRoot) {
       return (
-        <ul key={entry.path} className="list-none m-0 p-0">
+        <ul key={entry.path} className="agentic-tree">
           {node.children.map(child => renderNode(child, depth))}
         </ul>
       )
@@ -320,7 +320,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
               <span aria-live="polite">{start + 1}–{Math.min(start + SAVED_FRAME_PAGE_SIZE, node.children.length)} of {node.children.length}</span>
               <button type="button" aria-label="Next frames" disabled={page === lastPage} onClick={() => setPage(page + 1)}>›</button>
             </nav>}
-            <ul className="list-none m-0 p-0">{children.map(child => renderNode(child, depth + 1))}</ul>
+            <ul className="agentic-tree">{children.map(child => renderNode(child, depth + 1))}</ul>
           </section>
         ) : null}
       </li>
