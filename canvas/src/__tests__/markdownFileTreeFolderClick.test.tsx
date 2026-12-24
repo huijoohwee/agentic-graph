@@ -60,12 +60,13 @@ export async function testMarkdownFileTreeFolderClickDoesNotClearSelection() {
     const guideSelector = 'button[aria-label="Select ancestor /folder from hierarchy guide"]'
     const rowGuide = (name: string) => container.querySelector(`[data-directory-tree-path="/folder/${name}"] ${guideSelector}`)
     await act(async () => { (container.querySelector('button[aria-label="File other.md"]') as HTMLButtonElement).click() })
-    if (!rowGuide('file.md') || !rowGuide('other.md') || rowGuide('z.md')) throw Error('Selected row must connect to its folder and stop the guide there')
+    if (rowGuide('file.md')?.getAttribute('data-shape') !== 'i' || rowGuide('other.md')?.getAttribute('data-shape') !== 'i' ||
+        rowGuide('z.md')?.getAttribute('data-shape') !== 'l') throw Error('Sibling guides must continue and terminate at the last file')
     const lastRow = container.querySelector('button[aria-label="File z.md"]') as HTMLButtonElement
     await act(async () => { lastRow.dispatchEvent(new dom.window.MouseEvent('pointerover', { bubbles: true })) })
-    if (!rowGuide('z.md')) throw Error('Hover must extend the guide to the hovered row')
+    if (rowGuide('z.md')?.getAttribute('data-shape') !== 'l') throw Error('Hover must preserve the terminal guide')
     await act(async () => { lastRow.dispatchEvent(new dom.window.MouseEvent('pointerout', { bubbles: true })) })
-    if (rowGuide('z.md')) throw Error('Leaving the tree must remove the hover-only guide')
+    if (rowGuide('z.md')?.getAttribute('data-shape') !== 'l') throw Error('Leaving the tree must preserve the terminal guide')
     const guide = rowGuide('other.md') as HTMLButtonElement
     if (!guide.querySelector('[role="img"]')) throw Error('Hierarchy guide must expose a named image inside a real control')
     await act(async () => { guide.click() })
@@ -79,7 +80,7 @@ export async function testMarkdownFileTreeFolderClickDoesNotClearSelection() {
       if (!nestedRow(name)?.querySelector(guideSelector) || !nestedRow(name)?.querySelector(nestedGuide)) throw Error('Nested selection must connect both ancestors')
     }
     await act(async () => { (container.querySelector('button[aria-label="Collapse folder sub"]') as HTMLButtonElement).click() })
-    if (container.querySelector(guideSelector) || container.querySelector(nestedGuide)) throw Error('Hidden selections must not extend guides through visible rows')
+    if (!container.querySelector(guideSelector) || container.querySelector(nestedGuide)) throw Error('Collapsed children must remove their guides while visible siblings retain theirs')
   } finally {
     try {
       root?.unmount()
