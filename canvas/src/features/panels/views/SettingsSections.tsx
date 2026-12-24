@@ -2,7 +2,7 @@ import React from 'react'
 import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
 import { shouldFlushKeyTypeValueSectionTop } from 'grph-shared/ui/keyTypeValueRows'
 import Tooltip from 'agentic-design-system/react/hover'
-import { UI_ICON_APPEARANCE, UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
+import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
 import { getUiSectionActionClassName, getUiSectionChipClassName } from '@/lib/ui/sectionChipChrome'
 import { buildSettingsAreaTooltip } from '@/lib/config'
@@ -103,7 +103,6 @@ export function SettingsSections({
   rowRefs,
   rowStatus,
   rowUi,
-  getAreaIntroItemCount,
   renderAreaIntro,
   setExpanded,
   flushFirstSectionTop = false,
@@ -126,7 +125,6 @@ export function SettingsSections({
 
   return descriptors.map(({ area, collapsed, entries, sectionMeta, showDensityPresets }, index) => {
     const areaIntro = renderAreaIntro?.(area)
-    const itemCount = entries.length + Math.max(0, getAreaIntroItemCount?.(area) || 0)
     const sectionDescription = sectionDescriptions[area]
 
     return (
@@ -135,16 +133,13 @@ export function SettingsSections({
         key={area}
         title={
           <Tooltip
-            content={buildSettingsAreaTooltip(area, String(itemCount))}
+            content={buildSettingsAreaTooltip(area)}
             maxWidthPx={250}
             className="w-full min-w-0 max-w-full overflow-hidden"
             contentClassName={`${UI_THEME_TOKENS.tooltip.bg} ${UI_THEME_TOKENS.tooltip.text}`}
           >
             <span className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden">
               <span className={UI_TEXT_TRUNCATE}>{area}</span>
-              <span className={`${UI_ICON_APPEARANCE.uiIconBadgeChipClass} shrink-0`}>
-                {itemCount} items
-              </span>
             </span>
           </Tooltip>
         }
