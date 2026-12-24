@@ -187,13 +187,17 @@ GeoJSON and manifest. Preserve coarse areas without inventing point markers.
 Graph owns the visible limit, selection, approvals and export presentation.
 The package owns shared import behavior and geometry.
 
-The operator pilot remains a hypothesis. With consent, record task time,
-help and export results before a manual $1 offer. Continue only with observed
-pain and actual demand. Loaded-data offline behavior does not prove cold
-reload, physical-device timing or offline tiles. Larger distribution, new
-schemas and automated source harvesting require separate evidence and owner
-decisions. Historical source and browser receipts remain bound to their
-original candidates.
+The operator pilot remains a hypothesis. With consent, observe up to five
+operators using a permitted file. Record unprompted pain, completion time,
+help, withheld-field comprehension and export results. Continue the segment
+if at least three report concrete pain. Stop or pivot if fewer than two do.
+Offer the completed outcome for $1 after task success. Record refusal and
+cash separately. Zero acceptance after five offers triggers review.
+
+Loaded-data offline behavior does not prove cold reload, physical-device
+timing or offline tiles. Larger distribution, new schemas and automated
+source harvesting require separate evidence and owner decisions. Historical
+source and browser receipts remain bound to their original candidates.
 
 Original integration inputs [GeoStack](https://github.com/huijoohwee/joohwee/blob/432bab94e4e7645345dc440264e152b53e0c3840/undocumented-draft/prd-tad-adr-mvp-gtm-geostack.md) and [GeoMaps](https://github.com/huijoohwee/joohwee/blob/432bab94e4e7645345dc440264e152b53e0c3840/undocumented-draft/prd-tad-adr-mvp-gtm-geomaps.md) retain
 their dated evidence in Git history. This update adds no runtime or deployment.
