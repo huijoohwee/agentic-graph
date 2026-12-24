@@ -30,6 +30,8 @@ export async function testMarkdownFileTreeFolderClickDoesNotClearSelection() {
       { path: '/folder/sub', parentPath: '/folder', kind: 'folder', name: 'sub', updatedAtMs: 1 },
       { path: '/folder/sub/a.md', parentPath: '/folder/sub', kind: 'file', name: 'a.md', text: '# a', updatedAtMs: 1 },
       { path: '/folder/sub/b.md', parentPath: '/folder/sub', kind: 'file', name: 'b.md', text: '# b', updatedAtMs: 1 },
+      { path: '/folder/sub2', parentPath: '/folder', kind: 'folder', name: 'sub2', updatedAtMs: 1 },
+      { path: '/folder/sub2/c.md', parentPath: '/folder/sub2', kind: 'file', name: 'c.md', text: '# c', updatedAtMs: 1 },
     ]
 
     const selectedFolders: WorkspacePath[] = []
@@ -60,13 +62,13 @@ export async function testMarkdownFileTreeFolderClickDoesNotClearSelection() {
     const guideSelector = 'button[aria-label="Select ancestor /folder from hierarchy guide"]'
     const rowGuide = (name: string) => container.querySelector(`[data-directory-tree-path="/folder/${name}"] ${guideSelector}`)
     await act(async () => { (container.querySelector('button[aria-label="File other.md"]') as HTMLButtonElement).click() })
-    if (rowGuide('file.md')?.getAttribute('data-shape') !== 'i' || rowGuide('other.md')?.getAttribute('data-shape') !== 'i' ||
-        rowGuide('z.md')?.getAttribute('data-shape') !== 'l') throw Error('Sibling guides must continue and terminate at the last file')
+    if (rowGuide('file.md')?.getAttribute('data-shape') !== 'i' || rowGuide('other.md')?.getAttribute('data-shape') !== 'l' ||
+        rowGuide('z.md')) throw Error('Sibling guides must continue and terminate at the selected file')
     const lastRow = container.querySelector('button[aria-label="File z.md"]') as HTMLButtonElement
-    await act(async () => { lastRow.dispatchEvent(new dom.window.MouseEvent('pointerover', { bubbles: true })) })
+    await act(async () => { lastRow.dispatchEvent(new dom.window.MouseEvent('mouseover', { bubbles: true, relatedTarget: doc.body })) })
     if (rowGuide('z.md')?.getAttribute('data-shape') !== 'l') throw Error('Hover must preserve the terminal guide')
-    await act(async () => { lastRow.dispatchEvent(new dom.window.MouseEvent('pointerout', { bubbles: true })) })
-    if (rowGuide('z.md')?.getAttribute('data-shape') !== 'l') throw Error('Leaving the tree must preserve the terminal guide')
+    await act(async () => { lastRow.dispatchEvent(new dom.window.MouseEvent('mouseout', { bubbles: true, relatedTarget: doc.body })) })
+    if (rowGuide('other.md')?.getAttribute('data-shape') !== 'l' || rowGuide('z.md')) throw Error('Leaving the tree must restore the selected path')
     const guide = rowGuide('other.md') as HTMLButtonElement
     if (!guide.querySelector('[role="img"]')) throw Error('Hierarchy guide must expose a named image inside a real control')
     await act(async () => { guide.click() })
@@ -76,11 +78,19 @@ export async function testMarkdownFileTreeFolderClickDoesNotClearSelection() {
     await act(async () => { (container.querySelector('button[aria-label="File b.md"]') as HTMLButtonElement).click() })
     const nestedRow = (name: string) => container.querySelector(`[data-directory-tree-path="/folder/sub/${name}"]`)
     const nestedGuide = 'button[aria-label="Select ancestor /folder/sub from hierarchy guide"]'
-    for (const name of ['a.md', 'b.md']) {
-      if (!nestedRow(name)?.querySelector(guideSelector) || !nestedRow(name)?.querySelector(nestedGuide)) throw Error('Nested selection must connect both ancestors')
-    }
+    const subRow = container.querySelector('[data-directory-tree-path="/folder/sub"]')
+    if (subRow?.querySelector(guideSelector)?.getAttribute('data-shape') !== 'l' ||
+        nestedRow('a.md')?.querySelector(nestedGuide)?.getAttribute('data-shape') !== 'i' ||
+        nestedRow('b.md')?.querySelector(nestedGuide)?.getAttribute('data-shape') !== 'l') throw Error('Nested selection must connect both ancestors')
     await act(async () => { (container.querySelector('button[aria-label="Collapse folder sub"]') as HTMLButtonElement).click() })
-    if (!container.querySelector(guideSelector) || container.querySelector(nestedGuide)) throw Error('Collapsed children must remove their guides while visible siblings retain theirs')
+    if (container.querySelector(nestedGuide)) throw Error('Collapsed children must remove their guides')
+    await act(async () => { (container.querySelector('button[aria-label="Expand folder sub"]') as HTMLButtonElement).click() })
+    await act(async () => { (container.querySelector('button[aria-label="Expand folder sub2"]') as HTMLButtonElement).click() })
+    await act(async () => { (container.querySelector('button[aria-label="File c.md"]') as HTMLButtonElement).click() })
+    const branchGuide = (path: string) => container.querySelector(`[data-directory-tree-path="${path}"] ${guideSelector}`)
+    if (branchGuide('/folder/sub')?.getAttribute('data-shape') !== 'i' ||
+        branchGuide('/folder/sub/a.md')?.getAttribute('data-shape') !== 'i' ||
+        branchGuide('/folder/sub2')?.getAttribute('data-shape') !== 'l') throw Error('Selected branch must continue through preceding folders and files')
   } finally {
     try {
       root?.unmount()
