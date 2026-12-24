@@ -2,7 +2,7 @@ import React from 'react'
 import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
 import { shouldFlushKeyTypeValueSectionTop } from 'grph-shared/ui/keyTypeValueRows'
 import Tooltip from 'agentic-design-system/react/hover'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
+import { UI_ICON_APPEARANCE, UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
 import { getUiSectionActionClassName, getUiSectionChipClassName } from '@/lib/ui/sectionChipChrome'
 import { buildSettingsAreaTooltip } from '@/lib/config'
@@ -142,7 +142,7 @@ export function SettingsSections({
           >
             <span className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden">
               <span className={UI_TEXT_TRUNCATE}>{area}</span>
-              <span className={`shrink-0 text-xs uppercase tracking-normal ${UI_THEME_TOKENS.text.tertiary} ml-1`}>
+              <span className={`${UI_ICON_APPEARANCE.uiIconBadgeChipClass} shrink-0`}>
                 {itemCount} items
               </span>
             </span>
