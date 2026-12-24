@@ -103,7 +103,6 @@ export function SettingsSections({
   rowRefs,
   rowStatus,
   rowUi,
-  getAreaIntroItemCount,
   renderAreaIntro,
   setExpanded,
   flushFirstSectionTop = false,
@@ -126,7 +125,6 @@ export function SettingsSections({
 
   return descriptors.map(({ area, collapsed, entries, sectionMeta, showDensityPresets }, index) => {
     const areaIntro = renderAreaIntro?.(area)
-    const itemCount = entries.length + Math.max(0, getAreaIntroItemCount?.(area) || 0)
     const sectionDescription = sectionDescriptions[area]
 
     return (
@@ -135,16 +133,13 @@ export function SettingsSections({
         key={area}
         title={
           <Tooltip
-            content={buildSettingsAreaTooltip(area, String(itemCount))}
+            content={buildSettingsAreaTooltip(area)}
             maxWidthPx={250}
             className="w-full min-w-0 max-w-full overflow-hidden"
             contentClassName={`${UI_THEME_TOKENS.tooltip.bg} ${UI_THEME_TOKENS.tooltip.text}`}
           >
             <span className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden">
               <span className={UI_TEXT_TRUNCATE}>{area}</span>
-              <span className={`shrink-0 text-xs uppercase tracking-normal ${UI_THEME_TOKENS.text.tertiary} ml-1`}>
-                {itemCount} items
-              </span>
             </span>
           </Tooltip>
         }
