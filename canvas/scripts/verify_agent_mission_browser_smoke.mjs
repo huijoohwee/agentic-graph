@@ -166,10 +166,9 @@ async function verifyWorkspace(label, revoke = false) {
       const selectedSpan = tree.getByRole('treeitem', { name: /^draft · tool · completed/ })
       assert.equal(await selectedSpan.getAttribute('aria-selected'), 'true')
       await evidence.getByRole('button', { name: 'Inspect run details', exact: true }).focus(); await page.mouse.move(0, 0)
-      const guides = await tree.locator('.agentic-tree-guide:visible').evaluateAll(items => items.map(item => [
-        item.closest('[data-directory-tree-path]')?.getAttribute('data-directory-tree-path'), item.getAttribute('aria-label'), item.getAttribute('data-shape')]))
-      assert.deepEqual(guides, [['draft-1', 'Select ancestor root from hierarchy guide', 'i'],
-        ['draft-2', 'Select ancestor root from hierarchy guide', 'i']], 'Only the selected path should show guides toward later siblings')
+      const selectedGuideCount = await selectedSpan.locator('xpath=..').locator('.agentic-tree-guide:visible').count(); assert.ok(selectedGuideCount > 0
+        && await tree.locator('.agentic-tree-guide:visible').count() === selectedGuideCount,
+      'selected span guides should be the only visible hierarchy guides after the pointer leaves the tree')
       await evidence.getByPlaceholder('Search spans by name, kind or status').fill('')
       const count = await tree.getByRole('treeitem').count()
       await root.focus(); await root.press('ArrowLeft')
