@@ -33,7 +33,7 @@ The authority contract requires the target repository to own its policy and work
 policy for Graph is not Graph's transition authority.
 
 The selected integration is a small local binding to the existing Agentic OS validator, pinned to
-the Graph dependency revision `6044555dcafa6d46a63116159cea8173a8451d74`. Graph owns the exact
+the Graph dependency revision `e959749002b1412ed943fe1641a2650b0765dbbf`. Graph owns the exact
 repository/ref/workflow bindings. Both dispatch workflows validate read-only and issue no GitHub
 write, deployment, promotion, cleanup, or deletion effects. Protected source integration still
 requires the current `Integration Gate` check.
