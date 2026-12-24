@@ -241,7 +241,8 @@ select:not([multiple]):not([size]:not([size="1"])) option {
 .agentic-menu-section-children { padding-inline-start: calc(2 * var(--agentic-menu-padding)); }
 .agentic-menu-option {
   box-sizing: border-box; display: flex; align-items: center; gap: var(--agentic-control-padding-inline);
-  inline-size: 100%; text-align: start; cursor: pointer;
+  inline-size: 100%; block-size: auto; min-block-size: var(--agentic-control-height);
+  padding-block: var(--agentic-control-padding-block); text-align: start; cursor: pointer;
   border: var(--agentic-control-border-width) solid transparent; color: inherit; background: transparent;
 }
 .agentic-menu-option:is(:hover, :focus-visible) { background: var(--agentic-control-hover-background); }
