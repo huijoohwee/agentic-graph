@@ -2,11 +2,11 @@
   "canvas/src/styles/kgTokens.generated.css": {
     "owner": "agentic-design-system",
     "source": "site/vendor/graph-profile.css",
-    "pin": "23f143935c58cc2c059922854a08ee53fa1979c9"
+    "pin": "20a40e75df063c251e37d158ebe4b924843bac1a"
   },
   "grph-shared/src/ui/graph-profile.json": {
     "owner": "agentic-design-system",
     "source": "site/tokens/graph-profile.json",
-    "pin": "23f143935c58cc2c059922854a08ee53fa1979c9"
+    "pin": "20a40e75df063c251e37d158ebe4b924843bac1a"
   }
 }
