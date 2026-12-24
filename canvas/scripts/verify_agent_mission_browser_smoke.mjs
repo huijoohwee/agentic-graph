@@ -166,9 +166,14 @@ async function verifyWorkspace(label, revoke = false) {
       const selectedSpan = tree.getByRole('treeitem', { name: /^draft · tool · completed/ })
       assert.equal(await selectedSpan.getAttribute('aria-selected'), 'true')
       await evidence.getByRole('button', { name: 'Inspect run details', exact: true }).focus(); await page.mouse.move(0, 0)
-      const selectedGuideCount = await selectedSpan.locator('xpath=..').locator('.agentic-tree-guide:visible').count(); assert.ok(selectedGuideCount > 0
-        && await tree.locator('.agentic-tree-guide:visible').count() === selectedGuideCount,
-      'selected span guides should be the only visible hierarchy guides after the pointer leaves the tree')
+      const selectedGuides = await tree.locator('.agentic-tree-guide:visible').evaluateAll(guides => guides.map(guide => ({
+        row: guide.closest('[data-directory-tree-path]')?.getAttribute('data-directory-tree-path'),
+        ancestor: guide.getAttribute('aria-label'), shape: guide.getAttribute('data-shape'),
+      })))
+      assert.deepEqual(selectedGuides, [
+        { row: 'draft-1', ancestor: 'Select ancestor root from hierarchy guide', shape: 'i' },
+        { row: 'draft-2', ancestor: 'Select ancestor root from hierarchy guide', shape: 'i' },
+      ], 'Only the selected path should show guides, continuing toward later siblings')
       await evidence.getByPlaceholder('Search spans by name, kind or status').fill('')
       const count = await tree.getByRole('treeitem').count()
       await root.focus(); await root.press('ArrowLeft')
