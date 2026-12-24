@@ -165,7 +165,10 @@ async function verifyWorkspace(label, revoke = false) {
       const root = tree.getByRole('treeitem', { name: /^prepare-listing/ })
       const selectedSpan = tree.getByRole('treeitem', { name: /^draft · tool · completed/ })
       assert.equal(await selectedSpan.getAttribute('aria-selected'), 'true')
-      assert.ok(await tree.locator('.agentic-tree-guide:visible').count() > 0)
+      await evidence.getByRole('button', { name: 'Inspect run details', exact: true }).focus(); await page.mouse.move(0, 0)
+      const selectedGuideCount = await selectedSpan.locator('xpath=..').locator('.agentic-tree-guide:visible').count(); assert.ok(selectedGuideCount > 0
+        && await tree.locator('.agentic-tree-guide:visible').count() === selectedGuideCount,
+      'selected span guides should be the only visible hierarchy guides after the pointer leaves the tree')
       await evidence.getByPlaceholder('Search spans by name, kind or status').fill('')
       const count = await tree.getByRole('treeitem').count()
       await root.focus(); await root.press('ArrowLeft')
