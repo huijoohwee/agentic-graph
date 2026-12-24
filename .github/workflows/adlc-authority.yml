@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: huijoohwee/agentic-os
-          ref: 6044555dcafa6d46a63116159cea8173a8451d74
+          ref: 77eedcd2f19064e4c88b038519f02589bc95caeb
           path: agentic-os
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
