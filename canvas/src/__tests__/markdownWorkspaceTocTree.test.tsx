@@ -58,7 +58,8 @@ export async function testMarkdownWorkspaceTocTreeOwnsExplorerTocRecursion() {
     if (!activeButton) throw new Error('expected TOC tree to render nested child heading button')
 
     const guide = (id: string) => container.querySelector(`[data-directory-tree-path="${id}"] .agentic-tree-guide`)
-    if (!guide('before') || !guide('child') || guide('after')) throw new Error('TOC guides must end at the selected heading')
+    if (guide('before')?.getAttribute('data-shape') !== 'i' || guide('child')?.getAttribute('data-shape') !== 'i' ||
+        guide('after')?.getAttribute('data-shape') !== 'l') throw new Error('TOC guides must continue through siblings and end at the last heading')
     await act(async () => { (guide('child') as HTMLButtonElement).click() })
     if (calls.join(',') !== 'select:doc') throw new Error('TOC guide must select its ancestor')
     calls.length = 0
