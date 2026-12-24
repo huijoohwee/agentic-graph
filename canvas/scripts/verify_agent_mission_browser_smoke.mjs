@@ -166,11 +166,9 @@ async function verifyWorkspace(label, revoke = false) {
       const selectedSpan = tree.getByRole('treeitem', { name: /^draft · tool · completed/ })
       assert.equal(await selectedSpan.getAttribute('aria-selected'), 'true')
       await evidence.getByRole('button', { name: 'Inspect run details', exact: true }).hover()
-      const selectedGuides = selectedSpan.locator('.agentic-tree-guide:visible')
-      const selectedGuideCount = await selectedGuides.count()
-      assert.ok(selectedGuideCount > 0, 'selected span guides should remain visible after the pointer leaves the hierarchy')
-      assert.equal(await tree.locator('.agentic-tree-guide:visible').count(), selectedGuideCount,
-        'hierarchy guides should be visible only for the selected span after the pointer leaves the hierarchy')
+      const selectedGuideCount = await selectedSpan.locator('.agentic-tree-guide:visible').count(); assert.ok(selectedGuideCount > 0
+        && await tree.locator('.agentic-tree-guide:visible').count() === selectedGuideCount,
+      'selected span guides should be the only visible hierarchy guides after the pointer leaves the tree')
       await evidence.getByPlaceholder('Search spans by name, kind or status').fill('')
       const count = await tree.getByRole('treeitem').count()
       await root.focus(); await root.press('ArrowLeft')
