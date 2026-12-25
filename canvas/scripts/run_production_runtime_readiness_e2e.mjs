@@ -56,7 +56,6 @@ function prepareApplication() {
     for (const script of [
       'prepare:html-viewer-runtime',
       'prepare:linked-packages',
-      'fix:entities-sourcemaps',
       'build:settings',
     ]) execFileSync('npm', ['run', script, '--workspace=@agentic-graph/canvas'], options)
     return
