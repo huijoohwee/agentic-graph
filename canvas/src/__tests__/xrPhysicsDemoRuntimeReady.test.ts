@@ -306,7 +306,7 @@ export async function testXrPhysicsDemoRunReadyModeLoadsNativeInRepoSeed() {
   if (canvasScripts['dev:xr-physics'] !== expectedCanvasScript) {
     throw new Error('expected the Canvas demo command to activate repo-local source authority and the shared run-ready selector')
   }
-  const expectedCanvasPredev = 'npm run prepare:linked-packages && npm run prepare:litert-assets && npm run fix:entities-sourcemaps && npm run build:settings'
+  const expectedCanvasPredev = 'npm --prefix .. run dev:source:check && npm run prepare:linked-packages && npm run prepare:litert-assets && npm run build:settings'
   if (canvasScripts['predev:xr-physics'] !== expectedCanvasPredev) {
     throw new Error('expected the standalone demo preflight to prepare linked packages plus integrity-pinned same-origin LiteRT assets')
   }

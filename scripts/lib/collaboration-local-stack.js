@@ -166,7 +166,6 @@ async function prepareCanvasDevPrerequisites(config, log) {
   for (const args of [
     ["--prefix", "canvas", "run", "prepare:linked-packages"],
     ["--prefix", "canvas", "run", "prepare:litert-assets"],
-    ["--prefix", "canvas", "run", "fix:entities-sourcemaps"],
     ["--prefix", "canvas", "run", "build:settings"],
   ]) {
     await runCommand(config.npmCommand, args, config.repoRoot, config.env);
