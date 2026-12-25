@@ -389,7 +389,7 @@
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.22.0",
     "@cloudflare/workers-types": "5.20261016.1",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/af73ee0be422b2f2204a776f43c31bc3042e4f50",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/b98247a0658602460d117eeb334aa55b658816e2",
     "ajv": "8.20.0",
     "fake-indexeddb": "^6.2.5",
     "fast-check": "3.23.2",
