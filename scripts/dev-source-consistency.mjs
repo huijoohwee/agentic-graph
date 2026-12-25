@@ -144,7 +144,13 @@ export const verifyInstalledDesignSystem = async (root, cache = process.env.npm_
   const lock = JSON.parse(await fs.readFile(path.join(root, 'package-lock.json'), 'utf8'))
   const entry = lock.packages?.['node_modules/agentic-design-system']
   const match = /^sha512-([A-Za-z0-9+/]{86}==)$/.exec(entry?.integrity || '')
-  if (!match || !/#([0-9a-f]{40})$/.test(entry?.resolved || '')) throw new Error('Design System lockfile revision or integrity is missing')
+  const revision = /#([0-9a-f]{40})$/.exec(entry?.resolved || '')?.[1]
+  if (!match || !revision) throw new Error('Design System lockfile revision or integrity is missing')
+  for (const file of ['package.json', 'canvas/package.json']) {
+    const pkg = JSON.parse(await fs.readFile(path.join(root, file), 'utf8'))
+    const declared = pkg.dependencies?.['agentic-design-system'] || pkg.devDependencies?.['agentic-design-system']
+    if (typeof declared !== 'string' || !declared.endsWith(`#${revision}`)) throw new Error(`Design System pin differs in ${file}`)
+  }
   const hex = Buffer.from(match[1], 'base64').toString('hex')
   const archive = path.join(cache, '_cacache/content-v2/sha512', hex.slice(0, 2), hex.slice(2, 4), hex.slice(4))
   const fail = detail => { throw new Error(`Design System installation does not match the pinned archive (${detail}); reinstall dependencies with npm ci`) }
