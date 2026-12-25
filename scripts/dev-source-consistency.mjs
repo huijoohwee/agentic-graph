@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import os from 'node:os'
 import path from 'node:path'
 import { parseFrontmatter, readContract, repoRoot, validateTaskBranch } from './collaboration-contract.mjs'
 import { assertCanonicalRuntimeWorkspace, CANONICAL_RUNTIME_STATUS_ARGS, classifyCanonicalRuntimeResidue } from './local-runtime-candidate-lib.mjs'
@@ -137,6 +139,44 @@ export const evaluateDevSourceConsistency = (sourceStates, contract, mode) => {
   }
 }
 
+// Compare the installed package to npm's integrity-bound archive, not its version label.
+export const verifyInstalledDesignSystem = async (root, cache = process.env.npm_config_cache || path.join(os.homedir(), '.npm')) => {
+  const lock = JSON.parse(await fs.readFile(path.join(root, 'package-lock.json'), 'utf8'))
+  const entry = lock.packages?.['node_modules/agentic-design-system']
+  const match = /^sha512-([A-Za-z0-9+/]{86}==)$/.exec(entry?.integrity || '')
+  const revision = /#([0-9a-f]{40})$/.exec(entry?.resolved || '')?.[1]
+  if (!match || !revision) throw new Error('Design System lockfile revision or integrity is missing')
+  for (const file of ['package.json', 'canvas/package.json']) {
+    const pkg = JSON.parse(await fs.readFile(path.join(root, file), 'utf8'))
+    const declared = pkg.dependencies?.['agentic-design-system'] || pkg.devDependencies?.['agentic-design-system']
+    if (typeof declared !== 'string' || !declared.endsWith(`#${revision}`)) throw new Error(`Design System pin differs in ${file}`)
+  }
+  const hex = Buffer.from(match[1], 'base64').toString('hex')
+  const archive = path.join(cache, '_cacache/content-v2/sha512', hex.slice(0, 2), hex.slice(2, 4), hex.slice(4))
+  const fail = detail => { throw new Error(`Design System installation does not match the pinned archive (${detail}); reinstall dependencies with npm ci`) }
+  let bytes
+  try { bytes = await fs.readFile(archive) } catch { return fail('npm cache archive unavailable') }
+  if (createHash('sha512').update(bytes).digest('base64') !== match[1]) return fail('archive integrity')
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'graph-design-system-'))
+  try {
+    const list = spawnSync('tar', ['-tzf', archive], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 })
+    if (list.status !== 0) return fail('archive listing')
+    const names = list.stdout.split('\n').filter(Boolean)
+    if (names.some(name => !name.startsWith('package/') || name.split('/').includes('..'))) return fail('archive paths')
+    const unpack = spawnSync('tar', ['-xzf', archive, '-C', temp], { encoding: 'utf8' })
+    if (unpack.status !== 0) return fail('archive extraction')
+    for (const name of names) {
+      if (name.endsWith('/')) continue
+      const relative = name.slice('package/'.length)
+      const expected = path.join(temp, 'package', relative)
+      const installed = path.join(root, 'node_modules/agentic-design-system', relative)
+      let left, right
+      try { left = await fs.readFile(expected); right = await fs.readFile(installed) } catch { return fail(relative) }
+      if (!left.equals(right)) return fail(relative)
+    }
+  } finally { await fs.rm(temp, { recursive: true, force: true }) }
+}
+
 const requirePath = async targetPath => fs.access(targetPath)
 
 export const checkDevSourceConsistency = async ({
@@ -145,6 +185,7 @@ export const checkDevSourceConsistency = async ({
   git = runGit,
   pathCheck = requirePath,
   readFile = fs.readFile,
+  verifyInstalled = verifyInstalledDesignSystem,
 } = {}) => {
   const contract = await readContract()
   const settings = contract.local_development
@@ -193,6 +234,7 @@ export const checkDevSourceConsistency = async ({
       worktrees: parseRegisteredWorktrees(porcelain),
     })
   }
+  await verifyInstalled(cwd, environment.npm_config_cache)
   const mode = resolveDevSourceMode(sourceStates, contract, environment)
   return evaluateDevSourceConsistency(sourceStates, contract, mode)
 }

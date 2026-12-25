@@ -219,6 +219,7 @@ test('source collection fetches and identifies both repositories from the shared
   const checkedPaths = []
   const result = await checkDevSourceConsistency({
     environment: {},
+    verifyInstalled: async () => {},
     git,
     pathCheck: async targetPath => checkedPaths.push(targetPath),
   })
@@ -241,4 +242,37 @@ test('source collection fetches and identifies both repositories from the shared
 test('unknown source modes fail closed', async () => {
   const contract = await readContract()
   assert.throws(() => evaluateDevSourceConsistency(sourceStates(), contract, 'loose'), /must be canonical or task/)
+})
+
+test('installed Design System must match the integrity-bound archive', async () => {
+  const fs = await import('node:fs/promises')
+  const os = await import('node:os')
+  const { createHash } = await import('node:crypto')
+  const { execFileSync } = await import('node:child_process')
+  const { verifyInstalledDesignSystem } = await import('../dev-source-consistency.mjs')
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'graph-pin-test-'))
+  try {
+    await fs.mkdir(path.join(root, 'source/package'), { recursive: true })
+    await fs.writeFile(path.join(root, 'source/package/example.js'), 'correct')
+    execFileSync('tar', ['-czf', path.join(root, 'package.tgz'), '-C', path.join(root, 'source'), 'package'])
+    const bytes = await fs.readFile(path.join(root, 'package.tgz'))
+    const digest = createHash('sha512').update(bytes).digest()
+    const hex = digest.toString('hex')
+    const cache = path.join(root, 'cache', '_cacache/content-v2/sha512', hex.slice(0, 2), hex.slice(2, 4))
+    await fs.mkdir(cache, { recursive: true })
+    await fs.writeFile(path.join(cache, hex.slice(4)), bytes)
+    await fs.writeFile(path.join(root, 'package-lock.json'), JSON.stringify({ packages: { 'node_modules/agentic-design-system': { integrity: `sha512-${digest.toString('base64')}`, resolved: `git+ssh://github.com/example#${'a'.repeat(40)}` } } }))
+    await fs.mkdir(path.join(root, 'canvas'))
+    const manifest = JSON.stringify({ dependencies: { 'agentic-design-system': `github:example#${'a'.repeat(40)}` } })
+    await fs.writeFile(path.join(root, 'package.json'), manifest)
+    await fs.writeFile(path.join(root, 'canvas/package.json'), manifest)
+    const installed = path.join(root, 'node_modules/agentic-design-system')
+    await fs.mkdir(installed, { recursive: true })
+    await fs.writeFile(path.join(installed, 'example.js'), 'correct')
+    await verifyInstalledDesignSystem(root, path.join(root, 'cache'))
+    await fs.writeFile(path.join(installed, 'example.js'), 'stale')
+    await assert.rejects(verifyInstalledDesignSystem(root, path.join(root, 'cache')), /example\.js/)
+    await fs.unlink(path.join(installed, 'example.js'))
+    await assert.rejects(verifyInstalledDesignSystem(root, path.join(root, 'cache')), /example\.js/)
+  } finally { await fs.rm(root, { recursive: true, force: true }) }
 })
