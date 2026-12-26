@@ -8,6 +8,7 @@ import { commerceProviderRuntimeProofFor, probeMesh } from '../travel-mesh-relea
 import { createD1PublicationPlan, createD1ReconciliationEvidence } from '../lib/seed-storage-documents-d1.mjs'
 import { publishCanonicalDocuments, validateCanonicalPublicationPlan } from '../core-runtime-release-publications.mjs'
 import { CORE_RUNTIME_PROFILE } from '../runtime-release-profile.mjs'
+import { assertBootstrapTargetExposure } from '../travel-mesh-release-inventory.mjs'
 
 const sourceRevision = 'a'.repeat(40)
 const providerVersionId = 'b'.repeat(64)
@@ -203,4 +204,23 @@ test('protected workflow publishes only reconciled core documents before anonymo
   assert.match(publish.run, /--authorization .*consumed-human-authorization-receipt/)
   assert.match(publish.run, /--state-evidence .*d1-reconciliation-evidence/)
   assert.match(steps.find(step => step.id === 'reconcile_state').run, /--publication-plan-output/)
+})
+
+test('bootstrap adopts only the exact sealed subset of planned live routes and domains', () => {
+  const zoneId = '9'.repeat(32), desired = { zoneId, units: [{ worker: 'agentic-mcp' }, { worker: 'agentic-storage' }], routes: {
+    routes: [{ pattern: 'airvio.co/mcp', script: 'agentic-mcp' }, { pattern: 'airvio.co/api/storage/*', script: 'agentic-storage' }],
+    domains: [{ hostname: 'storage.airvio.co', service: 'agentic-storage', zoneId }] } }
+  const route = { pattern: 'airvio.co/mcp', script: 'agentic-mcp', zoneId }
+  const domain = { hostname: 'storage.airvio.co', service: 'agentic-storage', zone_id: zoneId }
+  const live = { routes: [route, { pattern: 'airvio.co/other', script: 'unrelated', zoneId }], domains: [domain], exposure: [] }
+  assert.equal(assertBootstrapTargetExposure(live, desired), true)
+  assert.equal(assertBootstrapTargetExposure({ routes: [], domains: [], exposure: [] }, desired), true)
+  for (const invalid of [
+    { ...live, routes: [route, route] },
+    { ...live, routes: [{ ...route, pattern: 'airvio.co/undeclared' }] },
+    { ...live, routes: [{ ...route, zoneId: '8'.repeat(32) }] },
+    { ...live, domains: [{ ...domain, hostname: 'mcp.airvio.co' }] },
+    { ...live, exposure: [{ worker: 'agentic-mcp', enabled: true, previewsEnabled: false }] },
+  ]) assert.throws(() => assertBootstrapTargetExposure(invalid, desired), /exact sealed subset/)
+  assert.throws(() => assertBootstrapTargetExposure(live, desired, { ...live, routes: [] }), /exact sealed subset/)
 })

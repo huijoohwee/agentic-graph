@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { DIGEST, PROTECTED_SECRET_NAMES, PROTECTED_VARIABLE_NAMES, SHA, TRAVEL_MARKETPLACE, TRAVEL_MESH_BOOTSTRAP_UNITS, TRAVEL_MESH_PLAN, assertAdditiveBootstrapMigrations, bootstrapMigrationSpec, bootstrapResourceSpecFor,
   bootstrapMcpTransitionFor, bootstrapRuntimeConfiguration, bootstrapUnitSpecFor, canonical, digest, materializeRouteFreeBootstrapConfig, mcpPrivateProjection, removeEphemeralFile, requireText, routeSpecFor, validateBootstrapProtectedConfiguration } from './travel-mesh-release-plan.mjs'
-import { assertBootstrapTargetsUnexposed, bindingEvidence, cloudflareApiEnvelope, cloudflareWorkerVersionDetails, createBootstrapInventoryReader, requireStableCompleteInventory, validateRouteInventory } from './travel-mesh-release-inventory.mjs'
+import { assertBootstrapTargetExposure, bindingEvidence, cloudflareApiEnvelope, cloudflareWorkerVersionDetails, createBootstrapInventoryReader, requireStableCompleteInventory, validateRouteInventory } from './travel-mesh-release-inventory.mjs'
 import { activeDeployment, probeMesh, uploadArguments } from './travel-mesh-release.mjs'; import { appendBootstrapJournal, bootstrapReceiptCarrier, buildBootstrapPlan, consumeBootstrapAuthorization, createBootstrapJournal, exactResponseLossDisposition, normalizeBootstrapCompletion, normalizeBootstrapJournal, normalizeBootstrapJournalCarrier, normalizeBootstrapPacket, normalizeBootstrapPlan, normalizeBootstrapReceipt, preflightBootstrapTerminalCarriers, sealBootstrapCompletion, selectBootstrapJournalCarrier } from './travel-mesh-bootstrap-authorization.mjs'
 export const BOOTSTRAP_RECEIPT_SCHEMA = 'agentic-graph-travel-mesh-bootstrap-receipt/v3'; export const ACTUAL_STORAGE_D1_ID = '633355bf-1a52-4085-bd3c-eba4220ff152'; export const BOOTSTRAP_DEPLOY_ORDER = Object.freeze(['marketplace', 'mcp-shell', 'settlement-executor', 'net-settlement', 'flight-discovery', 'experience-discovery', 'overflow', 'travel-commerce', 'mcp', 'operator-gateway', 'storage'])
 export const BOOTSTRAP_EFFECT_ORDER = Object.freeze(['resources', 'storage-migrations', ...BOOTSTRAP_DEPLOY_ORDER.map(id => `deploy:${id}`), 'disable-public-subdomains', 'routes-and-custom-domain', 'live-probes', 'project-environment-packet', 'persist-receipt', 'enable-release'])
@@ -68,7 +68,7 @@ export const planBootstrap = async ({ adapter, environment, packet, sourceSha, s
   if (!Array.isArray(beforeInventory.appliedMigrations)) throw new Error('complete provider inventory omitted D1 migration state')
   assertAdditiveBootstrapMigrations(new Set(beforeInventory.appliedMigrations))
   const desired = createBootstrapDesiredState(environment, beforeInventory)
-  assertBootstrapTargetsUnexposed(beforeInventory, desired)
+  assertBootstrapTargetExposure(beforeInventory, desired)
   return buildBootstrapPlan({ sourceSha, sourceTree, controllerDigest, workflowDigest, wranglerDigest, packet,
     beforeInventory, desired, effectGraph: bootstrapEffectGraph(desired), issuedAt, expiresAt })
 }
@@ -83,8 +83,9 @@ const effectExpectation = (id, desired, receipt = null, plan = null) => {
     variables: desired.environment.variables, secretNames: desired.environment.secretNames }
   if (id === 'enable-release') return { name: 'TRAVEL_MESH_RELEASE_ENABLED', value: 'true' }
   const unitId = id.replace(/^deploy:/, '')
-  if (unitId === 'mcp-shell') return plan?.desired.mcpTransition.mode === 'adopt-existing-private'
-    ? { worker: 'agentic-mcp', private: true, routeFree: true, mode: 'adopt-existing-private', beforeProjectionDigest: plan.desired.mcpTransition.beforeProjectionDigest }
+  const mcpMode = plan?.desired.mcpTransition.mode, routed = mcpMode === 'adopt-existing-routed'
+  if (unitId === 'mcp-shell') return mcpMode?.startsWith('adopt-existing-')
+    ? { worker: 'agentic-mcp', private: !routed, routeFree: !routed, mode: mcpMode, beforeProjectionDigest: plan.desired.mcpTransition.beforeProjectionDigest }
     : { worker: 'agentic-mcp', private: true, routeFree: true, mode: 'create-secret-free-shell', transition: 'private-unrouted-secret-free-503-shell',
       secretNames: [], bindings: [], status: 503, sourceSha: plan?.sourceSha ?? null, planDigest: plan?.planDigest ?? null,
       active: true, percentage: 100 }
@@ -289,12 +290,12 @@ export const createProductionBootstrapAdapter = ({ environment, journalPath, run
     return new Map((version.resources?.bindings ?? []).map(binding => [binding.name, binding]))
   }
   const stableMcpProjection = async plan => { const { inventory } = await requireStableCompleteInventory(readCompleteInventory)
-    assertBootstrapTargetsUnexposed(inventory, plan.desired); return { inventory, projection: mcpPrivateProjection(inventory) } }
+    assertBootstrapTargetExposure(inventory, plan.desired, plan.beforeInventory); return { inventory, projection: mcpPrivateProjection(inventory) } }
   const exactMcpPredecessor = async (plan, allowFinalSecrets = false) => { const { projection } = await stableMcpProjection(plan), transition = plan.desired.mcpTransition,
     unit = projection.unit, baseline = mcpPrivateProjection(plan.beforeInventory).unit, sealedSecrets = baseline.secretNames ?? [], finalSecrets = plan.desired.units.find(item => item.id === 'mcp').secretNames,
     secretsExact = canonical(unit.secretNames) === canonical(sealedSecrets) || (allowFinalSecrets && canonical(unit.secretNames) === canonical(finalSecrets)),
     annotation = expectedVersion(entryFor('mcp-shell'), plan, 'mcp-shell'), normalizedProjection = { ...projection, unit: { ...unit, secretNames: sealedSecrets } }
-    if (!secretsExact || (transition.mode === 'adopt-existing-private' ? digest(normalizedProjection) !== transition.beforeProjectionDigest : (unit.absent === true
+    if (!secretsExact || (transition.mode.startsWith('adopt-existing-') ? digest(normalizedProjection) !== transition.beforeProjectionDigest : (unit.absent === true
       || !unit.deployment?.deploymentId || unit.deployment.versionId !== unit.versionId || unit.deployment.percentage !== 100 || canonical(unit.annotations) !== canonical({ 'workers/tag': annotation.tag,
         'workers/message': annotation.message }) || unit.bindings.length))) throw new Error('active MCP predecessor drifted from its exact sealed baseline or shell')
     return { deploymentId: unit.deployment.deploymentId, versionId: unit.versionId, normalizedProjectionDigest: digest(normalizedProjection) } }
@@ -315,8 +316,8 @@ export const createProductionBootstrapAdapter = ({ environment, journalPath, run
   }
   let exposurePreflightComplete = false
   const deploy = async (id, plan) => {
-    if (!exposurePreflightComplete) { assertBootstrapTargetsUnexposed(await readCompleteInventory(), plan.desired); exposurePreflightComplete = true }
-    if (id === 'mcp-shell' && plan.desired.mcpTransition.mode === 'adopt-existing-private') { await observeDeployment(id, plan); return }
+    if (!exposurePreflightComplete) { assertBootstrapTargetExposure(await readCompleteInventory(), plan.desired, plan.beforeInventory); exposurePreflightComplete = true }
+    if (id === 'mcp-shell' && plan.desired.mcpTransition.mode.startsWith('adopt-existing-')) { await observeDeployment(id, plan); return }
     const entry = entryFor(id), annotation = expectedVersion(entry, plan, id)
     const matches = (await versions(entry)).filter(item => item.annotations?.['workers/tag'] === annotation.tag
       && item.annotations?.['workers/message'] === annotation.message)
