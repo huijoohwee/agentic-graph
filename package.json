@@ -10,6 +10,7 @@
   ],
   "overrides": {
     "browserslist": "4.28.8",
+    "parse5": "8.1.1",
     "@esbuild-kit/core-utils": {
       "esbuild": "^0.25.12"
     },
@@ -29,7 +30,7 @@
     "proxy-addr": "2.0.8",
     "body-parser": "2.4.0",
     "serialize-javascript": "7.1.3",
-    "vite": "6.4.5",
+    "vite": "6.4.6",
     "@vitest/mocker": "4.1.12",
     "@cloudflare/vitest-pool-workers": {
       "zod": "4.6.7"
@@ -378,7 +379,7 @@
     "@x402/hono": "^2.13.0",
     "agentic-design-system": "github:huijoohwee/agentic-design-system#407438f9e42d32dae6c7f21e873828bbf2a89909",
     "drizzle-orm": "^0.45.2",
-    "hono": "^4.13.14",
+    "hono": "^4.13.28",
     "js-yaml": "^4.3.2",
     "jsonwebtoken": "9.0.2",
     "react": "^18.3.1",
