@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { sha256JsonDigest } from 'agentic-os/context/json'
 import { createZeroCostR2Binding, getZeroCostR2GateStatus, withZeroCostR2Bindings } from './r2-cost-gate.mjs'
-import { createZeroCostR2TestVerifier } from './r2-cost-gate.test-utils.mjs'
+import { createMeteredR2TestVerifier, createZeroCostR2TestVerifier, r2TestMeters } from './r2-cost-gate.test-utils.mjs'
 
 const bucketFixture = () => {
   const calls = []
@@ -77,6 +77,28 @@ test('provider-enforced Free-plan quota denial authorizes only the exact operati
   assert.equal(scopes[0].effect, 'r2-get')
   assert.equal(scopes[0].resource, 'cloudflare-r2:media-bucket [binding:MEDIA]/image%2Fa.png')
   assert.deepEqual(calls.map(([method]) => method), ['head', 'get'])
+})
+
+test('metered R2 usage needs every meter at its real free limit and a local quota ledger', async () => {
+  const run = async (freeAllowances, asLedger = verify => ({ verify })) => {
+    const { bucket, calls } = bucketFixture()
+    const guarded = createZeroCostR2Binding(bucket, {
+      bindingName: 'MEDIA', resourceName: 'media-bucket',
+      verifyProviderCostEvidence: asLedger(createMeteredR2TestVerifier(freeAllowances)),
+    })
+    const outcome = await guarded.put('image/a.png', 'bytes').then(() => 'allowed', () => 'blocked')
+    return [outcome, calls.length]
+  }
+  assert.deepEqual(await run(), ['allowed', 2])
+  assert.deepEqual(await run(undefined, verify => verify), ['blocked', 0])
+  assert.deepEqual(await run([]), ['blocked', 0])
+  const half = r2TestMeters.map(meter => ({ ...meter, used: meter.limit / 2 - meter.requested }))
+  assert.deepEqual(await run(half), ['allowed', 2])
+  for (const index of r2TestMeters.keys()) {
+    const change = patch => half.map((meter, at) => at === index ? { ...meter, ...patch } : meter)
+    for (const meters of [half.filter((_, at) => at !== index), change({ unit: 'other' }), change({ used: half[index].used + 1 }),
+      change({ limit: half[index].limit * 10 })]) assert.deepEqual(await run(meters), ['blocked', 0])
+  }
 })
 
 test('multipart follow-up operations receive separate current cost checks', async () => {

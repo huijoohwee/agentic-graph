@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
-import { createZeroCostR2TestVerifier } from './r2-cost-gate.test-utils.mjs'
+import { createMeteredR2TestVerifier, createZeroCostR2TestVerifier } from './r2-cost-gate.test-utils.mjs'
 import { createZeroCostR2Binding } from './r2-cost-gate.mjs'
 import { createR2FreeQuotaVerifier, R2_FREE_QUOTA_LIMITS } from './r2-free-quota.mjs'
 
@@ -82,6 +82,19 @@ test('multipart completion consumes Class A and preflight Class B quota', async 
   }), /allocation is exhausted/u)
   assert.equal(database.read().class_a_used, 1)
   assert.equal(database.read().class_b_used, 1)
+})
+
+test('metered evidence still passes through the local quota ledger', async () => {
+  const database = databaseFixture()
+  const calls = []
+  const guarded = createZeroCostR2Binding(bucketFixture(calls), {
+    bindingName: 'MEDIA', resourceName: 'media-bucket', database,
+    verifyProviderCostEvidence: createMeteredR2TestVerifier(), quotaLimits: { classA: 1 },
+  })
+  await guarded.put('a', 'bytes')
+  await assert.rejects(guarded.put('b', 'x'), /allocation is exhausted/u)
+  assert.equal(database.read().class_a_used, 1)
+  assert.deepEqual(calls.map(([method]) => method), ['head', 'put'])
 })
 
 test('concurrent R2 calls cannot reserve the same remaining quota', async () => {
