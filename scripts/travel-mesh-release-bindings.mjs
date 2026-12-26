@@ -1,6 +1,17 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { SENTINEL, digest, repoRoot, requireText } from './travel-mesh-release-plan.mjs'
+import { SENTINEL, TRAVEL_MESH_PLAN, digest, repoRoot, requireText } from './travel-mesh-release-plan.mjs'
+
+// Adopting a live Worker must not silently move it to another bucket, database or namespace.
+export const assertBootstrapKeepsLiveResources = (inventory, environment) => {
+  const fields = { namespace_id: 'namespaceId', bucket_name: 'bucketName', id: 'databaseId', database_id: 'databaseId' }, moved = []
+  for (const entry of TRAVEL_MESH_PLAN) for (const [name, type, envName, field] of entry.bindingProofs) {
+    const live = inventory.units?.find(unit => unit.id === entry.id)?.bindings?.find(binding => binding.name === name && binding.type === type)
+    const current = live?.[fields[field] ?? field]
+    if (current && current !== environment[envName]) moved.push(`${envName} is ${environment[envName]} but live ${entry.worker} uses ${current}`)
+  }
+  if (moved.length) throw new Error(`bootstrap would move live resources: ${moved.join('; ')}`)
+}
 
 const candidateTag = sourceSha => `agentic-graph-${sourceSha}`
 const candidateMessage = (sourceSha, candidateDigest) => `agentic-graph candidate ${sourceSha} ${candidateDigest}`
