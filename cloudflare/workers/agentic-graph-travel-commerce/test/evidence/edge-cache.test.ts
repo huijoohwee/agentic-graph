@@ -62,14 +62,16 @@ describe('check:edge-cache evidence', () => {
           bundleId: `archive-bundle-${archiveSequence}`,
           cascadeId: `archive-bundle-${archiveSequence}:flight:event`,
         })
-        const bucket = runtimeEnv().PROVENANCE_ARCHIVE
-        const first = await archiveCascade(bucket, { value }, cascadeOutcome)
+        const archive = runtimeEnv().PROVENANCE_ARCHIVE
+        const first = await archiveCascade(archive, { value }, cascadeOutcome)
         expect(first.kind).toBe('written')
         for (let repeat = 1; repeat < repeatCount; repeat += 1) {
-          expect(await archiveCascade(bucket, { value }, cascadeOutcome)).toEqual({ ...first, kind: 'idempotent' })
+          expect(await archiveCascade(archive, { value }, cascadeOutcome)).toEqual({ ...first, kind: 'idempotent' })
         }
-        await expect(archiveCascade(bucket, { value: `${value}-different` }, cascadeOutcome))
+        await expect(archiveCascade(archive, { value: `${value}-different` }, cascadeOutcome))
           .rejects.toThrow('archive-immutable')
+        expect(JSON.parse(await archive.getByName(cascadeOutcome.bundleId).read(cascadeOutcome.cascadeId) ?? 'null'))
+          .toMatchObject({ bundleSnapshot: { value } })
       },
     ))
 

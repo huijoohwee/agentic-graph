@@ -17,8 +17,8 @@ const protectedEnvironment = () => {
     CLOUDFLARE_ACCOUNT_ID: '1'.repeat(32), CLOUDFLARE_API_TOKEN: `token-${'c'.repeat(40)}`, TRAVEL_ISSUANCE_SERVICE_BASE_URL: 'https://issuance.example.com', TRAVEL_EXPERIENCE_PROVIDER_ID: 'experience-live', TRAVEL_EXPERIENCE_PROVIDER_BASE_URL: 'https://experience.example.com', TRAVEL_EXPERIENCE_PROVIDER_SEARCH_PATH: '/v1/search', TRAVEL_EXPERIENCE_PROVIDER_VERIFY_PATH: '/v1/verify', TRAVEL_EXPERIENCE_ROUTE_CATALOGUE_JSON: '{"experience-leg":{"route":"live"}}',
     TRAVEL_ATLAS_API_BASE_URL: 'https://atlas.example.com', TRAVEL_ATLAS_SEARCH_PATH: '/v2/search', TRAVEL_ATLAS_VERIFY_PATH: '/v2/verify', TRAVEL_ATLAS_ROUTE_CATALOGUE_JSON: '{"flight-leg":{"route":"live"}}', TRAVEL_ATLAS_CLIENT_ID: `atlas-${'i'.repeat(32)}`, TRAVEL_ATLAS_CLIENT_SECRET: `atlas-${'s'.repeat(32)}`, TRAVEL_ISSUANCE_SERVICE_AUTH_TOKEN: `issuance-${'1'.repeat(32)}`, TRAVEL_EXPERIENCE_PROVIDER_API_TOKEN: `experience-${'2'.repeat(32)}`,
     AGENTIC_OS_AGENT_RUNTIME_BEARER_TOKEN: `mcp-${'3'.repeat(32)}`, TRAVEL_INFERENCE_OVERFLOW_TOKEN: `overflow-${'4'.repeat(32)}`, TRAVEL_COMMERCE_API_TOKEN: `commerce-${'5'.repeat(32)}`, TRAVEL_RECONCILIATION_OPERATOR_TOKEN: `operator-${'6'.repeat(32)}`, SHARED_NODE_TRAVEL_BUNDLE_MAP_JSON: '{"schema":"map/v1","entries":[{"bundle":"live"}]}', TRAVEL_ACCESS_ISSUER: 'https://team.cloudflareaccess.com', TRAVEL_ACCESS_AUDIENCE: 'audience_1234567890', TRAVEL_ACCESS_CLIENT_ID: `access-${'7'.repeat(32)}`, TRAVEL_ACCESS_CLIENT_SECRET: `access-${'8'.repeat(32)}`,
-    TRAVEL_PUBLIC_ZONE_NAME: 'airvio.co', TRAVEL_PUBLIC_BASE_URL: 'https://airvio.co', TRAVEL_PUBLIC_ZONE_ID: '9'.repeat(32), TRAVEL_AGENT_DEFINITION_CACHE_KV_NAMESPACE_ID: '2'.repeat(32), TRAVEL_BALANCE_CACHE_KV_NAMESPACE_ID: '3'.repeat(32), TRAVEL_PROVENANCE_ARCHIVE_R2_BUCKET: 'agentic-travel-provenance-archive', TRAVEL_STORAGE_D1_DATABASE_ID: '633355bf-1a52-4085-bd3c-eba4220ff152', TRAVEL_STORAGE_D1_DATABASE_NAME: 'airvio', TRAVEL_STORAGE_R2_BUCKET: 'agentic-storage-blobs',
-    AGENTIC_OS_MCP_TOOL_LIST_NAME: 'agentic-production-tools', AGENTIC_OS_MEDIA_BUCKET: 'agentic-media', AGENTIC_OS_MEDIA_R2_BUCKET: 'agentic-media', TRAVEL_MESH_PROBE_SPEC_JSON: JSON.stringify([{ id: 'mcp', service: 'agentic-mcp', url: 'https://airvio.co/agentic-os/control-plane/mcp/readyz' }, { id: 'operator-gateway', service: 'agentic-travel-operator-gateway', url: 'https://airvio.co/agentic-os/control-plane/travel/reconciliation/readyz' }, { id: 'storage', service: 'agentic-storage', url: 'https://storage.airvio.co/readyz' }]),
+    TRAVEL_PUBLIC_ZONE_NAME: 'airvio.co', TRAVEL_PUBLIC_BASE_URL: 'https://airvio.co', TRAVEL_PUBLIC_ZONE_ID: '9'.repeat(32), TRAVEL_AGENT_DEFINITION_CACHE_KV_NAMESPACE_ID: '2'.repeat(32), TRAVEL_BALANCE_CACHE_KV_NAMESPACE_ID: '3'.repeat(32), TRAVEL_STORAGE_D1_DATABASE_ID: '633355bf-1a52-4085-bd3c-eba4220ff152', TRAVEL_STORAGE_D1_DATABASE_NAME: 'airvio', TRAVEL_STORAGE_R2_BUCKET: 'agentic-storage-blobs',
+    AGENTIC_OS_MCP_TOOL_LIST_NAME: 'agentic-production-tools', TRAVEL_MESH_PROBE_SPEC_JSON: JSON.stringify([{ id: 'mcp', service: 'agentic-mcp', url: 'https://airvio.co/agentic-os/control-plane/mcp/readyz' }, { id: 'operator-gateway', service: 'agentic-travel-operator-gateway', url: 'https://airvio.co/agentic-os/control-plane/travel/reconciliation/readyz' }, { id: 'storage', service: 'agentic-storage', url: 'https://storage.airvio.co/readyz' }]),
     MARKETPLACE_SERVICE: TRAVEL_MARKETPLACE.worker, TRAVEL_MESH_RELEASE_ENABLED: 'true', RUNNER_TEMP: os.tmpdir(), GITHUB_ACTIONS: 'true', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sourceSha, GITHUB_WORKFLOW: 'Production Release', GITHUB_WORKFLOW_REF: 'owner/repo/.github/workflows/release.yml@refs/heads/main',
   })
   for (const entry of TRAVEL_MESH_PLAN) environment[entry.workerEnv] = entry.worker
@@ -61,7 +61,7 @@ const fakeCloudflare = (environment, { extraBaselineSecrets = {}, empty = false,
     if (args.includes('versions') && args.includes('view')) { const state = stateForArgs(args), id = args[args.indexOf('view') + 1]; return json(state.versions.find(version => version.id === id)) }
     if (args.includes('secret') && args.includes('list')) return json(stateForArgs(args).providerSecrets.map(name => ({ name })))
     if (args.includes('kv') && args.includes('namespace')) return json([{ id: environment.TRAVEL_AGENT_DEFINITION_CACHE_KV_NAMESPACE_ID, title: 'mcp' }, { id: environment.TRAVEL_BALANCE_CACHE_KV_NAMESPACE_ID, title: 'balance' }])
-    if (args.includes('r2') && args.includes('bucket') && args.includes('list')) return { stdout: `name: ${environment.AGENTIC_OS_MEDIA_R2_BUCKET}\nname: ${environment.TRAVEL_PROVENANCE_ARCHIVE_R2_BUCKET}\nname: ${environment.TRAVEL_STORAGE_R2_BUCKET}\n`, stderr: '' }
+    if (args.includes('r2') && args.includes('bucket') && args.includes('list')) return { stdout: `name: ${environment.TRAVEL_STORAGE_R2_BUCKET}\n`, stderr: '' }
     if (args.includes('d1') && args.includes('list')) return json([{ uuid: environment.TRAVEL_STORAGE_D1_DATABASE_ID, name: environment.TRAVEL_STORAGE_D1_DATABASE_NAME }])
     if (args[2] === 'deploy' || (args.includes('versions') && args.includes('upload'))) {
       if (args.includes('--dry-run')) return { stdout: 'dry run', stderr: '' }
@@ -116,8 +116,7 @@ const fakeCloudflare = (environment, { extraBaselineSecrets = {}, empty = false,
     if (pathname.endsWith('/storage/kv/namespaces')) return envelope([
       { id: environment.TRAVEL_AGENT_DEFINITION_CACHE_KV_NAMESPACE_ID, title: 'mcp' },
       { id: environment.TRAVEL_BALANCE_CACHE_KV_NAMESPACE_ID, title: 'balance' }])
-    if (pathname.endsWith('/r2/buckets')) return envelope({ buckets: [environment.AGENTIC_OS_MEDIA_R2_BUCKET,
-      environment.TRAVEL_PROVENANCE_ARCHIVE_R2_BUCKET, environment.TRAVEL_STORAGE_R2_BUCKET].map(name => ({ name })) }, { cursor: null })
+    if (pathname.endsWith('/r2/buckets')) return envelope({ buckets: [{ name: environment.TRAVEL_STORAGE_R2_BUCKET }] }, { cursor: null })
     if (pathname.endsWith('/d1/database')) return envelope([{ uuid: environment.TRAVEL_STORAGE_D1_DATABASE_ID,
       name: environment.TRAVEL_STORAGE_D1_DATABASE_NAME }])
     if (pathname.endsWith('/workers/routes')) {
@@ -292,7 +291,7 @@ test('production bootstrap adapter performs exact replay-safe provider projectio
   const resumedAdapter = createProductionBootstrapAdapter({ environment, journalPath: path.join(resumedRoot, 'journal.json'), run: fixture.cloudflare.run, apiFetch: fixture.cloudflare.apiFetch, runCommand: fixture.runCommand, probeFetch: fetchReadiness })
   const replay = await applyBootstrap({ ...input, adapter: resumedAdapter })
   assert.equal(first.resultDigest, replay.resultDigest); assert.deepEqual(effects, BOOTSTRAP_EFFECT_ORDER)
-  assert.equal(first.receipt.workers.length, 10); assert.equal(first.receipt.resources.storageD1DatabaseId, environment.TRAVEL_STORAGE_D1_DATABASE_ID)
+  assert(!fixture.cloudflare.calls.some(call => call.includes('r2') && call.includes('create')), 'bootstrap must never create R2 buckets'); assert.equal(first.receipt.workers.length, 10); assert.equal(first.receipt.resources.storageD1DatabaseId, environment.TRAVEL_STORAGE_D1_DATABASE_ID)
   assert(fixture.commandCalls.filter(call => call.program === 'gh' && call.args[1] === 'set').every(call => call.hasInput))
   assert(!JSON.stringify(fixture.commandCalls).includes(environment.TRAVEL_COMMERCE_API_TOKEN)); for (const args of fixture.cloudflare.calls.filter(call => call.includes('versions') && call.includes('upload') && !call[call.indexOf('--tag') + 1].endsWith('-mcp-shell'))) { const entry = TRAVEL_MESH_BOOTSTRAP_UNITS.find(item => item.worker === args[args.indexOf('--name') + 1]); assert.equal(path.dirname(path.resolve(args[args.indexOf('--config') + 1])), path.dirname(path.resolve(entry.config))) }
   const shellDeploy = fixture.cloudflare.calls.find(call => call[call.indexOf('--tag') + 1]?.endsWith('-mcp-shell'))
@@ -343,7 +342,8 @@ test('release configs and upload command use only installed Wrangler upload flag
   try {
     const source = fs.readFileSync(config, 'utf8')
     assert.match(source, new RegExp(configuration.variables.TRAVEL_BALANCE_CACHE_KV_NAMESPACE_ID))
-    assert.match(source, new RegExp(configuration.variables.TRAVEL_PROVENANCE_ARCHIVE_R2_BUCKET))
+    assert.doesNotMatch(source, /r2_buckets/)
+    assert.deepEqual(TRAVEL_MESH_PLAN.flatMap(unit => unit.bindingProofs).filter(([, type]) => type === 'r2_bucket').map(([, , name]) => name), ['TRAVEL_STORAGE_R2_BUCKET'])
     const args = uploadArguments(entry, sourceSha, candidateDigest, configuration, config, '/tmp/secrets.json')
     assert.deepEqual(args.slice(0, 4), ['--no-install', 'wrangler', 'versions', 'upload'])
     assert(args.includes('--strict'))

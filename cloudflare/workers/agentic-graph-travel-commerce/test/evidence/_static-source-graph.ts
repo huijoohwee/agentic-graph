@@ -1,4 +1,5 @@
 import provenanceArchive from '../../../../../src/archive/provenance-archive.ts?raw'
+import provenanceArchiveStore from '../../../../../src/archive/provenance-archive-store.ts?raw'
 import bundleGraphAdjacency from '../../../../../src/bundle/bundle-graph-adjacency.ts?raw'
 import bundleGraphInitialization from '../../../../../src/bundle/bundle-graph-initialization.ts?raw'
 import bundleGraphObservability from '../../../../../src/bundle/bundle-graph-observability.ts?raw'
@@ -45,6 +46,7 @@ import storagePlacementGuard from '../../../../../src/runtime/storage-placement-
 
 export const SOURCE_MODULES: Readonly<Record<string, string>> = Object.freeze({
   'src/archive/provenance-archive.ts': provenanceArchive,
+  'src/archive/provenance-archive-store.ts': provenanceArchiveStore,
   'src/bundle/bundle-graph-adjacency.ts': bundleGraphAdjacency,
   'src/bundle/bundle-graph-initialization.ts': bundleGraphInitialization,
   'src/bundle/bundle-graph-observability.ts': bundleGraphObservability,

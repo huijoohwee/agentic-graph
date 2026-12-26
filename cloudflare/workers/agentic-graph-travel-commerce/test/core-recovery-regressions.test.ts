@@ -214,10 +214,10 @@ describe('transaction and recovery regressions', () => {
       settle: async (record: CascadeRecord) => ({
         kind: 'settled' as const, settlementId: 'settled', idempotencyKey: record.cascadeId,
       }),
-      archive: async (_bucket: R2Bucket, snapshot: unknown, outcome: RuntimeCascadeOutcome) => {
+      archive: async (_store: unknown, snapshot: unknown, outcome: RuntimeCascadeOutcome) => {
         payloads.push(stableJson({ snapshot, outcome }))
         archives += 1
-        if (archives === 1) throw new Error('r2-ambiguous')
+        if (archives === 1) throw new Error('archive-ambiguous')
         return { kind: 'written' as const, key: 'provenance/key', digest: 'digest' }
       },
     }

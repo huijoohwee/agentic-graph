@@ -73,8 +73,7 @@ async function probeBalanceCache(binding: TravelCommerceEnv['BALANCE_CACHE']): P
 
 async function probeProvenanceArchive(binding: TravelCommerceEnv['PROVENANCE_ARCHIVE']): Promise<ReadinessCheck> {
   return probeLocalDependency('provenance-archive', async () => {
-    const value = await binding.head(READINESS_OBJECT_ID)
-    return value === null || (!!value && typeof value === 'object' && !Array.isArray(value))
+    return await binding.getByName(READINESS_OBJECT_ID).digestOf(READINESS_OBJECT_ID) === null
   })
 }
 
