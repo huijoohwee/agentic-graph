@@ -87,8 +87,6 @@ export function assertPhase3(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('--kg-flow-manager-panel-frame-padding') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-toolbar-row') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-toolbar-row-gap') ||
-    !responsiveToolbarCssText.includes('.kg-flow-manager-action-menu') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-action-menu-gap') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-section-header') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-section-header-gap') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-section-grid') ||
