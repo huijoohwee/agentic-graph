@@ -1,20 +1,47 @@
-# agentic-graph Contributor and Agent Routing
+# agentic-graph agent rules
 
-Applies to human contributors and all agents, models, providers, editors and devices. Use available repository-owned contracts; keep provider setup in adapters and report unsupported capabilities.
+Applies to people and agents on any model, provider, editor or device.
+Git and GitHub are the only coordination state. Make the smallest change that works.
 
-Before changing this repository, read and follow `docs/collaboration-runtime-contract.md` from its `# agentic-graph Collaboration Runtime Contract` heading onward (the opening YAML frontmatter is machine configuration that scripts parse; open it only to change CI scopes, timeouts or source registry) and `docs/conflict-resolution.md`.
+## Start
 
-- The primary checkout at `$GITHUB_ROOT/agentic-graph` is the only canonical Dev runtime owner; it must uniquely own `main` at fetched `origin/main` and pass the `turn:end` workspace check. Unrelated untracked drafts may remain in place. A linked `main` checkout elsewhere is not a canonical Dev substitute. Isolate each task in its own registered worktree, branch, semantic scope, and the shared AOS reservation.
-- When another task owns that checkout, an already-created stopped-writer commit may be delivered only through `npm run release:publish:immutable -- ...`; the object lane must not switch or edit the checkout and must emit exact paired-SHA evidence.
-- Fetch `origin` before starting and create `agent/<device>/<semantic-scope>` from `origin/main`.
-- Never write the same branch from two devices; stop the sender before a commit-SHA handoff.
-- Declare `/`, `#`, and `@` intent before editing.
-- Stop when another active pull request owns the same semantic scope.
-- Never push directly to `main`; integrate only through the required `Integration Gate`.
-- Never use manual `git push --no-verify` or a raw object refspec; the repository-owned immutable publisher performs the bounded object gate and records its hook mode before remote CI.
-- Work only in this Dev repository unless the user explicitly expands scope.
-- Never deploy or modify a Prod mirror from a developer checkout. A protected green merge to `main` proves Dev integration only. `.github/workflows/release.yml` may prepare the exact `turn:end`-reviewed candidate, but forward Production remains blocked until the protected `production` environment records explicit human authorization for that candidate; every other Cloudflare or production mutation remains forbidden.
-- Resolve conflicts in the upstream source owner; regenerate derived artifacts and remove stale duplicate paths.
-- Use `agentic-graph` for public product paths and generated artifacts, `agentic-*` for deployable Cloudflare service identities, and `AGENTIC_OS_*` plus `/agentic-os/...` for internal runtime protocol names. Retired namespaces may remain only in immutable provider migration tags and bounded retirement or cleanup evidence; do not introduce new product or runtime dependencies on them.
-- Preserve unrelated worktree changes and run the affected checks selected by the canonical collaboration contract before handoff.
-- At chat end, finish the authorized work, publish through LAND, stop lane writers, and run `npm run end -- --ref=<lane> --stopped` from canonical. This calls the pinned Agentic OS END owner, which applies the committed profile and reports any missing approval or other blocker. Resolve that blocker and retry the same command; do not add routine head/effect overrides or run a second cleanup path. Production delivery remains separate. Parking requires an explicit owner decision. Cleanup retains branch refs and Git objects.
+- `git fetch origin`, then branch `agent/<device>/<scope>` from `origin/main` in its own registered worktree.
+- One scope has one branch, one PR and one writer. Stop if an open PR owns the scope. Hand off by commit SHA.
+- PR frontmatter declares `action`, `scope`, `actor` and `base_sha`. Scope `#a.b` needs branch scope `a-b`.
+- `$GITHUB_ROOT/agentic-graph` is the only canonical checkout and Dev runtime. It alone owns `main`.
+
+## Work
+
+- Fix the source owner, then regenerate derived files. Reuse before adding; remove replaced paths.
+- Preserve unrelated changes. Stay in this repository unless the user expands scope.
+- Names: `agentic-graph` for public paths, `agentic-*` for Cloudflare services, `AGENTIC_OS_*` and
+  `/agentic-os/...` for internal protocol. Retired names stay only in migration tags and retirement evidence.
+- Fresh clone: `npm ci`, then `npm -C canvas run prepare:linked-packages`.
+
+## Check, cheapest first
+
+1. Run the focused test.
+2. Run `npm run ci:affected` before pushing.
+3. If CI fails, reproduce that exact stage locally before pushing again.
+
+Batch PR text edits with a push, because each edit reruns the gate.
+
+## Land
+
+- Push by branch name. Never push to `main` or use `--no-verify` or a raw object refspec.
+  Stopped-writer commits use `npm run release:publish:immutable -- ...`.
+- Merge only through a green `Integration Gate`.
+- Finish with `npm run land`, then from canonical `npm run end -- --ref=<lane> --stopped`.
+  Resolve a reported blocker and rerun the same command. Parking needs an explicit owner decision.
+
+## Never without explicit owner approval
+
+- Production, Cloudflare or mirror changes, or a new dependency or paid service. A merge is not a deploy.
+- Releases use `.github/workflows/release.yml` and its protected `production` approval.
+- One approval covers one named action. Record a restore point first and read the result back.
+
+## Read only when needed
+
+- CI scopes, handoff, runtime or release: the matching section of `docs/collaboration-runtime-contract.md`.
+  Its YAML frontmatter is machine configuration.
+- Merge conflicts: `docs/conflict-resolution.md`.
