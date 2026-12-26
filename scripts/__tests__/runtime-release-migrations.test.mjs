@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
 import { CORE_RUNTIME_PROFILE, TRAVEL_RUNTIME_PROFILE } from '../runtime-release-profile.mjs'
 import { CORE_RUNTIME_MIGRATIONS } from '../core-runtime-release-plan.mjs'
+import { assertAdditiveBootstrapMigrations, stageTravelMigrations } from '../travel-mesh-release-plan.mjs'
 import { inspectMigrations, applyMigrations, selectedMigrationSources, migrationCompatibilityFailures } from '../runtime-release-migrations.mjs'
 import { buildDirectD1DocumentStatements } from '../lib/seed-storage-documents-d1.mjs'
 
@@ -91,11 +93,35 @@ test('travel reports every incompatible pending migration while preserving its a
   await assert.rejects(inspectMigrations({ ...f, profile: TRAVEL_RUNTIME_PROFILE,
     configuration: { variables: { TRAVEL_STORAGE_D1_DATABASE_NAME: configuration.variables.AGENTIC_OS_STORAGE_D1_DATABASE_NAME,
       TRAVEL_STORAGE_D1_DATABASE_ID: configuration.variables.AGENTIC_OS_STORAGE_D1_DATABASE_ID } } }), error => {
-    for (const name of ['0005_strytree_external_provider_neutralization.sql', '0019_storage_chunk_document_identity.sql', '0020_storage_child_sync_state.sql']) assert(error.message.includes(name))
+    assert(!error.message.includes('0005_strytree_external_provider_neutralization.sql'))
+    for (const name of ['0019_storage_chunk_document_identity.sql', '0020_storage_child_sync_state.sql']) assert(error.message.includes(name))
     assert(!error.message.includes('0017_agentic-graph_vendor_display_names.sql'))
     return true
   })
   assert.equal(f.staged.length, 0)
+})
+
+test('travel accepts the recorded production history and leaves the Strytree rename pending', async () => {
+  const deferred = '0005_strytree_external_provider_neutralization.sql'
+  // Production ledger observed on 2026-12-26.
+  const production = ['0001_knowgrph_storage.sql', '0002_stripe_payments.sql', '0003_agentic_commerce.sql', '0004_strytree_storytree.sql',
+    '0005_research_thesis.sql', '0006_stripe_webhook_processing_state.sql', '0007_media_artifacts.sql', '0014_strytree_ledger_authority.sql',
+    ...CORE_RUNTIME_MIGRATIONS]
+  assert(!assertAdditiveBootstrapMigrations(new Set(production)).names.includes(deferred))
+  const f = fixture({ applied: production }), observation = await inspectMigrations({ ...f, profile: TRAVEL_RUNTIME_PROFILE,
+    configuration: { variables: { TRAVEL_STORAGE_D1_DATABASE_NAME: 'test-database',
+      TRAVEL_STORAGE_D1_DATABASE_ID: configuration.variables.AGENTIC_OS_STORAGE_D1_DATABASE_ID } } })
+  assert.deepEqual(observation.deferred, [deferred])
+  assert.equal(observation.pending.length, 9)
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'travel-migrations-')), file = path.join(root, 'wrangler.toml')
+  try {
+    fs.copyFileSync(new URL('../../cloudflare/workers/agentic-graph-storage/wrangler.toml', import.meta.url), file)
+    const directory = path.join(root, 'staged'); fs.mkdirSync(directory); stageTravelMigrations(file, directory)
+    assert(fs.readFileSync(file, 'utf8').includes(`migrations_dir = ${JSON.stringify(directory)}`))
+    const staged = fs.readdirSync(directory)
+    assert(!staged.includes(deferred)); assert(observation.pending.every(name => staged.includes(name)))
+    assert.throws(() => stageTravelMigrations(file, directory), /not exact/)
+  } finally { fs.rmSync(root, { recursive: true, force: true }) }
 })
 
 test('forward-compatible exceptions accept exact audited SQL only', () => {
