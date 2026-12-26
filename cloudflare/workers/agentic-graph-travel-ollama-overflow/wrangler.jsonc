@@ -13,7 +13,8 @@
   },
   "ai": { "binding": "AI", "remote": true },
   "vars": {
-    "ALLOWED_MODELS_JSON": "[\"@cf/openai/gpt-oss-20b\"]"
+    "ALLOWED_MODELS_JSON": "[\"@cf/openai/gpt-oss-20b\"]",
+    "WORKERS_AI_ACCOUNT_ID": "170e89fdb8679ff2fcc2900e25ed04f4"
   },
   "env": {
     "staging": {
@@ -22,7 +23,8 @@
       "preview_urls": true,
       "ai": { "binding": "AI", "remote": true },
       "vars": {
-        "ALLOWED_MODELS_JSON": "[\"@cf/openai/gpt-oss-20b\"]"
+        "ALLOWED_MODELS_JSON": "[\"@cf/openai/gpt-oss-20b\"]",
+        "WORKERS_AI_ACCOUNT_ID": "170e89fdb8679ff2fcc2900e25ed04f4"
       }
     }
   }

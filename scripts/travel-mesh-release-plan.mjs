@@ -72,7 +72,7 @@ export const TRAVEL_MESH_PLAN = Object.freeze([
     ], configMarkers: ['"name": "agentic-travel-experience-discovery-production"'] }),
   unit({ id: 'overflow', worker: 'agentic-travel-ollama-overflow', workerEnv: 'TRAVEL_OVERFLOW_SERVICE', bootstrap: false,
     config: 'cloudflare/workers/agentic-graph-travel-ollama-overflow/wrangler.jsonc', environment: null,
-    secrets: [['INFERENCE_OVERFLOW_TOKEN', 'TRAVEL_INFERENCE_OVERFLOW_TOKEN']],
+    secrets: [['INFERENCE_OVERFLOW_TOKEN', 'TRAVEL_INFERENCE_OVERFLOW_TOKEN'], ['WORKERS_AI_COST_TOKEN', 'TRAVEL_WORKERS_AI_COST_TOKEN']],
     configMarkers: ['"name": "agentic-travel-ollama-overflow"', '"ai": { "binding": "AI", "remote": true }',
       '@cf/openai/gpt-oss-20b'] }),
   unit({ id: 'travel-commerce', worker: 'agentic-travel-commerce-production',

@@ -1,4 +1,5 @@
-import { createZeroCostWorkersAiBinding } from '../../../shared/workers-ai-cost-gate.mjs'
+import { createZeroCostWorkersAiBinding, type ProviderCostEvidenceVerifier } from '../../../shared/workers-ai-cost-gate.mjs'
+import { createWorkersAiFreeVerifier } from '../../../shared/workers-ai-free-verifier.mjs'
 
 const MAX_BODY_BYTES = 65_536
 const MAX_RESPONSE_BYTES = 262_144
@@ -26,7 +27,7 @@ export default {
     try {
       const ai = createZeroCostWorkersAiBinding(env.AI, {
         bindingName: 'AI',
-        verifyProviderCostEvidence: Reflect.get(env, 'verifyProviderCostEvidence', env),
+        verifyProviderCostEvidence: costVerifier(env).verify,
       })
       const output = await ai.run(modelId, input, { signal: AbortSignal.timeout(INFERENCE_TIMEOUT_MS) })
       return json(normalizeOutput(output))
@@ -41,17 +42,33 @@ export default {
   },
 } satisfies ExportedHandler<WorkersAiOverflowEnv>
 
-function readiness(env: WorkersAiOverflowEnv): Response {
+function costVerifier(env: WorkersAiOverflowEnv): Readonly<{ ready(): Promise<boolean>; verify: ProviderCostEvidenceVerifier }> {
+  const injected: unknown = Reflect.get(env, 'verifyProviderCostEvidence', env)
+  if (typeof injected === 'function') return { ready: async () => true, verify: injected as ProviderCostEvidenceVerifier }
+  return createWorkersAiFreeVerifier({ accountId: env.WORKERS_AI_ACCOUNT_ID, token: env.WORKERS_AI_COST_TOKEN })
+}
+
+async function costEvidenceReady(env: WorkersAiOverflowEnv): Promise<boolean> {
+  try {
+    return await costVerifier(env).ready()
+  } catch (error) {
+    console.error(JSON.stringify({ level: 'error', message: 'Workers AI cost evidence unavailable',
+      reason: error instanceof Error ? error.message : 'unknown-error' }))
+    return false
+  }
+}
+
+async function readiness(env: WorkersAiOverflowEnv): Promise<Response> {
   const models = readAllowedModels(env.ALLOWED_MODELS_JSON)
   const tokenConfigured = typeof env.INFERENCE_OVERFLOW_TOKEN === 'string'
     && env.INFERENCE_OVERFLOW_TOKEN.length >= 32
-  const costVerifierConfigured = typeof Reflect.get(env, 'verifyProviderCostEvidence', env) === 'function'
-  const configured = tokenConfigured && models.length > 0 && typeof env.AI?.run === 'function' && costVerifierConfigured
+  const costEvidenceVerified = await costEvidenceReady(env)
+  const configured = tokenConfigured && models.length > 0 && typeof env.AI?.run === 'function' && costEvidenceVerified
   return json({
     ok: configured,
     configuredModels: models.length,
-    dependency: configured ? 'workers-ai-cost-verifier-configured' : 'workers-ai-cost-evidence-unavailable',
-    costVerifierConfigured,
+    dependency: costEvidenceVerified ? 'workers-ai-free-plan-verified' : 'workers-ai-cost-evidence-unavailable',
+    costEvidenceVerified,
     freeDailyNeuronLimit: 10_000,
   }, configured ? 200 : 503)
 }

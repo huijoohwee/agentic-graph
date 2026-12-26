@@ -19,7 +19,7 @@ describe('Workers AI Free overflow Worker', () => {
     await expect(response.json()).resolves.toMatchObject({
       ok: false,
       dependency: 'workers-ai-cost-evidence-unavailable',
-      costVerifierConfigured: false,
+      costEvidenceVerified: false,
       freeDailyNeuronLimit: 10_000,
     })
     expect(aiRun).not.toHaveBeenCalled()
@@ -28,8 +28,8 @@ describe('Workers AI Free overflow Worker', () => {
     expect(configured.status).toBe(200)
     await expect(configured.json()).resolves.toMatchObject({
       ok: true,
-      dependency: 'workers-ai-cost-verifier-configured',
-      costVerifierConfigured: true,
+      dependency: 'workers-ai-free-plan-verified',
+      costEvidenceVerified: true,
     })
   })
 
@@ -132,6 +132,8 @@ function envWith(
   return {
     ALLOWED_MODELS_JSON: JSON.stringify([MODEL]),
     INFERENCE_OVERFLOW_TOKEN: 't'.repeat(32),
+    WORKERS_AI_ACCOUNT_ID: '1'.repeat(32),
+    WORKERS_AI_COST_TOKEN: '',
     AI: { run } as unknown as Ai,
     ...(verifyProviderCostEvidence ? { verifyProviderCostEvidence } : {}),
   }

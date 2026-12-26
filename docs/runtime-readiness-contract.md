@@ -121,11 +121,15 @@ binding lack exact bucket names in source and remain blocked until their deploye
 identity is explicitly mapped. Travel provenance uses insert-only Durable Object
 SQLite, not R2. The local test
 verifier applies only to in-memory test bindings and grants no deployment
-authority. No current provider verifier or production cap is configured.
+authority. No R2 provider verifier or production cap is configured.
 The MCP agent adapter and travel overflow Worker also gate every Workers AI
 inference by exact model, binding, and request. They require a current verified
 Free-plan deny-at-quota proof or provider-enforced USD 0 cap; readiness remains
 blocked without a trusted verifier, and no inference reaches Cloudflare first.
+The travel overflow Worker supplies that proof itself. For each call it reads the
+serving account's subscriptions and account-wide neuron usage with a read-only
+token, and blocks on any plan it cannot prove free or without safe headroom. The
+MCP agent adapter still has no verifier.
 
 `DURABLE-AGENT-WORKFLOWS-001@0.1.0` source cutover: the local MCP reader verifies the
 clean OS checkout and fetched-main ancestry. The edge reader uses six immutable reads
