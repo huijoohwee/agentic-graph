@@ -301,7 +301,7 @@ async function readSettlementResponse(response: Response): Promise<Record<string
 
 async function retryDeferredArchive(
   graph: RecoveryGraph,
-  bucket: R2Bucket,
+  store: TravelCommerceEnv['PROVENANCE_ARCHIVE'],
   record: CascadeRecord,
   adapters: CascadeAdapters,
   deadlineAt: number,
@@ -314,7 +314,7 @@ async function retryDeferredArchive(
   try {
     const archive = adapters.archive ?? archiveCascade
     const archived = await withinCascadeDeadline(
-      () => archive(bucket, snapshot, canonicalArchiveOutcome(record)), deadlineAt,
+      () => archive(store, snapshot, canonicalArchiveOutcome(record)), deadlineAt,
     )
     if (archived === CASCADE_DEADLINE) return record.outcome ?? pending(record, 'cascade-timeout')
     return graph.completeDeferredArchive(record.cascadeId)

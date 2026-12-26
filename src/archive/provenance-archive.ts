@@ -1,5 +1,6 @@
 import { stableJson } from '../bundle/bundle-runtime'
 import type { RuntimeCascadeOutcome } from '../bundle/bundle-types'
+import type { ProvenanceArchiveStore } from './provenance-archive-store'
 
 export type ArchiveResult = Readonly<{ kind: 'written' | 'idempotent'; key: string; digest: string }>
 
@@ -13,22 +14,16 @@ export class ArchiveConflictError extends Error {
 }
 
 export async function archiveCascade(
-  bucket: R2Bucket,
+  archive: DurableObjectNamespace<ProvenanceArchiveStore>,
   bundleSnapshot: unknown,
   outcome: RuntimeCascadeOutcome,
 ): Promise<ArchiveResult> {
   const key = `provenance/${encodeURIComponent(outcome.bundleId)}/${encodeURIComponent(outcome.cascadeId)}.json`
   const body = stableJson({ schema: 'agentic-graph-travel-commerce-provenance/v1', bundleSnapshot, outcome })
   const digest = await sha256(body)
-  const written = await bucket.put(key, body, {
-    onlyIf: { etagDoesNotMatch: '*' },
-    httpMetadata: { contentType: 'application/json' },
-    customMetadata: { digest, cascadeId: outcome.cascadeId },
-  })
-  if (written) return Object.freeze({ kind: 'written', key, digest })
-  const existing = await bucket.head(key)
-  if (existing?.customMetadata?.digest === digest) return Object.freeze({ kind: 'idempotent', key, digest })
-  throw new ArchiveConflictError()
+  const kind = await archive.getByName(outcome.bundleId).put(outcome.cascadeId, digest, body)
+  if (kind === 'conflict') throw new ArchiveConflictError()
+  return Object.freeze({ kind, key, digest })
 }
 
 export function isArchiveConflict(error: unknown): error is ArchiveConflictError {

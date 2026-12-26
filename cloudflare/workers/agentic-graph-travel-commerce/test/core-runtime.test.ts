@@ -117,9 +117,9 @@ describe('transactional travel-commerce core', () => {
         settlements += 1
         return { kind: 'settled' as const, settlementId: 'settlement-1', idempotencyKey: record.cascadeId }
       },
-      archive: async (_bucket: R2Bucket, _snapshot: unknown, outcome: { cascadeId: string }) => {
+      archive: async (_store: unknown, _snapshot: unknown, outcome: { cascadeId: string }) => {
         archives += 1
-        if (archives === 1) throw new Error('r2-temporary')
+        if (archives === 1) throw new Error('archive-temporary')
         return { kind: 'written' as const, key: `provenance/${outcome.cascadeId}`, digest: 'digest' }
       },
     }

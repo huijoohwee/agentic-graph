@@ -25,7 +25,8 @@
     "bindings": [
       { "name": "BUNDLE_GRAPH", "class_name": "BundleGraphStore" },
       { "name": "ENVELOPE_LEDGER", "class_name": "EnvelopeLedger" },
-      { "name": "CHECKOUT_PROVIDER_STORE", "class_name": "CommerceCheckoutStore" }
+      { "name": "CHECKOUT_PROVIDER_STORE", "class_name": "CommerceCheckoutStore" },
+      { "name": "PROVENANCE_ARCHIVE", "class_name": "ProvenanceArchiveStore" }
     ]
   },
   "migrations": [
@@ -36,13 +37,14 @@
     {
       "tag": "v2_commerce_checkout_provider",
       "new_sqlite_classes": ["CommerceCheckoutStore"]
+    },
+    {
+      "tag": "v3_provenance_archive_sqlite",
+      "new_sqlite_classes": ["ProvenanceArchiveStore"]
     }
   ],
   "kv_namespaces": [
     { "binding": "BALANCE_CACHE" }
-  ],
-  "r2_buckets": [
-    { "binding": "PROVENANCE_ARCHIVE" }
   ],
   "d1_databases": [
     {
@@ -84,11 +86,11 @@
         "bindings": [
           { "name": "BUNDLE_GRAPH", "class_name": "BundleGraphStore" },
           { "name": "ENVELOPE_LEDGER", "class_name": "EnvelopeLedger" },
-          { "name": "CHECKOUT_PROVIDER_STORE", "class_name": "CommerceCheckoutStore" }
+          { "name": "CHECKOUT_PROVIDER_STORE", "class_name": "CommerceCheckoutStore" },
+          { "name": "PROVENANCE_ARCHIVE", "class_name": "ProvenanceArchiveStore" }
         ]
       },
       "kv_namespaces": [{ "binding": "BALANCE_CACHE" }],
-      "r2_buckets": [{ "binding": "PROVENANCE_ARCHIVE" }],
       "d1_databases": [{
         "binding": "DB",
         "database_name": "agentic-storage",
@@ -127,11 +129,11 @@
         "bindings": [
           { "name": "BUNDLE_GRAPH", "class_name": "BundleGraphStore" },
           { "name": "ENVELOPE_LEDGER", "class_name": "EnvelopeLedger" },
-          { "name": "CHECKOUT_PROVIDER_STORE", "class_name": "CommerceCheckoutStore" }
+          { "name": "CHECKOUT_PROVIDER_STORE", "class_name": "CommerceCheckoutStore" },
+          { "name": "PROVENANCE_ARCHIVE", "class_name": "ProvenanceArchiveStore" }
         ]
       },
       "kv_namespaces": [{ "binding": "BALANCE_CACHE" }],
-      "r2_buckets": [{ "binding": "PROVENANCE_ARCHIVE" }],
       "d1_databases": [{
         "binding": "DB",
         "database_name": "agentic-storage",

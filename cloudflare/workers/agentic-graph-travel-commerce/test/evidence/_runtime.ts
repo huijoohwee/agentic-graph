@@ -91,7 +91,7 @@ export function localDemoAdapters(
           ? { kind: 'rejected' as const, reason: 'settlement-failed-local-demo-double' }
           : { kind: 'settled' as const, settlementId: `local-${record.cascadeId}`, idempotencyKey: record.cascadeId }
       },
-      archive: async (_bucket: R2Bucket, _snapshot: unknown, result: { bundleId: string; cascadeId: string }) => {
+      archive: async (_store: unknown, _snapshot: unknown, result: { bundleId: string; cascadeId: string }) => {
         metrics.archiveWrites += 1
         return Object.freeze({
           kind: 'written' as const,
