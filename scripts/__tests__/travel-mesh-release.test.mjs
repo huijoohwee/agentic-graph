@@ -38,16 +38,16 @@ const candidateVersion = (entry, id, configuration, annotations = {}) => ({ id, 
   ...(['mcp', 'overflow'].includes(entry.id) ? [{ name: 'AI', type: 'ai' }] : []),
 ] } })
 const fakeCloudflare = (environment, { extraBaselineSecrets = {}, empty = false, exactBootstrapBindings = false,
-  privateMcpBaseline = false } = {}) => {
+  privateMcpBaseline = false, routedBaseline = false } = {}) => {
   const configuration = validateProtectedConfiguration(environment)
   const states = new Map(TRAVEL_MESH_PLAN.map((entry, index) => {
     const versionId = uuid(index + 1), version = candidateVersion(entry, versionId, configuration, { 'workers/tag': 'baseline', 'workers/message': 'baseline' })
     for (const name of extraBaselineSecrets[entry.id] ?? []) version.resources.bindings.push({ name, type: 'secret_text' })
     return [entry.worker, { entry, active: versionId, deployment: uuid(index + 101), subdomain: { enabled: false, previews_enabled: false }, providerSecrets: version.resources.bindings.filter(binding => binding.type === 'secret_text').map(binding => binding.name).sort(), versions: [version] }]
   }))
-  const mcpBaseline = structuredClone(states.get('agentic-mcp'))
+  const mcpBaseline = structuredClone(states.get('agentic-mcp')), storageBaseline = structuredClone(states.get('agentic-storage'))
   if (empty) for (const state of states.values()) { state.active = null; state.versions = []; state.providerSecrets = [] }
-  if (privateMcpBaseline) states.set('agentic-mcp', mcpBaseline)
+  if (privateMcpBaseline || routedBaseline) states.set('agentic-mcp', mcpBaseline); if (routedBaseline) states.set('agentic-storage', storageBaseline)
   const calls = [], allMigrations = repositoryMigrations; let appliedMigrationNames = [...allMigrations]
   let failActivationWorker = null, activationFailureUsed = false, failBeforeActivationWorker = null, beforeActivationFailureUsed = false, failUploadWorker = null, exposeOnUploadWorker = null, competeBeforeActivationWorker = null, competitionUsed = false, failMigration = false
   const stateForArgs = args => states.get(args[args.indexOf('--name') + 1])
@@ -99,8 +99,8 @@ const fakeCloudflare = (environment, { extraBaselineSecrets = {}, empty = false,
     if (args.includes('d1') && args.includes('execute')) return json([{ results: appliedMigrationNames.map(name => ({ name })) }])
     throw new Error(`unexpected fake command: ${args.join(' ')}`)
   }
-  const spec = routeSpecFor(environment), routeRecords = empty ? [] : spec.routes.map((route, index) => ({ id: `route-${index}`, ...route }))
-  const domainRecords = empty ? [] : spec.domains.map((domain, index) => ({ id: `domain-${index}`, hostname: domain.hostname,
+  const spec = routeSpecFor(environment), routeRecords = empty && !routedBaseline ? [] : spec.routes.filter(route => !routedBaseline || ['agentic-mcp', 'agentic-storage'].includes(route.script)).map((route, index) => ({ id: `route-${index}`, ...route }))
+  const domainRecords = empty && !routedBaseline ? [] : spec.domains.map((domain, index) => ({ id: `domain-${index}`, hostname: domain.hostname,
     service: domain.service, zone_id: domain.zoneId, zone_name: domain.zoneName }))
   const envelope = (result, info = { total_pages: 1 }) => new Response(JSON.stringify({ success: true, result,
     ...(info ? { result_info: info } : {}) }), { status: 200 })
@@ -180,9 +180,9 @@ const bootstrapAdapter = ({ inventory = { marker: 'stable-before', routes: [], d
       assert.equal(digest(await completionEvidence(plan)), receipt.finalEvidenceDigest) } }
 }
 const environmentFixture = protectedEnvironment()
-const productionBootstrapFixture = ({ privateMcpBaseline = false } = {}) => {
+const productionBootstrapFixture = ({ privateMcpBaseline = false, routedBaseline = false } = {}) => {
   const environment = protectedEnvironment(), cloudflare = fakeCloudflare(environment,
-    { empty: true, exactBootstrapBindings: true, privateMcpBaseline })
+    { empty: true, exactBootstrapBindings: true, privateMcpBaseline, routedBaseline })
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bootstrap-production-adapter-')), variables = new Map(), secrets = new Set(PROTECTED_SECRET_NAMES)
   environment.RUNNER_TEMP = root; environment.GITHUB_REPOSITORY = 'owner/repo'; environment.GH_TOKEN = 'gh-token'
   for (const name of PROTECTED_VARIABLE_NAMES.filter(name => !['TRAVEL_MESH_BOOTSTRAP_RECEIPT_JSON', 'TRAVEL_MESH_RELEASE_ENABLED'].includes(name))) variables.set(name, String(environment[name]))
@@ -208,8 +208,7 @@ test('bootstrap plan seals complete stable inventory, packet digests, ten units,
   assert.equal(plan.desired.units[0].d1DatabaseId, environment.TRAVEL_STORAGE_D1_DATABASE_ID); assert.equal(plan.desired.units.at(-1).d1DatabaseId, environment.TRAVEL_STORAGE_D1_DATABASE_ID)
   const mcp = TRAVEL_MESH_PLAN.find(entry => entry.id === 'mcp'), storage = TRAVEL_MESH_PLAN.find(entry => entry.id === 'storage')
   assert.deepEqual(mcp.dependencies, []); assert.deepEqual(mcp.serviceTargets, []); assert.deepEqual(storage.dependencies, []); assert.deepEqual(storage.serviceTargets, [])
-  assert.deepEqual(plan.effectGraph, bootstrapEffectGraph(plan.desired))
-  assert.equal(plan.exactAuthorization, `authorize travel-mesh-provider-bootstrap ${plan.planDigest}`)
+  assert.deepEqual(plan.effectGraph, bootstrapEffectGraph(plan.desired)); assert.equal(plan.exactAuthorization, `authorize travel-mesh-provider-bootstrap ${plan.planDigest}`)
   assert(!JSON.stringify(plan).includes(environment.TRAVEL_COMMERCE_API_TOKEN))
   assert(plan.desired.migrations.names.includes('provider-baseline.sql')); assert(!plan.desired.migrations.repository.names.includes('provider-baseline.sql'))
   assert.equal(plan.desired.units.find(unit => unit.id === 'experience-discovery').bindings.find(binding => binding.name === 'EXPERIENCE_PROVIDER_ID').valueDigest, digest(environment.TRAVEL_EXPERIENCE_PROVIDER_ID))
@@ -301,6 +300,7 @@ test('production bootstrap adapter performs exact replay-safe provider projectio
   const adopted = productionBootstrapFixture({ privateMcpBaseline: true }), adoptedPlan = await planFor(adopted)
   assert.equal(adoptedPlan.desired.mcpTransition.mode, 'adopt-existing-private'); await applyBootstrap(inputFor(adopted, adoptedPlan))
   assert.equal(adopted.cloudflare.calls.filter(call => call[call.indexOf('--tag') + 1]?.endsWith('-mcp-shell')).length, 0); fs.rmSync(adopted.root, { recursive: true, force: true })
+  const live = productionBootstrapFixture({ routedBaseline: true }), livePlan = await planFor(live); assert.equal(livePlan.desired.mcpTransition.mode, 'adopt-existing-routed'); assert.equal((await applyBootstrap(inputFor(live, livePlan))).status, 'complete'); assert(!live.cloudflare.calls.some(call => call[call.indexOf('--tag') + 1]?.endsWith('-mcp-shell'))); fs.rmSync(live.root, { recursive: true, force: true })
   for (const privateMcpBaseline of [false, true]) { const competing = productionBootstrapFixture({ privateMcpBaseline }), competingPlan = await planFor(competing); competing.cloudflare.setCompeteBeforeActivation('agentic-mcp'); await assert.rejects(() => applyBootstrap(inputFor(competing, competingPlan)), /active binding inventory drifted|active MCP predecessor/); assert.equal(competing.cloudflare.calls.filter(call => call.includes('versions') && call.includes('deploy') && call[call.indexOf('--name') + 1] === 'agentic-mcp').length, 0); assert.equal(competing.cloudflare.states.get('agentic-mcp').versions.find(version => version.id === competing.cloudflare.states.get('agentic-mcp').active).annotations['workers/tag'], 'competing'); assert(!competing.variables.has('TRAVEL_MESH_RELEASE_ENABLED')); fs.rmSync(competing.root, { recursive: true, force: true }) }
   for (const privateMcpBaseline of [false, true]) { const interrupted = productionBootstrapFixture({ privateMcpBaseline }), interruptedPlan = await planFor(interrupted), interruptedInput = inputFor(interrupted, interruptedPlan); interrupted.cloudflare.setFailBeforeActivation('agentic-mcp'); await assert.rejects(() => applyBootstrap(interruptedInput), /response-loss reconciliation failed/); const carrier = JSON.parse(interrupted.variables.get('TRAVEL_MESH_BOOTSTRAP_JOURNAL_JSON')), uploads = interrupted.cloudflare.calls.filter(call => call.includes('versions') && call.includes('upload') && call[call.indexOf('--name') + 1] === 'agentic-mcp').length; assert.equal(carrier.pending.effectId, 'deploy:mcp'); assert(!carrier.journal.effects.some(effect => effect.effectId === 'deploy:mcp')); assert(!interrupted.variables.has('TRAVEL_MESH_RELEASE_ENABLED')); assert.equal((await applyBootstrap(interruptedInput)).status, 'complete'); assert.equal(interrupted.cloudflare.calls.filter(call => call.includes('versions') && call.includes('upload') && call[call.indexOf('--name') + 1] === 'agentic-mcp').length, uploads); assert.equal(interrupted.variables.get('TRAVEL_MESH_RELEASE_ENABLED'), 'true'); fs.rmSync(interrupted.root, { recursive: true, force: true }) }
 })

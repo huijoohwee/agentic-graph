@@ -246,10 +246,11 @@ export const bootstrapMcpTransitionFor = inventory => {
     || !Array.isArray(baseline.bindings) || !Array.isArray(baseline.secretNames) || baseline.exposure?.enabled !== false
     || baseline.exposure?.previewsEnabled !== false || new Set(bindingSecrets).size !== bindingSecrets.length
     || new Set(providerSecrets).size !== providerSecrets.length || canonical(bindingSecrets) !== canonical(providerSecrets))) throw new Error('existing MCP baseline is not exact, private, disabled, and secret-inventory coherent')
-  if (projection.routes.length || projection.domains.length) throw new Error('sealed MCP baseline is routed before route-last bootstrap')
-  return Object.freeze({ mode: baseline.absent === true ? 'create-secret-free-shell' : 'adopt-existing-private', worker: baseline.worker,
+  const routed = projection.routes.length > 0
+  if (projection.domains.length || (routed && baseline.absent === true)) throw new Error('sealed MCP baseline has a custom domain or routes without a Worker')
+  return Object.freeze({ mode: baseline.absent === true ? 'create-secret-free-shell' : routed ? 'adopt-existing-routed' : 'adopt-existing-private', worker: baseline.worker,
     beforeProjectionDigest: digest(projection), sequence: Object.freeze(baseline.absent === true
-      ? ['private-unrouted-secret-free-503-shell', 'travel-commerce', 'exact-mcp'] : ['private-unrouted-existing-mcp', 'travel-commerce', 'exact-mcp']) })
+      ? ['private-unrouted-secret-free-503-shell', 'travel-commerce', 'exact-mcp'] : [routed ? 'live-routed-existing-mcp' : 'private-unrouted-existing-mcp', 'travel-commerce', 'exact-mcp']) })
 }
 
 export const bootstrapRuntimeConfiguration = environment => Object.freeze({

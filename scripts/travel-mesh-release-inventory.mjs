@@ -584,12 +584,15 @@ export const requireStableCompleteInventory = async readInventory => {
     stableReadDigest: digest(`${firstCanonical}\n${secondCanonical}`) })
 }
 
-export const assertBootstrapTargetsUnexposed = (inventory, desired) => {
+// Live Workers may keep only routes and domains the plan itself declares, unchanged since they were sealed.
+export const assertBootstrapTargetExposure = (inventory, desired, sealed = inventory) => {
   const workers = new Set(desired.units.map(unit => unit.worker))
-  const publicExposure = inventory.exposure?.filter(item => workers.has(item.worker)
-    && item.absent !== true && (item.enabled !== false || item.previewsEnabled !== false)) ?? []
-  const routes = inventory.routes?.filter(item => workers.has(item.script)) ?? []
-  const domains = inventory.domains?.filter(item => workers.has(item.service)) ?? []
-  if (publicExposure.length || routes.length || domains.length) throw new Error('bootstrap target is already publicly exposed before route-last activation')
+  const keys = value => [...(value.routes ?? []).filter(item => workers.has(item.script)).map(item => `${item.pattern}\0${item.script}\0${item.zoneId}`),
+    ...(value.domains ?? []).filter(item => workers.has(item.service)).map(item => `${item.hostname}\0${item.service}\0${item.zone_id}`)].sort()
+  const allowed = new Set([...desired.routes.routes.map(item => `${item.pattern}\0${item.script}\0${desired.zoneId}`),
+    ...desired.routes.domains.map(item => `${item.hostname}\0${item.service}\0${item.zoneId}`)]), current = keys(inventory)
+  if (inventory.exposure?.some(item => workers.has(item.worker) && item.absent !== true && (item.enabled !== false || item.previewsEnabled !== false))
+    || new Set(current).size !== current.length || current.some(key => !allowed.has(key))
+    || JSON.stringify(current) !== JSON.stringify(keys(sealed))) throw new Error('bootstrap target exposure is not the exact sealed subset of planned routes')
   return true
 }
