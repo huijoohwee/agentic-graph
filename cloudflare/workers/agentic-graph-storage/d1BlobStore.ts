@@ -1,4 +1,4 @@
-import { readDb, normalizeString, type D1DatabaseLike } from './db'
+import { readDb, normalizeString, type D1DatabaseLike } from '../shared/d1'
 
 export const D1_BLOB_CHUNK_BYTES = 1024 * 1024
 export const D1_BLOB_MAX_OBJECT_BYTES = 16 * 1024 * 1024

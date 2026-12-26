@@ -1,3 +1,4 @@
+import { createWorkersAiTestVerifier } from "../../../shared/workers-ai-cost-gate.test-utils.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import fc from "fast-check";
@@ -41,7 +42,7 @@ test("Property 1 (VCC-04, >=150 runs): 100% of completed, failed, canceled, halt
       safeIdArb,
       async (idSeed, mode, steps, secretSuffix) => {
         const ns = createLocalAgentStateNamespace();
-        const worker = createWorkloadEdgeWorker();
+        const worker = createWorkloadEdgeWorker({ verifyProviderCostEvidence: createWorkersAiTestVerifier() });
         const env = { AGENT_STATE: ns, WORKLOAD_BEARER_TOKEN: BEARER, REQUEST_LIMIT_FAIL_OPEN: "false" };
         const runId = `run-${idSeed}-${mode.replace(/[^a-z0-9]/g, "")}`;
         const rawPromptSentinel = `RAW_PROMPT_SENTINEL_${secretSuffix}_DO_NOT_LOG`;
@@ -108,7 +109,7 @@ test("Property 2 (VCC-08, >=150 runs): shared-account owner-slice enforces <80% 
       fc.integer({ min: 0, max: 120 }),
       async (accountDailyLimit, ownerSliceRatio, pctPoints) => {
         const ns = createLocalAgentStateNamespace();
-        const worker = createWorkloadEdgeWorker();
+        const worker = createWorkloadEdgeWorker({ verifyProviderCostEvidence: createWorkersAiTestVerifier() });
         const env = {
           AGENT_STATE: ns,
           WORKLOAD_BEARER_TOKEN: BEARER,
@@ -155,7 +156,7 @@ test("Property 3 (TAD-9, >=120 runs): single-writer idempotency and write-once T
       fc.double({ min: 100, max: 500, noNaN: true }),
       async (runSuffix, keySuffix, firstCpu, secondCpu) => {
         const ns = createLocalAgentStateNamespace();
-        const worker = createWorkloadEdgeWorker();
+        const worker = createWorkloadEdgeWorker({ verifyProviderCostEvidence: createWorkersAiTestVerifier() });
         const env = { AGENT_STATE: ns, WORKLOAD_BEARER_TOKEN: BEARER, REQUEST_LIMIT_FAIL_OPEN: "false" };
         const runId = `idem-${runSuffix}`;
         const idempotencyKey = `key-${keySuffix}`;

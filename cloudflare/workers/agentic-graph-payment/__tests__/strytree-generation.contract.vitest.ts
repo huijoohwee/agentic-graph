@@ -3,12 +3,10 @@ import { describe, expect, it } from 'vitest'
 import worker from '../index'
 import {
   runtimeEnv, userId, providerEnv, readReply, authHeaders, createCheckout, eventFor,
-  sendEvent, state, installStrytreeNativeFixture,
+  sendEvent, state, installStrytreeNativeFixture, interceptMediaWrites, mediaKeys, readMedia,
 } from './helpers/strytree-native-fixture'
-import { createZeroCostR2TestVerifier } from '../../../shared/r2-cost-gate.test-utils.mjs'
 
 installStrytreeNativeFixture()
-const verifyProviderCostEvidence = createZeroCostR2TestVerifier()
 
 const storyId = 'generation-contract-story'
 const nodeId = 'generation-contract-root'
@@ -20,12 +18,10 @@ const generationBody = () => ({
 const submit = async (overrides: Record<string, unknown>, body = generationBody()) => readReply(
   await worker.fetch(new Request('https://payment.test/api/strytree/generation-jobs', {
     method: 'POST', headers: authHeaders(generationKey), body: JSON.stringify(body),
-  }), { ...providerEnv(), ...overrides, verifyProviderCostEvidence }),
+  }), { ...providerEnv(), ...overrides }),
 )
 const jobs = async () => (await runtimeEnv.DB.prepare('SELECT * FROM strytree_generation_jobs ORDER BY id').all()).results
 const generationState = async () => ({ financial: await state(), jobs: await jobs() })
-const media = () => runtimeEnv.STRYTREE_MEDIA_BUCKET as R2Bucket
-const mediaKeys = async () => (await media().list({ prefix: 'strytree/generation/' })).objects.map(({ key }) => key).sort()
 const queueCapture = () => {
   const messages: unknown[] = []
   return { messages, binding: { async send(body: unknown) { messages.push(structuredClone(body)) } } }
@@ -59,7 +55,7 @@ const consume = async (body: unknown, overrides: Record<string, unknown>) => {
   let acked = 0; let retried = 0; let error: unknown = null
   try {
     await worker.queue({ messages: [{ body, ack() { acked += 1 }, retry() { retried += 1 } }] },
-      { ...providerEnv(), ...overrides, verifyProviderCostEvidence })
+      { ...providerEnv(), ...overrides })
   } catch (caught) { error = caught }
   return { acked, retried, error }
 }
@@ -370,7 +366,7 @@ describe('Strytree native ambiguous delivery recovery', () => {
     expect(calls).toBe(2)
   })
 
-  it.each(['provider', 'local'] as const)('resumes persisted %s artifact bytes without another provider call after R2 failure', async mode => {
+  it.each(['provider', 'local'] as const)('resumes persisted %s artifact bytes without another provider call after storage failure', async mode => {
     const message = await paidQueuedJob()
     const methods: string[] = []
     const provider = liveProvider(async (_input, init) => {
@@ -383,14 +379,11 @@ describe('Strytree native ambiguous delivery recovery', () => {
       STRYTREE_EXTERNAL_VIDEO_PROVIDER_API_KEY: undefined, EXTERNAL_VIDEO_PROVIDER_API_KEY: undefined,
     }
     const written: string[] = []; const persistedBeforePut: unknown[] = []
-    expectReconciliation(await consume(message, { ...initial, STRYTREE_MEDIA_BUCKET: {
-      async head() { return { storageClass: 'Standard' } },
-      async put(_key: string, value: string) {
-        written.push(value)
-        persistedBeforePut.push(JSON.parse(String((await jobs())[0].result_json)).finalization)
-        throw new Error('test_artifact_storage_unavailable')
-      },
-    } }))
+    expectReconciliation(await consume(message, { ...initial, DB: interceptMediaWrites(async artifact => {
+      written.push(artifact)
+      persistedBeforePut.push(JSON.parse(String((await jobs())[0].result_json)).finalization)
+      throw new Error('test_artifact_storage_unavailable')
+    }) }))
     expect(written).toHaveLength(1)
     expect(persistedBeforePut).toEqual([expect.objectContaining({ mode, artifact: written[0] })])
     const interrupted = (await jobs())[0]
@@ -413,7 +406,7 @@ describe('Strytree native ambiguous delivery recovery', () => {
     expect(completed.result_json).toBe(intent.resultJson)
     const keys = await mediaKeys()
     expect(keys).toHaveLength(2)
-    for (const key of keys) expect(await (await media().get(key))!.text()).toBe(written[0])
+    for (const key of keys) expect((await readMedia(key)).text).toBe(written[0])
     const settled = await generationState()
     expectAck(await consume(message, provider))
     expect(await generationState()).toEqual(settled)
@@ -433,7 +426,7 @@ describe('Strytree native ambiguous delivery recovery', () => {
     await expectPendingDebit('929')
   })
 
-  it('preserves winner bytes when a modelled expired owner completes its already-started R2 write late', async () => {
+  it('preserves winner bytes when a modelled expired owner completes its already-started artifact write late', async () => {
     const message = await paidQueuedJob()
     const entered = deferred<void>(); const release = deferred<void>()
     const methods: string[] = []
@@ -443,20 +436,16 @@ describe('Strytree native ambiguous delivery recovery', () => {
         : Response.json({ ErrCode: 0, Resp: { id: 939, status: 1, url: 'https://provider.example/fixture939.mp4' } })
     })
     let blockedBytes: string | undefined; let puts = 0; let lateWrites = 0
-    const first = consume(message, { ...provider, STRYTREE_MEDIA_BUCKET: {
-      async head(key: string) { return media().head(key) },
-      async put(key: string, value: string, options?: R2PutOptions) {
-        puts += 1
-        if (puts === 1) { blockedBytes = value; entered.resolve(); await release.promise }
-        const result = await media().put(key, value, options)
-        lateWrites += 1
-        return result
-      },
-    } })
+    const first = consume(message, { ...provider, DB: interceptMediaWrites(async (artifact, commit) => {
+      puts += 1
+      if (puts === 1) { blockedBytes = artifact; entered.resolve(); await release.promise }
+      const result = await commit()
+      lateWrites += 1
+      return result
+    }) })
     const readArtifacts = async () => Promise.all((await mediaKeys()).map(async key => {
-      const object = await media().get(key)
-      expect(object).not.toBeNull()
-      return { key, etag: object!.etag, body: await object!.text() }
+      const { etag, text } = await readMedia(key)
+      return { key, etag, body: text }
     }))
     let winner: Awaited<ReturnType<typeof generationState>> | undefined
     let winnerArtifacts: Awaited<ReturnType<typeof readArtifacts>> | undefined
@@ -497,7 +486,7 @@ describe('Strytree native ambiguous delivery recovery', () => {
       } catch (error) { failures.push(error) }
     }
     if (failures.length === 1) throw failures[0]
-    if (failures.length > 1) throw new AggregateError(failures, 'stale R2 scenario and owned delivery cleanup failed')
+    if (failures.length > 1) throw new AggregateError(failures, 'stale artifact scenario and owned delivery cleanup failed')
     expect(puts).toBe(1)
     expect(lateWrites).toBe(1)
     expect(methods).toEqual(['POST', 'GET'])

@@ -2,6 +2,7 @@ import { applyD1Migrations, reset, type D1Migration } from 'cloudflare:test'
 import { env } from 'cloudflare:workers'
 import { afterEach, beforeEach, expect } from 'vitest'
 
+import { readD1Blob } from '../../../agentic-graph-storage/d1BlobStore'
 import worker, { type AgenticGraphPaymentWorkerEnv } from '../../index'
 
 export type RuntimeEnv = AgenticGraphPaymentWorkerEnv & {
@@ -27,6 +28,34 @@ export const providerEnv = () => ({
   STRYTREE_CHECKOUT_MODE: 'provider-webhook',
   STRYTREE_CHECKOUT_WEBHOOK_SECRET: fixtureSecret,
 })
+export const mediaKeys = async (): Promise<string[]> => (await runtimeEnv.DB.prepare(
+  'SELECT object_key FROM agentic_graph_d1_blob_objects ORDER BY object_key',
+).all<{ object_key: string }>()).results.map(row => row.object_key)
+export const readMedia = async (key: string) => {
+  const stored = await readD1Blob(runtimeEnv.DB, key)
+  expect(stored).not.toBeNull()
+  return { etag: stored!.object.etag, contentType: stored!.object.content_type, text: new TextDecoder().decode(stored!.body!) }
+}
+// Intercepts only artifact batches; every other statement reaches native D1.
+export const interceptMediaWrites = (onWrite: (artifact: string, commit: () => Promise<unknown>) => Promise<unknown>) => {
+  const artifacts = new WeakMap<object, string>()
+  return {
+    prepare(sql: string) {
+      const statement = runtimeEnv.DB.prepare(sql)
+      if (!sql.includes('INSERT INTO agentic_graph_d1_blob_chunks')) return statement
+      return { bind(...values: unknown[]) {
+        const bound = statement.bind(...values)
+        artifacts.set(bound, new TextDecoder().decode(values[2] as Uint8Array))
+        return bound
+      } }
+    },
+    batch(statements: D1PreparedStatement[]) {
+      const artifact = statements.map(statement => artifacts.get(statement)).find(value => value !== undefined)
+      const commit = () => runtimeEnv.DB.batch(statements)
+      return artifact === undefined ? commit() : onWrite(artifact, commit)
+    },
+  }
+}
 export const readReply = async (response: Response): Promise<Reply> => ({
   status: response.status,
   body: await response.json() as Record<string, unknown>,
@@ -47,7 +76,7 @@ export const installStrytreeNativeFixture = () => {
   beforeEach(async () => {
     await reset()
     expect(runtimeEnv.STRYTREE_TEST_MIGRATIONS.map(({ name }) => name)).toEqual([
-      '0004_strytree_storytree.sql', '0014_strytree_ledger_authority.sql',
+      '0004_strytree_storytree.sql', '0014_strytree_ledger_authority.sql', '0023_graph_d1_blob_store.sql',
     ])
     await applyD1Migrations(runtimeEnv.DB, runtimeEnv.STRYTREE_TEST_MIGRATIONS)
     const now = new Date().toISOString()

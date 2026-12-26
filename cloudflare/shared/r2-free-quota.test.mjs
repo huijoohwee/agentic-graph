@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
+import { createZeroCostR2TestVerifier } from './r2-cost-gate.test-utils.mjs'
 import { createZeroCostR2Binding } from './r2-cost-gate.mjs'
 import { createR2FreeQuotaVerifier, R2_FREE_QUOTA_LIMITS } from './r2-free-quota.mjs'
 
+const verifyProviderCostEvidence = createZeroCostR2TestVerifier({ mode: 'free-fail-closed' })
 const migration = readFileSync(new URL('../d1/migrations/0022_agentic_graph_r2_free_quota.sql', import.meta.url), 'utf8')
 
 function databaseFixture() {
@@ -35,7 +37,7 @@ test('D1-backed R2 quota reservations permit bounded Free allocation usage', asy
   const calls = []
   const bucket = bucketFixture(calls)
   const guarded = createZeroCostR2Binding(bucket, {
-    bindingName: 'MEDIA', resourceName: 'media-bucket', database,
+    bindingName: 'MEDIA', resourceName: 'media-bucket', database, verifyProviderCostEvidence,
   })
 
   await guarded.put('a', 'bytes')
@@ -51,7 +53,7 @@ test('D1-backed R2 quota reservations permit bounded Free allocation usage', asy
 test('R2 quota reservation denies class, byte, and daily limits before the provider call', async () => {
   const database = databaseFixture()
   const calls = []
-  const verifier = createR2FreeQuotaVerifier(database, {
+  const verifier = createR2FreeQuotaVerifier(database, { verifyProviderCostEvidence,
     limits: { ...R2_FREE_QUOTA_LIMITS, classA: 1, uploadedBytesLifetime: 5, reservationsPerDay: 2 },
   })
   const guarded = createZeroCostR2Binding(bucketFixture(calls), {
@@ -70,10 +72,10 @@ test('R2 quota reservation denies class, byte, and daily limits before the provi
 
 test('multipart completion consumes Class A and preflight Class B quota', async () => {
   const database = databaseFixture()
-  const verifier = createR2FreeQuotaVerifier(database, {
+  const verifier = createR2FreeQuotaVerifier(database, { verifyProviderCostEvidence,
     limits: { ...R2_FREE_QUOTA_LIMITS, classA: 1 },
   })
-  const request = { scopeDigest: 'scope', requestDigest: 'complete' }
+  const request = { observedAt: new Date().toISOString(), scopeDigest: 'scope', requestDigest: 'complete' }
   await verifier.verify(request, { method: 'complete', args: [[]], key: 'object' })
   await assert.rejects(verifier.verify({ ...request, requestDigest: 'put' }, {
     method: 'put', args: ['next', 'x'], key: 'next',
@@ -85,7 +87,7 @@ test('multipart completion consumes Class A and preflight Class B quota', async 
 test('concurrent R2 calls cannot reserve the same remaining quota', async () => {
   const database = databaseFixture()
   const calls = []
-  const verifier = createR2FreeQuotaVerifier(database, {
+  const verifier = createR2FreeQuotaVerifier(database, { verifyProviderCostEvidence,
     limits: { ...R2_FREE_QUOTA_LIMITS, classA: 1, reservationsPerDay: 1 },
   })
   const guarded = createZeroCostR2Binding(bucketFixture(calls), {
@@ -103,7 +105,7 @@ test('stream uploads reserve their maximum, enforce the stream bound, and releas
   const database = databaseFixture()
   const calls = []
   const guarded = createZeroCostR2Binding(bucketFixture(calls), {
-    bindingName: 'MEDIA', resourceName: 'media-bucket', database, maxStreamBytes: 4,
+    bindingName: 'MEDIA', resourceName: 'media-bucket', database, verifyProviderCostEvidence, maxStreamBytes: 4,
   })
   const body = new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array([1, 2, 3])); controller.close() } })
   await guarded.put('stream', body)
@@ -118,7 +120,7 @@ test('stream uploads reserve their maximum, enforce the stream bound, and releas
 test('same-scope concurrent streams release each reservation and month rollover preserves lifetime bytes', async () => {
   const database = databaseFixture()
   const calls = []
-  const verifier = createR2FreeQuotaVerifier(database, { maxStreamBytes: 4 })
+  const verifier = createR2FreeQuotaVerifier(database, { verifyProviderCostEvidence, maxStreamBytes: 4 })
   const guarded = createZeroCostR2Binding(bucketFixture(calls), {
     bindingName: 'MEDIA', resourceName: 'media-bucket', verifyProviderCostEvidence: verifier,
   })
@@ -131,8 +133,8 @@ test('same-scope concurrent streams release each reservation and month rollover 
   assert.equal(database.read().class_a_used, 2)
   assert.equal(database.read().class_b_used, 2)
 
-  const rollover = createR2FreeQuotaVerifier(database, { now: () => Date.parse('2026-02-01T00:00:00Z') })
-  await rollover.verify({ scopeDigest: 'scope', requestDigest: 'request' }, {
+  const rollover = createR2FreeQuotaVerifier(database, { verifyProviderCostEvidence, now: () => Date.parse('2026-02-01T00:00:00Z') })
+  await rollover.verify({ observedAt: new Date().toISOString(), scopeDigest: 'scope', requestDigest: 'request' }, {
     method: 'get', args: ['same-key'], key: 'same-key',
   })
   assert.equal(database.read().month_key, '2026-02')
@@ -147,7 +149,7 @@ test('Infrequent Access requests and objects are denied before data operations',
   const bucket = bucketFixture(calls)
   bucket.head = async key => { calls.push(['head', key]); return { storageClass: 'InfrequentAccess' } }
   const guarded = createZeroCostR2Binding(bucket, {
-    bindingName: 'MEDIA', resourceName: 'media-bucket', database,
+    bindingName: 'MEDIA', resourceName: 'media-bucket', database, verifyProviderCostEvidence,
   })
 
   await assert.rejects(guarded.put('new', 'x', { storageClass: 'InfrequentAccess' }), /Infrequent Access/u)
@@ -155,4 +157,13 @@ test('Infrequent Access requests and objects are denied before data operations',
   assert.deepEqual(calls.map(([method]) => method), ['head'])
   assert.equal(database.read().class_a_used, 0)
   assert.equal(database.read().uploaded_bytes_lifetime, 0)
+})
+
+test('D1 headroom alone cannot authorize an R2 call', async () => {
+  const calls = []
+  const guarded = createZeroCostR2Binding(bucketFixture(calls), {
+    bindingName: 'MEDIA', resourceName: 'media-bucket', database: databaseFixture(),
+  })
+  await assert.rejects(guarded.get('object'), /account-wide provider evidence/)
+  assert.deepEqual(calls, [])
 })

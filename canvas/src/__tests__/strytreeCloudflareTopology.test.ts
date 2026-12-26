@@ -81,8 +81,6 @@ export function testStrytreePaymentWorkerDeclaresCloudflareRuntimeBindings() {
     'max_batch_size = 3',
     '[[kv_namespaces]]',
     'binding = "STRYTREE_PROVIDER_BUDGET_KV"',
-    '[[r2_buckets]]',
-    'binding = "STRYTREE_MEDIA_BUCKET"',
     '[[durable_objects.bindings]]',
     'name = "STRYTREE_CREDIT_LEDGER"',
     'class_name = "StrytreeCreditLedgerActor"',
@@ -93,6 +91,9 @@ export function testStrytreePaymentWorkerDeclaresCloudflareRuntimeBindings() {
     if (!wrangler.includes(fragment)) {
       throw new Error(`expected Strytree Cloudflare binding config to include ${fragment}`)
     }
+  }
+  if (wrangler.includes('[[r2_buckets]]')) {
+    throw new Error('expected Strytree artifacts to use the bounded D1 blob store instead of billable R2')
   }
   const worker = createAgenticGraphPaymentWorker()
   if (typeof StrytreeCreditLedgerActor !== 'function' || typeof worker.fetch !== 'function' || typeof worker.queue !== 'function') {
