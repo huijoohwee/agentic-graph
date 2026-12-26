@@ -47,7 +47,7 @@ export const installStrytreeNativeFixture = () => {
   beforeEach(async () => {
     await reset()
     expect(runtimeEnv.STRYTREE_TEST_MIGRATIONS.map(({ name }) => name)).toEqual([
-      '0004_strytree_storytree.sql', '0014_strytree_ledger_authority.sql',
+      '0004_strytree_storytree.sql', '0014_strytree_ledger_authority.sql', '0022_agentic_graph_r2_free_quota.sql',
     ])
     await applyD1Migrations(runtimeEnv.DB, runtimeEnv.STRYTREE_TEST_MIGRATIONS)
     const now = new Date().toISOString()
