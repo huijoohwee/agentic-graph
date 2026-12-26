@@ -9,6 +9,8 @@ import { createD1PublicationPlan, createD1ReconciliationEvidence } from '../lib/
 import { publishCanonicalDocuments, validateCanonicalPublicationPlan } from '../core-runtime-release-publications.mjs'
 import { CORE_RUNTIME_PROFILE } from '../runtime-release-profile.mjs'
 import { assertBootstrapTargetExposure } from '../travel-mesh-release-inventory.mjs'
+import { assertBootstrapKeepsLiveResources } from '../travel-mesh-release-bindings.mjs'
+import { createBootstrapPacket, workflowValues } from '../travel-mesh-bootstrap-packet.mjs'
 
 const sourceRevision = 'a'.repeat(40)
 const providerVersionId = 'b'.repeat(64)
@@ -223,4 +225,34 @@ test('bootstrap adopts only the exact sealed subset of planned live routes and d
     { ...live, exposure: [{ worker: 'agentic-mcp', enabled: true, previewsEnabled: false }] },
   ]) assert.throws(() => assertBootstrapTargetExposure(invalid, desired), /exact sealed subset/)
   assert.throws(() => assertBootstrapTargetExposure(live, desired, { ...live, routes: [] }), /exact sealed subset/)
+})
+
+test('bootstrap refuses to move live storage or cache bindings', () => {
+  const values = { TRAVEL_STORAGE_R2_BUCKET: 'live-bucket', TRAVEL_STORAGE_D1_DATABASE_ID: 'live-db', TRAVEL_AGENT_DEFINITION_CACHE_KV_NAMESPACE_ID: 'live-kv' }
+  const inventory = { units: [
+    { id: 'storage', bindings: [{ name: 'AGENTIC_OS_STORAGE_BLOB_BUCKET', type: 'r2_bucket', bucketName: 'live-bucket' }, { name: 'DB', type: 'd1', databaseId: 'live-db' }] },
+    { id: 'mcp', bindings: [{ name: 'TRAVEL_AGENT_DEFINITION_CACHE', type: 'kv_namespace', namespaceId: 'live-kv' }] },
+    { id: 'travel-commerce', absent: true }] }
+  assertBootstrapKeepsLiveResources(inventory, values)
+  for (const name of Object.keys(values)) assert.throws(() => assertBootstrapKeepsLiveResources(inventory, { ...values, [name]: 'stale' }), new RegExp(`${name} is stale but live`))
+})
+
+test('bootstrap packet names every missing input and never contains a value', () => {
+  let missing = []
+  assert.throws(() => createBootstrapPacket({}), error => { missing = error.message.replace(/^.*missing: /, '').split(', '); return true })
+  assert(missing.includes('TRAVEL_STORAGE_R2_BUCKET') && missing.includes('TRAVEL_ATLAS_CLIENT_ID'))
+  assert(Object.keys(workflowValues()).every(name => !missing.includes(name)))
+  const supplied = Object.fromEntries(missing.map(name => [name, `value-${name}-${'x'.repeat(40)}`]))
+  Object.assign(supplied, { CLOUDFLARE_ACCOUNT_ID: '1'.repeat(32), TRAVEL_PUBLIC_ZONE_ID: '2'.repeat(32), TRAVEL_BALANCE_CACHE_KV_NAMESPACE_ID: '3'.repeat(32),
+    TRAVEL_AGENT_DEFINITION_CACHE_KV_NAMESPACE_ID: '4'.repeat(32), TRAVEL_STORAGE_R2_BUCKET: 'live-bucket', AGENTIC_OS_MCP_TOOL_LIST_NAME: 'tools',
+    TRAVEL_ACCESS_ISSUER: 'https://team.cloudflareaccess.com', TRAVEL_ACCESS_AUDIENCE: 'a'.repeat(64) })
+  for (const name of Object.keys(supplied)) {
+    if (name.endsWith('BASE_URL')) supplied[name] = 'https://provider.example.com'
+    if (name.endsWith('_PATH')) supplied[name] = '/v1/path'
+    if (name.endsWith('_JSON')) supplied[name] = '{"leg":{}}'
+  }
+  const packet = createBootstrapPacket(supplied, { now: new Date('2026-12-26T00:00:00.000Z') })
+  assert.equal(packet.expiresAt, '2027-01-02T00:00:00.000Z')
+  assert.equal(packet.secrets.find(item => item.name === 'TRAVEL_ATLAS_CLIENT_ID').valueDigest, digest(supplied.TRAVEL_ATLAS_CLIENT_ID))
+  assert(!JSON.stringify(packet).includes(supplied.TRAVEL_ATLAS_CLIENT_ID))
 })
