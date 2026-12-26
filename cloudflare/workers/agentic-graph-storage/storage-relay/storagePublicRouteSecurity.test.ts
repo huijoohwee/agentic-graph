@@ -13,7 +13,9 @@ import { createFixture } from '../../../../canvas/src/__tests__/helpers/native-a
 import { AGENTIC_OS_STORAGE_DEFAULT_WORKSPACE_ID, buildAgenticGraphStorageDocPath,
   buildAgenticGraphStorageDefaultDocPath, buildAgenticGraphStorageLlmsPath,
   buildAgenticGraphStorageSourceFilesIndexPath } from '../contract'
+import { readAgenticGraphStorageBlobRoute } from '../blob'
 import { readD1Blob } from '../d1BlobStore'
+import { readMediaObjectKey } from '../media'
 import type { D1DatabaseLike } from '../db'
 const SESSION_TOKEN = 'production-storage-session-token'
 const WORKSPACE_ID = 'workspace:storage-security'
@@ -73,6 +75,7 @@ const createProductionEnv = (
       status: 'verified-zero-cost',
       provider: String(request.provider),
       mode: 'provider-hard-cap',
+      accountAllowance: { scope: 'account', accountId: 'fixture', cap: 'provider-deny', unit: 'calls', limit: 100, used: 1, reserved: 0, requested: 1 },
       billingPlan: 'free',
       providerHardCapUsd: 0,
       quotaExhaustion: 'not-applicable',
@@ -510,6 +513,12 @@ test('production media uses signed workspace capabilities and D1 ownership metad
   ), env)
   assert.equal(crossTenantList.status, 403)
 })
+test('payment generation artifacts in the shared D1 blob store are unreachable through storage routes', () => {
+  const key = 'strytree/generation/job-1/video.json'
+  assert.equal(readMediaObjectKey(`/api/storage/media/${key}`), null)
+  assert.match(readAgenticGraphStorageBlobRoute(`/api/storage/blob/${key}`)?.objectKey || 'workspaces/', /^workspaces\//)
+})
+
 test('production storage topology disables workers.dev and preview aliases', () => {
   const config = readFileSync(resolve(process.cwd(), 'cloudflare/workers/agentic-graph-storage/wrangler.toml'), 'utf8')
   assert.match(config, /^workers_dev\s*=\s*false$/m)

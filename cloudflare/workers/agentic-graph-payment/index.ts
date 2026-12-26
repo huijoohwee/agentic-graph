@@ -11,7 +11,6 @@ import { StrytreeCreditLedgerActor, type StrytreeLedgerEnv } from './strytreeCre
 import { handleTravelAgencyRoute, isTravelAgencyRoute } from './travelAgency/orchestrator'
 import { NetSettlementStore, type NetSettlementWorkerEnv } from './travelAgency/netSettlement'
 import { readDb, type D1DatabaseLike } from '../shared/d1'
-import { withZeroCostR2Bindings } from '../../shared/r2-cost-gate.mjs'
 
 type HeadersRecord = Record<string, string>
 
@@ -19,7 +18,6 @@ export type AgenticGraphPaymentWorkerEnv = NetSettlementWorkerEnv & StrytreeLedg
   DB: unknown
   STRYTREE_CREDIT_LEDGER?: unknown
   STRYTREE_GENERATION_QUEUE?: unknown
-  STRYTREE_MEDIA_BUCKET?: unknown
   STRYTREE_PROVIDER_BUDGET_KV?: unknown
   STRYTREE_PROVIDER_MODE?: unknown
   STRYTREE_EXTERNAL_VIDEO_PROVIDER_API_KEY?: unknown
@@ -97,10 +95,7 @@ const handlePaymentRequest = async (
 }
 
 export const createAgenticGraphPaymentWorker = () => ({
-  async fetch(request: Request, rawEnv: AgenticGraphPaymentWorkerEnv): Promise<Response> {
-    const env = withZeroCostR2Bindings(rawEnv, {
-      STRYTREE_MEDIA_BUCKET: 'agentic-strytree-media',
-    }) as AgenticGraphPaymentWorkerEnv
+  async fetch(request: Request, env: AgenticGraphPaymentWorkerEnv): Promise<Response> {
     if (request.method === 'OPTIONS') return noContent()
     const url = new URL(request.url)
     if (
@@ -128,10 +123,7 @@ export const createAgenticGraphPaymentWorker = () => ({
     }
   },
 
-  async queue(batch: QueueBatchLike, rawEnv: AgenticGraphPaymentWorkerEnv): Promise<void> {
-    const env = withZeroCostR2Bindings(rawEnv, {
-      STRYTREE_MEDIA_BUCKET: 'agentic-strytree-media',
-    }) as AgenticGraphPaymentWorkerEnv
+  async queue(batch: QueueBatchLike, env: AgenticGraphPaymentWorkerEnv): Promise<void> {
     const db = readDb(env)
     if (!db) {
       for (const message of batch.messages || []) {

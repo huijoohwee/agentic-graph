@@ -113,10 +113,6 @@ binding = "STRYTREE_PROVIDER_BUDGET_KV"
 id = "1211a5ce91a143778744dc40c2afa8dd"
 preview_id = "e4629795512143468970bb26d85d2f52"
 
-[[r2_buckets]]
-binding = "STRYTREE_MEDIA_BUCKET"
-bucket_name = "agentic-strytree-media"
-
 [[durable_objects.bindings]]
 name = "STRYTREE_CREDIT_LEDGER"
 class_name = "StrytreeCreditLedgerActor"

@@ -95,7 +95,7 @@ async function verifyR2Call({ method, args, baseResource, verifier, resourceReso
     throw new Error('Cloudflare R2 is blocked: the deployed bucket name is not bound to an exact source configuration.')
   }
   if (!verifier) {
-    throw new Error('Cloudflare R2 is blocked: no trusted zero-cost verifier or shared Free quota ledger is configured.')
+    throw new Error('Cloudflare R2 is blocked: no trusted zero-cost verifier for account-wide provider evidence is configured.')
   }
   if (!BUCKET_METHODS.has(method) && !MULTIPART_METHODS.has(method)) {
     throw new Error(`Cloudflare R2 operation ${method} has no cost classification and is blocked.`)
@@ -184,9 +184,11 @@ export function createZeroCostR2Binding(bucket, {
     throw new TypeError('An exact Cloudflare R2 binding and resource name are required.')
   }
   const resourceResolved = !resourceName.trim().startsWith('unresolved:')
-  const usesQuotaLedger = quotaLedger || (!verifyProviderCostEvidence && Boolean(database))
-  const verifier = verifyProviderCostEvidence ?? (database
-    ? createR2FreeQuotaVerifier(database, { limits: quotaLimits, maxStreamBytes }) : undefined)
+  const combine = Boolean(database) && typeof verifyProviderCostEvidence === 'function'
+  const usesQuotaLedger = quotaLedger || combine
+  const verifier = combine
+    ? createR2FreeQuotaVerifier(database, { verifyProviderCostEvidence, limits: quotaLimits, maxStreamBytes })
+    : verifyProviderCostEvidence
   return wrapOperations(bucket, {
     baseResource: `cloudflare-r2:${resourceName.trim()} [binding:${bindingName.trim()}]`,
     verifier,
@@ -199,8 +201,10 @@ export function withZeroCostR2Bindings(env, bindingResources) {
   if (!env || typeof env !== 'object') return env
   const providerVerifier = Reflect.get(env, 'verifyProviderCostEvidence', env)
   const database = Reflect.get(env, 'DB', env)
-  const quotaLedger = !providerVerifier && Boolean(database)
-  const verifier = providerVerifier ?? (quotaLedger ? createR2FreeQuotaVerifier(database) : undefined)
+  const quotaLedger = typeof providerVerifier === 'function' && Boolean(database)
+  const verifier = quotaLedger
+    ? createR2FreeQuotaVerifier(database, { verifyProviderCostEvidence: providerVerifier })
+    : providerVerifier
   const guarded = new Map()
   for (const [bindingName, resourceName] of Object.entries(bindingResources)) {
     const bucket = Reflect.get(env, bindingName, env)

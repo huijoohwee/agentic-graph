@@ -6,6 +6,7 @@ export function createZeroCostR2TestVerifier(overrides = {}) {
       status: 'verified-zero-cost',
       provider: request.provider,
       mode,
+      ...(mode === 'non-billable' ? {} : { accountAllowance: { scope: 'account', accountId: 'fixture', cap: 'provider-deny', unit: 'calls', limit: 100, used: 1, reserved: 0, requested: 1 } }),
       billingPlan: mode === 'free-fail-closed' ? 'free' : mode === 'non-billable' ? 'none' : 'free',
       providerHardCapUsd: mode === 'provider-hard-cap' ? 0 : null,
       quotaExhaustion: mode === 'free-fail-closed' ? 'deny' : 'not-applicable',

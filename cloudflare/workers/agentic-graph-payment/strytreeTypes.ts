@@ -5,7 +5,6 @@ export type HeadersRecord = Record<string, string>
 export type StrytreeWorkerEnv = Record<string, unknown> & {
   STRYTREE_CREDIT_LEDGER?: unknown
   STRYTREE_GENERATION_QUEUE?: unknown
-  STRYTREE_MEDIA_BUCKET?: unknown
   STRYTREE_PROVIDER_BUDGET_KV?: unknown
   STRYTREE_PROVIDER_MODE?: unknown
   STRYTREE_EXTERNAL_VIDEO_PROVIDER_API_KEY?: unknown
@@ -22,10 +21,6 @@ export type StrytreeWorkerEnv = Record<string, unknown> & {
 
 export type QueueLike = {
   send?: (body: unknown) => Promise<void>
-}
-
-export type R2BucketLike = {
-  put?: (key: string, value: string | ArrayBuffer | ReadableStream | Blob, options?: unknown) => Promise<unknown>
 }
 
 export type KVNamespaceLike = {

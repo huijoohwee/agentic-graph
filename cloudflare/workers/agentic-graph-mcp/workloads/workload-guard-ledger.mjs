@@ -60,29 +60,6 @@ export function computeDistribution(values) {
   return Object.freeze({ count: sorted.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), max: sorted.at(-1) ?? null });
 }
 
-export function createDefaultZeroCostVerifier(policyOverrides = {}) {
-  const policy = { ...DEFAULT_ZERO_COST_POLICY, ...policyOverrides };
-  return async (request) => {
-    if (
-      policy.request_limit_fail_open !== false || policy.paidPlanActive !== false
-      || policy.addOnsActive !== false || policy.overagesEnabled !== false
-      || policy.autoUpgradeEnabled !== false || policy.r2Bound === true || policy.paidContainersBound === true
-    ) {
-      throw new WorkloadGuardError("billing_guard_failed", "Zero-spend L0 policy rejected paid SKU, overage, or fail-open setting.", 503);
-    }
-    const parsedMs = Date.parse(request.observedAt);
-    const baseMs = Number.isFinite(parsedMs) ? parsedMs : Date.now();
-    const draft = {
-      schema: "agentic-os/verified-effect-cost-evidence/v1", status: "verified-zero-cost",
-      provider: request.provider, scopeDigest: request.scopeDigest, mode: policy.mode,
-      billingPlan: policy.billingPlan, quotaExhaustion: policy.quotaExhaustion, providerHardCapUsd: policy.providerHardCapUsd,
-      paidPlanActive: false, addOnsActive: false, overagesEnabled: false, autoUpgradeEnabled: false,
-      verifiedAt: new Date(baseMs).toISOString(), expiresAt: new Date(baseMs + 300_000).toISOString(),
-    };
-    return Object.freeze({ ...draft, evidenceDigest: await sha256JsonDigest(draft) });
-  };
-}
-
 export async function verifyWorkloadZeroSpendPreflight({
   provider = "cloudflare-workers-free", effect = "workload-run-start", resource = "agentic-workloads:l0",
   request = {}, policy = {}, verifyProviderCostEvidence, now = () => Date.now(),
@@ -90,12 +67,11 @@ export async function verifyWorkloadZeroSpendPreflight({
   const merged = { ...DEFAULT_ZERO_COST_POLICY, ...policy };
   if (merged.request_limit_fail_open !== false) throw new WorkloadGuardError("request_limit_fail_open_forbidden", "request_limit_fail_open must be false.", 503);
   if (merged.r2Bound === true || merged.paidContainersBound === true) throw new WorkloadGuardError("l0_paid_sku_forbidden", "R2 and paid containers are forbidden at L0 without HG-2.", 503);
-  if (merged.paidPlanActive !== false || merged.overagesEnabled !== false || merged.autoUpgradeEnabled !== false) {
+  if (merged.paidPlanActive !== false || merged.addOnsActive !== false || merged.overagesEnabled !== false || merged.autoUpgradeEnabled !== false) {
     throw new WorkloadGuardError("billing_guard_failed", "Zero-spend policy requires paidPlanActive/overages/autoUpgrade === false.", 503);
   }
-  const verifier = verifyProviderCostEvidence ?? createDefaultZeroCostVerifier(merged);
   try {
-    return await verifyProviderCostEvidenceBeforeCall({ provider, effect, resource, request, verifyProviderCostEvidence: verifier, now });
+    return await verifyProviderCostEvidenceBeforeCall({ provider, effect, resource, request, verifyProviderCostEvidence, now });
   } catch (error) {
     if (error instanceof WorkloadGuardError) throw error;
     throw new WorkloadGuardError("cost_evidence_unverified", error instanceof Error ? error.message : String(error), 503);

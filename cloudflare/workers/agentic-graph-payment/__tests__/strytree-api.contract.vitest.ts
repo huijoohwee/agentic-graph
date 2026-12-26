@@ -3,18 +3,16 @@ import { describe, expect, it } from 'vitest'
 import worker from '../index'
 import {
   runtimeEnv, userId, providerEnv, readReply, authHeaders, createCheckout, eventFor,
-  sendEvent, state, installStrytreeNativeFixture,
+  sendEvent, state, installStrytreeNativeFixture, mediaKeys, readMedia,
 } from './helpers/strytree-native-fixture'
-import { createZeroCostR2TestVerifier } from '../../../shared/r2-cost-gate.test-utils.mjs'
 
 installStrytreeNativeFixture()
-const verifyProviderCostEvidence = createZeroCostR2TestVerifier()
 
 const storyId = 'api-contract-story', rootId = 'api-contract-root', paidId = 'api-contract-paid'
 const creatorId = 'api-contract-creator'
 const route = async (path: string, init: RequestInit = {}, overrides: Record<string, unknown> = {}) => readReply(
   await worker.fetch(new Request(`https://payment.test/api/strytree${path}`, init),
-    { ...providerEnv(), ...overrides, verifyProviderCostEvidence }),
+    { ...providerEnv(), ...overrides }),
 )
 const post = (path: string, key: string, body: unknown = {}, overrides: Record<string, unknown> = {}) => route(
   path, { method: 'POST', headers: authHeaders(key), body: JSON.stringify(body) }, overrides,
@@ -43,7 +41,7 @@ const apiState = async () => ({
   financial: await state(), nodes: await rows('strytree_nodes'), unlocks: await rows('strytree_unlocks'),
   jobs: await rows('strytree_generation_jobs'), runs: await rows('strytree_candidate_runs'),
   candidates: await rows('strytree_branch_candidates'), plans: await rows('strytree_candidate_merge_plans'),
-  media: (await (runtimeEnv.STRYTREE_MEDIA_BUCKET as R2Bucket).list()).objects.map(({ key }) => key).sort(),
+  media: await mediaKeys(),
 })
 const generationBody = () => ({ story_id: storyId, parent_node_id: rootId,
   prompt: 'Generate an archival continuation with inherited references.',
@@ -55,7 +53,7 @@ const generationBody = () => ({ story_id: storyId, parent_node_id: rootId,
 const consume = async (body: unknown, overrides: Record<string, unknown>) => {
   const ctx = createExecutionContext()
   const batch = createMessageBatch('strytree-native-api', [{ id: 'api-message', timestamp: new Date(), attempts: 1, body }])
-  await worker.queue(batch, { ...providerEnv(), ...overrides, verifyProviderCostEvidence })
+  await worker.queue(batch, { ...providerEnv(), ...overrides })
   const result = await getQueueResult(batch, ctx)
   expect(result.explicitAcks).toEqual(['api-message'])
   expect(result.retryMessages).toEqual([])
@@ -218,7 +216,7 @@ describe('Strytree native generation API and provider contracts', () => {
     } finally { await kv.delete(budgetKey) }
   })
 
-  it.each(['local', 'provider'])('delivers %s generation through native R2 and the authenticated GET contract', async mode => {
+  it.each(['local', 'provider'])('delivers %s generation through bounded D1 storage and the authenticated GET contract', async mode => {
     await seedStory()
     const queue = queueCapture(), payload = generationBody()
     const calls: Array<{ url: string; method: string; apiKey: string | null; body: unknown }> = []
@@ -254,12 +252,11 @@ describe('Strytree native generation API and provider contracts', () => {
     expect(typeof view.body.provider_job_id).toBe('string')
     expect(String(view.body.provider_job_id)).not.toBe('')
     expect(view.body.preview_url).toBe(`/api/strytree/media/${encodeURIComponent(String(view.body.video_object_key))}`)
-    const bucket = runtimeEnv.STRYTREE_MEDIA_BUCKET as R2Bucket
-    expect((await bucket.list()).objects).toHaveLength(2)
+    expect(await mediaKeys()).toHaveLength(2)
     for (const key of [view.body.video_object_key, view.body.thumbnail_object_key]) {
-      const object = await bucket.get(String(key))
-      expect(object).not.toBeNull()
-      const artifact = await object!.json<Record<string, unknown>>()
+      const stored = await readMedia(String(key))
+      expect(stored.contentType).toBe('application/json; charset=utf-8')
+      const artifact = JSON.parse(stored.text) as Record<string, unknown>
       expect(artifact).toMatchObject({ job_id: created.body.job_id, provider: 'external_video_provider', prompt: payload.prompt,
         mode: mode === 'provider' ? 'external-video-provider-live-poll' : 'server-side-provider-safe-artifact',
         provider_job_id: mode === 'provider' ? '987654' : null,

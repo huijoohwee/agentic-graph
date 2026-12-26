@@ -2,7 +2,6 @@ import { sha256JsonDigest } from 'agentic-os/context/json'
 
 const TABLE = 'agentic_graph_r2_free_quota'
 const SCOPE = 'agentic-graph-r2-free-quota-v1'
-const EVIDENCE_SCHEMA = 'agentic-os/verified-effect-cost-evidence/v1'
 const RELEASE_SQL = `UPDATE ${TABLE}
   SET uploaded_bytes_lifetime = uploaded_bytes_lifetime - ?, updated_at = ?
   WHERE scope_id = ? AND uploaded_bytes_lifetime >= ?
@@ -74,7 +73,7 @@ function operationCost({ method, args, key }, maxStreamBytes) {
 }
 
 export function createR2FreeQuotaVerifier(database, {
-  now = Date.now, limits = R2_FREE_QUOTA_LIMITS, maxStreamBytes = R2_FREE_QUOTA_MAX_STREAM_BYTES,
+  verifyProviderCostEvidence, now = Date.now, limits = R2_FREE_QUOTA_LIMITS, maxStreamBytes = R2_FREE_QUOTA_MAX_STREAM_BYTES,
 } = {}) {
   if (!database || typeof database.prepare !== 'function') throw new TypeError('A shared D1 quota ledger is required.')
   limits = { ...R2_FREE_QUOTA_LIMITS, ...limits }
@@ -92,6 +91,10 @@ export function createR2FreeQuotaVerifier(database, {
         || cost.bytes > limits.uploadedBytesLifetime) {
         throw new Error('R2 operation exceeds its Free quota allocation and is blocked.')
       }
+      if (typeof verifyProviderCostEvidence !== 'function') {
+        throw new Error('R2 requires account-wide provider evidence before a local quota reservation.')
+      }
+      const proof = await verifyProviderCostEvidence(request)
       const instant = now()
       if (!Number.isSafeInteger(instant) || instant < 0) throw new TypeError('R2 Free quota clock is invalid.')
       const date = new Date(instant).toISOString()
@@ -114,26 +117,10 @@ export function createR2FreeQuotaVerifier(database, {
         pendingStreamReservations.set(request.scopeDigest, pending)
       }
       const evidenceDigest = await sha256JsonDigest({
-        scopeId: SCOPE, scopeDigest: request.scopeDigest, requestDigest: request.requestDigest,
+        providerDigest: proof.evidenceDigest, scopeId: SCOPE, scopeDigest: request.scopeDigest, requestDigest: request.requestDigest,
         method: operation.method, bytes: cost.bytes, maxStreamBytes, month, day, limits, reservation,
       })
-      return {
-        schema: EVIDENCE_SCHEMA,
-        status: 'verified-zero-cost',
-        provider: 'cloudflare-r2',
-        mode: 'free-fail-closed',
-        billingPlan: 'free',
-        providerHardCapUsd: null,
-        quotaExhaustion: 'deny',
-        paidPlanActive: false,
-        addOnsActive: false,
-        overagesEnabled: false,
-        autoUpgradeEnabled: false,
-        evidenceDigest,
-        scopeDigest: request.scopeDigest,
-        verifiedAt: date,
-        expiresAt: new Date(instant + 30_000).toISOString(),
-      }
+      return { ...proof, evidenceDigest }
     }, async release(scopeDigest, actualBytes) {
       const pending = pendingStreamReservations.get(scopeDigest)
       const reservedBytes = pending?.shift()

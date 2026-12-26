@@ -1,6 +1,7 @@
+import { writeD1Blob } from '../agentic-graph-storage/d1BlobStore'
 import { acquireGenerationClaim, GenerationClaimError, type GenerationClaim } from './strytreeGenerationDispatch'
 import { runExternalVideoProviderIfConfigured } from './strytreeGenerationProvider'
-import type { StrytreeWorkerEnv, StrytreeGenerationJobRow, HeadersRecord, QueueLike, ExternalVideoProviderResult, R2BucketLike, StrytreeGenerationQueueMessage } from './strytreeTypes'
+import type { StrytreeWorkerEnv, StrytreeGenerationJobRow, HeadersRecord, QueueLike, ExternalVideoProviderResult, StrytreeGenerationQueueMessage } from './strytreeTypes'
 import { canonicalRequest, asRecord, parseJsonRecord, GENERATION_CREDIT_COST, readRequestJson, errorJson, readIdempotencyKey, assertProviderBudgetAllowsGeneration, buildId, json, STRYTREE_API_VERSION, stableJson, StrytreeProviderError } from './strytreeSupport'
 import { normalizeString, execute, queryFirst } from '../shared/d1'
 import type { D1DatabaseLike } from '../shared/d1'
@@ -162,7 +163,6 @@ export const handleGetGenerationJob = async (
 
 const completeGenerationJobSuccess = async (
   db: D1DatabaseLike,
-  env: StrytreeWorkerEnv,
   job: StrytreeGenerationJobRow,
   nowIso: string,
   providerResult: ExternalVideoProviderResult | null,
@@ -188,12 +188,11 @@ const completeGenerationJobSuccess = async (
     })
   }
   const intent = claim.finalization!
-  const bucket = env.STRYTREE_MEDIA_BUCKET as R2BucketLike | undefined
-  if (typeof bucket?.put !== 'function') throw new Error('missing Strytree R2 media bucket binding')
-  await claim.assertOwned()
-  await bucket.put(videoObjectKey, intent.artifact, { httpMetadata: { contentType: 'application/json; charset=utf-8' } })
-  await claim.assertOwned()
-  await bucket.put(thumbnailObjectKey, intent.artifact, { httpMetadata: { contentType: 'application/json; charset=utf-8' } })
+  const body = new TextEncoder().encode(intent.artifact)
+  for (const objectKey of [videoObjectKey, thumbnailObjectKey]) {
+    await claim.assertOwned()
+    await writeD1Blob({ db, objectKey, body, contentType: 'application/json; charset=utf-8', contentHash: null })
+  }
   await claim.assertOwned()
   await writeAuditEvent(db, {
     actorUserId: job.user_id, action: 'generation_job_complete', idempotencyKey: `${job.id}:complete`, replaySafe: true,
@@ -305,7 +304,7 @@ export const processStrytreeQueueMessage = async (
     return 'processed'
   }
   try {
-    await completeGenerationJobSuccess(db, env, job, nowIso, providerResult, claim)
+    await completeGenerationJobSuccess(db, job, nowIso, providerResult, claim)
   } catch (err) {
     if (err instanceof GenerationClaimError) throw err
     return claim.requireReconciliation('Artifact finalization is incomplete; retain the debit and recorded provider job.')
