@@ -1,3 +1,4 @@
+import { createWorkersAiTestVerifier } from "../../../shared/workers-ai-cost-gate.test-utils.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -65,7 +66,8 @@ async function sendJson(worker, env, pathname, { method, body, auth = BEARER, he
 }
 
 test("C-GUARD: zero-spend preflight fails closed on paid plans, overages, auto-upgrade, R2, containers, or fail-open", async () => {
-  const okEvidence = await verifyWorkloadZeroSpendPreflight();
+  await assert.rejects(() => verifyWorkloadZeroSpendPreflight(), WorkloadGuardError);
+  const okEvidence = await verifyWorkloadZeroSpendPreflight({ verifyProviderCostEvidence: createWorkersAiTestVerifier() });
   assert.equal(okEvidence.status, "verified-zero-cost");
   assert.equal(okEvidence.paidPlanActive, false);
 
@@ -78,7 +80,7 @@ test("C-GUARD: zero-spend preflight fails closed on paid plans, overages, auto-u
     { paidContainersBound: true },
     { addOnsActive: true },
   ]) {
-    await assert.rejects(() => verifyWorkloadZeroSpendPreflight({ policy: bad }), WorkloadGuardError);
+    await assert.rejects(() => verifyWorkloadZeroSpendPreflight({ policy: bad, verifyProviderCostEvidence: createWorkersAiTestVerifier() }), WorkloadGuardError);
   }
 
   assert.throws(() => createSubrequestGuard({ maxSubrequests: 41 }), RangeError);
@@ -93,7 +95,7 @@ test("C-GUARD: zero-spend preflight fails closed on paid plans, overages, auto-u
 });
 
 test("C-ROUTER & Auth: enforces 503 unconfigured, 401 invalid bearer, 413 >64KiB streaming cap, and rejects forked /agent-* routes", async () => {
-  const worker = createWorkloadEdgeWorker();
+  const worker = createWorkloadEdgeWorker({ verifyProviderCostEvidence: createWorkersAiTestVerifier() });
   const ns = createLocalAgentStateNamespace();
 
   const noSecret = await sendJson(worker, { AGENT_STATE: ns }, "/run.start", { body: { runId: "r1" } });
@@ -125,7 +127,7 @@ test("C-ROUTER & Auth: enforces 503 unconfigured, 401 invalid bearer, 413 >64KiB
 });
 
 test("C-HARNESS (VCC-02): halts at MAX_ITER=8, <=40k tokens, 3-failure circuit breaker, and wall-clock deadline", async () => {
-  const worker = createWorkloadEdgeWorker();
+  const worker = createWorkloadEdgeWorker({ verifyProviderCostEvidence: createWorkersAiTestVerifier() });
   const env = makeEnv();
 
   const rIter = await sendJson(worker, env, "/run.start", {
@@ -154,7 +156,7 @@ test("C-HARNESS (VCC-02): halts at MAX_ITER=8, <=40k tokens, 3-failure circuit b
 
 test("C-GUARD & TriggerRecord (VCC-08, VCC-09): enforces 20% slice normal/80% degraded/100% 429 and write-once T-QUOTA/T-CPU/T-MEM/T-DEP", async () => {
   const ns = createLocalAgentStateNamespace();
-  const worker = createWorkloadEdgeWorker();
+  const worker = createWorkloadEdgeWorker({ verifyProviderCostEvidence: createWorkersAiTestVerifier() });
   const env = makeEnv(ns);
 
   const normal = await sendJson(worker, env, "/run.start", { body: { runId: "q-norm", seedSliceUsed: 500, input: { goal: "ok" } } });
@@ -209,7 +211,7 @@ test("C-PROVIDER (VCC-07): handles 429/5xx/timeout fallback <=10s, cache hits, l
   };
   const aiMock = { run: async (model) => ({ response: `free:${model}`, usage: { prompt_tokens: 8, completion_tokens: 4 } }) };
 
-  const providerRt = createWorkloadProviderRuntime({ fetchImpl: fetchMock, aiBinding: aiMock });
+  const providerRt = createWorkloadProviderRuntime({ verifyProviderCostEvidence: createWorkersAiTestVerifier(), fetchImpl: fetchMock, aiBinding: aiMock });
   const rLocal = await providerRt.dispatchModelStep({ runId: "p-local", features: ["offline-local"], input: { q: 1 } });
   assert.equal(rLocal.providerId, "local-foss");
   assert.equal(loopbackCalls, 1);
@@ -227,10 +229,10 @@ test("C-PROVIDER (VCC-07): handles 429/5xx/timeout fallback <=10s, cache hits, l
   assert.equal(rByokCached.costLog.prompt_tokens, 0);
   assert.equal(byokCalls, 1);
 
-  const badLoopbackRt = createWorkloadProviderRuntime({ localLoopbackEndpoint: "https://remote.example.com/api", fetchImpl: fetchMock });
+  const badLoopbackRt = createWorkloadProviderRuntime({ verifyProviderCostEvidence: createWorkersAiTestVerifier(), localLoopbackEndpoint: "https://remote.example.com/api", fetchImpl: fetchMock });
   await assert.rejects(() => badLoopbackRt.dispatchModelStep({ runId: "bad-lb", providerId: "local-foss", input: {} }), WorkloadGuardError);
 
-  const worker = createWorkloadEdgeWorker({ fetchImpl: fetchMock });
+  const worker = createWorkloadEdgeWorker({ verifyProviderCostEvidence: createWorkersAiTestVerifier(), fetchImpl: fetchMock });
   const env = makeEnv(ns);
   const f5xx = await sendJson(worker, env, "/run.start", {
     body: { runId: "mut-5xx", input: { goal: "m", mutatingBeforeFault: true, faultInjection: { kind: "5xx", status: 502 } } },
@@ -247,7 +249,7 @@ test("C-PROVIDER (VCC-07): handles 429/5xx/timeout fallback <=10s, cache hits, l
 test("C-FLOW & C-ACTOR (VCC-05, VCC-06, VCC-04, TAD-9): hibernation eviction, >=10m wake, 0-token reads, 13m export, and injection isolation", async () => {
   let clock = Date.now() - (12 * 60 * 1000 + 5_000);
   const ns = createLocalAgentStateNamespace();
-  const worker = createWorkloadEdgeWorker({ now: () => clock });
+  const worker = createWorkloadEdgeWorker({ verifyProviderCostEvidence: createWorkersAiTestVerifier(), now: () => clock });
   const env = makeEnv(ns);
 
   const paused = await sendJson(worker, env, "/run.start", {

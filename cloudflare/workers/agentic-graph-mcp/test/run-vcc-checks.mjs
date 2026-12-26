@@ -1,3 +1,4 @@
+import { createWorkersAiTestVerifier } from "../../../shared/workers-ai-cost-gate.test-utils.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -203,7 +204,7 @@ async function runSecretScanCheck() {
   }
 
   const ns = createLocalAgentStateNamespace();
-  const worker = createWorkloadEdgeWorker();
+  const worker = createWorkloadEdgeWorker({ verifyProviderCostEvidence: createWorkersAiTestVerifier() });
   const ephemeralSecret = "TRANSIENT_SECRET_SCAN_PROBE_KEY_7721";
   const env = { AGENT_STATE: ns, WORKLOAD_BEARER_TOKEN: "scan-bearer", REQUEST_LIMIT_FAIL_OPEN: "false" };
   const res = await worker.fetch(
@@ -270,7 +271,8 @@ function runTtvCleanEnvCheck() {
         `import fs from "node:fs";
          const cfg = JSON.parse(fs.readFileSync("quickstart.json", "utf8"));
          const { createWorkloadEdgeWorker } = await import(cfg.edgeModuleUrl);
-         const worker = createWorkloadEdgeWorker();
+         const { createWorkersAiTestVerifier } = await import(new URL('../../../shared/workers-ai-cost-gate.test-utils.mjs', cfg.edgeModuleUrl));
+         const worker = createWorkloadEdgeWorker({ verifyProviderCostEvidence: createWorkersAiTestVerifier() });
          const env = { WORKLOAD_BEARER_TOKEN: cfg.bearerToken, REQUEST_LIMIT_FAIL_OPEN: "false" };
          const startRes = await worker.fetch(new Request("https://workloads.quickstart/invoke", {
            method: "POST",

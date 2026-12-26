@@ -145,6 +145,7 @@ const testCostVerifier = async (request: Record<string, unknown>) => {
     status: 'verified-zero-cost',
     provider: request.provider,
     mode: 'free-fail-closed',
+    accountAllowance: { scope: 'account', accountId: 'fixture', cap: 'provider-deny', unit: 'calls', limit: 100, used: 1, reserved: 0, requested: 1 },
     billingPlan: 'free',
     providerHardCapUsd: null,
     quotaExhaustion: 'deny',

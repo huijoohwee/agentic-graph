@@ -73,6 +73,7 @@ const createProductionEnv = (
       status: 'verified-zero-cost',
       provider: String(request.provider),
       mode: 'provider-hard-cap',
+      accountAllowance: { scope: 'account', accountId: 'fixture', cap: 'provider-deny', unit: 'calls', limit: 100, used: 1, reserved: 0, requested: 1 },
       billingPlan: 'free',
       providerHardCapUsd: 0,
       quotaExhaustion: 'not-applicable',
