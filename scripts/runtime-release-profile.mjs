@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import { TRAVEL_MESH_PLAN, bindCommerceProviderReleaseMetadata, validateProtectedConfiguration, validatePlan } from './travel-mesh-release-plan.mjs'
+import { TRAVEL_MESH_PLAN, bindCommerceProviderReleaseMetadata, travelMigrationNames, validateProtectedConfiguration, validatePlan } from './travel-mesh-release-plan.mjs'
 import { resourceReadiness, assertMeshSubdomainsDisabled } from './travel-mesh-release-inventory.mjs'
 import { probeMesh } from './travel-mesh-release-probes.mjs'
 import { CORE_RUNTIME_PLAN, CORE_RUNTIME_MIGRATIONS, CORE_FORWARD_MIGRATION_DIGESTS, validateCoreConfiguration, validateCoreOwnerAuthority } from './core-runtime-release-plan.mjs'
@@ -8,7 +8,7 @@ import { probeCoreRuntime, probeCoreBaseline, probeRestoredCore } from './core-r
 import { configureCoreStorageDomain, verifyCoreStorageDomain, restoreCoreStorageDomain } from './core-runtime-release-domain.mjs'
 
 export const TRAVEL_RUNTIME_PROFILE = Object.freeze({
-  id: 'travel', plan: TRAVEL_MESH_PLAN, requiresTravelBootstrap: true,
+  id: 'travel', plan: TRAVEL_MESH_PLAN, migrations: Object.freeze(travelMigrationNames()), requiresTravelBootstrap: true,
   schema: kind => `agentic-graph-travel-mesh-${kind}/${kind === 'probe-receipt' ? 'v1' : 'v2'}`,
   configure: (environment, metadata) => bindCommerceProviderReleaseMetadata(validateProtectedConfiguration(environment), metadata),
   resources: resourceReadiness, exposure: assertMeshSubdomainsDisabled,

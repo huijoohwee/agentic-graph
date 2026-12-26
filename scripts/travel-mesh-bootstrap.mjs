@@ -4,7 +4,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { DIGEST, PROTECTED_SECRET_NAMES, PROTECTED_VARIABLE_NAMES, SHA, TRAVEL_MARKETPLACE, TRAVEL_MESH_BOOTSTRAP_UNITS, TRAVEL_MESH_PLAN, assertAdditiveBootstrapMigrations, bootstrapMigrationSpec, bootstrapResourceSpecFor,
-  bootstrapMcpTransitionFor, bootstrapRuntimeConfiguration, bootstrapUnitSpecFor, canonical, digest, materializeRouteFreeBootstrapConfig, mcpPrivateProjection, removeEphemeralFile, requireText, routeSpecFor, validateBootstrapProtectedConfiguration } from './travel-mesh-release-plan.mjs'
+  bootstrapMcpTransitionFor, bootstrapRuntimeConfiguration, bootstrapUnitSpecFor, canonical, digest, materializeRouteFreeBootstrapConfig, mcpPrivateProjection, removeEphemeralFile, requireText, routeSpecFor, stageTravelMigrations, validateBootstrapProtectedConfiguration } from './travel-mesh-release-plan.mjs'
 import { assertBootstrapTargetExposure, bindingEvidence, cloudflareApiEnvelope, cloudflareWorkerVersionDetails, createBootstrapInventoryReader, requireStableCompleteInventory, validateRouteInventory } from './travel-mesh-release-inventory.mjs'
 import { activeDeployment, probeMesh, uploadArguments } from './travel-mesh-release.mjs'; import { appendBootstrapJournal, bootstrapReceiptCarrier, buildBootstrapPlan, consumeBootstrapAuthorization, createBootstrapJournal, exactResponseLossDisposition, normalizeBootstrapCompletion, normalizeBootstrapJournal, normalizeBootstrapJournalCarrier, normalizeBootstrapPacket, normalizeBootstrapPlan, normalizeBootstrapReceipt, preflightBootstrapTerminalCarriers, sealBootstrapCompletion, selectBootstrapJournalCarrier } from './travel-mesh-bootstrap-authorization.mjs'
 export const BOOTSTRAP_RECEIPT_SCHEMA = 'agentic-graph-travel-mesh-bootstrap-receipt/v3'; export const ACTUAL_STORAGE_D1_ID = '633355bf-1a52-4085-bd3c-eba4220ff152'; export const BOOTSTRAP_DEPLOY_ORDER = Object.freeze(['marketplace', 'mcp-shell', 'settlement-executor', 'net-settlement', 'flight-discovery', 'experience-discovery', 'overflow', 'travel-commerce', 'mcp', 'operator-gateway', 'storage'])
@@ -430,8 +430,9 @@ export const createProductionBootstrapAdapter = ({ environment, journalPath, run
       if (canonical(spec.names) !== canonical(plan.desired.migrations.names)) throw new Error('D1 migration projection drifted from its sealed exact union')
       if (spec.names.some(name => !applied.has(name))) {
         const config = materializeRouteFreeBootstrapConfig(TRAVEL_MESH_PLAN.find(entry => entry.id === 'storage'), environment)
-        try { await run(['--no-install', 'wrangler', 'd1', 'migrations', 'apply', 'DB', '--remote', '--config', config.file]) }
-        finally { fs.rmSync(config.file, { force: true }) }
+        const staged = fs.mkdtempSync(path.join(runnerRoot, 'bootstrap-migrations-'))
+        try { stageTravelMigrations(config.file, staged); await run(['--no-install', 'wrangler', 'd1', 'migrations', 'apply', 'DB', '--remote', '--config', config.file]) }
+        finally { fs.rmSync(config.file, { force: true }); fs.rmSync(staged, { recursive: true, force: true }) }
       }
       return
     }

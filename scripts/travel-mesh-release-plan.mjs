@@ -148,6 +148,17 @@ export const seal = value => Object.freeze({ ...value, receiptDigest: digest(val
 export const HASH_PINNED_FORWARD_DATA_CONVERGENCE_MIGRATIONS = Object.freeze({
   '0017_agentic-graph_vendor_display_names.sql': '10082d30cb0dee859f2d842d3cc5b45a3a6c121276e670c69ef2896ff01b0a2c',
 })
+// Product-only schema stays pending for the release that deploys that product. The live payment
+// Worker still reads the Strytree column this migration renames, and no travel unit uses it.
+const TRAVEL_DEFERRED_MIGRATIONS = Object.freeze(['0005_strytree_external_provider_neutralization.sql'])
+export const travelMigrationNames = () => fs.readdirSync(path.resolve(repoRoot, D1_MIGRATION.directory))
+  .filter(name => name.endsWith('.sql') && !TRAVEL_DEFERRED_MIGRATIONS.includes(name)).sort()
+export const stageTravelMigrations = (configFile, directory) => {
+  const source = fs.readFileSync(configFile, 'utf8'), setting = 'migrations_dir = "../../d1/migrations"'
+  if (source.split(setting).length !== 2) throw new Error('storage migration directory is not exact')
+  for (const name of travelMigrationNames()) fs.copyFileSync(path.resolve(repoRoot, D1_MIGRATION.directory, name), path.join(directory, name))
+  fs.writeFileSync(configFile, source.replace(setting, () => `migrations_dir = ${JSON.stringify(directory)}`))
+}
 export const requireText = (value, label) => {
   if (typeof value !== 'string' || !value.trim()) throw new Error(`${label} is required`)
   return value.trim()
@@ -352,7 +363,7 @@ export const bootstrapUnitSpecFor = (entry, environment, baseline = null) => {
   } finally { fs.rmSync(routeFree.file, { force: true }) }
 }
 export const bootstrapMigrationSpec = (baselineNames = []) => {
-  const repositoryNames = fs.readdirSync(path.resolve(repoRoot, D1_MIGRATION.directory)).filter(name => name.endsWith('.sql')).sort()
+  const repositoryNames = travelMigrationNames()
   if (!repositoryNames.length) throw new Error('bootstrap D1 migration inventory is empty')
   if (typeof baselineNames === 'string' || baselineNames?.[Symbol.iterator] == null) throw new Error('bootstrap D1 baseline migration inventory is malformed')
   const seen = new Set(), baseline = [...baselineNames].map((value, index) => {
