@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
@@ -587,4 +588,11 @@ test('canonical docs reconciliation proves stored content and exact chunk parity
   assert.match(directSeedFunction, /authoritative-corpus-reconciliation/)
   assert.ok(directSeedIndex >= 0, 'expected a direct D1 production branch')
   assert.ok(publicExportIndex > directSeedIndex, 'expected direct production reconciliation before any public storage export')
+})
+
+test('every travel bootstrap shell step parses in bash', () => {
+  for (const step of YAML.parse(bootstrapWorkflow).jobs.bootstrap.steps.filter(entry => entry.run)) {
+    const { status, stderr } = spawnSync('bash', ['-n'], { input: step.run, encoding: 'utf8' })
+    assert.equal(status, 0, `${step.name}: ${stderr}`)
+  }
 })

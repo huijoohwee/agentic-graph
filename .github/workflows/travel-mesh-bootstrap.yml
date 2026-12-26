@@ -111,7 +111,7 @@ jobs:
             --source-sha="$(git rev-parse HEAD)" --source-tree="$(git rev-parse HEAD^{tree})" \
             --controller-digest="$(sha256sum scripts/travel-mesh-bootstrap.mjs | cut -d' ' -f1)" \
             --workflow-digest="$(sha256sum .github/workflows/travel-mesh-bootstrap.yml | cut -d' ' -f1)" \
-            --wrangler-digest="$(node -e \"import('./scripts/travel-mesh-bootstrap.mjs').then(module => process.stdout.write(module.wranglerConfigurationDigest()))\")" \
+            --wrangler-digest="$(node -e "import('./scripts/travel-mesh-bootstrap.mjs').then(module => process.stdout.write(module.wranglerConfigurationDigest()))")" \
             --issued-at="$issued_at" --expires-at="$expires_at" \
             --output="$RUNNER_TEMP/travel-mesh-bootstrap-plan.json"
           cd "$RUNNER_TEMP"
