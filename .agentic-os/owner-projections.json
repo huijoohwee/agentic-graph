@@ -2,16 +2,16 @@
   "canvas/src/styles/kgTokens.generated.css": {
     "owner": "agentic-design-system",
     "source": "site/vendor/graph-profile.css",
-    "pin": "407438f9e42d32dae6c7f21e873828bbf2a89909"
+    "pin": "635022f7545b0e21ba409dce457a8bab629a800b"
   },
   "grph-shared/src/ui/graph-profile.json": {
     "owner": "agentic-design-system",
     "source": "site/tokens/graph-profile.json",
-    "pin": "407438f9e42d32dae6c7f21e873828bbf2a89909"
+    "pin": "635022f7545b0e21ba409dce457a8bab629a800b"
   },
   "canvas/src/styles/shared-ui-profile.css": {
     "owner": "agentic-design-system",
     "source": "site/vendor/shared-ui-profile.css",
-    "pin": "407438f9e42d32dae6c7f21e873828bbf2a89909"
+    "pin": "635022f7545b0e21ba409dce457a8bab629a800b"
   }
 }

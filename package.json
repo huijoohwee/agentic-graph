@@ -377,7 +377,7 @@
     "@x402/core": "^2.13.0",
     "@x402/evm": "^2.13.0",
     "@x402/hono": "^2.13.0",
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#407438f9e42d32dae6c7f21e873828bbf2a89909",
+    "agentic-design-system": "github:huijoohwee/agentic-design-system#635022f7545b0e21ba409dce457a8bab629a800b",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.13.28",
     "js-yaml": "^4.3.2",
@@ -390,7 +390,7 @@
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.22.0",
     "@cloudflare/workers-types": "5.20261016.1",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/d8e24119ab38921c6d7dc894e8a68772e24ce02b",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/1426da4af4ea509a4e5b8a07628217a67878df6e",
     "ajv": "8.20.0",
     "fake-indexeddb": "^6.2.5",
     "fast-check": "3.23.2",

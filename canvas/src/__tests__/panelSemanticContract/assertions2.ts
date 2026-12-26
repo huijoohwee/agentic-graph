@@ -59,8 +59,8 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveCss.includes('--kg-flow-manager-panel-frame-padding') ||
     !responsiveCss.includes('.kg-flow-manager-toolbar-row') ||
     !responsiveCss.includes('--kg-flow-manager-toolbar-row-gap') ||
-    !responsiveCss.includes('.kg-flow-manager-action-menu') ||
-    !responsiveCss.includes('--kg-flow-manager-action-menu-gap') ||
+    /--agentic-menu-gap\s*:|--kg-flow-manager-action-menu-gap\b/u.test(responsiveCss) ||
+    !/\.kg-flow-manager-action-menu\s*\{[^}]*\bgap:\s*var\(--agentic-menu-gap\);/u.test(responsiveCss) ||
     !responsiveCss.includes('.kg-flow-manager-section-header') ||
     !responsiveCss.includes('--kg-flow-manager-section-header-gap') ||
     !responsiveCss.includes('.kg-flow-manager-section-grid') ||

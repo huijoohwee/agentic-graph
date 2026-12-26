@@ -1454,7 +1454,7 @@
   .kg-flow-manager-action-menu {
     min-width: 0;
     max-width: 100%;
-    gap: var(--kg-flow-manager-action-menu-gap, 0.25rem);
+    gap: var(--agentic-menu-gap);
   }
 
   .kg-flow-manager-section-header {
