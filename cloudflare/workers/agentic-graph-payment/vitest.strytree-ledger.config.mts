@@ -2,7 +2,7 @@ import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-pool-worker
 import { defineConfig } from 'vitest/config'
 
 const checkoutMigrations = (await readD1Migrations('./cloudflare/d1/migrations'))
-  .filter(({ name }) => ['0004_strytree_storytree.sql', '0014_strytree_ledger_authority.sql', '0022_agentic_graph_r2_free_quota.sql'].includes(name))
+  .filter(({ name }) => ['0004_strytree_storytree.sql', '0014_strytree_ledger_authority.sql', '0023_graph_d1_blob_store.sql'].includes(name))
 if (checkoutMigrations.length !== 3) throw new Error('Strytree checkout migrations are incomplete')
 
 export default defineConfig({
