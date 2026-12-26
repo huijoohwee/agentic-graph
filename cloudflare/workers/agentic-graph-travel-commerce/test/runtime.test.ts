@@ -38,7 +38,7 @@ describe('durable travel-commerce runtime', () => {
         settlements += 1
         return { kind: 'settled' as const, settlementId: 'settlement-1', idempotencyKey: record.cascadeId }
       },
-      archive: async (_bucket: R2Bucket, _snapshot: unknown, outcome: { bundleId: string; cascadeId: string }) => ({
+      archive: async (_store: unknown, _snapshot: unknown, outcome: { bundleId: string; cascadeId: string }) => ({
         kind: 'written' as const, key: `provenance/${outcome.bundleId}/${outcome.cascadeId}.json`, digest: 'test',
       }),
     }
@@ -134,7 +134,7 @@ describe('durable travel-commerce runtime', () => {
       BUNDLE_GRAPH: runtime.BUNDLE_GRAPH,
       ENVELOPE_LEDGER: runtime.ENVELOPE_LEDGER,
       BALANCE_CACHE: { get: async () => null },
-      PROVENANCE_ARCHIVE: { head: async () => null },
+      PROVENANCE_ARCHIVE: runtime.PROVENANCE_ARCHIVE,
       AI: { run: async () => ({ response: 'test', usage: { prompt_tokens: 1, completion_tokens: 1 } }) },
       DISCOVERY_SERVICE: readyService,
       ISSUANCE_SERVICE: readyService,
@@ -148,14 +148,14 @@ describe('durable travel-commerce runtime', () => {
       INFERENCE_OVERFLOW_TOKEN: 'b'.repeat(16),
     } as unknown as TravelCommerceEnv
     const response = await handler.fetch(new Request('https://test/readyz'), healthy, createExecutionContext())
-    expect(response.status).toBe(503)
+    expect(response.status).toBe(200)
     const readyBody = await response.json() as { ok: boolean; lane: string; checks: unknown[] }
-    expect(readyBody).toMatchObject({ ok: false, lane: 'Staging_Lane' })
+    expect(readyBody).toMatchObject({ ok: true, lane: 'Staging_Lane' })
     expect(readyBody.checks).toEqual(expect.arrayContaining([
       expect.objectContaining({ name: 'bundle-graph', ok: true }),
       expect.objectContaining({ name: 'envelope-ledger', ok: true }),
       expect.objectContaining({ name: 'balance-cache', ok: true }),
-      expect.objectContaining({ name: 'provenance-archive', ok: false, reason: 'provider-cost-evidence-unavailable' }),
+      expect.objectContaining({ name: 'provenance-archive', ok: true }),
     ]))
 
     const missingSecrets = {

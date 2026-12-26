@@ -115,10 +115,11 @@ quota, usage snapshots, and budget alerts do not establish a hard USD 0 ceiling.
 Every deployed Graph R2 binding is wrapped by the shared gate, which uses
 `agentic-os/context/json` and accepts only a provider-enforced USD 0 hard cap for
 Cloudflare R2. Missing, stale, or quota-only evidence blocks the method before
-Cloudflare is called. Storage, Research, and payment bindings have named buckets
-in their Wrangler configuration; `PROVENANCE_ARCHIVE`, Pages source evidence,
-and the optional MCP media binding lack exact bucket names in source and remain
-blocked until their deployed identity is explicitly mapped. The local test
+Cloudflare is called. Storage and Research bindings have named buckets
+in their Wrangler configuration; Pages source evidence and the optional MCP media
+binding lack exact bucket names in source and remain blocked until their deployed
+identity is explicitly mapped. Travel provenance uses insert-only Durable Object
+SQLite, not R2. The local test
 verifier applies only to in-memory test bindings and grants no deployment
 authority. No current provider verifier or production cap is configured.
 The MCP agent adapter and travel overflow Worker also gate every Workers AI

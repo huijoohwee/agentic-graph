@@ -369,7 +369,7 @@ export const createProductionBootstrapAdapter = ({ environment, journalPath, run
   const resourcesFromInventory = (inventory, plan) => {
     const resources = plan.desired.resources
     for (const id of [resources.balanceCacheKvNamespaceId, resources.mcpDefinitionKvNamespaceId]) if (!inventory.kv.some(item => item.id === id)) throw new Error(`required KV namespace ${id} is absent`)
-    for (const name of [resources.mcpMediaR2Bucket, resources.provenanceArchiveR2Bucket, resources.storageR2Bucket]) if (!inventory.r2.some(item => (item.name ?? item.bucket_name) === name)) throw new Error(`required R2 bucket ${name} is absent`)
+    if (!inventory.r2.some(item => (item.name ?? item.bucket_name) === resources.storageR2Bucket)) throw new Error(`retained storage R2 bucket ${resources.storageR2Bucket} is absent`)
     if (!inventory.d1.some(item => (item.uuid ?? item.id) === ACTUAL_STORAGE_D1_ID
       && item.name === resources.storageD1DatabaseName)) throw new Error('required shared D1 database is absent')
     return resources
@@ -418,11 +418,8 @@ export const createProductionBootstrapAdapter = ({ environment, journalPath, run
       for (const target of [resources.balanceCacheKvNamespaceId, resources.mcpDefinitionKvNamespaceId]) if (!inventory.kv.some(item => item.id === target)) throw new Error(`bootstrap cannot synthesize sealed KV identity ${target}`)
       if (!inventory.d1.some(item => (item.uuid ?? item.id) === ACTUAL_STORAGE_D1_ID
         && item.name === resources.storageD1DatabaseName)) throw new Error('bootstrap cannot synthesize the sealed D1 identity')
-      for (const name of [resources.mcpMediaR2Bucket, resources.provenanceArchiveR2Bucket, resources.storageR2Bucket]) {
-        if (!inventory.r2.some(item => (item.name ?? item.bucket_name) === name)) {
-          await run(['--no-install', 'wrangler', 'r2', 'bucket', 'create', name])
-        }
-      }
+      // R2 has no provider-enforced free cap, so bootstrap never creates a bucket.
+      if (!inventory.r2.some(item => (item.name ?? item.bucket_name) === resources.storageR2Bucket)) throw new Error('bootstrap cannot synthesize the retained storage R2 bucket')
       return
     }
     if (id === 'storage-migrations') {

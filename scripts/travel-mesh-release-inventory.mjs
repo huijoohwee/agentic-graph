@@ -537,7 +537,7 @@ export const resourceReadiness = async ({ run, runJson, environment, apiFetch = 
     ['R2 buckets', async () => {
       const result = await run(['--no-install', 'wrangler', 'r2', 'bucket', 'list'])
       const buckets = parseR2BucketNames(result.stdout)
-      for (const name of ['AGENTIC_OS_MEDIA_R2_BUCKET', 'TRAVEL_PROVENANCE_ARCHIVE_R2_BUCKET', 'TRAVEL_STORAGE_R2_BUCKET']) {
+      for (const name of ['TRAVEL_STORAGE_R2_BUCKET']) {
         if (!environment[name]) throw new Error(`${name} protected target is missing`)
         if (!buckets.has(environment[name])) throw new Error(`${name} target ${environment[name]} is absent`)
       }

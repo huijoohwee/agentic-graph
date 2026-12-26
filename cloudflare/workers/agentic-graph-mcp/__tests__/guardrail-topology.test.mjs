@@ -34,7 +34,7 @@ test("production fails closed without the travel guardrail while isolated lanes 
     assert.equal(lane.vars.TRAVEL_INTENT_MAX_BUDGET_MINOR, "9007199254740991");
   }
   assert.match(await readFile(travelEntryUrl, "utf8"),
-    /export \{ BundleGraphStore, CommerceCheckoutStore, EnvelopeLedger, TravelAgencyGuardrailService \}/);
+    /export \{ BundleGraphStore, CommerceCheckoutStore, EnvelopeLedger, ProvenanceArchiveStore, TravelAgencyGuardrailService \}/);
 });
 
 test("production exposes only authenticated control-plane ingress while the component route stays service-only", async () => {

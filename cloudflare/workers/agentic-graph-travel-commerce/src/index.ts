@@ -25,19 +25,16 @@ import { readBoundedJson } from '../../../../src/runtime/bounded-json'
 import { TravelAgencyGuardrailService } from '../../../../src/gate/travel-agency-guardrail-service'
 import { handleCommerceCheckoutProvider } from './commerce-checkout-provider'
 import { CommerceCheckoutStore } from './commerce-checkout-store'
+import { ProvenanceArchiveStore } from '../../../../src/archive/provenance-archive-store'
 import { commerceProviderRuntimeProof } from './provider-runtime-proof'
 import { validCommerceProviderSecret } from '../../commerce-provider-auth.ts'
-import { getZeroCostR2GateStatus, withZeroCostR2Bindings } from '../../../shared/r2-cost-gate.mjs'
 
-export { BundleGraphStore, CommerceCheckoutStore, EnvelopeLedger, TravelAgencyGuardrailService }
+export { BundleGraphStore, CommerceCheckoutStore, EnvelopeLedger, ProvenanceArchiveStore, TravelAgencyGuardrailService }
 
 const MAX_BODY_BYTES = 65_536
 
 export default {
-  async fetch(request: Request, rawEnv: TravelCommerceEnv, ctx: ExecutionContext): Promise<Response> {
-    const env = withZeroCostR2Bindings(rawEnv, {
-      PROVENANCE_ARCHIVE: 'unresolved:PROVENANCE_ARCHIVE',
-    }) as TravelCommerceEnv
+  async fetch(request: Request, env: TravelCommerceEnv, ctx: ExecutionContext): Promise<Response> {
     const requestId = crypto.randomUUID()
     const url = new URL(request.url)
     try {
@@ -331,15 +328,7 @@ async function secretMatches(candidate: string, secret: string): Promise<boolean
 }
 
 async function reconciliationAwareReadiness(env: TravelCommerceEnv) {
-  const report = await inspectReadiness(env)
-  const archiveBlocked = getZeroCostR2GateStatus(env.PROVENANCE_ARCHIVE) === 'blocked'
-  const readiness = archiveBlocked ? {
-    ...report,
-    ok: false,
-    checks: report.checks.map(check => check.name === 'provenance-archive'
-      ? { ...check, ok: false, status: 503, reason: 'provider-cost-evidence-unavailable' }
-      : check),
-  } : report
+  const readiness = await inspectReadiness(env)
   if (env.DEPLOY_LANE !== 'Production_Lane') return readiness
   const started = performance.now()
   const operatorToken = typeof env.RECONCILIATION_OPERATOR_TOKEN === 'string'

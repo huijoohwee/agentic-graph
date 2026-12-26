@@ -91,7 +91,6 @@ export const TRAVEL_MESH_PLAN = Object.freeze([
       ['INFERENCE_OVERFLOW', 'TRAVEL_OVERFLOW_SERVICE', 'agentic-travel-ollama-overflow'],
     ], bindingProofs: [
       ['BALANCE_CACHE', 'kv_namespace', 'TRAVEL_BALANCE_CACHE_KV_NAMESPACE_ID', 'namespace_id'],
-      ['PROVENANCE_ARCHIVE', 'r2_bucket', 'TRAVEL_PROVENANCE_ARCHIVE_R2_BUCKET', 'bucket_name'],
     ], configMarkers: ['"service": "agentic-mcp"', '"service": "agentic-travel-net-settlement-production"',
       '"service": "agentic-marketplace-production"',
       '"service": "agentic-travel-ollama-overflow"', '"COMMERCE_PROVIDER_STORAGE_REVISION": "commerce-checkout-do-sqlite-v1"', '"DEPLOY_LANE": "Production_Lane"'] }),
@@ -101,11 +100,9 @@ export const TRAVEL_MESH_PLAN = Object.freeze([
     overrides: [
       ['AGENTIC_OS_MCP_PUBLIC_BASE_URL', 'TRAVEL_PUBLIC_BASE_URL'],
       ['AGENTIC_OS_MCP_TOOL_LIST_NAME', 'AGENTIC_OS_MCP_TOOL_LIST_NAME'],
-      ['AGENTIC_OS_MEDIA_BUCKET', 'AGENTIC_OS_MEDIA_BUCKET'],
     ],
     bindingProofs: [
       ['TRAVEL_AGENT_DEFINITION_CACHE', 'kv_namespace', 'TRAVEL_AGENT_DEFINITION_CACHE_KV_NAMESPACE_ID', 'namespace_id'],
-      ['AGENTIC_OS_MEDIA_R2', 'r2_bucket', 'AGENTIC_OS_MEDIA_R2_BUCKET', 'bucket_name'],
     ], protectZone: true, configMarkers: ['COMMERCE_PROVIDER_STORAGE_REVISION = "commerce-discovery-mcp-v1"', 'TRAVEL_DISCOVERY_MODE = "live"'] }),
   unit({ id: 'operator-gateway', worker: 'agentic-travel-operator-gateway-production',
     workerEnv: 'TRAVEL_OPERATOR_GATEWAY_SERVICE', bootstrap: false,
@@ -221,12 +218,9 @@ export const bootstrapResourceSpecFor = environment => Object.freeze({
   balanceCacheKvNamespaceId: environment.TRAVEL_BALANCE_CACHE_KV_NAMESPACE_ID,
   marketplace: Object.freeze({ service: environment.MARKETPLACE_SERVICE, routeFree: true,
     d1DatabaseId: environment.TRAVEL_STORAGE_D1_DATABASE_ID }),
-  mcpMediaBucket: environment.AGENTIC_OS_MEDIA_BUCKET,
-  mcpMediaR2Bucket: environment.AGENTIC_OS_MEDIA_R2_BUCKET,
   mcpDefinitionKvNamespaceId: environment.TRAVEL_AGENT_DEFINITION_CACHE_KV_NAMESPACE_ID,
   probeSpecDigest: digest(parseProbeSpec(environment.TRAVEL_MESH_PROBE_SPEC_JSON,
     { publicHost: environment.TRAVEL_PUBLIC_ZONE_NAME })),
-  provenanceArchiveR2Bucket: environment.TRAVEL_PROVENANCE_ARCHIVE_R2_BUCKET,
   storageD1DatabaseId: environment.TRAVEL_STORAGE_D1_DATABASE_ID,
   storageD1DatabaseName: environment.TRAVEL_STORAGE_D1_DATABASE_NAME,
   storageR2Bucket: environment.TRAVEL_STORAGE_R2_BUCKET,
@@ -500,12 +494,8 @@ export const validateProtectedConfiguration = (environment = process.env) => {
     || environment.TRAVEL_STORAGE_D1_DATABASE_NAME !== TRAVEL_STORAGE_D1_DATABASE_NAME) {
     throw new Error('protected storage D1 must equal the actual marketplace/storage database identity')
   }
-  for (const name of ['AGENTIC_OS_MEDIA_BUCKET', 'AGENTIC_OS_MEDIA_R2_BUCKET', 'TRAVEL_PROVENANCE_ARCHIVE_R2_BUCKET',
-    'TRAVEL_STORAGE_R2_BUCKET']) {
-    if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(environment[name])) throw new Error(`${name} is malformed`)
-  }
-  if (environment.AGENTIC_OS_MEDIA_BUCKET !== environment.AGENTIC_OS_MEDIA_R2_BUCKET) {
-    throw new Error('MCP media name and R2 binding must target the same protected bucket')
+  if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(environment.TRAVEL_STORAGE_R2_BUCKET)) {
+    throw new Error('TRAVEL_STORAGE_R2_BUCKET is malformed')
   }
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$/.test(environment.AGENTIC_OS_MCP_TOOL_LIST_NAME)) {
     throw new Error('AGENTIC_OS_MCP_TOOL_LIST_NAME is malformed')
@@ -562,18 +552,12 @@ export const releaseConfigFile = (entry, configuration) => {
   for (const [, envName, expected] of entry.serviceTargets) source = replaceRequired(source, expected, configuration.variables[envName], `${entry.id} service target`)
   if (entry.protectZone) source = replaceRequired(source, 'airvio.co', configuration.variables[entry.zoneVariable ?? 'TRAVEL_PUBLIC_ZONE_NAME'], `${entry.id} zone`)
   if (entry.id === 'mcp') {
-    source = replaceRequired(source, '[vars]', `[vars]\nAGENTIC_OS_MEDIA_BUCKET = "${configuration.variables.AGENTIC_OS_MEDIA_BUCKET}"`, 'MCP shared media bucket variable', false)
     source = replaceRequired(source, 'binding = "TRAVEL_AGENT_DEFINITION_CACHE"',
       `binding = "TRAVEL_AGENT_DEFINITION_CACHE"\nid = "${configuration.variables.TRAVEL_AGENT_DEFINITION_CACHE_KV_NAMESPACE_ID}"`, 'MCP KV binding', false)
-    source = replaceRequired(source, '[[routes]]',
-      `[[r2_buckets]]\nbinding = "AGENTIC_OS_MEDIA_R2"\nbucket_name = "${configuration.variables.AGENTIC_OS_MEDIA_R2_BUCKET}"\n\n`
-      + '[[routes]]', 'MCP shared media R2 bindings', false)
   }
   if (entry.id === 'travel-commerce') {
     source = replaceRequired(source, '{ "binding": "BALANCE_CACHE" }',
       `{ "binding": "BALANCE_CACHE", "id": "${configuration.variables.TRAVEL_BALANCE_CACHE_KV_NAMESPACE_ID}" }`, 'travel balance KV')
-    source = replaceRequired(source, '{ "binding": "PROVENANCE_ARCHIVE" }',
-      `{ "binding": "PROVENANCE_ARCHIVE", "bucket_name": "${configuration.variables.TRAVEL_PROVENANCE_ARCHIVE_R2_BUCKET}" }`, 'travel provenance R2')
   }
   if (entry.id === 'storage') {
     const [databaseName, databaseId, bucketName] = entry.storageVariables ?? ['TRAVEL_STORAGE_D1_DATABASE_NAME', 'TRAVEL_STORAGE_D1_DATABASE_ID', 'TRAVEL_STORAGE_R2_BUCKET']
