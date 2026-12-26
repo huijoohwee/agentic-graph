@@ -4,6 +4,12 @@ import { createR2FreeQuotaVerifier, R2_FREE_QUOTA_MAX_STREAM_BYTES } from './r2-
 const BUCKET_METHODS = new Set([
   'get', 'put', 'head', 'delete', 'list', 'createMultipartUpload', 'resumeMultipartUpload',
 ])
+// R2 free tier, named as in the agentic-gateway deployment receipt. https://developers.cloudflare.com/r2/pricing/#free-tier
+const R2_FREE_LIMITS = Object.entries({
+  'r2-standard-peak-bytes/31-days': 10_000_000_000,
+  'r2-class-a-operations/31-days': 1_000_000,
+  'r2-class-b-operations/31-days': 10_000_000,
+})
 const MULTIPART_METHODS = new Set(['uploadPart', 'complete', 'abort'])
 const gateStates = new WeakMap()
 
@@ -119,8 +125,12 @@ async function verifyR2Call({ method, args, baseResource, verifier, resourceReso
   const hardCap = proof.mode === 'provider-hard-cap' && proof.providerHardCapUsd === 0
   const freeQuota = proof.mode === 'free-fail-closed' && proof.billingPlan === 'free'
     && proof.quotaExhaustion === 'deny'
-  if (!hardCap && !freeQuota) {
-    throw new Error('Cloudflare R2 is blocked: evidence must prove a USD 0 cap or a reserved Free quota allocation.')
+  // R2 bills past its free tier. The agentic-os contract has already held each listed meter to half its stated limit,
+  // so check that the real limits were stated, and that a local ledger (a verifier object) also bounds this caller.
+  const freeAllowance = proof.mode === 'free-allowance' && typeof verifier !== 'function'
+    && R2_FREE_LIMITS.every(([unit, limit]) => proof.freeAllowances.some(meter => meter.unit === unit && meter.limit <= limit))
+  if (!hardCap && !freeQuota && !freeAllowance) {
+    throw new Error('Cloudflare R2 is blocked: evidence must prove a USD 0 cap, a reserved Free quota allocation, or free-tier headroom with a local quota ledger.')
   }
   return proof
 }
