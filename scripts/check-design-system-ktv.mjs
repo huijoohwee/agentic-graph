@@ -13,7 +13,7 @@ assert(!base.includes('function KeyTypeValueRow'),'the installed Base source can
 const designSystemRevision = JSON.parse(read('canvas/src/styles/shared-ui-profile.pin.json')).profile.registryRevision
 assert.match(designSystemRevision, /^[a-f0-9]{40}$/u)
 for (const manifest of ['package.json', 'canvas/package.json']) {
-  assert.equal(JSON.parse(read(manifest)).dependencies['agentic-design-system'], `github:huijoohwee/agentic-design-system#${designSystemRevision}`)
+  assert.equal(JSON.parse(read(manifest)).dependencies['agentic-design-system'], `https://codeload.github.com/huijoohwee/agentic-design-system/tar.gz/${designSystemRevision}`)
 }
 console.log('PASS direct Design System KTV ownership; no Base, form or geospatial row variant')
 
