@@ -191,3 +191,48 @@ test('passive convergence does not retry a second source-read drift', async () =
   assert.deepEqual(f.applications, [])
   assert.deepEqual(f.writes, [])
 }))
+
+const discover = (patch: Partial<SourceFile> = {}): SourceFile => ({ id: 'discovered-active', name, text,
+  enabled: false, status: 'idle', source: { kind: 'local', path: `workspace:${path}` }, ...patch })
+
+for (const order of ['before the document', 'after the document', 'during verification'] as const) for (const body of [text, '']) {
+  test(`passive open accepts its own ${body ? 'file' : 'empty file'} from an inventory refresh ${order}`, async () => fixture(async f => {
+    // Only the requested file is new. It sorts between the retained records, as an Explorer refresh would place it.
+    const files = [f.initial[0], discover({ text: body }), f.initial[1]]
+    const document = { markdownDocumentName: name, markdownDocumentText: body }
+    f.read(async number => { if (order === 'during verification' && number === 2) useGraphStore.setState(document); return body })
+    const proof = await f.start(() => {
+      if (order === 'after the document') useGraphStore.setState(document)
+      useGraphStore.setState({ sourceFiles: files })
+    })
+    assert.ok(proof && isMaterializedWorkspaceSourceProofCurrent(proof))
+    const current = useGraphStore.getState()
+    assert.equal(current.markdownDocumentName, name)
+    assert.equal(current.markdownDocumentText, body)
+    assert.deepEqual(current.sourceFiles.map(file => file.id), files.map(file => file.id))
+    for (const retained of f.initial) assert.equal(current.sourceFiles.find(file => file.id === retained.id), retained)
+    assert.equal(current.sourceFiles[1].enabled, true)
+    assert.deepEqual(f.writes, [])
+  }))
+}
+
+for (const change of ['second addition', 'changed peer', 'duplicate ID', 'different bytes', 'other document', 'same-path draft', 'unnamed draft', 'graph owner', 'selection'] as const) {
+  test(`passive open rejects a refresh with ${change}`, async () => fixture(async f => {
+    const draft = '# Unsaved draft\n'
+    if (change === 'same-path draft') useGraphStore.setState({ markdownDocumentName: name, markdownDocumentText: draft })
+    if (change === 'unnamed draft') useGraphStore.setState({ markdownDocumentName: null, markdownDocumentText: draft })
+    if (change === 'graph owner') f.request.applyToGraph = true
+    const before = useGraphStore.getState().markdownDocumentText
+    await assert.rejects(f.start(() => {
+      const active = discover(change === 'duplicate ID' ? { id: f.initial[0].id } : change === 'different bytes' ? { text: '# Other bytes\n' } : {})
+      const peers = change === 'changed peer' ? [{ ...f.initial[0], text: '# Later edit\n' }, f.initial[1]] : f.initial
+      const extra = change === 'second addition' ? [{ ...f.initial[0], id: 'other', name: 'other.md', source: { kind: 'local' as const, path: 'workspace:/notes/other.md' } }] : []
+      useGraphStore.setState({ sourceFiles: [active, ...peers, ...extra] })
+      if (change === 'other document') useGraphStore.setState({ markdownDocumentName: 'other.md', markdownDocumentText: draft })
+      if (change === 'selection') useMarkdownExplorerStore.getState().setActivePath('/other.md')
+    }), stale)
+    assert.equal(useGraphStore.getState().markdownDocumentText, change === 'other document' ? draft : before)
+    assert.deepEqual(f.applications, [])
+    assert.deepEqual(f.writes, [])
+  }))
+}
