@@ -22,32 +22,34 @@ test('production inventory expands actual directory disclosures without selectin
     stdin: { resolveDir: root, loader: 'tsx', contents: `
       import React, { useState } from 'react';
       import { createRoot } from 'react-dom/client';
-      import { DirectoryTreeBranch, DirectoryTreeRow, DirectoryTreeDisclosure,
-        DirectoryTreeChildren } from './canvas/src/lib/ui/DirectoryTreeControls';
+      import { TreeScope, TreeRow, TreeDisclosure, TreeFileButton } from 'agentic-design-system/react/tree';
+      import { MarkdownFileTreeRowButton } from './canvas/src/features/markdown-workspace/MarkdownFileTreeRowButton';
       const select = () => { document.body.dataset.unexpectedSelection = 'true' };
-      function Folder({ name, children }) {
+      // The same row markup MarkdownFileTree renders for the Source Files explorer.
+      const tree = [['docs', [['workspace-seeds', ['alpha.md', 'beta.md', ['nested', ['unrelated.md']]]]]]];
+      const flatten = (nodes, parent, depth) => nodes.flatMap(node => {
+        const [name, children] = Array.isArray(node) ? node : [node];
+        const key = parent + '/' + name;
+        return [{ key, depth }, ...flatten(children || [], key, depth + 1)];
+      });
+      function Entry({ node, parent }) {
         const [expanded, setExpanded] = useState(false);
-        return <DirectoryTreeBranch>
-          <DirectoryTreeRow depth={0} label={'Folder ' + name}>
-            <DirectoryTreeDisclosure name={name} path={'/' + name} expanded={expanded}
-              onToggle={() => setExpanded(value => !value)} />
-            <button aria-label={'Folder ' + name} onClick={select}>{name}</button>
-          </DirectoryTreeRow>
-          {expanded && <DirectoryTreeChildren name={name} path={'/' + name} depth={0} onSelect={select}>
-            <ul>{children}</ul>
-          </DirectoryTreeChildren>}
-        </DirectoryTreeBranch>;
+        const [name, children] = Array.isArray(node) ? node : [node];
+        const path = parent + '/' + name, label = (children ? 'Folder ' : 'File ') + name;
+        return <li>
+          <TreeRow rowKey={path} label={label} onSelectAncestor={select}>
+            {children ? <TreeDisclosure name={name} expanded={expanded} onToggle={() => setExpanded(value => !value)} />
+              : <TreeFileButton name={name} selected={false} onSelect={select} />}
+            <MarkdownFileTreeRowButton ariaLabel={label} isActive={false} onClick={select} onContextMenu={select}>{name}</MarkdownFileTreeRowButton>
+          </TreeRow>
+          {children && expanded && <section aria-label={'Contents of folder ' + name}>
+            <ul className="agentic-tree">{children.map(child => <Entry key={child} node={child} parent={path} />)}</ul>
+          </section>}
+        </li>;
       }
-      createRoot(document.querySelector('main')).render(<ul><Folder name="docs">
-        <Folder name="workspace-seeds">{['alpha.md', 'beta.md'].map(name =>
-          <DirectoryTreeBranch key={name}><DirectoryTreeRow depth={1} label={'File ' + name}>
-            <button aria-label={'File ' + name} onClick={select}>{name}</button>
-          </DirectoryTreeRow></DirectoryTreeBranch>)}
-          <Folder name="nested"><DirectoryTreeBranch>
-            <DirectoryTreeRow depth={2} label="File unrelated.md">Unrelated</DirectoryTreeRow>
-          </DirectoryTreeBranch></Folder>
-        </Folder>
-      </Folder></ul>);
+      createRoot(document.querySelector('main')).render(<TreeScope rows={flatten(tree, '', 0)}>
+        <ul className="agentic-tree">{tree.map(node => <Entry key={node} node={node} parent="" />)}</ul>
+      </TreeScope>);
     ` } })
   assert.ok(bundle.outputFiles[0].contents.length < 500_000)
   const browser = await chromium.launch({ channel: 'chrome', headless: true })

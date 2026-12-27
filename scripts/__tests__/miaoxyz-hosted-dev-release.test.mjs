@@ -11,7 +11,8 @@ import {
 } from '../miaoxyz-hosted-dev-release.mjs'
 
 const repoRoot = path.resolve(import.meta.dirname, '../..')
-const sourceConfig = JSON.parse(fs.readFileSync(path.join(repoRoot, 'cloudflare/workers/miaoxyz/wrangler.jsonc'), 'utf8'))
+const productRoot = path.join(repoRoot, 'cloudflare/workers/miaoxyz')
+const sourceConfig = JSON.parse(fs.readFileSync(path.join(productRoot, 'wrangler.jsonc'), 'utf8'))
 const productionId = sourceConfig.env.production.d1_databases[0].database_id
 const config = createDevConfig(sourceConfig)
 const stagedWorkflow = YAML.parse(fs.readFileSync(path.join(repoRoot, '.github/workflows/miaoxyz-hosted-staged-release.yml'), 'utf8'))
@@ -87,7 +88,14 @@ test('hosted Dev reads the exact Worker subdomain exposure under the Worker-scop
   }), /preview URLs disabled/)
 })
 
-test('Production promotion requires a receipt for the exact Dev candidate and runtime version', () => {
+test('Production promotion requires a receipt for the exact Dev candidate and runtime version', t => {
+  // Hosted runs check out the product source; here, read the same config the receipt is built from.
+  const previousRoot = process.env.MIAOXYZ_PRODUCT_SOURCE_ROOT
+  process.env.MIAOXYZ_PRODUCT_SOURCE_ROOT = productRoot
+  t.after(() => {
+    if (previousRoot === undefined) delete process.env.MIAOXYZ_PRODUCT_SOURCE_ROOT
+    else process.env.MIAOXYZ_PRODUCT_SOURCE_ROOT = previousRoot
+  })
   const candidate = {
     source: { revision: 'a'.repeat(40) },
     candidateDigest: 'b'.repeat(64),
