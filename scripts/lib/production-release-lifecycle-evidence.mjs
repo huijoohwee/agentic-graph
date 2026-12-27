@@ -9,7 +9,7 @@ import {
 } from '../verify-production-release-transports.mjs'
 import { NATIVE_FRONTIER_ADAPTER, normalizePreservationCollaboration as normalizeCollaboration,
   preservationCollaborationKey as collaborationKey, validateNativeFrontierAdapter } from '../native-release-preservation.mjs'
-import { assertSuccessfulReleaseMirrorIdentity } from '../production-mirror-artifact.mjs'
+import { assertSuccessfulReleaseMirrorIdentity, expectedDeploymentCommit } from '../production-mirror-artifact.mjs'
 
 export const RELEASE_EVIDENCE_SCHEMA = 'agentic-graph-production-release-evidence/v1'
 export const ROLLBACK_IDENTITY_SCHEMA = 'agentic-graph-production-rollback-identity/v1'
@@ -822,7 +822,7 @@ export const createSuccessfulReleaseRollbackRecapture = ({
     ['deploymentId', deployment.immutableDeploymentId],
     ['deploymentOrigin', deployment.immutableDeploymentOrigin],
     ['deployedAt', deployment.deployedAt],
-    ['deploymentCommitRevision', integration.sourceRevision],
+    ['deploymentCommitRevision', expectedDeploymentCommit({ publication, repository: second.mirror.repository, revision: pages.deploymentCommitRevision, sourceRevision: integration.sourceRevision })],
     ['sourceRevision', integration.sourceRevision],
   ]) if (pages[field] !== expected) throw new Error(`successful-release Pages ${field} drifted from the terminal carrier`)
   if (second.state.stateContractDigest !== stateReceipt.stateContractDigest

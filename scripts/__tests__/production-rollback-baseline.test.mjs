@@ -69,6 +69,17 @@ test('fresh stable provider observations recover only a rollback target', () => 
   assert.equal(provenance.expiredTerminalArtifactId, 123)
 })
 
+test('a release that deployed its own mirror commit is a rollback target', () => {
+  const value = fixture()
+  for (const { pages, deployment, mirror } of [value.first, value.second]) {
+    pages.identity.deploymentCommitRevision = mirror.revision
+    deployment.deployment_trigger.metadata.commit_hash = mirror.revision
+  }
+  const { recapture } = createObservedRollbackBaseline(value)
+  assert.equal(recapture.rollbackIdentity.pages.deploymentCommitRevision, value.second.mirror.revision)
+  assert.equal(recapture.rollbackIdentity.pages.sourceRevision, sha)
+})
+
 test('fresh current provider observations name a rollback target without rebuilding history', () => {
   const first = currentRound(10), second = currentRound(20)
   const { recapture, provenance } = createObservedCurrentRollbackBaseline({
@@ -234,6 +245,8 @@ for (const [label, mutate] of [
   ['invalid counts', r => { r.state.observedCounts.documentCount = -1 }],
   ['malformed deployment', r => { r.pages.identity.deploymentId = 'bad'; r.deployment.id = 'bad' }],
   ['failed deployment', r => { r.deployment.latest_stage.status = 'failure' }],
+  ['unrelated deployment commit', r => { r.pages.identity.deploymentCommitRevision = r.deployment.deployment_trigger.metadata.commit_hash = 'e'.repeat(40) }],
+  ['deployment commit the provider did not record', r => { r.pages.identity.deploymentCommitRevision = r.mirror.revision }],
 ]) test(`rejects ${label} even when stable`, () => {
   const value = fixture(); mutate(value.first); mutate(value.second)
   assert.throws(() => createObservedRollbackBaseline(value))

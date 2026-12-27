@@ -22,13 +22,16 @@ const CANVAS_MODE_SETTLE_MS = 250
 const KG_DOC_IMPORT_CONVERGENCE_TIMEOUT_MS = 45_000
 const RENDERER_SELECTION_ATTEMPTS = 2
 
+export const DEV_STALE_RELEASE_MESSAGE = 'Dev edge still serves release'
+
 export async function verifyDataViewsDev({ origin, releaseSha, manifestDigest, readinessPath, outputPath }) {
   const base = normalizeOrigin(origin)
   if (!isAllowedDevOrigin(base)) throw new Error('UI verification origin must be the dedicated agentic-graph-dev Pages deployment')
   if (!SHA_PATTERN.test(releaseSha) || !DIGEST_PATTERN.test(manifestDigest)) throw new Error('UI verification candidate identity is invalid')
   const markerBody = await readSameOrigin(base, '/.well-known/runtime-readiness.json')
   const marker = JSON.parse(markerBody)
-  assert.equal(marker.source?.revision, releaseSha)
+  // Pages edges switch to a new deployment at slightly different times.
+  if (marker.source?.revision !== releaseSha) throw new Error(`${DEV_STALE_RELEASE_MESSAGE} ${marker.source?.revision}, expected ${releaseSha}`)
   assert.equal(marker.immutableManifest?.digest, manifestDigest)
   const expectedMarker = await fs.readFile(readinessPath, 'utf8')
   assert.equal(markerBody, expectedMarker, 'live readiness marker must match the exact static artifact bytes')

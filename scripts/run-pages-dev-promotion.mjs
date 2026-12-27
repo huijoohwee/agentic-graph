@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { AGENTIC_GRAPH_CSP } from './pages-mirror-headers.mjs'
 import { prepareDevArtifact, runPagesProductionDeployment } from './pages-production-deployment.mjs'
-import { verifyDataViewsDev } from './verify-data-views-dev.mjs'
+import { DEV_STALE_RELEASE_MESSAGE, verifyDataViewsDev } from './verify-data-views-dev.mjs'
 
 import { verifySheetsRoute, verifySheetsBrowser } from './production-sheets.mjs'
 
@@ -229,7 +229,8 @@ export async function verifyDevUiWithConvergenceRetry(input, {
 
 function isTransientDevUiConvergenceFailure(error) {
   const message = String(error?.message || error)
-  return /Canvas View Mode|locator\.waitFor timeout|waiting for locator\(|waiting for getByRole\('button', \{ name: '(?:Surface Mode|2D Mode)'/i.test(message)
+  return message.startsWith(DEV_STALE_RELEASE_MESSAGE)
+    || /Canvas View Mode|locator\.waitFor timeout|waiting for locator\(|waiting for getByRole\('button', \{ name: '(?:Surface Mode|2D Mode)'/i.test(message)
 }
 
 export async function writeDevPromotionOutputs(env, receipt) {
