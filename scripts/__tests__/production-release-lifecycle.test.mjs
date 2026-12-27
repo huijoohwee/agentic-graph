@@ -571,7 +571,7 @@ test('strict terminal constructors form and validate one production-complete v2 
   const observation = (pagesCapturedAt, stateCapturedAt, mirrorObservedAt) => ({
     pages: { schema: 'agentic-graph-production-pages-current-observation/v1', adapterId: 'cloudflare-pages/api-canonical-observation-v1',
       identity: { deploymentId: deployment.immutableDeploymentId, deploymentOrigin: deployment.immutableDeploymentOrigin,
-        deploymentCommitRevision: sourceRevision, sourceRevision, deployedAt: deployment.deployedAt }, capturedAt: pagesCapturedAt },
+        deploymentCommitRevision: publishedMirrorRevision, sourceRevision, deployedAt: deployment.deployedAt }, capturedAt: pagesCapturedAt },
     state: {
       schema: 'agentic-graph-d1-state-snapshot/v1', workspaceId: 'workspace:default',
       readbackAdapterId: state.readbackAdapterId, readbackKind: state.readbackKind,
@@ -586,7 +586,7 @@ test('strict terminal constructors form and validate one production-complete v2 
   const recapture = createSuccessfulReleaseRollbackRecapture(successfulInput)
   assert.equal(recapture.schema, 'agentic-graph-production-rollback-recapture/v1')
   assert.equal(recapture.capturedAt, assembledAt)
-  assert.equal(recapture.rollbackIdentity.pages.sourceRevision, sourceRevision)
+  assert.deepEqual(recapture.rollbackIdentity.pages, { deploymentId: deployment.immutableDeploymentId, deploymentOrigin: deployment.immutableDeploymentOrigin, deploymentCommitRevision: publishedMirrorRevision, sourceRevision })
   assert.equal(recapture.rollbackIdentity.mirror.revision, publishedMirrorRevision)
   assert.deepEqual(recapture.rollbackIdentity.d1.counts, state.observedCounts)
   assert.notEqual(digest(recapture.rollbackIdentity), chain.candidate.rollbackTargetDigest)
@@ -626,10 +626,10 @@ test('strict terminal constructors form and validate one production-complete v2 
   const changedSecondRead = structuredClone(secondObservation)
   changedSecondRead.state.readbackDigest = '8'.repeat(64)
   assert.throws(() => createSuccessfulReleaseRollbackRecapture({ ...successfulInput, secondObservation: changedSecondRead }), /provider observations changed between reads/)
-  const pagesDrift = [structuredClone(firstObservation), structuredClone(secondObservation)]
-  pagesDrift.forEach(value => { value.pages.identity.deploymentId = '22222222-2222-4222-8222-222222222222' })
-  assert.throws(() => createSuccessfulReleaseRollbackRecapture({ ...successfulInput,
-    firstObservation: pagesDrift[0], secondObservation: pagesDrift[1] }), /Pages deploymentId drifted/)
+  const withPages = change => { const [first, second] = [firstObservation, secondObservation].map(value => ({ ...value, pages: { ...value.pages, identity: { ...value.pages.identity, ...change } } })); return { ...successfulInput, firstObservation: first, secondObservation: second } }
+  assert.throws(() => createSuccessfulReleaseRollbackRecapture(withPages({ deploymentId: '22222222-2222-4222-8222-222222222222' })), /Pages deploymentId drifted/)
+  assert.throws(() => createSuccessfulReleaseRollbackRecapture(withPages({ deploymentCommitRevision: '4'.repeat(40) })), /Pages deploymentCommitRevision drifted/)
+  assert.equal(createSuccessfulReleaseRollbackRecapture(withPages({ deploymentCommitRevision: sourceRevision })).rollbackIdentity.pages.deploymentCommitRevision, sourceRevision)
   const mirrorDrift = [structuredClone(firstObservation), structuredClone(secondObservation)]
   mirrorDrift.forEach(value => { value.mirror.revision = '4'.repeat(40) })
   assert.throws(() => createSuccessfulReleaseRollbackRecapture({ ...successfulInput,

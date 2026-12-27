@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import test from 'node:test'
 import {
   DEV_UI_CONVERGENCE_RETRY_DELAY_MS,
@@ -131,6 +134,20 @@ test('Dev promotion retries one transient browser convergence failure against th
 
   assert.deepEqual(result, { attempts: 2, verification })
   assert.deepEqual(calls, [input, input])
+  assert.deepEqual(delays, [DEV_UI_CONVERGENCE_RETRY_DELAY_MS])
+})
+
+test('Dev promotion waits for an edge that still serves the previous release, then gives up', async t => {
+  const readinessPath = path.join(await fs.mkdtemp(path.join(os.tmpdir(), 'dev-edge-')), 'marker.json')
+  t.after(() => fs.rm(path.dirname(readinessPath), { recursive: true }))
+  await fs.writeFile(readinessPath, '{}')
+  t.mock.method(globalThis, 'fetch', async url => Object.defineProperty(
+    new Response(JSON.stringify({ source: { revision: 'b'.repeat(40) } })), 'url', { value: String(url) }))
+  const input = { origin: 'https://agentic-graph-dev.pages.dev', releaseSha: 'a'.repeat(40), manifestDigest: 'c'.repeat(64),
+    readinessPath, outputPath: `${readinessPath}.out` }
+  const delays = []
+  await assert.rejects(verifyDevUiWithConvergenceRetry(input, { sleep: async value => delays.push(value) }),
+    /still serves release b{40}, expected a{40}/)
   assert.deepEqual(delays, [DEV_UI_CONVERGENCE_RETRY_DELAY_MS])
 })
 

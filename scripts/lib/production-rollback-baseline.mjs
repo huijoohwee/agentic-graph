@@ -249,7 +249,7 @@ export function createObservedRollbackBaseline({ first, second, run, artifacts, 
     assert.equal(mirror.schema, 'agentic-graph-production-observed-mirror-identity/v1')
     assert.equal(mirror.repository, 'huijoohwee/huijoohwee')
     assert.equal(pages.identity.sourceRevision, run.head_sha, 'Pages runtime source differs from release')
-    assert.equal(pages.identity.deploymentCommitRevision, run.head_sha, 'Pages commit differs from release')
+    assert.ok([run.head_sha, mirror.revision].includes(pages.identity.deploymentCommitRevision), 'Pages commit differs from release')
     assert.equal(mirror.sourceRevision, run.head_sha, 'mirror source differs from release')
     normalizeCloudflarePagesDeploymentId(pages.identity.deploymentId)
     assert.equal(deployment.id, pages.identity.deploymentId, 'deployment API identity differs')
@@ -259,7 +259,7 @@ export function createObservedRollbackBaseline({ first, second, run, artifacts, 
     assert.equal(deployment.latest_stage?.status, 'success')
     assert.equal(instant(deployment.latest_stage.ended_on), instant(pages.identity.deployedAt))
     const metadata = deployment.deployment_trigger?.metadata
-    assert.equal(metadata?.commit_hash, run.head_sha)
+    assert.equal(metadata?.commit_hash, pages.identity.deploymentCommitRevision)
     assert.equal(metadata?.branch, 'main')
     // The capture command resolves this provider-recorded repository through
     // GitHub and checks its numeric identity, including historical renames.
