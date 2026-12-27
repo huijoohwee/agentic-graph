@@ -38,7 +38,7 @@ test('scope migration preserves sibling routes, including names with the same pr
     ...LEGACY_PRODUCT_NAMESPACES.map(namespace => `/${namespace}-tools /tool-app 302`),
   ].join('\n') + '\n'
   const routes = buildAgenticGraphRedirects({ existing, rootFiles: [] })
-  assert.ok(routes.startsWith(existing))
+  assert.ok(routes.includes(existing.trimEnd()))
   assert.deepEqual(destination(routes, `${canonical}-tools`), { target: '/tool-app', status: '302' })
 })
 

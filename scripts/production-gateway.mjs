@@ -124,7 +124,8 @@ function parseHeaderRules(headers) {
       route = null
     } else if (!/^\s/u.test(line)) {
       route = line.trim()
-      if (!rules.has(route)) rules.set(route, [])
+      // Pages keeps only the last block for a path.
+      rules.set(route, [])
     } else if (route) {
       rules.get(route).push(line.trim())
     }
@@ -160,6 +161,9 @@ async function verifyMirrorRoutes(mirrorRoot) {
   }
   for (const route of ['/content/agentic-gateway/sw.js', '/agentic-gateway/sw.js']) {
     requireHeader(route, 'Service-Worker-Allowed: /agentic-gateway/')
+  }
+  for (const route of ['/content/agentic-gateway/LICENSE', '/agentic-gateway/LICENSE']) {
+    requireHeader(route, 'Content-Type: text/plain; charset=utf-8')
   }
   return true
 }
@@ -258,34 +262,42 @@ function normalizedOrigin(value) {
   return url.origin
 }
 
-async function verifyLiveFile({ origin, name, expected, fetchImpl, publicOrigin }) {
-  const route = name === 'index.html' ? '/agentic-gateway/index.html' : `${gatewayPath}${name}`
+// Cloudflare repeats a header that several matching rules set.
+const isNosniff = headers => {
+  const values = (headers.get('x-content-type-options') || '').split(',').map(value => value.trim())
+  return values.every(value => value === 'nosniff')
+}
+
+// Pages serves index.html only at its directory address, so the file address must lead there.
+async function verifyIndexRedirect({ origin, fetchImpl }) {
+  let url = new URL(`${gatewayPath}index.html`, origin)
+  const status = []
+  while (url.href !== `${origin}${gatewayPath}`) {
+    assert.ok(status.length < 3, `Gateway index redirect did not settle at ${origin}`)
+    const response = await fetchImpl(url, { redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(10_000) })
+    assert.ok([301, 308].includes(response.status), `Gateway index redirect failed: ${url} (HTTP ${response.status})`)
+    status.push(response.status)
+    url = new URL(response.headers.get('location') || '', url)
+    assert.equal(url.origin, origin, `Gateway index redirect left ${origin}`)
+  }
+  return { path: `${gatewayPath}index.html`, status: status[0], redirectsTo: gatewayPath }
+}
+
+async function verifyLiveFile({ origin, name, expected, fetchImpl }) {
+  const route = `${gatewayPath}${name}`
   const url = new URL(route, origin)
   const response = await fetchImpl(url, { redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(10_000) })
   assert.equal(response.status, 200, `Gateway live route failed: ${url} (HTTP ${response.status})`)
   const contentType = response.headers.get('content-type') || ''
   assert.match(contentType, mimePattern(name), `Gateway MIME mismatch: ${url} (${contentType})`)
   const actual = await readBoundedBody(response)
-  const normalized = name === 'index.html' && origin === publicOrigin && !actual.equals(expected)
-    ? normalizeCloudflarePublicHtml(actual, origin)
-    : { body: actual, normalization: [] }
-  assert.ok(normalized.body.equals(expected), `Gateway live bytes drifted: ${url} (raw ${digest(actual)}, canonical ${digest(normalized.body)}, expected ${digest(expected)})`)
-  assert.equal(response.headers.get('x-content-type-options'), 'nosniff', `Gateway nosniff header missing: ${url}`)
-  if (name === 'index.html') {
-    const gatewayCsp = await loadGatewayCsp()
-    assert.ok((response.headers.get('content-security-policy') || '').includes(gatewayCsp), `Gateway enforced CSP mismatch: ${url}`)
-    assert.ok((response.headers.get('cache-control') || '').includes('no-store'), `Gateway shell cache policy mismatch: ${url}`)
-  }
+  assert.ok(actual.equals(expected), `Gateway live bytes drifted: ${url} (actual ${digest(actual)}, expected ${digest(expected)})`)
+  assert.ok(isNosniff(response.headers), `Gateway nosniff header missing: ${url}`)
   if (name === 'manifest.webmanifest' || name === 'sw.js') {
     assert.ok((response.headers.get('cache-control') || '').includes('no-store'), `Gateway mutable asset cache policy mismatch: ${url}`)
   }
   if (name === 'sw.js') assert.equal(response.headers.get('service-worker-allowed'), gatewayPath, `Gateway worker scope mismatch: ${url}`)
-  const observed = { path: route, status: response.status, sha256: digest(actual) }
-  if (normalized.normalization.length) {
-    observed.canonicalSha256 = digest(normalized.body)
-    observed.normalization = normalized.normalization
-  }
-  return observed
+  return { path: route, status: response.status, sha256: digest(actual) }
 }
 
 export async function verifyGatewayRoute({ artifactRoot, origins, publicOrigin = 'https://airvio.co', fetchImpl = fetch, pin } = {}) {
@@ -306,12 +318,12 @@ export async function verifyGatewayRoute({ artifactRoot, origins, publicOrigin =
     assert.ok([301, 308].includes(redirect.status), `Gateway canonical redirect failed at ${origin}`)
     assert.equal(new URL(redirect.headers.get('location') || '', origin).href, `${origin}${gatewayPath}`, `Gateway canonical redirect target mismatch at ${origin}`)
 
-    const observations = []
-    const entries = [...artifact.files].map(([name, bytes]) => ({ name, bytes }))
+    const observations = [await verifyIndexRedirect({ origin, fetchImpl })]
+    const entries = [...artifact.files].filter(([name]) => name !== 'index.html').map(([name, bytes]) => ({ name, bytes }))
     for (let offset = 0; offset < entries.length; offset += 6) {
       const batch = entries.slice(offset, offset + 6)
       observations.push(...await Promise.all(batch.map(entry => verifyLiveFile({
-        origin, name: entry.name, expected: entry.bytes, fetchImpl, publicOrigin,
+        origin, name: entry.name, expected: entry.bytes, fetchImpl,
       }))))
     }
     const root = await fetchRoute(gatewayPath)
@@ -322,7 +334,7 @@ export async function verifyGatewayRoute({ artifactRoot, origins, publicOrigin =
       ? normalizeCloudflarePublicHtml(rootBody, origin)
       : { body: rootBody, normalization: [] }
     assert.ok(rootCanonical.body.equals(artifact.files.get('index.html')), `Gateway directory response drifted at ${origin}`)
-    assert.equal(root.headers.get('x-content-type-options'), 'nosniff', `Gateway directory nosniff header missing at ${origin}`)
+    assert.ok(isNosniff(root.headers), `Gateway directory nosniff header missing at ${origin}`)
     assert.ok((root.headers.get('content-security-policy') || '').includes(gatewayCsp), `Gateway root CSP mismatch at ${origin}`)
     assert.ok((root.headers.get('cache-control') || '').includes('no-store'), `Gateway root cache policy mismatch at ${origin}`)
     observations.push({ path: gatewayPath, status: root.status, sha256: digest(rootBody), normalization: rootCanonical.normalization })

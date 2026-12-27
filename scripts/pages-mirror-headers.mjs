@@ -180,6 +180,8 @@ export const buildAgentReadyHeaders = ({
       route,
       '  Cache-Control: no-store, no-cache, no-transform, must-revalidate, max-age=0',
       '  X-Content-Type-Options: nosniff',
+      // Pages keeps only the last block for a path, so every header goes in this one.
+      ...(route.endsWith('/sw.js') ? ['  Service-Worker-Allowed: /agentic-gateway/'] : []),
     ]),
     ...['/content/agentic-gateway/*', '/agentic-gateway/*'].flatMap(route => [
       route,
@@ -187,9 +189,9 @@ export const buildAgentReadyHeaders = ({
       '  X-Content-Type-Options: nosniff',
       formatContentSecurityPolicyHeader('enforce', AGENTIC_GATEWAY_CSP),
     ]),
-    ...['/content/agentic-gateway/sw.js', '/agentic-gateway/sw.js'].flatMap(route => [
+    ...['/content/agentic-gateway/LICENSE', '/agentic-gateway/LICENSE'].flatMap(route => [
       route,
-      '  Service-Worker-Allowed: /agentic-gateway/',
+      '  Content-Type: text/plain; charset=utf-8',
     ]),
     ...['/content/agentic-graph/agentic-graph-chat-stream-sw.js', '/agentic-graph/agentic-graph-chat-stream-sw.js', '/content/agentic-graph/agentic-graph-service-worker-revision.js', '/agentic-graph/agentic-graph-service-worker-revision.js'].flatMap(route => [route, '  Cache-Control: no-store, no-cache, must-revalidate, max-age=0']),
     '/agentic-graph',

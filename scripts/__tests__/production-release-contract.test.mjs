@@ -455,24 +455,25 @@ test('returning-user cache proof forwards the requested stale revision', async (
     scope: 'agentic-graph',
   })
 })
+test('the mirror pull request is opened by the bot and still needs a human approval', () => {
+  const deployJob = releaseWorkflow.slice(releaseWorkflow.indexOf('\n  deploy:'))
+  const mintStep = workflowStep(deployJob, 'Mint mirror pull request author token')
+  assert.match(mintStep, /uses: actions\/create-github-app-token@[0-9a-f]{40}/)
+  assertIncludes(mintStep, ['secrets.AOS_FLEET_PIN_APP_PRIVATE_KEY', 'repositories: huijoohwee,', 'permission-contents: read', 'permission-pull-requests: write'])
+  assert.equal(releaseWorkflow.split('AOS_FLEET_PIN_APP_PRIVATE_KEY').length, 2, 'only the protected mint step may read the key')
+  assertInOrder(deployJob, ['name: Prewarm returning GameXR browser', 'name: Mint mirror pull request author token', 'name: Publish exact mirror through protected Git PR'])
+  const publisher = fs.readFileSync(path.resolve(repoRoot, 'scripts', 'publish-production-mirror.sh'), 'utf8')
+  assert.equal(publisher.split('GH_TOKEN="$MIRROR_PR_AUTHOR_TOKEN"').length, 2, 'the bot token only opens the pull request')
+  assertInOrder(publisher, ['GH_TOKEN="$MIRROR_PR_AUTHOR_TOKEN" gh pr create', '= "app/$MIRROR_PR_AUTHOR"', `test "$review_decision" = 'APPROVED'`, 'gh pr merge "$url"'])
+  assertExcludes(publisher, ['gh pr review', '/reviews', '--admin'])
+})
 test('mirror publication waits for its required check to appear before merge', () => {
   const deployJob = releaseWorkflow.slice(releaseWorkflow.indexOf('\n  deploy:'))
   const publishStep = fs.readFileSync(path.resolve(repoRoot, 'scripts', 'publish-production-mirror.sh'), 'utf8')
-  const checkNameIndex = publishStep.indexOf('mirror_check_name="Runtime Readiness Gate"')
-  const checkDiscoveryIndex = publishStep.indexOf('for attempt in $(seq 1 60); do')
-  const checkWatchIndex = publishStep.indexOf('gh pr checks "$url" --repo huijoohwee/huijoohwee --required --watch --interval 5')
-  const baseCheckIndex = publishStep.indexOf('mirror_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,baseRefOid,headRefOid,state')
-  const mergeIndex = publishStep.indexOf('gh pr merge "$url" --repo huijoohwee/huijoohwee --squash --delete-branch')
-  const mergedPrCheckIndex = publishStep.indexOf('merged_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,headRefOid,mergeCommit,state')
-  assert.ok(checkNameIndex >= 0)
-  assert.ok(checkDiscoveryIndex > checkNameIndex)
+  assertInOrder(publishStep, ['mirror_check_name="Runtime Readiness Gate"', 'for attempt in $(seq 1 60); do', 'gh pr checks "$url" --repo huijoohwee/huijoohwee --required --watch --interval 5', 'mirror_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,baseRefOid,headRefOid,state', 'gh pr merge "$url" --repo huijoohwee/huijoohwee --squash --delete-branch'])
   assert.match(publishStep, /select\(\.name == "Runtime Readiness Gate"\)/)
   assert.match(publishStep, /Mirror PR did not report required check: \$mirror_check_name/)
   assert.doesNotMatch(publishStep, /Mirror PR has no reported checks; continuing/)
-  assert.match(publishStep, /gh pr checks "\$url" --repo huijoohwee\/huijoohwee --required --watch --interval 5/)
-  assert.ok(checkWatchIndex > checkDiscoveryIndex)
-  assert.ok(baseCheckIndex > checkWatchIndex)
-  assert.ok(mergeIndex > baseCheckIndex)
   assertIncludes(publishStep, [
     "if [ \"$mirror_base_ref\" != 'main' ]",
     'if [ "$mirror_verified_head_sha" != "$mirror_head_sha" ]',
