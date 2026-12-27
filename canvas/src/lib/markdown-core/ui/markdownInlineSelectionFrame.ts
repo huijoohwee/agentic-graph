@@ -22,6 +22,18 @@ const retire = (entry: PendingFrame): void => {
   try { cancel?.() } catch { void 0 }
 }
 
+/**
+ * Call when a delayed focus is requested. The result says, at delivery, whether the user has moved to another control.
+ * Focus that is lost, for example because a menu closed, does not count as a move.
+ */
+export function trackFocusMove(root: HTMLElement): () => boolean {
+  const owner = root.ownerDocument, before = owner.activeElement
+  return () => {
+    const active = owner.activeElement
+    return !!active && active !== before && active !== owner.body && active !== owner.documentElement && !root.contains(active)
+  }
+}
+
 /** One pending request per ref and element; retired editors cannot move a replacement's caret. */
 export function scheduleMarkdownInlineSelectionFrame(ref: EditorRef, callback: () => void): void {
   const previous = frames.get(ref)
@@ -31,6 +43,7 @@ export function scheduleMarkdownInlineSelectionFrame(ref: EditorRef, callback: (
   const previousEditor = editors.get(root)
   if (previousEditor) retire(previousEditor)
   const entry: PendingFrame = { ref, root, selection: pendingViewerSelections.get(root), effect: callback, cancel: null }
+  const focusMoved = trackFocusMove(root)
   frames.set(ref, entry)
   editors.set(root, entry)
   const run = () => {
@@ -38,7 +51,7 @@ export function scheduleMarkdownInlineSelectionFrame(ref: EditorRef, callback: (
     const effect = entry.effect
     entry.cancel = null
     retire(entry)
-    if (ref.current === root && root.isConnected) effect?.()
+    if (ref.current === root && root.isConnected && !focusMoved()) effect?.()
   }
   const owner = root.ownerDocument.defaultView
   if (owner && typeof owner.requestAnimationFrame === 'function') {
