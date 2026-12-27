@@ -18,6 +18,7 @@ import {
 import { stopXrPhysicsRuntime } from '@/features/three/xrPhysicsRuntime'
 import { ensureXrPhysicsRunReadyDemoRunning } from './xrPhysicsRunReadyLifecycle'
 import { activateXrSceneSurface } from '@/features/three/xrSceneSurfaceRuntime'
+import { isCanvasViewChosenSinceOpening } from '@/lib/canvas/canvasViewChoice'
 import { useCanvasGameplayOverlayState } from './useCanvasGameplayOverlayState'
 import { applyXrRunReadyDefaultCameraSource } from './xrRunReadyCameraDefaults'
 import { onGeospatialModeChanged } from '@/features/geospatial/events'
@@ -149,9 +150,11 @@ export function XrPhysicsRunReadyDemoRuntime() {
       return undefined
     }
     if (!surfaceInitializedRef.current) {
+      // This runtime can start late, and a parse restarts it. Only an opening may take the canvas back from the user.
       const activatesXrSurface = canvasRenderMode !== '3d' || canvas3dMode !== 'xr'
       if (
         activatesXrSurface
+        && !isCanvasViewChosenSinceOpening(markdownDocumentName)
         && !activateXrSceneSurface({ preserveGameplay: !dedicatedDemo })
       ) return undefined
       surfaceInitializedRef.current = true

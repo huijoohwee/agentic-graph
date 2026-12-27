@@ -35,6 +35,7 @@ import {
   isTableGraphCanvas2dRenderer,
   supportsCanvas2dMinimap,
 } from '@/lib/config.render'
+import { recordCanvasViewChoice } from '@/lib/canvas/canvasViewChoice'
 import { applyCanvasSurfaceModeSelection, type CanvasSurfaceModeId } from '@/lib/canvas/canvas3dMode'
 
 type CanvasViewActionParams = {
@@ -120,6 +121,7 @@ export const applyCanvasViewSelection = (params: CanvasViewActionParams) => {
   } = params
 
   if (!ensureBaselineUnlocked()) return
+  if (/^(renderer|surface|document):(?!menu$)/.test(id)) recordCanvasViewChoice()
   const frontmatterOnlyAllowed = isFrontmatterOnlyPolicyActive({ canvasRenderMode, canvas2dRenderer })
 
   if (id.startsWith('renderer:')) {

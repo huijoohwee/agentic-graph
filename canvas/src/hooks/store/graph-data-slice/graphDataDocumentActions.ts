@@ -15,6 +15,7 @@ import { buildScopedGraphSemanticKey } from '@/lib/graph/semanticKey'
 import { hashStringToHexSharedContentCached } from '@/lib/hash/textHashCache'
 import { isWorkspaceGraphMutationBlocked } from '@/features/workspace-table/workspaceTableSsot'
 import { applyCanvasFrontmatterPreset } from '@/features/parsers/canvasFrontmatterPreset'
+import { recordCanvasViewOpening, trackCanvasViewChoice } from '@/lib/canvas/canvasViewChoice'
 import {
   waitForCanvasFrontmatterSurfaceTransition,
 } from '@/features/parsers/canvasFrontmatterSurfaceTransition'
@@ -39,6 +40,7 @@ type PendingMarkdownApplyRequest = {
   preset?: CanvasWorkspaceFrontmatterPreset | null
   requireActiveMarkdownDocument: boolean
   preserveLiveSharedXrSurface?: boolean
+  viewChosen?: () => boolean
 }
 
 function readPreserveLiveSharedXrSurface(state: ReturnType<GetGraph>): boolean {
@@ -199,6 +201,7 @@ export function createGraphDataDocumentActions(set: SetGraph, get: GetGraph) {
     const rawText = String(args?.text || '')
     const normalizedText = args?.normalizeMermaidMmd === false ? rawText : normalizeMermaidMmdToMarkdown(name, rawText)
     const previousState = get()
+    const viewChosen = trackCanvasViewChoice()
     const hasExpectedCurrentDocumentName = Object.prototype.hasOwnProperty.call(args || {}, 'expectedCurrentDocumentName')
     const hasExpectedCurrentDocumentText = Object.prototype.hasOwnProperty.call(args || {}, 'expectedCurrentDocumentText')
     if (hasExpectedCurrentDocumentName || hasExpectedCurrentDocumentText) {
@@ -266,6 +269,7 @@ export function createGraphDataDocumentActions(set: SetGraph, get: GetGraph) {
 
     if ((args?.applyViewPreset !== false || shouldApplyExplicitCanvasPreset) && text.trim()) {
       try {
+        recordCanvasViewOpening(name)
         applyCanvasFrontmatterPreset({
           graphData: get().graphData,
           rawText: text,
@@ -320,7 +324,7 @@ export function createGraphDataDocumentActions(set: SetGraph, get: GetGraph) {
         }))
       }
       const replayActiveDocumentCanvasPreset = async (): Promise<void> => {
-        if (!applyViewPresetForSwitch && !shouldApplyExplicitCanvasPreset) return
+        if ((!applyViewPresetForSwitch && !shouldApplyExplicitCanvasPreset) || viewChosen()) return
         const active = get()
         if (active.markdownDocumentName !== name || active.markdownDocumentText !== text) return
         applyCanvasFrontmatterPreset({
@@ -354,6 +358,7 @@ export function createGraphDataDocumentActions(set: SetGraph, get: GetGraph) {
           preset: parsedTextPreset,
           applyViewPreset: applyViewPresetForSwitch,
           requireActiveMarkdownDocument: true,
+          viewChosen,
           ...(preserveLiveSharedXrSurface ? { preserveLiveSharedXrSurface: true } : {}),
         })
         await replayActiveDocumentCanvasPreset()
@@ -382,7 +387,7 @@ export function createGraphDataDocumentActions(set: SetGraph, get: GetGraph) {
     return true
   },
 
-  applyMarkdownDocumentToGraph: async (name: string, text: string, opts?: { force?: boolean; preset?: CanvasWorkspaceFrontmatterPreset | null; applyViewPreset?: boolean; requireActiveMarkdownDocument?: boolean; preserveLiveSharedXrSurface?: boolean }) => {
+  applyMarkdownDocumentToGraph: async (name: string, text: string, opts?: { force?: boolean; preset?: CanvasWorkspaceFrontmatterPreset | null; applyViewPreset?: boolean; requireActiveMarkdownDocument?: boolean; preserveLiveSharedXrSurface?: boolean; viewChosen?: () => boolean }) => {
     const runApply = async (request: PendingMarkdownApplyRequest): Promise<boolean> => {
       const nextName = String(request.name || '').trim()
       const nextText = String(request.text || '')
@@ -452,7 +457,7 @@ export function createGraphDataDocumentActions(set: SetGraph, get: GetGraph) {
         : request.preset
       const sourcePreset = buildCanvasWorkspacePresetMetadata(parsedTextPreset)
       const applyMarkdownDocumentCanvasPreset = async (graphData: GraphData | null): Promise<void> => {
-        if (request.applyViewPreset === false) return
+        if (request.applyViewPreset === false || request.viewChosen?.()) return
         applyCanvasFrontmatterPreset({
           graphData,
           rawText: nextText,
@@ -464,9 +469,10 @@ export function createGraphDataDocumentActions(set: SetGraph, get: GetGraph) {
       const finishGraphApply = async (graphData: GraphData): Promise<boolean> => {
         const { applyFrontmatterFlowImportModes } = await import('../../../features/parsers/frontmatterFlowImportMode')
         if (!isMarkdownApplyRequestActiveDocumentCurrent(get, request)) return false
+        const applyViewPreset = request.applyViewPreset && !request.viewChosen?.()
         applyFrontmatterFlowImportModes(graphData, {
-          applyViewPreset: request.applyViewPreset,
-          resetWidgetLayout: request.applyViewPreset,
+          applyViewPreset,
+          resetWidgetLayout: applyViewPreset,
           preset: parsedTextPreset,
           rawText: nextText,
           ...(request.preserveLiveSharedXrSurface === true ? { preserveLiveSharedXrSurface: true } : {}),
@@ -505,6 +511,7 @@ export function createGraphDataDocumentActions(set: SetGraph, get: GetGraph) {
       applyViewPreset: opts?.applyViewPreset !== false,
       preset: opts?.preset === undefined ? parseCanvasWorkspaceFrontmatterPreset(String(text || '')) : opts.preset,
       requireActiveMarkdownDocument: opts?.requireActiveMarkdownDocument === true,
+      viewChosen: opts?.viewChosen || trackCanvasViewChoice(),
       ...(opts?.preserveLiveSharedXrSurface === true ? { preserveLiveSharedXrSurface: true } : {}),
     }
     const requestKey = buildMarkdownApplyRequestSemanticKey(request)
