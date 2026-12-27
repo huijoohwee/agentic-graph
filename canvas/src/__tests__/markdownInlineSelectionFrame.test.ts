@@ -49,8 +49,28 @@ export function testMarkdownInlineSelectionFramesRespectEditorOwnership() {
     expect(win.document.getSelection()?.anchorOffset === 2, 'another ref for the same editor must supersede older work')
     queued[6](0)
     expect(win.document.getSelection()?.anchorOffset === 5, 'latest request through another ref must apply')
+    // The harness stubs focus, so set the active element directly.
+    let active: Element = win.document.body
+    Object.defineProperty(win.document, 'activeElement', { configurable: true, get: () => active })
+    const button = () => win.document.body.appendChild(win.document.createElement('button'))
+    const send = button(), preset = button()
+    active = second
+    focusMarkdownInlineTextSelectionSoon(ref, 1)
+    active = send
+    queued[7](0)
+    expect(win.document.getSelection()?.anchorOffset === 5, 'a delayed request must not take over from a control the user moved to')
+    active = preset
+    focusMarkdownInlineTextSelectionSoon(ref, 2)
+    queued[8](0)
+    expect(win.document.getSelection()?.anchorOffset === 2, 'the control that requested the caret must hand it over')
+    active = preset
+    focusMarkdownInlineTextSelectionSoon(ref, 3)
+    active = win.document.body
+    queued[9](0)
+    expect(win.document.getSelection()?.anchorOffset === 3, 'a request from a closed menu must still apply')
   } finally {
     win.requestAnimationFrame = originalRequest; win.cancelAnimationFrame = originalCancel
+    Reflect.deleteProperty(win.document, 'activeElement')
     browser.restore()
   }
 }

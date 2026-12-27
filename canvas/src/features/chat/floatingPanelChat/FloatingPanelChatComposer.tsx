@@ -24,6 +24,7 @@ import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { FLOATING_MENU_BUTTON_CLASSNAME, FLOATING_MENU_BUTTON_DISABLED_CLASSNAME, FLOATING_MENU_BUTTON_DANGER_CLASSNAME, FLOATING_POPOVER_INPUT_CLASSNAME } from '@/features/markdown-workspace/main/viewer/floatingMenuStyles'
 import { UI_RESPONSIVE_MULTILINE_TEXT_INPUT_EDITOR_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 import { replaceChatComposerTrigger, resolveChatComposerTrigger, type ChatComposerTrigger } from './chatComposerTrigger'
+import { trackFocusMove } from '@/lib/markdown-core/ui/markdownInlineSelectionFrame'
 import { focusMarkdownInlineTextSelectionSoon } from '@/lib/markdown-core/ui/MarkdownInlineTextEditSurface'
 import { FloatingPanelChatContentEditableSurface } from './FloatingPanelChatContentEditableSurface'
 
@@ -183,9 +184,10 @@ export function FloatingPanelChatComposer(props: FloatingPanelChatComposerProps)
   React.useEffect(() => {
     if (!props.appendFocusRequestKey) return
     let cancelled = false
+    const focusMoved = editorRef.current ? trackFocusMove(editorRef.current) : null
     requestAnimationFrame(() => {
       if (cancelled) return
-      focusComposerSelection(draftRef.current.input.length)
+      if (!focusMoved?.()) focusComposerSelection(draftRef.current.input.length)
       closeMenu()
     })
     return () => {
