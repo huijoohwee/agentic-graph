@@ -112,16 +112,27 @@ and billable effect. Provider calls require current evidence bound to the exact
 provider, resource, operation, and request immediately before dispatch. Included
 quota, usage snapshots, and budget alerts do not establish a hard USD 0 ceiling.
 
-Every deployed Graph R2 binding is wrapped by the shared gate, which uses
-`agentic-os/context/json` and accepts only a provider-enforced USD 0 hard cap for
-Cloudflare R2. Missing, stale, or quota-only evidence blocks the method before
-Cloudflare is called. Storage and Research bindings have named buckets
+Every deployed Graph R2 binding is wrapped by the shared gate,
+`cloudflare/shared/r2-cost-gate.mjs`. It checks evidence with `agentic-os/context/json`
+and accepts only one of these for Cloudflare R2:
+
+- a provider-enforced USD 0 hard cap;
+- a Free plan that denies use at its quota;
+- a free allowance: account-wide usage of Standard storage, Class A and Class B
+  operations, measured within the last hour, with used, reserved and requested amounts
+  together at most half of each real free limit. The shared D1 quota ledger must also
+  bound the caller. R2 can bill past its free tier, so this margin is not a cap.
+
+Missing or stale evidence, or a usage reading that does not meet these conditions,
+blocks the method before Cloudflare is called. Infrequent Access writes are always
+blocked. Storage and Research bindings have named buckets
 in their Wrangler configuration; Pages source evidence and the optional MCP media
 binding lack exact bucket names in source and remain blocked until their deployed
 identity is explicitly mapped. Travel provenance uses insert-only Durable Object
 SQLite, not R2. The local test
 verifier applies only to in-memory test bindings and grants no deployment
-authority. No R2 provider verifier or production cap is configured.
+authority. No R2 provider verifier or production cap is configured, so the
+gate blocks every R2 method.
 The MCP agent adapter and travel overflow Worker also gate every Workers AI
 inference by exact model, binding, and request. They require a current verified
 Free-plan deny-at-quota proof or provider-enforced USD 0 cap; readiness remains
