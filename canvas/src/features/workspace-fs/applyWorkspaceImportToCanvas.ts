@@ -52,6 +52,8 @@ type ApplyWorkspaceImportToCanvasOpts = {
   premergedSourceFiles?: SourceFile[]
   assertCurrent?: () => void
   retryOnInventoryDrift?: boolean
+  /** True once the user has picked a view; the import then leaves the canvas view alone. */
+  viewChosen?: () => boolean
 }
 
 type ApplyWorkspaceImportToCanvasResult = {
@@ -60,7 +62,8 @@ type ApplyWorkspaceImportToCanvasResult = {
   parsedCount: number
 }
 
-export function applyInteractiveImportModes(args?: { graphData?: GraphData | null; frontmatterOnlyDoc?: boolean; rawText?: string | null }): void {
+export function applyInteractiveImportModes(args?: { graphData?: GraphData | null; frontmatterOnlyDoc?: boolean; rawText?: string | null; viewChosen?: () => boolean }): void {
+  if (args?.viewChosen?.()) return
   const store = useGraphStore.getState()
   const graphData = args?.graphData || null
   const frontmatterOnlyDoc = args?.frontmatterOnlyDoc === true
@@ -478,6 +481,7 @@ export async function applyWorkspaceImportToCanvas(args: {
     }
     assertCurrent()
     applyInteractiveImportModes({
+      viewChosen: args.opts?.viewChosen,
       graphData: preferredInteractiveImportGraphData,
       frontmatterOnlyDoc: sawFrontmatterOnlyDoc,
       rawText: preferredInteractiveImportRawText,
@@ -491,6 +495,7 @@ export async function applyWorkspaceImportToCanvas(args: {
     if (preferredInteractiveImportRawText || preferredInteractiveImportGraphData || sawFrontmatterOnlyDoc) {
       assertCurrent()
       applyInteractiveImportModes({
+        viewChosen: args.opts?.viewChosen,
         graphData: preferredInteractiveImportGraphData,
         frontmatterOnlyDoc: sawFrontmatterOnlyDoc,
         rawText: preferredInteractiveImportRawText,
@@ -503,6 +508,7 @@ export async function applyWorkspaceImportToCanvas(args: {
   if (preferredInteractiveImportRawText || preferredInteractiveImportGraphData || sawFrontmatterOnlyDoc) {
     assertCurrent()
     applyInteractiveImportModes({
+      viewChosen: args.opts?.viewChosen,
       graphData: preferredInteractiveImportGraphData,
       frontmatterOnlyDoc: sawFrontmatterOnlyDoc,
       rawText: preferredInteractiveImportRawText,
