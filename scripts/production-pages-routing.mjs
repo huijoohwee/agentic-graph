@@ -1,14 +1,15 @@
 import { CANONICAL_MIRROR_NAMESPACE, LEGACY_PRODUCT_NAMESPACES } from './mirror-namespace-contract.mjs'
 import { XR_V2_CANONICAL_REDIRECT, XR_V2_ROOT_REDIRECT } from './xr-v2/production-publish-contract.mjs'
 
+import { isWildcardRedirect } from './lib/pages-rule-limits.mjs'
 import { sheetsRedirects } from './production-sheets.mjs'
 
+const GENERATED_EXACT_START = '# BEGIN agentic-graph generated exact routes'
+const GENERATED_EXACT_END = '# END agentic-graph generated exact routes'
 const GENERATED_NAMESPACE_START = '# BEGIN agentic-graph generated namespace routes'
 const GENERATED_NAMESPACE_END = '# END agentic-graph generated namespace routes'
 const GENERATED_REDIRECTS_START = '# BEGIN agentic-graph generated top-level file routes'
 const GENERATED_REDIRECTS_END = '# END agentic-graph generated top-level file routes'
-const MIAOXYZ_ROUTES_START = '# BEGIN MiaoXYZ generated storefront routes'
-const MIAOXYZ_ROUTES_END = '# END MiaoXYZ generated storefront routes'
 const obsoleteRedirectLines = new Set([
   '/ /content/agentic-graph/index.html 200', '/index.html /content/agentic-graph/index.html 200',
   '/hackamap /hackamap/ 301', '/hackamap/ /content/hackamap/index.html 200',
@@ -33,18 +34,18 @@ const isManagedRoute = line => {
 }
 
 const stripManagedNamespaceRoutes = existing => existing
+  .replace(blockRegex(GENERATED_EXACT_START, GENERATED_EXACT_END), '')
   .replace(blockRegex(GENERATED_NAMESPACE_START, GENERATED_NAMESPACE_END), '')
   .replace(blockRegex(GENERATED_REDIRECTS_START, GENERATED_REDIRECTS_END), '')
   .split('\n')
   .filter(line => !obsoleteRedirectLines.has(line.trim()))
   .filter(line => !isManagedRoute(line.trim()))
   .filter(line => !/^\/agentic-graph\/\*\.(?:js|mjs|css|svg|ico|json|wasm|txt|webmanifest|map)\s/.test(line.trim()))
-  .join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()
+  .join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '').trimEnd()
 
 export const buildAgenticGraphRedirects = ({ existing, rootFiles }) => {
   const canonicalBase = `/${CANONICAL_MIRROR_NAMESPACE}`
   const namespaceLines = [
-    GENERATED_NAMESPACE_START,
     '/81rv10 /81rv10/ 308',
     '/pitch/agentic-drone-as-a-service /pitch/agentic-drone-as-a-service/ 308',
     // Root-owner projection of GameXR/deployment/cloudflare/redirects.fragment.
@@ -72,10 +73,9 @@ export const buildAgenticGraphRedirects = ({ existing, rootFiles }) => {
     '/content/agentic-gateway /agentic-gateway/ 301',
     '/content/agentic-gateway/ /agentic-gateway/ 301',
     '/content/agentic-gateway/* /agentic-gateway/:splat 301',
-    GENERATED_NAMESPACE_END,
   ]
   const generatedLines = [
-    GENERATED_REDIRECTS_START, XR_V2_ROOT_REDIRECT, XR_V2_CANONICAL_REDIRECT,
+    XR_V2_ROOT_REDIRECT, XR_V2_CANONICAL_REDIRECT,
     `${canonicalBase}/share/* ${canonicalBase}/share/:splat 200`,
     `${canonicalBase}/doc/* ${canonicalBase}/doc/:splat 200`,
     `${canonicalBase}/doc-default/* ${canonicalBase}/doc-default/:splat 200`,
@@ -84,15 +84,21 @@ export const buildAgenticGraphRedirects = ({ existing, rootFiles }) => {
     `${canonicalBase}/.well-known/* ${canonicalBase}/.well-known/:splat 200`,
     ...rootFiles.map(relativePath => `${canonicalBase}/${relativePath} /content/agentic-graph/${relativePath} 200`),
     `${canonicalBase}/ /content/agentic-graph/index.html 200`, `${canonicalBase}/* /content/agentic-graph/index.html 200`,
-    MIAOXYZ_ROUTES_START,
     '/MiaoXYZ /content/MiaoXYZ/index.html 200',
     '/MiaoXYZ/ /content/MiaoXYZ/index.html 200',
     '/MiaoXYZ/* /content/MiaoXYZ/:splat 200',
     '/content/MiaoXYZ /MiaoXYZ 301', '/content/MiaoXYZ/ /MiaoXYZ/ 301',
     '/content/MiaoXYZ/* /MiaoXYZ/:splat 301',
-    MIAOXYZ_ROUTES_END,
-    GENERATED_REDIRECTS_END,
   ]
   const prefix = stripManagedNamespaceRoutes(existing)
-  return `${prefix}${prefix ? '\n\n' : ''}${namespaceLines.join('\n')}\n${generatedLines.join('\n')}\n`
+  // Exact routes come first: after any wildcard they would count towards the
+  // Cloudflare Pages limit of 100, and later rules would be silently ignored.
+  const block = (start, lines, end) => [start, ...lines, end].join('\n')
+  const exact = [...namespaceLines, ...generatedLines].filter(line => !isWildcardRedirect(line))
+  return `${[
+    block(GENERATED_EXACT_START, exact, GENERATED_EXACT_END),
+    ...(prefix ? [prefix] : []),
+    `${block(GENERATED_NAMESPACE_START, namespaceLines.filter(isWildcardRedirect), GENERATED_NAMESPACE_END)}\n${
+      block(GENERATED_REDIRECTS_START, generatedLines.filter(isWildcardRedirect), GENERATED_REDIRECTS_END)}`,
+  ].join('\n\n')}\n`
 }

@@ -53,6 +53,14 @@ export const assertAuthoritativeX402PaymentRequired = (
 
 export const buildAgentReadyCommerceChecks = ({ originUrl, includeX402 = true, allowFallbackX402 = false }) => [
   {
+    name: 'miaoxyz-storefront', url: `${originUrl}/MiaoXYZ/`, accept: 'text/html',
+    assert: async (response, body) => response.ok && body.includes('<title>MiaoXYZ'),
+  },
+  {
+    name: 'miaoxyz-storefront-app', url: `${originUrl}/MiaoXYZ/app.js`, accept: '*/*',
+    assert: async response => response.ok && /javascript/.test(response.headers.get('content-type') || ''),
+  },
+  {
     name: 'commerce-acp-discovery',
     url: `${originUrl}${AGENTIC_COMMERCE_ROUTE_PATHS.acpDiscovery}`,
     accept: 'application/json',
