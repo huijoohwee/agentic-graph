@@ -1,7 +1,7 @@
 {
   "schema": "agentic-design-system/shared-ui-profile/v1",
   "id": "shared-ui",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "status": "candidate",
   "scope": {
     "repository": "github.com/huijoohwee/agentic-design-system",
@@ -10,461 +10,119 @@
     ]
   },
   "tokens": [
-    {
-      "key": "icon.size.compact",
-      "cssVar": "--agentic-icon-size-compact",
-      "type": "dimension",
-      "value": "0.75rem"
-    },
-    {
-      "key": "icon.size.default",
-      "cssVar": "--agentic-icon-size-default",
-      "type": "dimension",
-      "value": "1rem"
-    },
-    {
-      "key": "icon.stroke-width",
-      "cssVar": "--agentic-icon-stroke-width",
-      "type": "number",
-      "value": "1.5"
-    },
-    {
-      "key": "surface.row-height",
-      "cssVar": "--agentic-row-height",
-      "type": "dimension",
-      "value": "38px"
-    },
-    {
-      "key": "surface.row-height-touch",
-      "cssVar": "--agentic-row-height-touch",
-      "type": "dimension",
-      "value": "54px"
-    },
-    {
-      "key": "typography.body.size",
-      "cssVar": "--agentic-font-size-body",
-      "type": "dimension",
-      "value": "0.875rem"
-    },
-    {
-      "key": "typography.body.line-height",
-      "cssVar": "--agentic-line-height-body",
-      "type": "dimension",
-      "value": "1.25rem"
-    },
-    {
-      "key": "typography.family.sans",
-      "cssVar": "--agentic-font-sans",
-      "type": "font-family",
-      "value": "-apple-system, BlinkMacSystemFont, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji"
-    },
-    {
-      "key": "typography.family.mono",
-      "cssVar": "--agentic-font-mono",
-      "type": "font-family",
-      "value": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace"
-    },
-    {
-      "key": "layout.ktv.columns",
-      "cssVar": "--agentic-ktv-columns",
-      "type": "grid-template",
-      "value": "minmax(10.5rem,11rem) 2rem minmax(8.75rem,1fr)"
-    },
-    {
-      "key": "layout.ktv.columns-narrow",
-      "cssVar": "--agentic-ktv-columns-narrow",
-      "type": "grid-template",
-      "value": "minmax(0,1fr) 2rem"
-    },
-    {
-      "key": "layout.ktv.stack-breakpoint",
-      "cssVar": "--agentic-ktv-stack-breakpoint",
-      "type": "dimension",
-      "value": "22.25rem"
-    },
-    {
-      "key": "layout.panel.width",
-      "cssVar": "--agentic-panel-width",
-      "type": "dimension",
-      "value": "26.25rem"
-    },
-    {
-      "key": "layout.panel.main-width",
-      "cssVar": "--agentic-panel-main-width",
-      "type": "responsive-dimension",
-      "value": "80vw"
-    },
-    {
-      "key": "layout.panel.main-width-mobile",
-      "cssVar": "--agentic-panel-main-width-mobile",
-      "type": "responsive-dimension",
-      "value": "96vw"
-    },
-    {
-      "key": "layout.panel.main-max-width",
-      "cssVar": "--agentic-panel-main-max-width",
-      "type": "dimension",
-      "value": "75rem"
-    },
-    {
-      "key": "layout.panel.main-height",
-      "cssVar": "--agentic-panel-main-height",
-      "type": "responsive-dimension",
-      "value": "80vh"
-    },
-    {
-      "key": "layout.panel.main-height-mobile",
-      "cssVar": "--agentic-panel-main-height-mobile",
-      "type": "responsive-dimension",
-      "value": "85vh"
-    },
-    {
-      "key": "layout.panel.main-max-height",
-      "cssVar": "--agentic-panel-main-max-height",
-      "type": "dimension",
-      "value": "50rem"
-    },
-    {
-      "key": "layout.panel.bottom-height",
-      "cssVar": "--agentic-panel-bottom-height",
-      "type": "dimension",
-      "value": "17.5rem"
-    },
-    {
-      "key": "layout.panel.gap",
-      "cssVar": "--agentic-panel-gap",
-      "type": "dimension",
-      "value": "0.75rem"
-    },
-    {
-      "key": "layout.toolbar.overlay-layer",
-      "cssVar": "--agentic-toolbar-overlay-layer",
-      "type": "number",
-      "value": "6000"
-    },
-    {
-      "key": "surface.toolbar.shadow",
-      "cssVar": "--agentic-toolbar-shadow",
-      "type": "shadow",
-      "value": "0 1px 2px rgb(0 0 0 / .04)"
-    },
-    {
-      "key": "surface.panel.background",
-      "cssVar": "--agentic-panel-background",
-      "type": "themed-color",
-      "value": "var(--agentic-theme-panel-bg, light-dark(oklch(100% 0 0), oklch(20% 0.012 260)))"
-    },
-    {
-      "key": "surface.panel.foreground",
-      "cssVar": "--agentic-panel-foreground",
-      "type": "themed-color",
-      "value": "var(--agentic-theme-text-primary, light-dark(oklch(22% 0.018 260), oklch(94% 0.005 260)))"
-    },
-    {
-      "key": "surface.panel.border-color",
-      "cssVar": "--agentic-panel-border-color",
-      "type": "themed-color",
-      "value": "var(--agentic-theme-border, light-dark(oklch(83% 0.012 260), oklch(36% 0.014 260)))"
-    },
-    {
-      "key": "surface.panel.border",
-      "cssVar": "--agentic-panel-border",
-      "type": "border",
-      "value": "var(--agentic-control-border-width) solid var(--agentic-panel-border-color)"
-    },
-    {
-      "key": "surface.panel.radius",
-      "cssVar": "--agentic-panel-radius",
-      "type": "dimension",
-      "value": "8px"
-    },
-    {
-      "key": "control.height",
-      "cssVar": "--agentic-control-height",
-      "type": "dimension",
-      "value": "28px"
-    },
-    {
-      "key": "control.height-touch",
-      "cssVar": "--agentic-control-height-touch",
-      "type": "dimension",
-      "value": "48px"
-    },
-    {
-      "key": "control.padding-inline",
-      "cssVar": "--agentic-control-padding-inline",
-      "type": "dimension",
-      "value": "0.5rem"
-    },
-    {
-      "key": "control.padding-block",
-      "cssVar": "--agentic-control-padding-block",
-      "type": "dimension",
-      "value": "0.25rem"
-    },
-    {
-      "key": "control.radius",
-      "cssVar": "--agentic-control-radius",
-      "type": "dimension",
-      "value": "0.375rem"
-    },
-    {
-      "key": "control.border-width",
-      "cssVar": "--agentic-control-border-width",
-      "type": "dimension",
-      "value": "1px"
-    },
-    {
-      "key": "control.border",
-      "cssVar": "--agentic-control-border",
-      "type": "border",
-      "value": "var(--agentic-control-border-width) solid var(--agentic-base-border, var(--agentic-theme-control-border, var(--agentic-theme-border, ButtonBorder)))"
-    },
-    {
-      "key": "control.focus-width",
-      "cssVar": "--agentic-control-focus-width",
-      "type": "dimension",
-      "value": "2px"
-    },
-    {
-      "key": "control.focus-offset",
-      "cssVar": "--agentic-control-focus-offset",
-      "type": "dimension",
-      "value": "2px"
-    },
-    {
-      "key": "menu.min-width",
-      "cssVar": "--agentic-menu-min-width",
-      "type": "dimension",
-      "value": "14rem"
-    },
-    {
-      "key": "menu.edge-gap",
-      "cssVar": "--agentic-menu-edge-gap",
-      "type": "dimension",
-      "value": "0.5rem"
-    },
-    {
-      "key": "menu.padding",
-      "cssVar": "--agentic-menu-padding",
-      "type": "dimension",
-      "value": "0.25rem"
-    },
-    {
-      "key": "menu.gap",
-      "cssVar": "--agentic-menu-gap",
-      "type": "dimension",
-      "value": "0.25rem"
-    },
-    {
-      "key": "control.active-border-color",
-      "cssVar": "--agentic-control-active-border-color",
-      "type": "themed-color",
-      "value": "light-dark(#3b82f6, #60a5fa)"
-    },
-    {
-      "key": "control.selected.foreground",
-      "cssVar": "--agentic-control-selected-foreground",
-      "type": "themed-color",
-      "value": "light-dark(oklch(48.8% 0.243 264.376), oklch(70.7% 0.165 254.624))"
-    },
-    {
-      "key": "control.hover.background",
-      "cssVar": "--agentic-control-hover-background",
-      "type": "themed-color",
-      "value": "light-dark(#fffbeb, rgb(251 191 36 / 0.16))"
-    },
-    {
-      "key": "control.selected.background",
-      "cssVar": "--agentic-control-selected-background",
-      "type": "themed-color",
-      "value": "light-dark(oklch(97% 0.014 254.604), oklch(37.9% 0.146 265.522 / 0.3))"
-    },
-    {
-      "key": "dashboard.card-gap",
-      "cssVar": "--agentic-dashboard-card-gap",
-      "type": "dimension",
-      "value": "12px"
-    },
-    {
-      "key": "dashboard.section-gap",
-      "cssVar": "--agentic-dashboard-section-gap",
-      "type": "dimension",
-      "value": "1rem"
-    },
-    {
-      "key": "dashboard.inset",
-      "cssVar": "--agentic-dashboard-inset",
-      "type": "dimension",
-      "value": "1.25rem"
-    },
-    {
-      "key": "dashboard.max-width",
-      "cssVar": "--agentic-dashboard-max-width",
-      "type": "dimension",
-      "value": "1420px"
-    },
-    {
-      "key": "dashboard.hero-height",
-      "cssVar": "--agentic-dashboard-hero-height",
-      "type": "dimension",
-      "value": "72px"
-    },
-    {
-      "key": "dashboard.hero-height-wide",
-      "cssVar": "--agentic-dashboard-hero-height-wide",
-      "type": "dimension",
-      "value": "96px"
-    },
-    {
-      "key": "dashboard.breakpoint.medium",
-      "cssVar": "--agentic-dashboard-breakpoint-medium",
-      "type": "dimension",
-      "value": "640px"
-    },
-    {
-      "key": "dashboard.breakpoint.wide",
-      "cssVar": "--agentic-dashboard-breakpoint-wide",
-      "type": "dimension",
-      "value": "1024px"
-    },
-    {
-      "key": "dashboard.primary",
-      "cssVar": "--agentic-dashboard-primary",
-      "type": "themed-color",
-      "value": "light-dark(oklch(48% 0.12 237), oklch(77% 0.14 237))"
-    },
-    {
-      "key": "dashboard.secondary",
-      "cssVar": "--agentic-dashboard-secondary",
-      "type": "themed-color",
-      "value": "light-dark(oklch(49% 0.22 293), oklch(78% 0.15 293))"
-    },
-    {
-      "key": "dashboard.success",
-      "cssVar": "--agentic-dashboard-success",
-      "type": "themed-color",
-      "value": "light-dark(oklch(45% 0.1 165), oklch(76% 0.16 165))"
-    },
-    {
-      "key": "dashboard.warning",
-      "cssVar": "--agentic-dashboard-warning",
-      "type": "themed-color",
-      "value": "light-dark(oklch(48% 0.09 70), oklch(80% 0.14 80))"
-    },
-    {
-      "key": "dashboard.danger",
-      "cssVar": "--agentic-dashboard-danger",
-      "type": "themed-color",
-      "value": "light-dark(oklch(48% 0.19 20), oklch(78% 0.14 20))"
-    },
-    {
-      "key": "dashboard.neutral",
-      "cssVar": "--agentic-dashboard-neutral",
-      "type": "themed-color",
-      "value": "light-dark(oklch(48% 0.03 255), oklch(78% 0.02 255))"
-    },
-    {
-      "key": "dashboard.orange",
-      "cssVar": "--agentic-dashboard-orange",
-      "type": "themed-color",
-      "value": "light-dark(oklch(50% 0.13 45), oklch(79% 0.14 55))"
-    },
-    {
-      "key": "dashboard.pink",
-      "cssVar": "--agentic-dashboard-pink",
-      "type": "themed-color",
-      "value": "light-dark(oklch(48% 0.19 355), oklch(79% 0.13 355))"
-    },
-    {
-      "key": "hover.panel.background",
-      "cssVar": "--agentic-hover-panel-background",
-      "type": "themed-color",
-      "value": "light-dark(#000000, #000000)"
-    },
-    {
-      "key": "hover.text.color",
-      "cssVar": "--agentic-hover-text-color",
-      "type": "themed-color",
-      "value": "light-dark(#ffffff, #ffffff)"
-    },
-    {
-      "key": "hover.label.color",
-      "cssVar": "--agentic-hover-label-color",
-      "type": "themed-color",
-      "value": "light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.8))"
-    },
-    {
-      "key": "hover.width.default",
-      "cssVar": "--agentic-hover-width-default",
-      "type": "dimension",
-      "value": "250px"
-    },
-    {
-      "key": "hover.width.label",
-      "cssVar": "--agentic-hover-width-label",
-      "type": "dimension",
-      "value": "360px"
-    },
-    {
-      "key": "hover.anchor-gap",
-      "cssVar": "--agentic-hover-anchor-gap",
-      "type": "dimension",
-      "value": "4px"
-    },
-    {
-      "key": "hover.edge-gap",
-      "cssVar": "--agentic-hover-edge-gap",
-      "type": "dimension",
-      "value": "8px"
-    },
-    {
-      "key": "hover.padding.inline",
-      "cssVar": "--agentic-hover-padding-inline",
-      "type": "dimension",
-      "value": "8px"
-    },
-    {
-      "key": "hover.padding.block",
-      "cssVar": "--agentic-hover-padding-block",
-      "type": "dimension",
-      "value": "4px"
-    },
-    {
-      "key": "hover.radius",
-      "cssVar": "--agentic-hover-radius",
-      "type": "dimension",
-      "value": "4px"
-    },
-    {
-      "key": "hover.typography.size",
-      "cssVar": "--agentic-hover-font-size",
-      "type": "dimension",
-      "value": "0.75rem"
-    },
-    {
-      "key": "hover.typography.line-height",
-      "cssVar": "--agentic-hover-line-height",
-      "type": "dimension",
-      "value": "1rem"
-    },
-    {
-      "key": "hover.key.max-width",
-      "cssVar": "--agentic-hover-key-max-width",
-      "type": "dimension",
-      "value": "5rem"
-    },
-    {
-      "key": "hover.expanded.max-height",
-      "cssVar": "--agentic-hover-expanded-max-height",
-      "type": "dimension",
-      "value": "13.75rem"
-    },
-    {
-      "key": "hover.layer",
-      "cssVar": "--agentic-hover-layer",
-      "type": "layer",
-      "value": "2147483647"
-    }
+    {"key": "icon.size.compact", "cssVar": "--agentic-icon-size-compact", "type": "dimension", "value": "0.75rem"},
+    {"key": "icon.size.default", "cssVar": "--agentic-icon-size-default", "type": "dimension", "value": "1rem"},
+    {"key": "icon.stroke-width", "cssVar": "--agentic-icon-stroke-width", "type": "number", "value": "1.5"},
+    {"key": "surface.row-height", "cssVar": "--agentic-row-height", "type": "dimension", "value": "38px"},
+    {"key": "surface.row-height-touch", "cssVar": "--agentic-row-height-touch", "type": "dimension", "value": "54px"},
+    {"key": "typography.body.size", "cssVar": "--agentic-font-size-body", "type": "dimension", "value": "0.875rem"},
+    {"key": "typography.body.line-height", "cssVar": "--agentic-line-height-body", "type": "dimension", "value": "1.25rem"},
+    {"key": "typography.family.sans", "cssVar": "--agentic-font-sans", "type": "font-family", "value": "-apple-system, BlinkMacSystemFont, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji"},
+    {"key": "typography.family.mono", "cssVar": "--agentic-font-mono", "type": "font-family", "value": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace"},
+    {"key": "layout.ktv.columns", "cssVar": "--agentic-ktv-columns", "type": "grid-template", "value": "minmax(10.5rem,11rem) 2rem minmax(8.75rem,1fr)"},
+    {"key": "layout.ktv.columns-narrow", "cssVar": "--agentic-ktv-columns-narrow", "type": "grid-template", "value": "minmax(0,1fr) 2rem"},
+    {"key": "layout.ktv.stack-breakpoint", "cssVar": "--agentic-ktv-stack-breakpoint", "type": "dimension", "value": "22.25rem"},
+    {"key": "layout.panel.width", "cssVar": "--agentic-panel-width", "type": "dimension", "value": "26.25rem"},
+    {"key": "layout.panel.main-width", "cssVar": "--agentic-panel-main-width", "type": "responsive-dimension", "value": "80vw"},
+    {"key": "layout.panel.main-width-mobile", "cssVar": "--agentic-panel-main-width-mobile", "type": "responsive-dimension", "value": "96vw"},
+    {"key": "layout.panel.main-max-width", "cssVar": "--agentic-panel-main-max-width", "type": "dimension", "value": "75rem"},
+    {"key": "layout.panel.main-height", "cssVar": "--agentic-panel-main-height", "type": "responsive-dimension", "value": "80vh"},
+    {"key": "layout.panel.main-height-mobile", "cssVar": "--agentic-panel-main-height-mobile", "type": "responsive-dimension", "value": "85vh"},
+    {"key": "layout.panel.main-max-height", "cssVar": "--agentic-panel-main-max-height", "type": "dimension", "value": "50rem"},
+    {"key": "layout.panel.bottom-height", "cssVar": "--agentic-panel-bottom-height", "type": "dimension", "value": "17.5rem"},
+    {"key": "layout.panel.gap", "cssVar": "--agentic-panel-gap", "type": "dimension", "value": "0.75rem"},
+    {"key": "layout.toolbar.overlay-layer", "cssVar": "--agentic-toolbar-overlay-layer", "type": "number", "value": "6000"},
+    {"key": "surface.toolbar.shadow", "cssVar": "--agentic-toolbar-shadow", "type": "shadow", "value": "0 1px 2px rgb(0 0 0 / .04)"},
+    {"key": "surface.panel.background", "cssVar": "--agentic-panel-background", "type": "themed-color", "value": "var(--agentic-theme-panel-bg, light-dark(oklch(100% 0 0), oklch(20% 0.012 260)))"},
+    {"key": "surface.panel.foreground", "cssVar": "--agentic-panel-foreground", "type": "themed-color", "value": "var(--agentic-theme-text-primary, light-dark(oklch(22% 0.018 260), oklch(94% 0.005 260)))"},
+    {"key": "surface.panel.border-color", "cssVar": "--agentic-panel-border-color", "type": "themed-color", "value": "var(--agentic-theme-border, light-dark(oklch(83% 0.012 260), oklch(36% 0.014 260)))"},
+    {"key": "surface.panel.border", "cssVar": "--agentic-panel-border", "type": "border", "value": "var(--agentic-control-border-width) solid var(--agentic-panel-border-color)"},
+    {"key": "surface.panel.radius", "cssVar": "--agentic-panel-radius", "type": "dimension", "value": "8px"},
+    {"key": "control.height", "cssVar": "--agentic-control-height", "type": "dimension", "value": "28px"},
+    {"key": "control.height-touch", "cssVar": "--agentic-control-height-touch", "type": "dimension", "value": "48px"},
+    {"key": "control.padding-inline", "cssVar": "--agentic-control-padding-inline", "type": "dimension", "value": "0.5rem"},
+    {"key": "control.padding-block", "cssVar": "--agentic-control-padding-block", "type": "dimension", "value": "0.25rem"},
+    {"key": "control.radius", "cssVar": "--agentic-control-radius", "type": "dimension", "value": "0.375rem"},
+    {"key": "control.border-width", "cssVar": "--agentic-control-border-width", "type": "dimension", "value": "1px"},
+    {"key": "control.border", "cssVar": "--agentic-control-border", "type": "border", "value": "var(--agentic-control-border-width) solid var(--agentic-theme-control-border)"},
+    {"key": "control.focus-width", "cssVar": "--agentic-control-focus-width", "type": "dimension", "value": "2px"},
+    {"key": "control.focus-offset", "cssVar": "--agentic-control-focus-offset", "type": "dimension", "value": "2px"},
+    {"key": "menu.min-width", "cssVar": "--agentic-menu-min-width", "type": "dimension", "value": "14rem"},
+    {"key": "menu.edge-gap", "cssVar": "--agentic-menu-edge-gap", "type": "dimension", "value": "0.5rem"},
+    {"key": "menu.padding", "cssVar": "--agentic-menu-padding", "type": "dimension", "value": "0.25rem"},
+    {"key": "menu.gap", "cssVar": "--agentic-menu-gap", "type": "dimension", "value": "0.25rem"},
+    {"key": "control.active-border-color", "cssVar": "--agentic-control-active-border-color", "type": "themed-color", "value": "light-dark(#3b82f6, #60a5fa)"},
+    {"key": "control.selected.foreground", "cssVar": "--agentic-control-selected-foreground", "type": "themed-color", "value": "light-dark(oklch(48.8% 0.243 264.376), oklch(70.7% 0.165 254.624))"},
+    {"key": "control.hover.background", "cssVar": "--agentic-control-hover-background", "type": "themed-color", "value": "light-dark(#fffbeb, rgb(251 191 36 / 0.16))"},
+    {"key": "control.selected.background", "cssVar": "--agentic-control-selected-background", "type": "themed-color", "value": "light-dark(oklch(97% 0.014 254.604), oklch(37.9% 0.146 265.522 / 0.3))"},
+    {"key": "dashboard.card-gap", "cssVar": "--agentic-dashboard-card-gap", "type": "dimension", "value": "12px"},
+    {"key": "dashboard.section-gap", "cssVar": "--agentic-dashboard-section-gap", "type": "dimension", "value": "1rem"},
+    {"key": "dashboard.inset", "cssVar": "--agentic-dashboard-inset", "type": "dimension", "value": "1.25rem"},
+    {"key": "dashboard.max-width", "cssVar": "--agentic-dashboard-max-width", "type": "dimension", "value": "1420px"},
+    {"key": "dashboard.hero-height", "cssVar": "--agentic-dashboard-hero-height", "type": "dimension", "value": "72px"},
+    {"key": "dashboard.hero-height-wide", "cssVar": "--agentic-dashboard-hero-height-wide", "type": "dimension", "value": "96px"},
+    {"key": "dashboard.breakpoint.medium", "cssVar": "--agentic-dashboard-breakpoint-medium", "type": "dimension", "value": "640px"},
+    {"key": "dashboard.breakpoint.wide", "cssVar": "--agentic-dashboard-breakpoint-wide", "type": "dimension", "value": "1024px"},
+    {"key": "dashboard.primary", "cssVar": "--agentic-dashboard-primary", "type": "themed-color", "value": "light-dark(oklch(48% 0.12 237), oklch(77% 0.14 237))"},
+    {"key": "dashboard.secondary", "cssVar": "--agentic-dashboard-secondary", "type": "themed-color", "value": "light-dark(oklch(49% 0.22 293), oklch(78% 0.15 293))"},
+    {"key": "dashboard.success", "cssVar": "--agentic-dashboard-success", "type": "themed-color", "value": "light-dark(oklch(45% 0.1 165), oklch(76% 0.16 165))"},
+    {"key": "dashboard.warning", "cssVar": "--agentic-dashboard-warning", "type": "themed-color", "value": "light-dark(oklch(48% 0.09 70), oklch(80% 0.14 80))"},
+    {"key": "dashboard.danger", "cssVar": "--agentic-dashboard-danger", "type": "themed-color", "value": "light-dark(oklch(48% 0.19 20), oklch(78% 0.14 20))"},
+    {"key": "dashboard.neutral", "cssVar": "--agentic-dashboard-neutral", "type": "themed-color", "value": "light-dark(oklch(48% 0.03 255), oklch(78% 0.02 255))"},
+    {"key": "dashboard.orange", "cssVar": "--agentic-dashboard-orange", "type": "themed-color", "value": "light-dark(oklch(50% 0.13 45), oklch(79% 0.14 55))"},
+    {"key": "dashboard.pink", "cssVar": "--agentic-dashboard-pink", "type": "themed-color", "value": "light-dark(oklch(48% 0.19 355), oklch(79% 0.13 355))"},
+    {"key": "hover.panel.background", "cssVar": "--agentic-hover-panel-background", "type": "themed-color", "value": "light-dark(#000000, #000000)"},
+    {"key": "hover.text.color", "cssVar": "--agentic-hover-text-color", "type": "themed-color", "value": "light-dark(#ffffff, #ffffff)"},
+    {"key": "hover.label.color", "cssVar": "--agentic-hover-label-color", "type": "themed-color", "value": "light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.8))"},
+    {"key": "hover.width.default", "cssVar": "--agentic-hover-width-default", "type": "dimension", "value": "250px"},
+    {"key": "hover.width.label", "cssVar": "--agentic-hover-width-label", "type": "dimension", "value": "360px"},
+    {"key": "hover.anchor-gap", "cssVar": "--agentic-hover-anchor-gap", "type": "dimension", "value": "4px"},
+    {"key": "hover.edge-gap", "cssVar": "--agentic-hover-edge-gap", "type": "dimension", "value": "8px"},
+    {"key": "hover.padding.inline", "cssVar": "--agentic-hover-padding-inline", "type": "dimension", "value": "8px"},
+    {"key": "hover.padding.block", "cssVar": "--agentic-hover-padding-block", "type": "dimension", "value": "4px"},
+    {"key": "hover.radius", "cssVar": "--agentic-hover-radius", "type": "dimension", "value": "4px"},
+    {"key": "hover.typography.size", "cssVar": "--agentic-hover-font-size", "type": "dimension", "value": "0.75rem"},
+    {"key": "hover.typography.line-height", "cssVar": "--agentic-hover-line-height", "type": "dimension", "value": "1rem"},
+    {"key": "hover.key.max-width", "cssVar": "--agentic-hover-key-max-width", "type": "dimension", "value": "5rem"},
+    {"key": "hover.expanded.max-height", "cssVar": "--agentic-hover-expanded-max-height", "type": "dimension", "value": "13.75rem"},
+    {"key": "hover.layer", "cssVar": "--agentic-hover-layer", "type": "layer", "value": "2147483647"},
+    {"key": "text.subtle", "cssVar": "--agentic-text-subtle", "type": "themed-color", "value": "light-dark(#5f6776, #8b93a1)"},
+    {"key": "theme.danger", "cssVar": "--agentic-theme-danger", "type": "themed-color", "value": "light-dark(#b91c1c, #f87171)"},
+    {"key": "theme.control-border", "cssVar": "--agentic-theme-control-border", "type": "themed-color", "value": "light-dark(#7888a2, #7f8fa8)"},
+    {"key": "control.focus", "cssVar": "--agentic-control-focus", "type": "reference", "value": "var(--agentic-control-active-border-color)"},
+    {"key": "action.solid.background", "cssVar": "--agentic-action-solid", "type": "themed-color", "value": "light-dark(oklch(54.6% 0.245 262.881), #60a5fa)"},
+    {"key": "action.solid.foreground", "cssVar": "--agentic-on-action-solid", "type": "themed-color", "value": "light-dark(#ffffff, #020617)"},
+    {"key": "intent.primary.text", "cssVar": "--agentic-intent-primary-text", "type": "themed-color", "value": "light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624))"},
+    {"key": "intent.primary.bg", "cssVar": "--agentic-intent-primary-bg", "type": "themed-color", "value": "light-dark(oklch(97% 0.014 254.604), oklch(37.9% 0.146 265.522 / 0.2))"},
+    {"key": "intent.primary.border", "cssVar": "--agentic-intent-primary-border", "type": "themed-color", "value": "light-dark(oklch(62.3% 0.214 259.815), oklch(70.7% 0.165 254.624))"},
+    {"key": "intent.success.text", "cssVar": "--agentic-intent-success-text", "type": "themed-color", "value": "light-dark(oklch(43.2% 0.095 166.913), oklch(90.5% 0.093 164.15))"},
+    {"key": "intent.success.bg", "cssVar": "--agentic-intent-success-bg", "type": "themed-color", "value": "light-dark(oklch(97.9% 0.021 166.113), oklch(37.8% 0.077 168.94 / 0.2))"},
+    {"key": "intent.success.border", "cssVar": "--agentic-intent-success-border", "type": "themed-color", "value": "light-dark(oklch(76.5% 0.177 163.223), oklch(59.6% 0.145 163.225))"},
+    {"key": "intent.info.text", "cssVar": "--agentic-intent-info-text", "type": "themed-color", "value": "light-dark(oklch(42.4% 0.199 265.638), oklch(88.2% 0.059 254.128))"},
+    {"key": "intent.info.bg", "cssVar": "--agentic-intent-info-bg", "type": "themed-color", "value": "light-dark(oklch(97% 0.014 254.604), oklch(37.9% 0.146 265.522 / 0.2))"},
+    {"key": "intent.info.border", "cssVar": "--agentic-intent-info-border", "type": "themed-color", "value": "light-dark(oklch(70.7% 0.165 254.624), oklch(54.6% 0.245 262.881))"},
+    {"key": "intent.example.text", "cssVar": "--agentic-intent-example-text", "type": "themed-color", "value": "light-dark(oklch(39.8% 0.195 277.366), oklch(87% 0.065 274.039))"},
+    {"key": "intent.example.bg", "cssVar": "--agentic-intent-example-bg", "type": "themed-color", "value": "light-dark(oklch(96.2% 0.018 272.314), oklch(35.9% 0.144 278.697 / 0.2))"},
+    {"key": "intent.example.border", "cssVar": "--agentic-intent-example-border", "type": "themed-color", "value": "light-dark(oklch(67.3% 0.182 276.935), oklch(51.1% 0.262 276.966))"},
+    {"key": "intent.neutral.text", "cssVar": "--agentic-intent-neutral-text", "type": "themed-color", "value": "light-dark(oklch(27.9% 0.041 260.031), oklch(92.9% 0.013 255.508))"},
+    {"key": "intent.neutral.bg", "cssVar": "--agentic-intent-neutral-bg", "type": "themed-color", "value": "light-dark(oklch(98.4% 0.003 247.858), oklch(20.8% 0.042 265.755 / 0.2))"},
+    {"key": "intent.neutral.border", "cssVar": "--agentic-intent-neutral-border", "type": "themed-color", "value": "light-dark(oklch(86.9% 0.022 252.894), oklch(44.6% 0.043 257.281))"},
+    {"key": "intent.warning.text", "cssVar": "--agentic-intent-warning-text", "type": "themed-color", "value": "light-dark(oklch(47.3% 0.137 46.201), oklch(92.4% 0.12 95.746))"},
+    {"key": "intent.warning.bg", "cssVar": "--agentic-intent-warning-bg", "type": "themed-color", "value": "light-dark(oklch(98.7% 0.022 95.277), oklch(41.4% 0.112 45.904 / 0.2))"},
+    {"key": "intent.warning.border", "cssVar": "--agentic-intent-warning-border", "type": "themed-color", "value": "light-dark(oklch(82.8% 0.189 84.429), oklch(76.9% 0.188 70.08))"},
+    {"key": "intent.danger.text", "cssVar": "--agentic-intent-danger-text", "type": "themed-color", "value": "light-dark(oklch(50.5% 0.213 27.518), oklch(70.4% 0.191 22.216))"},
+    {"key": "intent.danger.bg", "cssVar": "--agentic-intent-danger-bg", "type": "themed-color", "value": "light-dark(oklch(97.1% 0.013 17.38), oklch(39.6% 0.141 25.723 / 0.2))"},
+    {"key": "intent.danger.border", "cssVar": "--agentic-intent-danger-border", "type": "themed-color", "value": "light-dark(oklch(80.8% 0.114 19.571), oklch(63.7% 0.237 25.331))"},
+    {"key": "status.lilac.text", "cssVar": "--agentic-status-lilac-text", "type": "themed-color", "value": "light-dark(oklch(43.8% 0.218 303.724), oklch(90.2% 0.063 306.703))"},
+    {"key": "status.lilac.bg", "cssVar": "--agentic-status-lilac-bg", "type": "themed-color", "value": "light-dark(oklch(97.7% 0.014 308.299), oklch(38.1% 0.176 304.987 / 0.2))"},
+    {"key": "status.lilac.border", "cssVar": "--agentic-status-lilac-border", "type": "themed-color", "value": "light-dark(oklch(90.2% 0.063 306.703), oklch(49.6% 0.265 301.924))"},
+    {"key": "status.pink.text", "cssVar": "--agentic-status-pink-text", "type": "themed-color", "value": "light-dark(oklch(45.5% 0.188 13.697), oklch(89.2% 0.058 10.001))"},
+    {"key": "status.pink.bg", "cssVar": "--agentic-status-pink-bg", "type": "themed-color", "value": "light-dark(oklch(96.9% 0.015 12.422), oklch(41% 0.159 10.272 / 0.2))"},
+    {"key": "status.pink.border", "cssVar": "--agentic-status-pink-border", "type": "themed-color", "value": "light-dark(oklch(89.2% 0.058 10.001), oklch(51.4% 0.222 16.935))"},
+    {"key": "status.orange.text", "cssVar": "--agentic-status-orange-text", "type": "themed-color", "value": "light-dark(oklch(47% 0.157 37.304), oklch(90.1% 0.076 70.697))"},
+    {"key": "status.orange.bg", "cssVar": "--agentic-status-orange-bg", "type": "themed-color", "value": "light-dark(oklch(98% 0.016 73.684), oklch(40.8% 0.123 38.172 / 0.2))"},
+    {"key": "status.orange.border", "cssVar": "--agentic-status-orange-border", "type": "themed-color", "value": "light-dark(oklch(90.1% 0.076 70.697), oklch(55.3% 0.195 38.402))"},
+    {"key": "layout.floating-panel.layer", "cssVar": "--agentic-floating-panel-layer", "type": "layer", "value": "4"},
+    {"key": "menu.layer", "cssVar": "--agentic-menu-layer", "type": "layer", "value": "2147483000"}
   ]
 }

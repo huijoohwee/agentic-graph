@@ -1,7 +1,7 @@
 {
   "schema": "agentic-design-system/graph-profile/v1",
   "id": "graph",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "candidate",
   "scope": {
     "repository": "github.com/huijoohwee/agentic-graph",
@@ -110,6 +110,7 @@
     {"key":"canvas-bg","cssVar":"--kg-canvas-bg","type":"color","values":{"light":"var(--app-bg)","dark":"var(--app-bg)","black":"var(--app-bg)"}},
     {"key":"canvas-node-stroke","cssVar":"--kg-canvas-node-stroke","type":"color","values":{"light":"#ffffff","dark":"#0b1220","black":"#111111"}},
     {"key":"canvas-edge-stroke","cssVar":"--kg-canvas-edge-stroke","type":"color","values":{"light":"#9ca3af","dark":"#4b5563","black":"#525252"}},
+    {"key":"canvas-edge-stroke-strong","cssVar":"--kg-canvas-edge-stroke-strong","type":"color","values":{"light":"#7c8594","dark":"#667288","black":"#6f6f6f"}},
     {"key":"canvas-accent","cssVar":"--kg-canvas-accent","type":"color","values":{"light":"#3b82f6","dark":"#60a5fa","black":"#60a5fa"}},
     {"key":"canvas-label-halo","cssVar":"--kg-canvas-label-halo","type":"color","values":{"light":"var(--app-bg)","dark":"var(--app-bg)","black":"var(--app-bg)"}},
     {"key":"canvas-label-fill","cssVar":"--kg-canvas-label-fill","type":"color","values":{"light":"#111827","dark":"#e5e7eb","black":"#e5e7eb"}},
