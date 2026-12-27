@@ -13,6 +13,7 @@ import { normalizeWorkspacePath, workspaceDocumentKey } from '@/features/workspa
 import { resolveWorkspaceSourceRootPaths } from '@/features/workspace-fs/workspaceSourceRoots'
 import { readWorkspaceSourceFilesDocsOnlySetting } from '@/lib/workspace/workspaceStoreSyncSettings'
 import { isWorkspaceDocumentCanvasGraphApplyDisabled } from '@/lib/markdown/workspaceDocumentCanvasApplyPolicy'
+import { trackCanvasViewChoice } from '@/lib/canvas/canvasViewChoice'
 import { hashStringToHexSharedContentCached } from '@/lib/hash/textHashCache'
 import { buildScopedGraphSemanticKey } from '@/lib/graph/semanticKey'
 import { isFrontmatterOnlyDoc } from '@/lib/markdown/frontmatter'
@@ -363,6 +364,7 @@ function mergeGraphOwningActiveWorkspaceSourceFiles(
   }
 }
 async function materializeGraphOwningActiveWorkspaceSourceFiles(args: GraphOwningActiveWorkspaceSourceFilesArgs): Promise<MaterializedWorkspaceSourceProof> {
+  const viewChosen = trackCanvasViewChoice()
   const explorerActivePathAtStart = resolveMaterializedWorkspaceActivePath({ explorerActivePath: useMarkdownExplorerStore.getState().activePath })
   mergeGraphOwningActiveWorkspaceSourceFiles(args)
   let expectedSourceText = args.expectedSourceText
@@ -395,7 +397,7 @@ async function materializeGraphOwningActiveWorkspaceSourceFiles(args: GraphOwnin
   await applyWorkspaceImportToCanvas({ fs: args.fs, createdPaths: [args.activePath], opts: {
     workspaceEntries: args.workspaceEntries, sourcesByPath: resolveWorkspaceSourceIndexSnapshot(args.sourcesByPath || undefined),
     premergedSourceFiles: mergedSourceFiles, applyToGraph: true, skipComposedGraphApply: isInitializationWorkspacePath(args.activePath),
-    retryOnInventoryDrift: true,
+    retryOnInventoryDrift: true, viewChosen,
     assertCurrent: () => {
       if (hasMaterializedActivePathDrifted(args.activePath, explorerActivePathAtStart)
         || hasMaterializationDocumentDrifted(args.activePath, document, useGraphStore.getState(), persistedEditorText)) throw staleMaterialization(false, 'graph import authority')
