@@ -18,12 +18,15 @@ export async function testDashboardMarkdownPipeline() {
 let template = '', referenceTemplate = ''
 async function loadTemplateFixture() {
   if (template) return
-  try { referenceTemplate = execFileSync('git', ['-C', resolveSiblingFixturePath('huijoohwee.github.io', '.'), 'show', `${DASHBOARD_TEMPLATE_SOURCE.revision}:${DASHBOARD_TEMPLATE_SOURCE.path}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) }
+  // Read by content: the pinned commits were squashed, so a clone has these bytes but not those commits.
+  const readBlob = (blob: string) => execFileSync('git', ['-C', resolveSiblingFixturePath('huijoohwee.github.io', '.'), 'cat-file', 'blob', blob],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  try { referenceTemplate = readBlob('5518e3a729d6e38a96ccd6a82454e2a09466caac') }
   catch { referenceTemplate = await fetchDashboardTemplate() }
   assert.equal(await fetchDashboardTemplate(async () => new Response(referenceTemplate)), referenceTemplate)
   // Compatibility coverage consumes the immutable previous owner revision, not an authored copy.
   const previous = '3bc612b4e421484a6bf99883a0368073e369f5e4'
-  try { template = execFileSync('git', ['-C', resolveSiblingFixturePath('huijoohwee.github.io', '.'), 'show', `${previous}:${DASHBOARD_TEMPLATE_SOURCE.path}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) }
+  try { template = readBlob('58004b2f53aa9290ab26f7486431958ce3935fa4') }
   catch { const result = await fetch(`https://raw.githubusercontent.com/${DASHBOARD_TEMPLATE_SOURCE.repository}/${previous}/${DASHBOARD_TEMPLATE_SOURCE.path}`, { signal: AbortSignal.timeout(8000) }); assert.ok(result.ok); template = await result.text() }
 }
 const event = { schema: DASHBOARD_EVENT_SCHEMA, sourceId: 'run-1', sequence: 1, observedAt: 1780000000000, complete: false,

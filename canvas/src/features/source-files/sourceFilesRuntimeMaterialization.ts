@@ -19,7 +19,7 @@ import { isFrontmatterOnlyDoc } from '@/lib/markdown/frontmatter'
 import { areSourceFileRecordsEqual, buildSourceFileLifecycleState, canSkipActiveWorkspaceSourceFilesRematerialization, hasExpectedMaterializationSourceText,
   ensureActiveWorkspaceSourceFileEnabled, hasMaterializationDocumentDrifted, readColdStartMaterializationSource, readPassiveMaterializationDocumentText, sameMaterializationSourceIdentities } from '@/features/source-files/sourceFileParsedState'
 import { readActiveWorkspaceSourceFileFallbackText, readWorkspaceActiveDocumentResolvedText, resolveActiveWorkspaceEntriesSnapshot } from '@/features/source-files/sourceFilesRuntimeActive'
-import { hasOnlySafeSourceFileAdditions } from '@/features/source-files/sourceFileMaterializationLifecycle'
+import { hasOnlySafeSourceFileAdditions, readDiscoveredActiveSource } from '@/features/source-files/sourceFileMaterializationLifecycle'
 export { sameMaterializationSourceIdentities } from '@/features/source-files/sourceFileParsedState'
 export function shouldProactivelyReapplyActiveWorkspaceMarkdownDocument(args: {
   activePath: WorkspacePath | null
@@ -455,7 +455,15 @@ export async function materializeActiveWorkspaceEntryIntoSourceFiles(args?: Acti
         current = settled
       }
       let expectedSourceText: string | undefined, fs = args?.fs
-      if (hasMaterializationDocumentDrifted(activePath, initial, current, initialText)
+      const discovered = readDiscoveredActiveSource({ applyToGraph: args?.applyToGraph, activePath, initial, current,
+        activeSourcePath: resolveWorkspaceSourcePathKey(activePath || ''), requestedSourceFiles: retrySources })
+      if (discovered) {
+        // The refresh found the file being opened. Retry from that inventory once the stored bytes confirm it.
+        fs ||= await getWorkspaceFs()
+        if (await fs.readFileText(activePath!) !== discovered.text || useGraphStore.getState().sourceFiles !== current.sourceFiles
+          || hasMaterializationDocumentDrifted(activePath, current, useGraphStore.getState(), discovered.text)
+          || useMarkdownExplorerStore.getState().activePath !== explorer) throw error
+      } else if (hasMaterializationDocumentDrifted(activePath, initial, current, initialText)
         || !sameMaterializationSourceIdentities(request?.sourceFilesSnapshot || before.sourceFiles, current.sourceFiles)) {
         const readConvergence = () => {
           const state = { applyToGraph: args?.applyToGraph, activePath, activeSourcePath: resolveWorkspaceSourcePathKey(activePath || ''),
