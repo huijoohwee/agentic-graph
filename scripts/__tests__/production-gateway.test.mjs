@@ -112,11 +112,14 @@ test('artifact drift and route policy drift refuse admission before replacing co
   await assert.rejects(admitGatewayArtifact({ artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot }), /Gateway redirect rule mismatch/)
 })
 
-function fakeGatewayFetch(content, { wrongCsp = false } = {}) {
+function fakeGatewayFetch(content, { wrongCsp = false, nosniff = 'nosniff, nosniff', indexTarget = '/content/agentic-gateway/' } = {}) {
   return async (urlValue) => {
     const url = new URL(urlValue)
     if (url.pathname === '/agentic-gateway') return new Response(null, { status: 301, headers: { location: '/agentic-gateway/' } })
     if (url.pathname === '/agentic-gateway/__missing-gateway-route__') return new Response('missing', { status: 404 })
+    // As Pages answers: the index file leads to its directory, and repeated headers are joined.
+    if (url.pathname === '/agentic-gateway/index.html') return new Response(null, { status: 308, headers: { location: indexTarget } })
+    if (url.pathname === '/content/agentic-gateway/') return new Response(null, { status: 301, headers: { location: '/agentic-gateway/' } })
     const name = url.pathname === '/agentic-gateway/' ? 'index.html' : url.pathname.slice('/agentic-gateway/'.length)
     const body = content.get(name)
     if (!body) return new Response('missing', { status: 404 })
@@ -126,7 +129,7 @@ function fakeGatewayFetch(content, { wrongCsp = false } = {}) {
           : name.endsWith('.js') ? 'application/javascript; charset=utf-8'
             : name.endsWith('.json') || name.endsWith('.webmanifest') ? 'application/json; charset=utf-8'
               : 'text/plain; charset=utf-8',
-      'x-content-type-options': 'nosniff',
+      'x-content-type-options': nosniff,
       'cache-control': ['index.html', 'manifest.webmanifest', 'sw.js'].includes(name) ? 'no-store, max-age=0' : 'public, max-age=0',
     }
     if (name === 'index.html') headers['content-security-policy'] = wrongCsp ? "default-src 'none'" : AGENTIC_GATEWAY_CSP
@@ -166,6 +169,14 @@ test('live proof binds all pinned files, route headers, and missing-route behavi
     origins: ['https://candidate.example'],
     fetchImpl: fakeGatewayFetch(f.content, { wrongCsp: true }),
   }), /CSP mismatch/)
+  for (const [options, expected] of [
+    [{ nosniff: '' }, /nosniff header missing/], [{ nosniff: 'nosniff, sniff' }, /nosniff header missing/],
+    [{ indexTarget: '/agentic-gateway/index.html' }, /did not settle/], [{ indexTarget: 'https://elsewhere.example/' }, /redirect left/],
+  ]) {
+    await assert.rejects(verifyGatewayRoute({
+      artifactRoot: f.artifactRoot, origins: ['https://candidate.example'], fetchImpl: fakeGatewayFetch(f.content, options),
+    }), expected)
+  }
 })
 
 test('protected Graph release builds the pin, admits before artifact sealing, and gates publication on live proof', async () => {
