@@ -3,12 +3,12 @@
   "profile": {
     "id": "shared-ui",
     "owner": "github.com/huijoohwee/agentic-design-system",
-    "sourceRevision": "da697a9377649e7b35f98fb2136daf5a1f139ee2",
-    "registryRevision": "a7cdec57984141869ec060159c8749f7768bacd9",
+    "sourceRevision": "6d61a8b287bf6ab3b354a967bc7dbfc25d757bb9",
+    "registryRevision": "d55d78fc71c9d7e918b6fd3836f312eee683c761",
     "sourcePath": "site/tokens/shared-ui-profile.json",
-    "sourceSha256": "sha256:293b6e4b4ae5d6b190f637478a22473c63ab0e112b99efe4c442ed984aeaab15",
+    "sourceSha256": "sha256:75a71feaf1b8141f42d7b92357dbc5dbc950250ed156cb849ff6ef5a2efcc1f1",
     "projectionPath": "site/vendor/shared-ui-profile.css",
-    "projectionSha256": "sha256:944ad15b8516dcc9930075d6813da031fc7c77208f8208020f5c1e92c9cb0ffc"
+    "projectionSha256": "sha256:18684ccd9ed1734956c9b3bb478a2b78ea98edbc9f1778cecaac5a112443b9a3"
   },
   "metrics": {
     "rowHeight": 38,
