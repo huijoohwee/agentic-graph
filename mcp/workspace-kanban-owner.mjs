@@ -10,7 +10,7 @@ const TEMP_ROOT = process.env.TMPDIR || process.env.TMP || process.env.TEMP || '
 const LIMIT = 256 * 1024;
 const SHA = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/u;
 const TASK_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u;
-const STATUSES = new Set(['backlog', 'ready', 'doing', 'blocked', 'review', 'done']);
+const STATUSES = new Set(['triage', 'backlog', 'ready', 'doing', 'blocked', 'review', 'done']);
 const fail = (code, message) => { throw Object.assign(new Error(message), { code }); };
 
 function environment() {
@@ -78,7 +78,7 @@ export async function readWorkspaceKanban() {
   return snapshot;
 }
 
-function validateUpdate(request) {
+export function validateUpdate(request) {
   const keys = ['expectedRowRevision', 'expectedSourceRevision', 'id', 'idempotencyKey', 'operation', 'patch'];
   if (!request || typeof request !== 'object' || Array.isArray(request)
     || Object.keys(request).sort().join('\0') !== keys.sort().join('\0') || request.operation !== 'update'
