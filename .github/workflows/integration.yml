@@ -220,6 +220,8 @@ jobs:
           repository: huijoohwee/huijoohwee.github.io
           ref: main
           path: huijoohwee.github.io
+          # Dashboard tests read earlier template versions from this history, not over the network.
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Enforce shared owner reuse
