@@ -71,6 +71,8 @@ const launchBrowser = async (): Promise<Browser> => {
   }
 }
 
+type FramePresenter = { presentVideoFrame(video: HTMLVideoElement, start: () => void): Promise<void> }
+
 const main = async () => {
   const port = Number(readArg('--port') || 5197)
   if (!Number.isInteger(port) || port < 1) throw new Error('--port must be a positive integer')
@@ -84,6 +86,16 @@ const main = async () => {
     // Keep the application's Vite preamble and isolate the job from unrelated startup requests.
     await page.route('**/src/main.tsx', route => route.fulfill({ contentType: 'text/javascript', body: '' }))
     await page.goto(`http://127.0.0.1:${port}/`)
+    await page.evaluate(() => {
+      // `seeked` and `loadeddata` can fire before the frame can be drawn; a canvas then reads transparent black.
+      // Wait for each frame in turn, so that a late callback cannot stand in for the next one.
+      (window as unknown as FramePresenter).presentVideoFrame = (video, start) => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Video frame was not presented')), 10_000)
+        video.onerror = () => { clearTimeout(timer); reject(new Error('Could not decode recorded fixture')) }
+        video.requestVideoFrameCallback(() => { clearTimeout(timer); resolve() })
+        start()
+      })
+    })
     const runNode = await page.evaluateHandle(async () => {
       const base = '/src/features/html-video-renderer/'
       const { runHtmlVideoFlowNode } = await import(base + 'htmlVideoFlowNode.ts')
@@ -143,9 +155,7 @@ const main = async () => {
       const result = await run(html, 3000, 8)
       if (!result.ok) throw Error(JSON.stringify(result))
       const video = document.createElement('video')
-      const ready = new Promise<void>((done, fail) => { video.onloadeddata = () => done(); video.onerror = fail })
-      video.src = URL.createObjectURL(result.blob)
-      await ready
+      await (window as unknown as FramePresenter).presentVideoFrame(video, () => { video.src = URL.createObjectURL(result.blob) })
       if (video.videoWidth !== 320 || video.videoHeight !== 180) throw Error('Wrong invitation dimensions')
       const frame = document.createElement('iframe')
       frame.id = 'invitation-preview'
@@ -161,9 +171,7 @@ const main = async () => {
       await page.evaluate(async ({ media, seconds }) => {
         const scene = media.frame.contentWindow as Window & {__agenticGraphRenderFrame(ms: number): Promise<void>}
         await scene.__agenticGraphRenderFrame(seconds * 1000)
-        const seeked = new Promise<void>(done => { media.video.onseeked = () => done() })
-        media.video.currentTime = seconds
-        await seeked
+        await (window as unknown as FramePresenter).presentVideoFrame(media.video, () => { media.video.currentTime = seconds })
       }, {media, seconds})
       const png = await page.locator('#invitation-preview').screenshot()
       await page.evaluate(async ({ media, seconds, png }) => {
@@ -237,20 +245,14 @@ const main = async () => {
       }
       if (!result.ok) throw new Error(JSON.stringify(result))
       const video = document.createElement('video')
-      const loaded = new Promise<void>((resolve, reject) => {
-        video.onloadeddata = () => resolve()
-        video.onerror = () => reject(new Error('Could not decode recorded fixture'))
-      })
-      video.src = URL.createObjectURL(result.blob)
+      const presenter = window as unknown as FramePresenter
       const samples: number[][] = []
       const timestamps = [0.1, 0.58]
       try {
-        await loaded
+        await presenter.presentVideoFrame(video, () => { video.src = URL.createObjectURL(result.blob) })
         const pixels = document.createElement('canvas').getContext('2d')!
         for (const time of timestamps) {
-          const seeked = new Promise<void>(resolve => { video.onseeked = () => resolve() })
-          video.currentTime = time
-          await seeked
+          await presenter.presentVideoFrame(video, () => { video.currentTime = time })
           pixels.drawImage(video, 0, 0)
           samples.push(Array.from(pixels.getImageData(32, 32, 1, 1).data).slice(0, 3))
         }
