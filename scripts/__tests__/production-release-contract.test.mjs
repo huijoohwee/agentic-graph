@@ -470,21 +470,10 @@ test('the mirror pull request is opened by the bot and still needs a human appro
 test('mirror publication waits for its required check to appear before merge', () => {
   const deployJob = releaseWorkflow.slice(releaseWorkflow.indexOf('\n  deploy:'))
   const publishStep = fs.readFileSync(path.resolve(repoRoot, 'scripts', 'publish-production-mirror.sh'), 'utf8')
-  const checkNameIndex = publishStep.indexOf('mirror_check_name="Runtime Readiness Gate"')
-  const checkDiscoveryIndex = publishStep.indexOf('for attempt in $(seq 1 60); do')
-  const checkWatchIndex = publishStep.indexOf('gh pr checks "$url" --repo huijoohwee/huijoohwee --required --watch --interval 5')
-  const baseCheckIndex = publishStep.indexOf('mirror_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,baseRefOid,headRefOid,state')
-  const mergeIndex = publishStep.indexOf('gh pr merge "$url" --repo huijoohwee/huijoohwee --squash --delete-branch')
-  const mergedPrCheckIndex = publishStep.indexOf('merged_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,headRefOid,mergeCommit,state')
-  assert.ok(checkNameIndex >= 0)
-  assert.ok(checkDiscoveryIndex > checkNameIndex)
+  assertInOrder(publishStep, ['mirror_check_name="Runtime Readiness Gate"', 'for attempt in $(seq 1 60); do', 'gh pr checks "$url" --repo huijoohwee/huijoohwee --required --watch --interval 5', 'mirror_pr_state="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json baseRefName,baseRefOid,headRefOid,state', 'gh pr merge "$url" --repo huijoohwee/huijoohwee --squash --delete-branch'])
   assert.match(publishStep, /select\(\.name == "Runtime Readiness Gate"\)/)
   assert.match(publishStep, /Mirror PR did not report required check: \$mirror_check_name/)
   assert.doesNotMatch(publishStep, /Mirror PR has no reported checks; continuing/)
-  assert.match(publishStep, /gh pr checks "\$url" --repo huijoohwee\/huijoohwee --required --watch --interval 5/)
-  assert.ok(checkWatchIndex > checkDiscoveryIndex)
-  assert.ok(baseCheckIndex > checkWatchIndex)
-  assert.ok(mergeIndex > baseCheckIndex)
   assertIncludes(publishStep, [
     "if [ \"$mirror_base_ref\" != 'main' ]",
     'if [ "$mirror_verified_head_sha" != "$mirror_head_sha" ]',
