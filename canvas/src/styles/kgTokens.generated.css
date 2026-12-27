@@ -1,4 +1,4 @@
-/* Generated from agentic-design-system Graph profile; origin agentic-graph@746dd7042a23c4b64492026d41a4c2819f477cb9; profile sha256 c3d425ae650d22d2cf34612c816c4a34f28f6c3c7b88a001e3e65a1526f849cf. Do not edit. */
+/* Generated from agentic-design-system Graph profile; origin agentic-graph@746dd7042a23c4b64492026d41a4c2819f477cb9; profile sha256 6ee8a528c69d1f299a5b1a6dc5695bb81efa7770dd96c58dab4ace8de14daca6. Do not edit. */
 :root {
   --kg-font-sans: var(--agentic-font-sans);
   --kg-font-mono: var(--agentic-font-mono);
@@ -51,6 +51,7 @@
   --kg-canvas-bg: var(--app-bg);
   --kg-canvas-node-stroke: #ffffff;
   --kg-canvas-edge-stroke: #9ca3af;
+  --kg-canvas-edge-stroke-strong: #7c8594;
   --kg-canvas-accent: #3b82f6;
   --kg-canvas-label-halo: var(--app-bg);
   --kg-canvas-label-fill: #111827;
@@ -162,6 +163,7 @@
   --kg-table-row-related-bg: rgba(96, 165, 250, 0.08);
   --kg-canvas-node-stroke: #0b1220;
   --kg-canvas-edge-stroke: #4b5563;
+  --kg-canvas-edge-stroke-strong: #667288;
   --kg-canvas-accent: #60a5fa;
   --kg-canvas-label-fill: #e5e7eb;
   --kg-canvas-grid-minor: #f3f4f6;
@@ -198,6 +200,7 @@
   --kg-table-row-hover-bg: rgba(23, 23, 23, 0.9);
   --kg-canvas-node-stroke: #111111;
   --kg-canvas-edge-stroke: #525252;
+  --kg-canvas-edge-stroke-strong: #6f6f6f;
   --kg-media-panel-bg: #0a0a0a;
   --kg-media-panel-header-bg: rgba(23, 23, 23, 0.85);
   --kg-statusbar-bg: rgba(23, 23, 23, 0.9);
