@@ -1,5 +1,6 @@
 import type { SourceFile } from '@/hooks/store/types'
-import { areSourceFileRecordsEqual } from '@/features/source-files/sourceFileParsedState'
+import { matchesMarkdownDocumentPath } from 'grph-shared/markdown/documentPath'
+import { areSourceFileRecordsEqual, hasMaterializationDocumentDrifted } from '@/features/source-files/sourceFileParsedState'
 
 /** Allows only appended, distinct records after a document-owned lifecycle operation. */
 export function hasOnlySafeSourceFileAdditions(args: {
@@ -24,4 +25,32 @@ export function hasOnlySafeSourceFileAdditions(args: {
     if (path) knownPaths.add(path)
   }
   return true
+}
+
+type DiscoverySnapshot = { sourceFiles: SourceFile[]; markdownDocumentName?: string | null; markdownDocumentText?: string | null }
+
+/**
+ * Returns the requested file when an inventory refresh found it during its own passive open, and changed nothing else.
+ * The refresh keeps the list sorted, so the new record can be at any position.
+ */
+export function readDiscoveredActiveSource(args: {
+  applyToGraph?: boolean
+  activePath: string | null
+  activeSourcePath: string
+  requestedSourceFiles: SourceFile[]
+  initial: DiscoverySnapshot
+  current: DiscoverySnapshot
+}): SourceFile | null {
+  const { activePath, activeSourcePath, requestedSourceFiles: before, initial, current } = args
+  if (args.applyToGraph === true || !activePath || current.sourceFiles.length !== before.length + 1) return null
+  // An open or unnamed draft keeps its authority.
+  const priorName = String(initial.markdownDocumentName || '').trim()
+  if (priorName ? matchesMarkdownDocumentPath(activePath, priorName) : !!initial.markdownDocumentText) return null
+  const active = current.sourceFiles.filter(file => file.source?.path === activeSourcePath)
+  const peers = current.sourceFiles.filter(file => file.source?.path !== activeSourcePath)
+  if (active.length !== 1 || !active[0]!.id || typeof active[0]!.text !== 'string'
+    || peers.some(file => file.id === active[0]!.id)
+    || peers.some((file, index) => !areSourceFileRecordsEqual(before[index], file))
+    || hasMaterializationDocumentDrifted(activePath, initial, current, active[0]!.text)) return null
+  return active[0]!
 }
