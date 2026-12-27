@@ -9,6 +9,7 @@ import { createPagesMirrorFileOperations } from './pages-mirror-file-operations.
 import { buildAgentReadyHeaders } from './pages-mirror-headers.mjs'
 import { createPagesMirrorLegacyCleanup } from './pages-mirror-legacy-cleanup.mjs'
 import { buildAgenticGraphRedirects } from './production-pages-routing.mjs'
+import { assertPagesRuleLimits } from './lib/pages-rule-limits.mjs'
 import { applyAgenticBaseDemoSync, planAgenticBaseDemoSync } from './sync-agentic-base-demo.mjs'
 import { planSheetsSync, applySheetsSync } from './production-sheets.mjs'
 import { offlinePrecacheEntries } from '../canvas/vitePythonLearningOffline.mjs'
@@ -343,6 +344,7 @@ export const runPagesMirrorSync = async ({ checkMode = false } = {}) => {
     productionRuntimeReadinessHeaderLines,
   })
   const headersNeedUpdate = nextHeaders !== existingHeaders
+  assertPagesRuleLimits({ redirects: nextRedirects, headers: nextHeaders })
   const runtimeReadinessPathsNeedingUpdate = await findRuntimeReadinessPathsNeedingUpdate(runtimeReadiness)
   const hasDrift = [
     filesToCopy, rootManagedFilesToCopy, filesToRemove, publicFilesToCopy, publicRootManagedFilesToCopy,
