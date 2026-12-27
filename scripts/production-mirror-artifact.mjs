@@ -18,9 +18,7 @@ import { assertSafeRoot, normalizeGitRelativePath, normalizeRelativePath,
   parseNulTerminatedGitPaths, resolveWithin } from './production-mirror-artifact-paths.mjs'
 import { XR_V2_LEGACY_MIRROR_RELATIVE_PATHS,
   XR_V2_LEGACY_MIRROR_SHA256_BY_PATH } from './xr-v2/production-publish-contract.mjs'
-
 import { productionMirrorArtifactEntries, productionMirrorArtifactManifestName } from './production-mirror-artifact-entries.mjs'
-import { expectedDeploymentCommit, isPublishedMirrorRevision } from './lib/published-mirror-revision.mjs'
 export { productionMirrorArtifactEntries, productionMirrorArtifactManifestName }
 const productionMirrorArtifactDeletionEntries = new Set(['index.html', ...XR_V2_LEGACY_MIRROR_RELATIVE_PATHS])
 const manifestSchema = 'agentic-graph-production-mirror-artifact/v1'
@@ -253,13 +251,15 @@ const normalizePriorRollbackRecapture = value => {
   return { schema: value.schema, rollbackIdentity: identity, capturedAt }
 }
 
+// Releases deploy the mirror commit their publication receipt fingerprints; earlier ones deployed the Graph commit.
+export const expectedDeploymentCommit = ({ publication, repository, revision, sourceRevision }) => digestValue({ repository, revision, candidateDigest: publication.candidateDigest, liveVerificationReceiptDigest: publication.liveVerificationReceiptDigest }) === publication.publicationIdentitiesDigest ? revision : sourceRevision
 export const assertSuccessfulReleaseMirrorIdentity = ({
   currentMirror, firstPagesCapturedAt, publication, integration, deployment, stateReceipt,
   previousRollbackRecapture = null, mirrorDescendantProof = null,
 }) => {
-  const identity = { digest: digestValue, publication, repository: currentMirror.repository }
+  const deployed = (revision, sourceRevision = null) => expectedDeploymentCommit({ publication, repository: currentMirror.repository, revision, sourceRevision })
   const descendantRequested = previousRollbackRecapture !== null || mirrorDescendantProof !== null
-  if (isPublishedMirrorRevision({ ...identity, revision: currentMirror.revision })) {
+  if (deployed(currentMirror.revision) !== null) {
     if (descendantRequested) throw new Error('canonical descendant mirror proof is not applicable to an exact publication mirror')
     return
   }
@@ -274,14 +274,14 @@ export const assertSuccessfulReleaseMirrorIdentity = ({
     throw new Error('canonical descendant mirror proof is outside the closed PR54 GameXR transition')
   }
   const expectedPages = { deploymentId: deployment.immutableDeploymentId, deploymentOrigin: deployment.immutableDeploymentOrigin,
-    deploymentCommitRevision: expectedDeploymentCommit({ ...identity, revision: previous.rollbackIdentity.pages.deploymentCommitRevision, sourceRevision: integration.sourceRevision }), sourceRevision: integration.sourceRevision }
+    deploymentCommitRevision: deployed(previous.rollbackIdentity.pages.deploymentCommitRevision, integration.sourceRevision), sourceRevision: integration.sourceRevision }
   const expectedD1 = { stateContractDigest: stateReceipt.stateContractDigest, readbackDigest: stateReceipt.readbackDigest,
     counts: stateReceipt.observedCounts }
   if (canonicalJson(previous.rollbackIdentity.pages) !== canonicalJson(expectedPages)
       || canonicalJson(previous.rollbackIdentity.d1) !== canonicalJson(expectedD1)) throw new Error('previous rollback recapture drifted from the production-complete carrier')
   if (previous.rollbackIdentity.mirror.repository !== currentMirror.repository || proof.repository !== currentMirror.repository
       || proof.baseRevision !== previous.rollbackIdentity.mirror.revision || proof.descendantRevision !== currentMirror.revision) throw new Error('canonical descendant mirror proof drifted from the old and current mirror identities')
-  if (!isPublishedMirrorRevision({ ...identity, revision: previous.rollbackIdentity.mirror.revision })) throw new Error('previous rollback mirror did not originate from the terminal publication receipt')
+  if (deployed(previous.rollbackIdentity.mirror.revision) === null) throw new Error('previous rollback mirror did not originate from the terminal publication receipt')
   if (Date.parse(previous.capturedAt) > Date.parse(firstPagesCapturedAt)) throw new Error('previous rollback recapture cannot follow the descendant observation')
   if (Date.parse(proof.protectedPullRequest.mergedAt) > Date.parse(firstPagesCapturedAt)) throw new Error('canonical mirror descendant was not merged before the first observation')
 }
