@@ -1,7 +1,7 @@
 {
   "schema": "agentic-design-system/shared-ui-profile/v1",
   "id": "shared-ui",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "status": "candidate",
   "scope": {
     "repository": "github.com/huijoohwee/agentic-design-system",
@@ -218,7 +218,7 @@
       "key": "control.border",
       "cssVar": "--agentic-control-border",
       "type": "border",
-      "value": "var(--agentic-control-border-width) solid var(--agentic-base-border, var(--agentic-theme-control-border, var(--agentic-theme-border, ButtonBorder)))"
+      "value": "var(--agentic-control-border-width) solid var(--agentic-theme-control-border)"
     },
     {
       "key": "control.focus-width",
@@ -465,6 +465,234 @@
       "cssVar": "--agentic-hover-layer",
       "type": "layer",
       "value": "2147483647"
+    },
+    {
+      "key": "text.subtle",
+      "cssVar": "--agentic-text-subtle",
+      "type": "themed-color",
+      "value": "light-dark(#5f6776, #8b93a1)"
+    },
+    {
+      "key": "theme.danger",
+      "cssVar": "--agentic-theme-danger",
+      "type": "themed-color",
+      "value": "light-dark(#b91c1c, #f87171)"
+    },
+    {
+      "key": "theme.control-border",
+      "cssVar": "--agentic-theme-control-border",
+      "type": "themed-color",
+      "value": "light-dark(#7888a2, #7f8fa8)"
+    },
+    {
+      "key": "control.focus",
+      "cssVar": "--agentic-control-focus",
+      "type": "reference",
+      "value": "var(--agentic-control-active-border-color)"
+    },
+    {
+      "key": "action.solid.background",
+      "cssVar": "--agentic-action-solid",
+      "type": "themed-color",
+      "value": "light-dark(oklch(54.6% 0.245 262.881), #60a5fa)"
+    },
+    {
+      "key": "action.solid.foreground",
+      "cssVar": "--agentic-on-action-solid",
+      "type": "themed-color",
+      "value": "light-dark(#ffffff, #020617)"
+    },
+    {
+      "key": "intent.primary.text",
+      "cssVar": "--agentic-intent-primary-text",
+      "type": "themed-color",
+      "value": "light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624))"
+    },
+    {
+      "key": "intent.primary.bg",
+      "cssVar": "--agentic-intent-primary-bg",
+      "type": "themed-color",
+      "value": "light-dark(oklch(97% 0.014 254.604), oklch(37.9% 0.146 265.522 / 0.2))"
+    },
+    {
+      "key": "intent.primary.border",
+      "cssVar": "--agentic-intent-primary-border",
+      "type": "themed-color",
+      "value": "light-dark(oklch(62.3% 0.214 259.815), oklch(70.7% 0.165 254.624))"
+    },
+    {
+      "key": "intent.success.text",
+      "cssVar": "--agentic-intent-success-text",
+      "type": "themed-color",
+      "value": "light-dark(oklch(43.2% 0.095 166.913), oklch(90.5% 0.093 164.15))"
+    },
+    {
+      "key": "intent.success.bg",
+      "cssVar": "--agentic-intent-success-bg",
+      "type": "themed-color",
+      "value": "light-dark(oklch(97.9% 0.021 166.113), oklch(37.8% 0.077 168.94 / 0.2))"
+    },
+    {
+      "key": "intent.success.border",
+      "cssVar": "--agentic-intent-success-border",
+      "type": "themed-color",
+      "value": "light-dark(oklch(76.5% 0.177 163.223), oklch(59.6% 0.145 163.225))"
+    },
+    {
+      "key": "intent.info.text",
+      "cssVar": "--agentic-intent-info-text",
+      "type": "themed-color",
+      "value": "light-dark(oklch(42.4% 0.199 265.638), oklch(88.2% 0.059 254.128))"
+    },
+    {
+      "key": "intent.info.bg",
+      "cssVar": "--agentic-intent-info-bg",
+      "type": "themed-color",
+      "value": "light-dark(oklch(97% 0.014 254.604), oklch(37.9% 0.146 265.522 / 0.2))"
+    },
+    {
+      "key": "intent.info.border",
+      "cssVar": "--agentic-intent-info-border",
+      "type": "themed-color",
+      "value": "light-dark(oklch(70.7% 0.165 254.624), oklch(54.6% 0.245 262.881))"
+    },
+    {
+      "key": "intent.example.text",
+      "cssVar": "--agentic-intent-example-text",
+      "type": "themed-color",
+      "value": "light-dark(oklch(39.8% 0.195 277.366), oklch(87% 0.065 274.039))"
+    },
+    {
+      "key": "intent.example.bg",
+      "cssVar": "--agentic-intent-example-bg",
+      "type": "themed-color",
+      "value": "light-dark(oklch(96.2% 0.018 272.314), oklch(35.9% 0.144 278.697 / 0.2))"
+    },
+    {
+      "key": "intent.example.border",
+      "cssVar": "--agentic-intent-example-border",
+      "type": "themed-color",
+      "value": "light-dark(oklch(67.3% 0.182 276.935), oklch(51.1% 0.262 276.966))"
+    },
+    {
+      "key": "intent.neutral.text",
+      "cssVar": "--agentic-intent-neutral-text",
+      "type": "themed-color",
+      "value": "light-dark(oklch(27.9% 0.041 260.031), oklch(92.9% 0.013 255.508))"
+    },
+    {
+      "key": "intent.neutral.bg",
+      "cssVar": "--agentic-intent-neutral-bg",
+      "type": "themed-color",
+      "value": "light-dark(oklch(98.4% 0.003 247.858), oklch(20.8% 0.042 265.755 / 0.2))"
+    },
+    {
+      "key": "intent.neutral.border",
+      "cssVar": "--agentic-intent-neutral-border",
+      "type": "themed-color",
+      "value": "light-dark(oklch(86.9% 0.022 252.894), oklch(44.6% 0.043 257.281))"
+    },
+    {
+      "key": "intent.warning.text",
+      "cssVar": "--agentic-intent-warning-text",
+      "type": "themed-color",
+      "value": "light-dark(oklch(47.3% 0.137 46.201), oklch(92.4% 0.12 95.746))"
+    },
+    {
+      "key": "intent.warning.bg",
+      "cssVar": "--agentic-intent-warning-bg",
+      "type": "themed-color",
+      "value": "light-dark(oklch(98.7% 0.022 95.277), oklch(41.4% 0.112 45.904 / 0.2))"
+    },
+    {
+      "key": "intent.warning.border",
+      "cssVar": "--agentic-intent-warning-border",
+      "type": "themed-color",
+      "value": "light-dark(oklch(82.8% 0.189 84.429), oklch(76.9% 0.188 70.08))"
+    },
+    {
+      "key": "intent.danger.text",
+      "cssVar": "--agentic-intent-danger-text",
+      "type": "themed-color",
+      "value": "light-dark(oklch(50.5% 0.213 27.518), oklch(70.4% 0.191 22.216))"
+    },
+    {
+      "key": "intent.danger.bg",
+      "cssVar": "--agentic-intent-danger-bg",
+      "type": "themed-color",
+      "value": "light-dark(oklch(97.1% 0.013 17.38), oklch(39.6% 0.141 25.723 / 0.2))"
+    },
+    {
+      "key": "intent.danger.border",
+      "cssVar": "--agentic-intent-danger-border",
+      "type": "themed-color",
+      "value": "light-dark(oklch(80.8% 0.114 19.571), oklch(63.7% 0.237 25.331))"
+    },
+    {
+      "key": "status.lilac.text",
+      "cssVar": "--agentic-status-lilac-text",
+      "type": "themed-color",
+      "value": "light-dark(oklch(43.8% 0.218 303.724), oklch(90.2% 0.063 306.703))"
+    },
+    {
+      "key": "status.lilac.bg",
+      "cssVar": "--agentic-status-lilac-bg",
+      "type": "themed-color",
+      "value": "light-dark(oklch(97.7% 0.014 308.299), oklch(38.1% 0.176 304.987 / 0.2))"
+    },
+    {
+      "key": "status.lilac.border",
+      "cssVar": "--agentic-status-lilac-border",
+      "type": "themed-color",
+      "value": "light-dark(oklch(90.2% 0.063 306.703), oklch(49.6% 0.265 301.924))"
+    },
+    {
+      "key": "status.pink.text",
+      "cssVar": "--agentic-status-pink-text",
+      "type": "themed-color",
+      "value": "light-dark(oklch(45.5% 0.188 13.697), oklch(89.2% 0.058 10.001))"
+    },
+    {
+      "key": "status.pink.bg",
+      "cssVar": "--agentic-status-pink-bg",
+      "type": "themed-color",
+      "value": "light-dark(oklch(96.9% 0.015 12.422), oklch(41% 0.159 10.272 / 0.2))"
+    },
+    {
+      "key": "status.pink.border",
+      "cssVar": "--agentic-status-pink-border",
+      "type": "themed-color",
+      "value": "light-dark(oklch(89.2% 0.058 10.001), oklch(51.4% 0.222 16.935))"
+    },
+    {
+      "key": "status.orange.text",
+      "cssVar": "--agentic-status-orange-text",
+      "type": "themed-color",
+      "value": "light-dark(oklch(47% 0.157 37.304), oklch(90.1% 0.076 70.697))"
+    },
+    {
+      "key": "status.orange.bg",
+      "cssVar": "--agentic-status-orange-bg",
+      "type": "themed-color",
+      "value": "light-dark(oklch(98% 0.016 73.684), oklch(40.8% 0.123 38.172 / 0.2))"
+    },
+    {
+      "key": "status.orange.border",
+      "cssVar": "--agentic-status-orange-border",
+      "type": "themed-color",
+      "value": "light-dark(oklch(90.1% 0.076 70.697), oklch(55.3% 0.195 38.402))"
+    },
+    {
+      "key": "layout.floating-panel.layer",
+      "cssVar": "--agentic-floating-panel-layer",
+      "type": "layer",
+      "value": "4"
+    },
+    {
+      "key": "menu.layer",
+      "cssVar": "--agentic-menu-layer",
+      "type": "layer",
+      "value": "2147483000"
     }
   ]
 }
