@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-: "${RELEASE_SHA:?}" "${PRODUCTION_CANDIDATE_DIGEST:?}" "${HUIJOOHWEE_PUSH_TOKEN:?}"
+: "${RELEASE_SHA:?}" "${PRODUCTION_CANDIDATE_DIGEST:?}" "${HUIJOOHWEE_PUSH_TOKEN:?}" "${MIRROR_PR_AUTHOR_TOKEN:?}" "${MIRROR_PR_AUTHOR:?}"
 : "${GITHUB_REPOSITORY:?}" "${GITHUB_RUN_ID:?}" "${GITHUB_RUN_ATTEMPT:?}" "${GITHUB_SERVER_URL:?}" "${GITHUB_OUTPUT:?}" "${RUNNER_TEMP:?}"
 printf '%s\n' publication > "$RUNNER_TEMP/release-stage.txt"
 git config user.name 'agentic-graph-release[bot]'
@@ -18,7 +18,10 @@ printf '%s\n' "Promote the generated agentic-graph production mirror for \`$RELE
 git commit -m "chore(release): promote agentic-graph ${RELEASE_SHA:0:12}"
 mirror_head_sha="$(git rev-parse HEAD)"
 git push origin "HEAD:refs/heads/$branch"
-url="$(gh pr create --repo huijoohwee/huijoohwee --base main --head "$branch" --title "$title" --body-file "$body_file")"
+# GitHub refuses a review by the author. The bot opens the pull request so the repository owner can give it.
+url="$(GH_TOKEN="$MIRROR_PR_AUTHOR_TOKEN" gh pr create --repo huijoohwee/huijoohwee --base main --head "$branch" --title "$title" --body-file "$body_file")"
+test "$(gh pr view "$url" --repo huijoohwee/huijoohwee --json author --jq .author.login)" = "app/$MIRROR_PR_AUTHOR"
+echo "Mirror PR awaiting its required human review: $url"
 mirror_check_name="Runtime Readiness Gate"
 for attempt in $(seq 1 60); do
   check_count="$(gh pr view "$url" --repo huijoohwee/huijoohwee --json statusCheckRollup --jq '[.statusCheckRollup[]? | select(.name == "Runtime Readiness Gate")] | length')"

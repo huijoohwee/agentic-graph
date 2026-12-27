@@ -455,6 +455,18 @@ test('returning-user cache proof forwards the requested stale revision', async (
     scope: 'agentic-graph',
   })
 })
+test('the mirror pull request is opened by the bot and still needs a human approval', () => {
+  const deployJob = releaseWorkflow.slice(releaseWorkflow.indexOf('\n  deploy:'))
+  const mintStep = workflowStep(deployJob, 'Mint mirror pull request author token')
+  assert.match(mintStep, /uses: actions\/create-github-app-token@[0-9a-f]{40}/)
+  assertIncludes(mintStep, ['secrets.AOS_FLEET_PIN_APP_PRIVATE_KEY', 'repositories: huijoohwee,', 'permission-contents: read', 'permission-pull-requests: write'])
+  assert.equal(releaseWorkflow.split('AOS_FLEET_PIN_APP_PRIVATE_KEY').length, 2, 'only the protected mint step may read the key')
+  assertInOrder(deployJob, ['name: Prewarm returning GameXR browser', 'name: Mint mirror pull request author token', 'name: Publish exact mirror through protected Git PR'])
+  const publisher = fs.readFileSync(path.resolve(repoRoot, 'scripts', 'publish-production-mirror.sh'), 'utf8')
+  assert.equal(publisher.split('GH_TOKEN="$MIRROR_PR_AUTHOR_TOKEN"').length, 2, 'the bot token only opens the pull request')
+  assertInOrder(publisher, ['GH_TOKEN="$MIRROR_PR_AUTHOR_TOKEN" gh pr create', '= "app/$MIRROR_PR_AUTHOR"', `test "$review_decision" = 'APPROVED'`, 'gh pr merge "$url"'])
+  assertExcludes(publisher, ['gh pr review', '/reviews', '--admin'])
+})
 test('mirror publication waits for its required check to appear before merge', () => {
   const deployJob = releaseWorkflow.slice(releaseWorkflow.indexOf('\n  deploy:'))
   const publishStep = fs.readFileSync(path.resolve(repoRoot, 'scripts', 'publish-production-mirror.sh'), 'utf8')
