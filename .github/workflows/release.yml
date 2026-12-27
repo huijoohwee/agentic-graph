@@ -257,10 +257,14 @@ jobs:
           node ./scripts/travel-mesh-release.mjs preflight --source-sha "$RELEASE_SHA" --candidate-digest "$PRODUCTION_LIFECYCLE_CANDIDATE_DIGEST" --authorization "$RUNNER_TEMP/production-lifecycle/consumed-human-authorization-receipt.json" --output "$RUNNER_TEMP/travel-mesh-preflight.json" --github-output
       - { name: Prewarm returning-user service worker profile, working-directory: agentic-graph, env: { PRODUCTION_SW_PROFILE_ORIGIN: '${{ steps.previous.outputs.production_origin }}', PRODUCTION_SW_PROFILE_DIR: '${{ runner.temp }}/agentic-graph-production-sw-profile', PRODUCTION_SW_EVIDENCE_PATH: '${{ runner.temp }}/agentic-graph-production-sw-evidence.json', PRODUCTION_BROWSER_HEADLESS: 'false' }, run: 'timeout --foreground --kill-after=30s 8m xvfb-run --auto-servernum npm run production:sw-upgrade:prewarm' }
       - { name: Prewarm returning GameXR browser, working-directory: agentic-graph, run: 'node scripts/production-gamexr.mjs prewarm' }
+      - name: Mint mirror pull request author token
+        id: mirror_author
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with: { client-id: Iv23liIELlqNTzIWozxY, private-key: '${{ secrets.AOS_FLEET_PIN_APP_PRIVATE_KEY }}', owner: huijoohwee, repositories: huijoohwee, permission-contents: read, permission-pull-requests: write }
       - name: Publish exact mirror through protected Git PR
         id: publish_mirror
         working-directory: huijoohwee
-        env: { DOCS_REVISION: '${{ needs.verify.outputs.docs_revision }}', HUIJOOHWEE_PUSH_TOKEN: '${{ secrets.HUIJOOHWEE_PUSH_TOKEN }}' }
+        env: { DOCS_REVISION: '${{ needs.verify.outputs.docs_revision }}', HUIJOOHWEE_PUSH_TOKEN: '${{ secrets.HUIJOOHWEE_PUSH_TOKEN }}', MIRROR_PR_AUTHOR_TOKEN: '${{ steps.mirror_author.outputs.token }}', MIRROR_PR_AUTHOR: '${{ steps.mirror_author.outputs.app-slug }}' }
         run: bash ../agentic-graph/scripts/publish-production-mirror.sh
       - name: Deploy exact mirror via Wrangler and record Pages attempt
         id: deploy_pages
