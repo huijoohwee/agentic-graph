@@ -34,6 +34,11 @@ export function gameXrTransitionPaths(mode) {
     : [GAME_XR_DIRECTORY_PATH, GAME_XR_FLIGHT_RUNTIME_PATH]
 }
 
+// A reload stays on the last page visited, and only the flight page starts the game runtime.
+export function gameXrReloadRequiresRuntime(mode) {
+  return gameXrTransitionPaths(mode).at(-1) === GAME_XR_FLIGHT_RUNTIME_PATH
+}
+
 export function gameXrCacheBaseUrl(origin) {
   return new URL(GAME_XR_DIRECTORY_PATH, origin).href
 }
@@ -242,7 +247,11 @@ async function browserTransition(mode, pin) {
         && (await marker.json()).buildDigest === buildDigest && Boolean(navigator.serviceWorker.controller)
     }, { buildDigest: manifest.buildDigest, markerUrl: gameXrCacheEntryUrl('.gamexr-cache-active', origin) }, { timeout: 90_000 })
     await page.reload()
-    await page.waitForFunction(() => Boolean(window.gameXR) && document.querySelector('#app')?.getAttribute('aria-busy') === 'false')
+    await page.waitForFunction(
+      requireRuntime => document.querySelector('#app')?.getAttribute('aria-busy') === 'false'
+        && (!requireRuntime || Boolean(window.gameXR)),
+      gameXrReloadRequiresRuntime(mode),
+    )
     const cached = await page.evaluate(async ({ manifest, cacheBaseUrl }) => {
       const cache = await caches.open(`gamexr-shell-${manifest.buildDigest}`)
       return Promise.all(manifest.entries.map(async entry => {

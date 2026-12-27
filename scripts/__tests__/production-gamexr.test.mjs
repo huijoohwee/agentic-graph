@@ -6,8 +6,8 @@ import path from 'node:path'
 import test from 'node:test'
 import YAML from 'yaml'
 import { admitGameXr, assertAnalyticsDisabled, fetchGameXrBytes, GAME_XR_DIRECTORY_PATH,
-  GAME_XR_FLIGHT_RUNTIME_PATH, GAME_XR_INSTALL_STEPS, gameXrCacheBaseUrl, gameXrCacheEntryUrl, gameXrTransitionPaths,
-  validateGameXrPin, verifyGameXrArtifact, verifyGameXrFragments } from '../production-gamexr.mjs'
+  GAME_XR_FLIGHT_RUNTIME_PATH, GAME_XR_INSTALL_STEPS, gameXrCacheBaseUrl, gameXrCacheEntryUrl, gameXrReloadRequiresRuntime,
+  gameXrTransitionPaths, validateGameXrPin, verifyGameXrArtifact, verifyGameXrFragments } from '../production-gamexr.mjs'
 
 const hash = value => createHash('sha256').update(value).digest('hex')
 
@@ -120,6 +120,14 @@ test('returning-browser verification follows the directory root before the fligh
   assert.equal(GAME_XR_FLIGHT_RUNTIME_PATH, '/gamexr/games/spatial-flight-lab/')
   assert.deepEqual(gameXrTransitionPaths('prewarm'), ['/gamexr/'])
   assert.deepEqual(gameXrTransitionPaths('transition'), ['/gamexr/', '/gamexr/games/spatial-flight-lab/'])
+})
+
+test('a reloaded directory page is not expected to run the flight game', async () => {
+  assert.equal(gameXrReloadRequiresRuntime('prewarm'), false)
+  assert.equal(gameXrReloadRequiresRuntime('transition'), true)
+  const source = await fs.readFile(new URL('../production-gamexr.mjs', import.meta.url), 'utf8')
+  const afterReload = source.slice(source.indexOf('await page.reload()'), source.indexOf('const cached = await page.evaluate'))
+  assert.match(afterReload, /gameXrReloadRequiresRuntime\(mode\)/)
 })
 
 test('returning-browser cache lookup stays rooted at the GameXR directory', () => {
