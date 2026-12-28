@@ -27,6 +27,8 @@ export function DesignSketchTools({ showTools = true }: { showTools?: boolean })
   const drawing = toolId === 'node' ? tool : null
   const choose = (id: SketchToolId) => {
     const next = drawing === id ? null : id
+    // The style controls act on a selection first, so start a new drawing without one.
+    if (next) useGraphStore.getState().selectNode(null)
     setTool(next)
     setToolId(next ? 'node' : 'select')
     setStatus('')

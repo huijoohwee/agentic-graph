@@ -6,6 +6,8 @@ import type { GraphSchema } from '@/lib/graph/schema'
 import type { SceneGroupsDerivation } from '@/lib/scene/sceneDerivation'
 import type { ViewportControlsPreset } from '@/lib/config.viewport-controls'
 import { useGraphStore } from '@/hooks/useGraphStore'
+import { keepsDrawingView, readDrawingScene, type DrawingScene } from '@/components/GraphCanvas/layers/nodeSketch'
+import { hasGraphCanvasUserInteracted } from '@/components/GraphCanvas/userInteractionFlag'
 import { isWorkspaceEditorOverlayOpen } from '@/features/workspace-table/workspaceTableSsot'
 import { setupGraphScene } from '@/components/GraphCanvas/scene'
 import { createRafLatestScheduler } from '@/lib/react/rafLatestScheduler'
@@ -188,6 +190,7 @@ export function useD3GraphScene2d(args: {
   const prevCanvasRenderModeRef = useRef<'2d' | '3d'>(canvasRenderMode)
   const prevRenderVariantRef = useRef<string>(canvasRenderMode === '2d' ? String(canvas2dRenderer || '') : '')
   const lastKnownZoomTransformRef = useRef<{ k: number; x: number; y: number } | null>(null)
+  const drawingSceneRef = useRef<DrawingScene | null>(null)
 
   const zoomCommitParamsRef = useRef<{ zoomViewKey: string; viewportW: number; viewportH: number; graphDataRevision: number }>({
     zoomViewKey: '',
@@ -267,6 +270,20 @@ export function useD3GraphScene2d(args: {
 
       if (sceneCleanupRef.current && sceneBuildKeyRef.current === buildKey) return
 
+      const sceneNodes = Array.isArray(sceneGraphData.nodes) ? sceneGraphData.nodes : []
+      const drawingScene = readDrawingScene(useGraphStore.getState().markdownDocumentName, sceneNodes)
+      const keepView = keepsDrawingView({
+        previous: drawingSceneRef.current,
+        next: drawingScene,
+        nodes: sceneNodes,
+        view: lastKnownZoomTransformRef.current,
+        width: sceneWidth,
+        height: sceneHeight,
+        // Scene cleanup clears this flag, so read it first.
+        touched: hasGraphCanvasUserInteracted(svgRef.current),
+      })
+      drawingSceneRef.current = drawingScene
+
       if (sceneCleanupRef.current) {
         try {
           const prevPositions = capturePrevNodePositions({
@@ -345,6 +362,7 @@ export function useD3GraphScene2d(args: {
         prevLayoutViewKey,
         prevRenderMode: prevCanvasRenderModeRef.current,
         prevRenderVariant: prevRenderVariantRef.current,
+        keepView,
       })
       const {
         zoomViewKey,

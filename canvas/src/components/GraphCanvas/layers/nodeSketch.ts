@@ -30,6 +30,26 @@ export function drawNodeSketch(svg: Selection<SVGSVGElement, GraphNode, null, un
     .text(node.label || node.id)
 }
 
+export type DrawingScene = { document: string | null; ids: Set<string>; drawn: boolean }
+export const readDrawingScene = (document: string | null, nodes: GraphNode[]): DrawingScene =>
+  ({ document, ids: new Set(nodes.map(n => n.id)), drawn: nodes.some(n => !!n.properties?.['visual:sketch']) })
+
+// Keep the current view while the same drawing is edited and everything new is already on screen. Opening a document,
+// or adding figures out of sight, still fits the view. An empty scene counts only once the user has drawn on it,
+// because a document that is still loading is empty too.
+export function keepsDrawingView({ previous, next, nodes, view, width, height, touched }: {
+  previous: DrawingScene | null; next: DrawingScene; nodes: GraphNode[]
+  view: { k: number; x: number; y: number } | null; width: number; height: number; touched: boolean
+}) {
+  if (!view || !previous || previous.document !== next.document || !previous.drawn && !next.drawn) return false
+  if (!previous.ids.size ? !touched : next.ids.size && ![...next.ids].some(id => previous.ids.has(id))) return false
+  return nodes.every(({ id, x, y }) => {
+    if (previous.ids.has(id)) return true
+    const left = Number(x) * view.k + view.x, top = Number(y) * view.k + view.y
+    return left >= 0 && left <= width && top >= 0 && top <= height
+  })
+}
+
 // Simulation seeding can move even a single stroke. Restore explicitly drawn
 // coordinates before fitting the viewport, and hold them during later ticks.
 export function captureSketchPositions(nodes: GraphNode[]) {

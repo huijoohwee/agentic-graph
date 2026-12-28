@@ -9,6 +9,7 @@ import { canUndoCanvasTurn, runCanvasAuthoringTurn } from '@/features/graph-edit
 import { defaultStyle } from '@/features/graph-editor/canvasSketchFigures'
 import { stageSketchPrompt } from '@/features/graph-editor/canvasSketchPrompt'
 import { createStroke, readNodeSketch } from '@/lib/graph/canvasSketch'
+import { captureSketchPositions, keepsDrawingView, readDrawingScene } from '@/components/GraphCanvas/layers/nodeSketch'
 import { isCanvasDrawingRequest, readCanvasDrawingRequest, isStructuredDiagramAuthoringPrompt } from '@/features/chat/promptPresetInvocation'
 import { stageCanvasReply, stageFlow } from '@/features/graph-editor/canvasAuthoringFlow'
 import { submitCanvasProjection } from '@/features/chat/floatingPanelChat/canvasProjectionSubmit'
@@ -242,6 +243,27 @@ export async function testGraphAuthoringMvp() {
     assert.deepEqual([drawn().nodes.length, drawn().edges.length], [3, 1])
     store.getState().undoHistory()
     assert.deepEqual([figure(box).x, figure(box).y, drawn().edges.length], [40, 300, 2])
+    // Text is a drawn figure: it stays where it was placed, and color and fill reach the visible label.
+    const text = await authorCanvasTool({ tool: 'text', frame: { x: -300, y: 40, width: 160, height: 40 }, style: defaultStyle }) as string
+    const label = () => [figure(text).properties!['visual:labelColor'], figure(text).properties!['visual:hideLabel']]
+    assert.deepEqual([figure(text).x, figure(text).y, ...label()], [-300, 40, defaultStyle.color, false])
+    const placed = [{ ...figure(text) }]
+    const restore = captureSketchPositions(placed)!
+    Object.assign(placed[0], { x: 470, y: 0 })
+    restore()
+    assert.deepEqual([placed[0].x, placed[0].fx], [-300, -300])
+    await authorCanvasTool({ tool: 'restyle', ids: [text], change: { color: '#e88378', width: 8, line: 'dashed' } })
+    assert.deepEqual([label()[0], readNodeSketch(figure(text))!.marks[0].width, readNodeSketch(figure(text))!.marks[0].dash], ['#e88378', 0, undefined])
+    await authorCanvasTool({ tool: 'restyle', ids: [text], change: { color: '#384552', fill: 'solid' } })
+    assert.equal(label()[0], '#ffffff', 'text stays readable on a solid fill')
+    // Editing a drawing keeps the view. Opening one, or adding a figure out of sight, still fits it.
+    const at = (id: string, x: number) => ({ id, label: id, type: 'Sketch', x, y: 50, properties: { 'visual:sketch': {} } })
+    const keeps = (before: ReturnType<typeof at>[] | null, after: ReturnType<typeof at>[], touched = false, from = 'a.md') => keepsDrawingView({
+      previous: before && readDrawingScene(from, before), next: readDrawingScene('a.md', after), nodes: after,
+      view: { k: 1, x: 0, y: 0 }, width: 400, height: 300, touched })
+    const [one, two, far] = [at('one', 50), at('two', 90), at('far', 4000)]
+    assert.deepEqual([keeps([one], [one, two]), keeps([one, two], [one]), keeps([one], []), keeps([far], [far]), keeps([], [one], true)], Array(5).fill(true))
+    assert.deepEqual([keeps(null, [one]), keeps([], [one]), keeps([one], [one, far]), keeps([one], [two]), keeps([one], [one], false, 'b.md')], Array(5).fill(false))
     await assert.rejects(authorCanvasTool({ tool: 'erase', ids: ['missing'] }), /Select a drawn figure/)
     for (const refusal of ['cancel', 'switch', 'changed draft', 'stale source']) {
       reset()

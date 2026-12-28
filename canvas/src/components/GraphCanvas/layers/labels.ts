@@ -109,7 +109,8 @@ export const createLabelsLayer = (args: {
     .attr('stroke-opacity', (d: GraphNode) => getLabelOpacityForNode(d))
     .attr('stroke-linejoin', 'round')
     .style('user-select', 'none')
-    .style('pointer-events', d => d.properties?.['visual:hideLabel'] === true ? 'none' : 'all')
+    // A drawn figure's caption sits inside its box, so the figure takes the pointer.
+    .style('pointer-events', d => d.properties?.['visual:hideLabel'] === true || d.properties?.['visual:sketch'] ? 'none' : 'all')
     .style('cursor', 'pointer');
 
   if (nodeZKeyById) {

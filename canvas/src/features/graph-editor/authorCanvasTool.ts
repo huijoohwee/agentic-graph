@@ -14,7 +14,7 @@ import { isWorkspaceCameraInitializationBlocked } from '@/features/workspace-tab
 import { validateNodeProperties } from '@/features/schema/validation'
 import { runCanvasAuthoringTurn } from './canvasAuthoringTurn'
 import { editableFlow, writeFlow, type AuthoringFlow } from './canvasAuthoringFlow'
-import { isShapeKind, noteMark, restyleMarks, shapeMark, type ShapeKind, type SketchStyle } from './canvasSketchFigures'
+import { isShapeKind, isTextSketch, noteMark, restyleMarks, shapeMark, textColor, textMark, type ShapeKind, type SketchStyle } from './canvasSketchFigures'
 
 type Frame = { x: number; y: number; width: number; height: number }
 export type ToolIntent = { tool: 'node'; x: number; y: number }
@@ -52,11 +52,9 @@ export function foldSketchCells(text: string) {
 
 function drawnNode(tool: ShapeKind | 'text' | 'note', { x, y, width, height }: Frame, style: SketchStyle) {
   const position = { x, y }, label = tool.charAt(0).toUpperCase() + tool.slice(1)
-  if (tool === 'text') return { type: 'Text', label, position, properties: { 'visual:shape': 'rect', 'visual:width': width, 'visual:height': height,
-    'visual:fill': 'transparent', 'visual:stroke': 'transparent', ...withOpacity(style.opacity) } }
-  const mark = isShapeKind(tool) ? shapeMark(tool, style) : noteMark(style.color)
+  const mark = isShapeKind(tool) ? shapeMark(tool, style) : tool === 'text' ? textMark(style) : noteMark(style.color)
   return { type: 'Sketch', label, position, properties: { ...sketchProperties({ caption: false, marks: [mark] }, width, height),
-    'visual:hideLabel': tool !== 'note', ...withOpacity(style.opacity) } }
+    'visual:hideLabel': isShapeKind(tool), ...(tool === 'text' ? { 'visual:labelColor': textColor(mark) } : {}), ...withOpacity(style.opacity) } }
 }
 
 export async function authorCanvasTool(intent: ToolIntent) {
@@ -103,8 +101,9 @@ export async function authorCanvasTool(intent: ToolIntent) {
       await edit(flow => ({ ...flow, nodes: flow.nodes.map(row => {
         const node = figures.get(rowId(row))
         if (!node) return row
-        const sketch = readNodeSketch(node)!
-        return { ...row, properties: { ...node.properties, ...row.properties as object, 'visual:sketch': { ...sketch, marks: restyleMarks(sketch.marks, change) },
+        const sketch = readNodeSketch(node)!, marks = restyleMarks(sketch.marks, change)
+        return { ...row, properties: { ...node.properties, ...row.properties as object, 'visual:sketch': { ...sketch, marks },
+          ...(isTextSketch(sketch) ? { 'visual:labelColor': textColor(marks[0]) } : {}),
           ...(change.opacity === undefined ? {} : { 'visual:opacity': change.opacity }) } }
       }) }))
       return

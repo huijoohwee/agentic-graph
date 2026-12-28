@@ -1,6 +1,7 @@
 import { pointer, zoomTransform } from 'd3'
 import { isSpacePanHeld } from '@/lib/canvas/space-pan'
 import { maxStrokePoints, type SketchPoint } from '@/lib/graph/canvasSketch'
+import { markGraphCanvasUserInteracted } from '@/components/GraphCanvas/userInteractionFlag'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { authorCanvasTool, isSketchFigure, type ToolIntent } from './authorCanvasTool'
 import { isShapeKind, shapeOutline, useSketchTools, type SketchStyle, type SketchToolId } from './canvasSketchFigures'
@@ -69,6 +70,7 @@ export function bindCanvasFreehand(svg: SVGSVGElement, report: (text: string) =>
     event.stopImmediatePropagation()
     const state = useGraphStore.getState()
     if (state.canvasAuthoringTurn) return
+    markGraphCanvasUserInteracted(svg)
     const preview = document.createElementNS(SVG, tool === 'pen' ? 'polyline' : 'path')
     const attributes = { fill: 'none', stroke: style.color, 'stroke-width': String(style.width), 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
       'stroke-opacity': String(style.opacity), 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }

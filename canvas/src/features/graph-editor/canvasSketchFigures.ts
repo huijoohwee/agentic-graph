@@ -93,6 +93,15 @@ export function shapeMark(kind: ShapeKind, style: SketchStyle): SketchMark {
   const dash = dashOf(style.line)
   return { d: outlines[kind], fill: fillColor(style.fill, style.color), stroke: style.color, width: style.width, ...(dash ? { dash } : {}) }
 }
+// Text is a figure with an invisible outline: the outline holds its color, and its label is the visible ink.
+export const textMark = ({ color, fill }: SketchStyle): SketchMark => ({ d: outlines.rectangle, fill: fillColor(fill, color), stroke: color, width: 0 })
+export const isTextSketch = ({ marks }: Sketch) => marks.length === 1 && marks[0].stroke !== 'none' && marks[0].width === 0
+// On a solid fill the text takes whichever of dark or white reads better.
+export function textColor({ fill, stroke }: SketchMark) {
+  if (fill !== stroke) return stroke
+  const [r, g, b] = channels(fill)
+  return r * .299 + g * .587 + b * .114 > 150 ? ink : '#ffffff'
+}
 export const noteMark = (color: string): SketchMark => ({ d: outlines.rectangle, fill: fillColor('tint', color), stroke: color, width: 1 })
 
 // Drawn figures store ink as strokes. Traced figures store it as filled outlines, painted last.
@@ -107,11 +116,11 @@ export function readSketchStyle({ marks }: Sketch, opacity: unknown): SketchStyl
 export function restyleMarks(marks: SketchMark[], change: Partial<SketchStyle>): SketchMark[] {
   const ink = paint(marks[marks.length - 1])
   return marks.map(mark => {
-    const isInk = sameInk(paint(mark), ink), drawn = mark.stroke !== 'none'
+    const isInk = sameInk(paint(mark), ink), drawn = mark.stroke !== 'none', lined = drawn && mark.width > 0
     const color = isInk && change.color || paint(mark), next = { ...mark }
     if (isInk && change.color) next[drawn ? 'stroke' : 'fill'] = change.color
-    if (drawn && change.width !== undefined) next.width = change.width
-    if (drawn && change.line) {
+    if (lined && change.width !== undefined) next.width = change.width
+    if (lined && change.line) {
       const dash = dashOf(change.line)
       if (dash) next.dash = dash
       else delete next.dash
