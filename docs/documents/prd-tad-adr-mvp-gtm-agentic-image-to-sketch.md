@@ -220,4 +220,3 @@ Coverage is 16/16 dispositioned and 10/15 applicable covered, with five deferred
 | PRD-TAD-ADR-MVP-GTM | CID | RAO | Updated Date |
 |---|---|---|---|
 | `agentic-image-to-sketch@1.0.0` | C: Diagram authors need editable drawings · I: Reduce manual recreation · D: Extend the existing Canvas image review | R: Canvas authoring · A: Canvas authoring projects reviewed regions · O: Editable drawing · check: V1–V5 | 2026-12-28 |
-
