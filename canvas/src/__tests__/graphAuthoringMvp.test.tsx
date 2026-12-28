@@ -244,7 +244,9 @@ export async function testGraphAuthoringMvp() {
     store.getState().undoHistory()
     assert.deepEqual([figure(box).x, figure(box).y, drawn().edges.length], [40, 300, 2])
     // Text is a drawn figure: it stays where it was placed, and color and fill reach the visible label.
+    store.getState().setFitToScreenMode(true)
     const text = await authorCanvasTool({ tool: 'text', frame: { x: -300, y: 40, width: 160, height: 40 }, style: defaultStyle }) as string
+    assert.equal(store.getState().fitToScreenMode, false, 'an edit by hand ends Fit to screen')
     const label = () => [figure(text).properties!['visual:labelColor'], figure(text).properties!['visual:hideLabel']]
     assert.deepEqual([figure(text).x, figure(text).y, ...label()], [-300, 40, defaultStyle.color, false])
     const placed = [{ ...figure(text) }]

@@ -7,6 +7,7 @@ import { isFrontmatterFlowGraph } from '@/lib/graph/frontmatterMode'
 import { createStroke, readNodeSketch, sketchProperties, type SketchPen, type SketchPoint } from '@/lib/graph/canvasSketch'
 import { unwrapGraphCellValue } from '@/lib/graph/nodeProperties'
 import type { GraphNode } from '@/lib/graph/types'
+import { disableAutoZoomModesForUserGesture } from '@/lib/canvas/auto-zoom-modes'
 import { createUniqueId } from '@/lib/ids'
 import { createSubgraph } from '@/lib/graph/subgraphs'
 import { finalizeEdgeAuthoring } from '@/features/edge-creation/authoring'
@@ -60,6 +61,8 @@ function drawnNode(tool: ShapeKind | 'text' | 'note', { x, y, width, height }: F
 export async function authorCanvasTool(intent: ToolIntent) {
   const state = useGraphStore.getState()
   if (state.canvasAuthoringTurn || isWorkspaceCameraInitializationBlocked(state)) throw new Error('Canvas is read-only.')
+  // Editing by hand ends Fit to screen, as panning does. Otherwise every edit would refit the view.
+  disableAutoZoomModesForUserGesture(state)
   const data = state.graphData ?? { type: 'Graph', nodes: [], edges: [] }
   const sourceOwned = state.workspaceViewMode === 'editor' || isFrontmatterFlowGraph(data) || !data.nodes.length
   const edit = (change: (flow: AuthoringFlow) => AuthoringFlow) => runCanvasAuthoringTurn(state, new AbortController(),
