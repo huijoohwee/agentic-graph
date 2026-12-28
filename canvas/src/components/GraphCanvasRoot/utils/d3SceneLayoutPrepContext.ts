@@ -60,6 +60,7 @@ export function buildD3SceneLayoutPrepContext(args: {
   prevLayoutViewKey: string | null
   prevRenderMode: '2d' | '3d'
   prevRenderVariant: string
+  keepView?: boolean
 }): D3SceneLayoutPrepContext {
   const zoomViewKey = buildZoomViewKey({
     canvasRenderMode: args.canvasRenderMode,
@@ -146,6 +147,7 @@ export function buildD3SceneLayoutPrepContext(args: {
     args.prevRenderVariant === layoutResolutionContext.renderVariant &&
     args.prevLayoutVariant === layoutVariant
   const initialZoomTransform =
+    (args.keepView ? args.lastKnownZoomTransform : null) ||
     pickedInitialZoomTransform ||
     (!args.fitToScreenMode && !args.zoomToSelectionMode && canReuseLastKnownZoomTransform
       ? args.lastKnownZoomTransform

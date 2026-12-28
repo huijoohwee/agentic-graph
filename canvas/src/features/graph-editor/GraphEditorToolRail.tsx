@@ -10,6 +10,8 @@ import {
 import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
 import { exportGraphEditorJson, importGraphEditorJsonLocal } from '@/features/graph-editor/editorIo'
 import { listGraphEditorPluginTools } from '@/features/graph-editor/plugins/toolRegistry'
+import { onDrawnMove } from '@/components/GraphCanvas/layers/nodeSketch'
+import { useGraphStore } from '@/hooks/useGraphStore'
 import { uiSelectedRowStateClassName } from 'grph-shared/ui/selectedRowClasses'
 
 export type GraphEditorToolId = CanvasToolId
@@ -24,6 +26,18 @@ export function GraphEditorToolRail(props: {
 }) {
   const { activeToolId, onSelectTool, disabled } = props
   const pluginTools = listGraphEditorPluginTools()
+  // A click also ends a drag, so ignore a figure that stayed put. Loading the author defers the save until a drop into
+  // another group has settled, and a move made during the short read-only window waits for it to end.
+  React.useEffect(() => onDrawnMove(move => {
+    const { graphData, workspaceGraphMutationBlockUntilMs, pushUiToast } = useGraphStore.getState()
+    const node = graphData?.nodes.find(n => n.id === move.id)
+    if (!node || Math.hypot((node.x ?? 0) - move.x, (node.y ?? 0) - move.y) < .5) return
+    const wait = Math.min(1000, Math.max(0, Number(workspaceGraphMutationBlockUntilMs || 0) - Date.now() + 16))
+    void Promise.all([import('./authorCanvasTool'), new Promise(resolve => setTimeout(resolve, wait))])
+      .then(([{ authorCanvasTool }]) => authorCanvasTool({ tool: 'move', ...move }))
+      .catch(error => pushUiToast({ id: 'canvas-drawing-move', kind: 'error',
+        message: error instanceof Error ? error.message : 'The move could not be saved.' }))
+  }), [])
 
   return (
     <nav

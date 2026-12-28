@@ -335,7 +335,8 @@ export function renderLabels2d(args: {
       return baseDyFallback
     })()
     const isNearViewport = sx > -farPad && sx < width + farPad && sy > -farPad && sy < height + farPad
-    if (!isNearViewport) {
+    // A drawn figure's caption is part of the figure, so it stays centered even where drawings overlap.
+    if (!isNearViewport || d.properties?.['visual:sketch']) {
       setAttrIfChanged(el, 'data-collide-hidden', '0')
       setAttrIfChanged(el, 'text-anchor', String(el.getAttribute('data-base-anchor') || 'middle'))
       setAttrIfChanged(el, 'dx', String(baseDx))

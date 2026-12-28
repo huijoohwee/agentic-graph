@@ -7,6 +7,7 @@ import { isFrontmatterFlowGraph } from '@/lib/graph/frontmatterMode'
 import { createStroke, readNodeSketch, sketchProperties, type SketchPen, type SketchPoint } from '@/lib/graph/canvasSketch'
 import { unwrapGraphCellValue } from '@/lib/graph/nodeProperties'
 import type { GraphNode } from '@/lib/graph/types'
+import { disableAutoZoomModesForUserGesture } from '@/lib/canvas/auto-zoom-modes'
 import { createUniqueId } from '@/lib/ids'
 import { createSubgraph } from '@/lib/graph/subgraphs'
 import { finalizeEdgeAuthoring } from '@/features/edge-creation/authoring'
@@ -14,7 +15,7 @@ import { isWorkspaceCameraInitializationBlocked } from '@/features/workspace-tab
 import { validateNodeProperties } from '@/features/schema/validation'
 import { runCanvasAuthoringTurn } from './canvasAuthoringTurn'
 import { editableFlow, writeFlow, type AuthoringFlow } from './canvasAuthoringFlow'
-import { isShapeKind, noteMark, restyleMarks, shapeMark, type ShapeKind, type SketchStyle } from './canvasSketchFigures'
+import { isShapeKind, isTextSketch, noteMark, restyleMarks, shapeMark, textColor, textMark, type ShapeKind, type SketchStyle } from './canvasSketchFigures'
 
 type Frame = { x: number; y: number; width: number; height: number }
 export type ToolIntent = { tool: 'node'; x: number; y: number }
@@ -52,16 +53,16 @@ export function foldSketchCells(text: string) {
 
 function drawnNode(tool: ShapeKind | 'text' | 'note', { x, y, width, height }: Frame, style: SketchStyle) {
   const position = { x, y }, label = tool.charAt(0).toUpperCase() + tool.slice(1)
-  if (tool === 'text') return { type: 'Text', label, position, properties: { 'visual:shape': 'rect', 'visual:width': width, 'visual:height': height,
-    'visual:fill': 'transparent', 'visual:stroke': 'transparent', ...withOpacity(style.opacity) } }
-  const mark = isShapeKind(tool) ? shapeMark(tool, style) : noteMark(style.color)
+  const mark = isShapeKind(tool) ? shapeMark(tool, style) : tool === 'text' ? textMark(style) : noteMark(style.color)
   return { type: 'Sketch', label, position, properties: { ...sketchProperties({ caption: false, marks: [mark] }, width, height),
-    'visual:hideLabel': tool !== 'note', ...withOpacity(style.opacity) } }
+    'visual:hideLabel': isShapeKind(tool), ...(tool === 'text' ? { 'visual:labelColor': textColor(mark) } : {}), ...withOpacity(style.opacity) } }
 }
 
 export async function authorCanvasTool(intent: ToolIntent) {
   const state = useGraphStore.getState()
   if (state.canvasAuthoringTurn || isWorkspaceCameraInitializationBlocked(state)) throw new Error('Canvas is read-only.')
+  // Editing by hand ends Fit to screen, as panning does. Otherwise every edit would refit the view.
+  disableAutoZoomModesForUserGesture(state)
   const data = state.graphData ?? { type: 'Graph', nodes: [], edges: [] }
   const sourceOwned = state.workspaceViewMode === 'editor' || isFrontmatterFlowGraph(data) || !data.nodes.length
   const edit = (change: (flow: AuthoringFlow) => AuthoringFlow) => runCanvasAuthoringTurn(state, new AbortController(),
@@ -103,8 +104,9 @@ export async function authorCanvasTool(intent: ToolIntent) {
       await edit(flow => ({ ...flow, nodes: flow.nodes.map(row => {
         const node = figures.get(rowId(row))
         if (!node) return row
-        const sketch = readNodeSketch(node)!
-        return { ...row, properties: { ...node.properties, ...row.properties as object, 'visual:sketch': { ...sketch, marks: restyleMarks(sketch.marks, change) },
+        const sketch = readNodeSketch(node)!, marks = restyleMarks(sketch.marks, change)
+        return { ...row, properties: { ...node.properties, ...row.properties as object, 'visual:sketch': { ...sketch, marks },
+          ...(isTextSketch(sketch) ? { 'visual:labelColor': textColor(marks[0]) } : {}),
           ...(change.opacity === undefined ? {} : { 'visual:opacity': change.opacity }) } }
       }) }))
       return
