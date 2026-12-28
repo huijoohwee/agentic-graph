@@ -27,9 +27,7 @@ runtime_readiness_policy: "fail-closed"
 
 # Agentic-Graph — Native Canvas Authoring, Prompt-to-Canvas Turns and Replay
 
-**Join:** `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.2.2`. One combined artifact; five addressable section roles.
-
-**Single source**: this file, in `agentic-graph`. Revision 0.2.2 moves the 0.2.1 content here from `agentic-os`, which no longer keeps a copy, and replaces the outdated 0.1.0 text. Scope, acceptance criteria and evidence are unchanged; earlier revisions stay in Git history.
+**Join:** `PRD-TAD-ADR-AGENTIC-GRAPH-CANVAS-AUTHORING-001@0.2.2`. One combined artifact; five addressable section roles. **Single source**: this file, in `agentic-graph`. Revision 0.2.2 moves the 0.2.1 content here from `agentic-os`, which no longer keeps a copy, and replaces the outdated 0.1.0 text. Scope, acceptance criteria and evidence are unchanged; earlier revisions stay in Git history.
 
 A solo builder should be able to sketch a system, ask for one revision, inspect the resulting Markdown and undo the whole turn. This proposed increment uses the current Graph workspace, Gateway catalog and Design System. The MVP implementation record below tracks owner revisions, local acceptance checks and outstanding evidence.
 
