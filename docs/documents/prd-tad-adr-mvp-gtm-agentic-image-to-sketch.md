@@ -1,17 +1,17 @@
 ---
 title: "Agentic Image to Sketch"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
-version: "1.0.0"
-revision: "1.0.0"
+version: "1.1.0"
+revision: "1.1.0"
 date: "2026-12-28"
 lang: "en-US"
 frontmatter_contract: "required"
 owner: "Canvas authoring function"
 continuity_id: "agentic-image-to-sketch"
-prd_revision: "1.0.0"
-tad_revision: "1.0.0"
-adr_revision: "1.0.0"
-mvp_revision: "1.0.0"
+prd_revision: "1.1.0"
+tad_revision: "1.1.0"
+adr_revision: "1.1.0"
+mvp_revision: "1.1.0"
 gtm_revision: "1.0.0"
 local_rung: "dev-proven"
 delivered_rung: "undocumented"
@@ -24,9 +24,9 @@ lifecycle_status: "draft"
 
 ## Decision record
 
-Extend Sketch on Canvas with local raster tracing and a review step for image files and image URLs. The outcome is an editable Canvas drawing that the author can inspect before saving. The first increment serves people turning diagram screenshots and hand-drawn workflows into working graphs.
+Extend Sketch on Canvas with local raster tracing and a review step for image files and image URLs. The outcome is an editable Canvas drawing that the author can inspect before saving. The first increment serves people turning diagram screenshots and hand-drawn workflows into working graphs. The second increment keeps each shape with its contents, separates panels from the connectors that cross them, and lets the author draw, restyle and move figures from the existing Design panel.
 
-The record follows the PRD, TAD & ADR Guidelines v3.6.0. Resolve the governing source through Gateway reference `guideline/prd-tad-adr-mvp-gtm`, whose current index pins v3.5.2. The joined record is `agentic-image-to-sketch@1.0.0`. The implementation lives in Graph Canvas. Delivery remains closed. Local evidence and production availability are separate decisions.
+The record follows the PRD, TAD & ADR Guidelines v3.6.0. Resolve the governing source through Gateway reference `guideline/prd-tad-adr-mvp-gtm`, whose current index pins v3.5.2. The joined record is `agentic-image-to-sketch@1.1.0`. The implementation lives in Graph Canvas. Delivery remains closed. Local evidence and production availability are separate decisions.
 
 ## PRD
 
@@ -50,6 +50,10 @@ An author has a screenshot of a process or an annotated diagram. Recreating its 
 | V3 | Must | Excluding a region suspends its links and restoring it permits a valid link, checked by the image-to-sketch suite and browser review. | Unit suite passed. Browser review showed 15 links, then 14 after exclusion, then restoration. |
 | V4 | Must | The same review opens for an image URL and applying to a Canvas can be undone, checked through the Launch menu. | Local browser check used a controlled same-origin image response and verified the Canvas undo. |
 | V5 | Must | The review fits a 360-pixel viewport without horizontal dialog overflow, checked with the browser viewport test. | The `ai-evals.png` browser run measured zero horizontal overflow. |
+| V6 | Must | A connector that crosses or touches a border leaves separate shapes and one whole arrow, checked by synthetic drawings in the image-to-sketch suite. | Unit suite passed. The sample yields three panels and 18 arrows. The first increment found two panels and 15 arrows. |
+| V7 | Must | A shape carries its fill and text as one figure, and excluding the shape releases them, checked by the image-to-sketch suite. | Unit suite passed. In the browser a moved box kept its text and connectors. |
+| V8 | Must | Drawing, restyling, duplicating, erasing and moving are each one undoable edit that survives the next edit and a reload. | Local browser run with pointer input on the 197-figure sample. |
+| V9 | Must | The served root, the workspace and the review dialog each expose a valid annotation target, checked by the shared audit on desktop and phone profiles. | `canvas/scripts/check-annotation-targets.mjs` |
 
 ### Metrics and scope
 
@@ -76,6 +80,9 @@ Must reuse the existing Canvas authoring path and sketch marks. Optional OCR sug
 |---|---|---|
 | Entry | Existing Launch, Canvas preset and chat handlers under `canvas/src` | Route file, URL and preset actions to one review dialog. |
 | Trace | `features/graph-editor/imageSketchTrace.ts` | Bound raster processing, derive vector paths, identify candidate regions and possible arrows. |
+| Separation | `imageSketchFrames.ts` | Find rectangles in a connected component, then return borders and the strokes that cross them as separate parts. |
+| Figures | `imageSketchFigures.ts` | Assign ink and fills to the smallest shape around them. Match repeated decoration by kind and color. |
+| Drawing tools | `canvasSketchFigures.ts`, `authorCanvasTool.ts` and `features/design/DesignSketchTools.tsx` | Hold one shared tool and style, commit each edit through the authoring turn, and present the tools in the Design panel. |
 | Review | `ImageSketchReview.tsx` and `ImageSketchPreview.tsx` | Compare original and trace, focus selection, edit names and links, include or exclude regions. |
 | Projection | `imageSketch.ts` | Resolve one review plan into native sketch nodes, links and groups. |
 | Commit | `canvasAuthoringTurn.ts` and `canvasSketchPrompt.ts` | Validate and commit the existing document as one undoable Canvas turn. Create sketch uses the existing workspace file owner. |
@@ -116,7 +123,7 @@ The diagram is a documentation view. Its structural projection is checked by the
 
 ### Data and failure handling
 
-Input is limited by the existing raster validator to 12 MB and 50 megapixels. The trace scales to at most 2,000 pixels on a side and 2.35 million pixels. Region and path budgets stop complex inputs with a crop-and-retry message. Review retains stable region indices. A missing endpoint suspends the link and preserves arrow ink. A live connector replaces its source ink. Existing documents are checked for changes before committing. URL retrieval follows the existing import transport. The original image remains in memory during review and is not embedded in the output.
+Input is limited by the existing raster validator to 12 MB and 50 megapixels. The trace scales to at most 2,000 pixels on a side and 2.35 million pixels. Region and path budgets stop complex inputs with a crop-and-retry message. Review retains stable region indices. A missing endpoint suspends the link and preserves arrow ink. A live connector replaces its source ink. Existing documents are checked for changes before committing. A figure's typed cells are folded back into plain properties on each drawing edit, which keeps a dense document within the 500,000-character authoring limit. New sketches are stored under `/notes/sketches` because startup removes files under `/docs` that the mirrored folder does not hold. URL retrieval follows the existing import transport. The original image remains in memory during review and is not embedded in the output.
 
 ### Quality and deployment
 
@@ -131,7 +138,7 @@ The review uses native dialog controls, theme tokens and a narrow-screen layout.
 
 ### ADR-1 — Native tracing and review
 
-Use the existing sketch representation and Canvas authoring owner. External examples informed the comparison, selection and connected-canvas interactions. No external code, assets, runtime, service or package is included.
+Use the existing sketch representation and Canvas authoring owner. No external code, assets, runtime, service or package is included.
 
 | Alternative | Decision |
 |---|---|
@@ -142,9 +149,15 @@ Use the existing sketch representation and Canvas authoring owner. External exam
 
 The tradeoff is that connected strokes and text may merge or fragment. Arrow direction is heuristic. Review and manual correction are required. Revisit if measured correction time exceeds manual recreation time.
 
-### Reference implementation — inspiration only
+### ADR-2 — Drawing tools in the Design panel
 
-The [tldraw repository](https://github.com/tldraw/tldraw) and [Story Generator canvas](https://computer.tldraw.com/t/m6rf2ckVFbRc7r7yZt9oGM) illustrate spatial grouping, connected steps and inspection of a larger workflow. The shared canvas was viewed in a browser. The native implementation uses its own trace, controls and graph format.
+Reuse the existing Design panel, outline, inspector and authoring turn for the 2D canvas. The Design renderer keeps its own frame history and layer state.
+
+| Alternative | Decision |
+|---|---|
+| Add a separate drawing toolbar | Decline because it would duplicate tool state and style controls. |
+| Switch to the Design renderer to draw | Decline because it leaves the canvas that holds the drawing. |
+| Let the Design panel act on the active canvas | Select. One shared tool and style serve the canvas gesture and the panel. |
 
 ## MVP
 
@@ -152,14 +165,15 @@ The [tldraw repository](https://github.com/tldraw/tldraw) and [Story Generator c
 
 | Check | Result | Surface |
 |---|---|---|
-| Image-to-sketch unit suite | Five tests passed | `canvas/src/__tests__/imageToSketch.test.ts` |
-| Desktop image review | 248 regions and 15 candidate links on `ai-evals.png` | Local browser at 1237 × 900 |
+| Image-to-sketch unit suite | Thirteen tests passed | `canvas/src/__tests__/imageToSketch.test.ts` |
+| Desktop image review | 289 regions become 224 figures with 18 candidate links on `ai-evals.png` | Local browser at 882 × 905 |
+| Noise | One selection excluded 19 matching watermark regions | Local browser review |
 | Connector correction | Reversed link rendered as a live edge. Exclusion suspended the link. | Local browser review and Canvas |
 | Mobile review | Zero horizontal dialog overflow | Local browser at 360 × 780 |
 | URL and undo | Controlled same-origin image URL opened review. Canvas application and undo restored the prior sketch count. | Local browser |
 | OCR | Optional integration uses the existing browser engine. Cold asset availability and accuracy remain unverified. | Next check on a device with the required assets |
 
-The sample contains small lettering and intersecting borders. Some letters become separate regions and some frames merge. The trace preserves visual strokes where possible. A candidate link is not a verified reading of the diagram. Check names, arrows and groups before using the result.
+The sample contains small lettering and intersecting borders. Some letters become separate regions. Rectangles separate from touching strokes. Ellipses and diamonds that touch a stroke can still merge with it, and arrows shorter than 24 pixels stay as ink. The trace preserves visual strokes where possible. A candidate link is not a verified reading of the diagram. Check names, arrows and groups before using the result.
 
 ### Demo
 
@@ -219,4 +233,4 @@ Coverage is 16/16 dispositioned and 10/15 applicable covered, with five deferred
 
 | PRD-TAD-ADR-MVP-GTM | CID | RAO | Updated Date |
 |---|---|---|---|
-| `agentic-image-to-sketch@1.0.0` | C: Diagram authors need editable drawings · I: Reduce manual recreation · D: Extend the existing Canvas image review | R: Canvas authoring · A: Canvas authoring projects reviewed regions · O: Editable drawing · check: V1–V5 | 2026-12-28 |
+| `agentic-image-to-sketch@1.1.0` | C: Diagram authors need editable drawings · I: Reduce manual recreation · D: Extend the existing Canvas image review | R: Canvas authoring · A: Canvas authoring projects reviewed regions · O: Editable drawing · check: V1–V5 | 2026-12-28 |

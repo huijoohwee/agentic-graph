@@ -1,6 +1,8 @@
 import React from 'react'
-import { projectReview, type LinkChoice, type SketchReview, type traceSource } from './imageSketch'
+import { connectAll, projectReview, type LinkChoice, type SketchReview, type traceSource } from './imageSketch'
+import { similarRegions } from './imageSketchFigures'
 import type { Region } from './imageSketchTrace'
+import { useSketchViewport, type ViewBox } from './useSketchViewport'
 
 type Props = {
   draft: Awaited<ReturnType<typeof traceSource>>
@@ -13,13 +15,14 @@ type Props = {
 
 export const sketchButton = 'min-h-10 max-w-full rounded-md border border-[var(--kg-border)] px-3 disabled:opacity-50 aria-pressed:border-[var(--kg-accent)] aria-pressed:bg-[var(--kg-accent-soft-bg)]'
 const accent = 'var(--kg-accent)'
+const regionGroups = [['Panels', 'Frame'], ['Shapes', 'Box', 'Oval', 'Diamond'], ['Arrows', 'Arrow'], ['Text and ink', 'Ink'], ['Lines', 'Line'], ['Colors', 'Color']]
 
 function focusBox(items: Region[], width: number, height: number) {
   const x = Math.max(0, Math.min(...items.map(r => r.x)) - 24)
   const y = Math.max(0, Math.min(...items.map(r => r.y)) - 24)
   const right = Math.min(width, Math.max(...items.map(r => r.x + r.w)) + 24)
   const bottom = Math.min(height, Math.max(...items.map(r => r.y + r.h)) + 24)
-  return [x, y, right - x, bottom - y] as const
+  return [x, y, right - x, bottom - y] as ViewBox
 }
 
 // Meet the borders of the endpoint boxes. Final routing belongs to the graph renderer.
@@ -34,11 +37,16 @@ export function ImageSketchPreview({ draft, review, update, selected, select, bu
   const [original, setOriginal] = React.useState(false)
   const [focus, setFocus] = React.useState(false)
   const source = React.useRef<HTMLCanvasElement>(null)
+  const surface = React.useRef<SVGSVGElement>(null)
   const marker = React.useId()
   const { trace, canvas } = draft
   const { regions, arrows, width, height } = trace
   const { labels, links, excluded } = review
-  const plan = projectReview(trace, review)
+  const plan = React.useMemo(() => projectReview(trace, review), [trace, review])
+  // Panels, shapes and arrows carry meaning. Offer bulk exclusion for loose ink and color only.
+  const similar = React.useMemo(() => ['Ink', 'Line', 'Color'].includes(trace.regions[selected].kind)
+    ? similarRegions(trace, selected).filter(i => !excluded.has(i)) : [], [trace, selected, excluded])
+  const allLive = arrows.length > 0 && arrows.every(a => links.get(a.region)?.mode === 'live')
   const name = (i: number) => labels.get(i)?.trim() || regions[i].label
   const current = regions[selected]
   const arrowIndex = arrows.findIndex(a => a.region === selected)
@@ -46,9 +54,10 @@ export function ImageSketchPreview({ draft, review, update, selected, select, bu
   const choice = arrow && (links.get(selected) ?? { mode: 'linked', from: arrow.from, to: arrow.to })
   const endpoints = choice && choice.mode !== 'ink' ? [choice.from, choice.to] : []
   const suspended = endpoints.some(i => excluded.has(i))
-  const [x, y, w, h] = focus
+  const view = useSketchViewport(surface, width, height, focus
     ? focusBox([current, ...endpoints.map(i => regions[i])], width, height)
-    : [0, 0, width, height]
+    : [0, 0, width, height])
+  const [x, y, w, h] = view.box
   React.useLayoutEffect(() => {
     if (!original) return
     source.current?.getContext('2d')?.drawImage(canvas, x, y, w, h, 0, 0, w, h)
@@ -66,30 +75,42 @@ export function ImageSketchPreview({ draft, review, update, selected, select, bu
   const ordered = React.useMemo(() => [...regions.keys()].sort((a, b) =>
     Number(regions[b].kind === 'Color') - Number(regions[a].kind === 'Color') ||
     regions[b].w * regions[b].h - regions[a].w * regions[a].h), [regions])
+  const option = (i: number) => <option key={i} value={i}>{i + 1} · {name(i)}{excluded.has(i) ? ' (excluded)' : ''}</option>
   return <>
-    {trace.background && <label className="flex items-center gap-2"><input type="checkbox" checked={review.background} disabled={busy}
-      onChange={e => update({ ...review, background: e.target.checked })} /> Preserve image background</label>}
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p aria-live="polite">{plan.nodes.size} editable regions · {plan.edges.length} links{excluded.size ? ' · ' + excluded.size + ' excluded' : ''}</p>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <label className="flex items-center gap-2"><input type="checkbox" checked={review.combine} disabled={busy}
+        onChange={e => update({ ...review, combine: e.target.checked })} /> Combine shapes with their contents</label>
+      {trace.background && <label className="flex items-center gap-2"><input type="checkbox" checked={review.background} disabled={busy}
+        onChange={e => update({ ...review, background: e.target.checked })} /> Preserve image background</label>}
+      {arrows.length > 0 && <label className="flex items-center gap-2"><input type="checkbox" checked={allLive} disabled={busy}
+        onChange={e => update(connectAll(trace, review, e.target.checked))} /> Connect all arrows</label>}
+    </div>
+    <div className="grid gap-2">
+      <p aria-live="polite">{plan.nodes.size} editable figures · {plan.edges.length} links{excluded.size ? ' · ' + excluded.size + ' regions excluded' : ''}</p>
       <div className="flex flex-wrap gap-1">
         <button className={sketchButton} aria-pressed={original} onClick={() => setOriginal(!original)}>Original</button>
-        <button className={sketchButton} aria-pressed={focus} onClick={() => setFocus(!focus)}>Focus selection</button>
+        <button className={sketchButton} aria-label="Zoom out" disabled={!view.zoomed} onClick={() => view.zoomBy(1 / 1.5)}>−</button>
+        <button className={sketchButton} aria-label="Zoom in" onClick={() => view.zoomBy(1.5)}>+</button>
+        <button className={sketchButton} disabled={!view.zoomed && !focus} onClick={() => { view.reset(); setFocus(false) }}>Fit</button>
+        <button className={sketchButton} aria-pressed={focus} onClick={() => { view.reset(); setFocus(!focus) }}>Focus selection</button>
         {arrows.length > 0 && <button className={sketchButton} onClick={() => {
           select(arrows[(arrowIndex + 1) % arrows.length].region)
+          view.reset()
           setFocus(true)
         }}>{arrow ? 'Next arrow' : 'Review arrows'} ({arrowIndex >= 0 ? (arrowIndex + 1) + '/' : ''}{arrows.length})</button>}
       </div>
     </div>
-    <div className="relative h-[34dvh] overflow-hidden rounded-lg border border-[var(--kg-border)] bg-[var(--kg-canvas-bg)]">
+    <div className="relative h-[48dvh] overflow-hidden rounded-lg border border-[var(--kg-border)] bg-[var(--kg-canvas-bg)]">
       {original && <canvas aria-label="Original image" ref={source} width={w} height={h} className="absolute inset-0 h-full w-full object-contain" />}
-      <svg className="absolute inset-0 h-full w-full" viewBox={[x, y, w, h].join(' ')} aria-label="Sketch preview">
+      <svg ref={surface} className={'absolute inset-0 h-full w-full' + (view.zoomed ? ' touch-none cursor-grab active:cursor-grabbing' : '')} viewBox={[x, y, w, h].join(' ')}
+        role="group" aria-label="Sketch preview" onClickCapture={e => { if (view.wasDragged()) e.stopPropagation() }}>
         <defs><marker id={marker} viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto">
           <path d="M0 0L8 4L0 8Z" fill={accent} />
         </marker></defs>
         {!original && review.background && trace.background && <rect x={0} y={0} width={width} height={height} fill={trace.background} />}
         {ordered.map(i => {
           const r = regions[i]
-          if (!original && !plan.nodes.has(i)) return null
+          if (!original && !plan.drawn.has(i)) return null
           return <g key={i} onClick={() => select(i)} className="cursor-pointer">
             <title>{name(i)}</title>
             <rect x={r.x} y={r.y} width={r.w} height={r.h} fill="transparent" />
@@ -115,12 +136,17 @@ export function ImageSketchPreview({ draft, review, update, selected, select, bu
     </div>
     <div className="flex flex-wrap gap-2">
       <select className={control} aria-label="Region" value={selected} onChange={e => select(Number(e.target.value))}>
-        {regions.map((_, i) => <option key={i} value={i}>{i + 1} · {name(i)}{excluded.has(i) ? ' (excluded)' : ''}</option>)}
+        {regionGroups.map(([label, ...kinds]) => {
+          const members = [...regions.keys()].filter(i => kinds.includes(regions[i].kind))
+          return members.length > 0 && <optgroup key={label} label={label}>{members.map(option)}</optgroup>
+        })}
       </select>
       <input className={control + ' flex-1 basis-40'} aria-label="Editable region label" maxLength={100} placeholder={current.label}
         disabled={busy || excluded.has(selected)} value={labels.get(selected) || ''}
         onChange={e => update({ ...review, labels: new Map(labels).set(selected, e.target.value) })} />
       <button className={sketchButton} disabled={busy} onClick={toggleRegion}>{excluded.has(selected) ? 'Restore region' : 'Exclude region'}</button>
+      {!excluded.has(selected) && similar.length > 1 && <button className={sketchButton} disabled={busy} title="Exclude regions of the same kind and color, such as a watermark"
+        onClick={() => update({ ...review, excluded: new Set([...excluded, ...similar]) })}>Exclude {similar.length} similar</button>}
       {!!excluded.size && <button className={sketchButton} disabled={busy} onClick={() => update({ ...review, excluded: new Set() })}>Restore all</button>}
     </div>
     {choice && !excluded.has(selected) ? <>
@@ -151,6 +177,6 @@ export function ImageSketchPreview({ draft, review, update, selected, select, bu
       <p>{suspended ? 'An endpoint is excluded. Only the ink will be kept until you restore or replace it.'
         : choice.mode === 'ink' ? 'Keep the drawn arrow without a graph link.'
           : 'Changing direction or endpoints replaces the ink with a connector that follows the shapes. Choose Ink with link to reset.'}</p>
-    </> : <p>{excluded.has(selected) ? 'Excluded from the sketch. Restore this region to include it again.' : 'Select a region to rename or exclude it. Handwriting stays as ink.'}</p>}
+    </> : <p>{excluded.has(selected) ? 'Excluded from the sketch. Restore this region to include it again.' : 'Select a region to rename or exclude it. Handwriting stays as ink. Pinch, or hold Ctrl or ⌘ and scroll, to zoom.'}</p>}
   </>
 }

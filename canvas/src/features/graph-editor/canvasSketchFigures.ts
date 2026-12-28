@@ -1,4 +1,5 @@
-import type { SketchMark } from '@/lib/graph/canvasSketch'
+import { create } from 'zustand'
+import { defaultPen, type Sketch, type SketchMark } from '@/lib/graph/canvasSketch'
 
 const ink = '#243548', light = '#f7f3e6', copper = '#efaa69', glass = '#b8e4da'
 const mark = (d: string, fill = 'none', stroke = ink, width = 2.8): SketchMark => ({ d, fill, stroke, width })
@@ -53,4 +54,71 @@ export const sketchColors: Record<string, string> = {
 }
 export function figureMarks(kind: FigureKind, color?: string) {
   return figures[kind](color || (kind === 'robot' ? glass : kind === 'sun' ? sketchColors.yellow : kind === 'tree' ? sketchColors.green : sketchColors.blue))
+}
+
+// Drawn shapes fill their whole 120 × 100 box. Their label sits inside, so no caption strip is reserved.
+const outlines = {
+  rectangle: 'M2 2 L118 2 L118 98 L2 98 Z',
+  ellipse: 'M2 50 A58 48 0 1 0 118 50 A58 48 0 1 0 2 50 Z',
+  diamond: 'M60 2 L118 50 L60 98 L2 50 Z',
+  triangle: 'M60 2 L118 98 L2 98 Z',
+}
+export type ShapeKind = keyof typeof outlines
+export const shapeOutline = (kind: ShapeKind) => outlines[kind]
+export const isShapeKind = (tool: string): tool is ShapeKind => tool in outlines
+
+export type SketchStyle = { color: string; fill: 'none' | 'tint' | 'solid'; line: 'solid' | 'dashed' | 'dotted'; width: number; opacity: number }
+export type SketchToolId = 'pen' | 'eraser' | 'text' | 'note' | ShapeKind
+export const defaultStyle: SketchStyle = { color: defaultPen.stroke, fill: 'none', line: 'solid', width: defaultPen.width, opacity: 1 }
+
+// One owner for the active drawing tool and its style. The canvas gesture and every tool panel read it.
+export const useSketchTools = create<{
+  tool: SketchToolId | null; style: SketchStyle
+  setTool: (tool: SketchToolId | null) => void; setStyle: (change: Partial<SketchStyle>) => void
+}>(set => ({
+  tool: null, style: defaultStyle,
+  setTool: tool => set({ tool }),
+  setStyle: change => set(state => ({ style: { ...state.style, ...change } })),
+}))
+
+const channels = (color: string) => [1, 3, 5].map(i => Number.parseInt(color.slice(i, i + 2), 16))
+export const sameInk = (a: string, b: string, tolerance = 48) => a !== 'none' && b !== 'none' &&
+  channels(a).reduce((sum, value, i) => sum + (value - channels(b)[i]) ** 2, 0) <= tolerance ** 2
+const paint = (mark: SketchMark) => mark.stroke === 'none' ? mark.fill : mark.stroke
+const fillColor = (fill: SketchStyle['fill'], color: string) => fill === 'none' ? 'none' : fill === 'solid' ? color
+  : '#' + channels(color).map(value => Math.round(255 - (255 - value) * .22).toString(16).padStart(2, '0')).join('')
+const dashOf = (line: SketchStyle['line']) => line === 'solid' ? undefined : line
+
+export function shapeMark(kind: ShapeKind, style: SketchStyle): SketchMark {
+  const dash = dashOf(style.line)
+  return { d: outlines[kind], fill: fillColor(style.fill, style.color), stroke: style.color, width: style.width, ...(dash ? { dash } : {}) }
+}
+export const noteMark = (color: string): SketchMark => ({ d: outlines.rectangle, fill: fillColor('tint', color), stroke: color, width: 1 })
+
+// Drawn figures store ink as strokes. Traced figures store it as filled outlines, painted last.
+export function readSketchStyle({ marks }: Sketch, opacity: unknown): SketchStyle {
+  const ink = marks[marks.length - 1], color = paint(ink)
+  const filled = marks.find(m => m.fill !== 'none' && !(m.stroke === 'none' && sameInk(m.fill, color)))
+  const value = Number(opacity ?? 1)
+  return { color, fill: !filled ? 'none' : sameInk(filled.fill, color, 8) ? 'solid' : 'tint', line: ink.dash ?? 'solid', width: ink.width,
+    opacity: Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1 }
+}
+
+export function restyleMarks(marks: SketchMark[], change: Partial<SketchStyle>): SketchMark[] {
+  const ink = paint(marks[marks.length - 1])
+  return marks.map(mark => {
+    const isInk = sameInk(paint(mark), ink), drawn = mark.stroke !== 'none'
+    const color = isInk && change.color || paint(mark), next = { ...mark }
+    if (isInk && change.color) next[drawn ? 'stroke' : 'fill'] = change.color
+    if (drawn && change.width !== undefined) next.width = change.width
+    if (drawn && change.line) {
+      const dash = dashOf(change.line)
+      if (dash) next.dash = dash
+      else delete next.dash
+    }
+    if (drawn && /z\s*$/i.test(mark.d) && (change.fill || change.color && mark.fill !== 'none')) {
+      next.fill = fillColor(change.fill ?? (mark.fill === mark.stroke ? 'solid' : 'tint'), color)
+    } else if (!drawn && !isInk && change.fill) next.fill = fillColor(change.fill, change.color ?? ink)
+    return next
+  })
 }

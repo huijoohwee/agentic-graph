@@ -1,8 +1,7 @@
-import type { SketchMark } from '@/lib/graph/canvasSketch'
+import { maxPathLength, maxSketchMarks, packSketchRings, type SketchMark } from '@/lib/graph/canvasSketch'
+import { separateFrames, type Box, type Part } from './imageSketchFrames'
 import { imageInkColor, imageSketchPalette } from './imageSketchPalette'
 
-type Box = { x: number; y: number; w: number; h: number }
-type Part = Box & { pixels: number[] }
 export type Region = Box & { label: string; marks: SketchMark[]; kind: string }
 export type Trace = { width: number; height: number; background?: string | null; regions: Region[]; arrows: { from: number; to: number; region: number }[] }
 const right = (a: Box) => a.x + a.w
@@ -11,7 +10,9 @@ const contains = (a: Box, b: Box) => a.x <= b.x && a.y <= b.y && right(a) >= rig
 const complex = () => new Error('Too much detail. Crop a smaller diagram or use a simpler image.')
 
 // Trace directed pixel boundaries, including counter-wound holes. Simplify in source pixels.
+// `mask` is blank scratch space, so parts separated from one component keep their own edges.
 function outlines(part: Part, stride: number, mask: Uint8Array, fill: string) {
+  for (const p of part.pixels) mask[p] = 1
   const paths = new Map<number, number[]>()
   function add(a: number, b: number) {
     const next = paths.get(a)
@@ -25,14 +26,10 @@ function outlines(part: Part, stride: number, mask: Uint8Array, fill: string) {
     if (!mask[p - 1]) add(p + stride, p)
     if (paths.size > 48000) throw complex()
   }
+  for (const p of part.pixels) mask[p] = 0
   const X = (p: number) => p % stride - 1 - part.x
   const Y = (p: number) => Math.floor(p / stride) - 1 - part.y
-  const marks: SketchMark[] = []
-  let d = ''
-  const flush = () => {
-    if (d) marks.push({ d, fill, stroke: 'none', width: 0 })
-    d = ''
-  }
+  const rings: string[] = []
   let budget = 3000000
   for (const start of paths.keys()) while (paths.get(start)?.length) {
     const ring = [start]
@@ -41,15 +38,19 @@ function outlines(part: Part, stride: number, mask: Uint8Array, fill: string) {
       p = paths.get(p)!.pop()!
       ring.push(p)
     } while (p !== start)
+    // Follow the middle of each pixel edge, which turns staircases into slopes. Dots keep their exact pixels.
+    const from = (i: number) => ring.length <= 16 ? ring[i + 1] : ring[i]
+    const xs = ring.slice(1).map((q, i) => (X(q) + X(from(i))) / 2), ys = ring.slice(1).map((q, i) => (Y(q) + Y(from(i))) / 2)
+    xs.push(xs[0]); ys.push(ys[0])
     const keep = new Set([0])
-    const stack = [[0, ring.length - 1]]
+    const stack = [[0, xs.length - 1]]
     while (stack.length) {
       const [lo, hi] = stack.pop()!
-      const x = X(ring[lo]), y = Y(ring[lo]), dx = X(ring[hi]) - x, dy = Y(ring[hi]) - y
-      let best = Math.max(part.h, part.w) > 300 && Math.min(part.h, part.w) > 20 ? 2 : 0.65, at = 0
+      const x = xs[lo], y = ys[lo], dx = xs[hi] - x, dy = ys[hi] - y
+      let best = Math.max(part.h, part.w) > 300 && Math.min(part.h, part.w) > 20 ? 2 : 0.3, at = 0
       for (let i = lo + 1; i < hi; i++) {
         if (--budget < 0) throw complex()
-        const u = X(ring[i]) - x, v = Y(ring[i]) - y
+        const u = xs[i] - x, v = ys[i] - y
         const t = Math.max(0, Math.min(1, (u * dx + v * dy) / (dx * dx + dy * dy || 1)))
         const dist = (u - dx * t) ** 2 + (v - dy * t) ** 2
         if (dist > best) { best = dist; at = i }
@@ -58,17 +59,15 @@ function outlines(part: Part, stride: number, mask: Uint8Array, fill: string) {
     }
     if (keep.size < 3) continue
     const segment = [...keep].sort((a, b) => a - b).map((i, k) => {
-      const a = ring[i]
-      const x = Number((X(a) * 120 / part.w).toFixed(part.w > 120 ? 1 : 0))
-      const y = Number((Y(a) * 100 / part.h).toFixed(part.h > 100 ? 1 : 0))
+      const x = Number((xs[i] * 120 / part.w).toFixed(part.w > 60 ? 1 : 0))
+      const y = Number((ys[i] * 100 / part.h).toFixed(part.h > 50 ? 1 : 0))
       return (k ? 'L' : 'M') + x + ' ' + y
     }).join('') + 'Z'
-    if (segment.length > 2048) throw complex()
-    if (d.length + segment.length > 2048) flush()
-    d += segment
+    if (segment.length > maxPathLength) throw complex()
+    rings.push(segment)
   }
-  flush()
-  if (marks.length > 32) throw complex()
+  const marks = packSketchRings(rings).map((d): SketchMark => ({ d, fill, stroke: 'none', width: 0 }))
+  if (marks.length > maxSketchMarks) throw complex()
   return marks
 }
 
@@ -105,7 +104,7 @@ export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'h
     return mask
   }
   const mask = layer(1)
-  const parts = collectParts(mask, width, height)
+  const parts = collectParts(mask, width, height).flatMap(part => separateFrames(part, s))
   // Enclosed components stay independently editable from their enclosing borders.
   const large = parts.filter(p => p.w >= 32 || p.h >= 30)
   const small = parts.filter(p => !large.includes(p)).sort((a, b) => a.x - b.x)
@@ -120,9 +119,10 @@ export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'h
   }
   const shapes = large.filter(p => p.w >= 40 && p.h >= 22 && p.w / p.h < 10 && p.h / p.w < 4)
   const regions: Region[] = [], traced: Part[] = []
+  const scratch = new Uint8Array(mask.length)
   let bytes = 0
   for (const p of [...large, ...lines]) {
-    const marks = outlines(p, s, mask, imageInkColor(p.pixels, data, s))
+    const marks = outlines(p, s, scratch, imageInkColor(p.pixels, data, s))
     if (!marks.length) continue
     const { x, y, w, h } = p
     const kind = shapes.includes(p) ? (shapes.some(q => q !== p && contains(p, q)) ? 'Frame' :
@@ -149,7 +149,7 @@ export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'h
     function nearest(after: boolean) {
       let index = -1, best = Math.max(12, thick * 2)
       traced.forEach((q, j) => {
-        if (!shapes.includes(q) || q === p || regions[j].kind === 'Frame') return
+        if (!shapes.includes(q) || q === p) return
         const across = horizontal ? p.y + p.h / 2 : p.x + p.w / 2
         if (across < (horizontal ? q.y : q.x) || across > (horizontal ? bottom(q) : right(q))) return
         const gap = horizontal ? (after ? q.x - right(p) : p.x - right(q)) : (after ? q.y - bottom(p) : p.y - bottom(q))
@@ -164,35 +164,45 @@ export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'h
       regions[region].label = 'Arrow ' + (region + 1)
     }
   })
-  // Coalesce nearby color components into editable tiles. This keeps antialias
-  // fragments from becoming hundreds of separate Canvas nodes.
+  // Colors inside a shape become its fill. Coalesce the rest into editable tiles, which
+  // keeps antialias fragments from becoming hundreds of separate Canvas nodes.
+  const hosts = shapes.filter(p => regions[traced.indexOf(p)]?.kind !== 'Frame').sort((a, b) => a.w * a.h - b.w * b.h)
+  const fills = new Map<Part, { color: number; part: Part }[]>()
+  const tiles: { color: number; part: Part }[] = []
   for (let color = 1; color < palette.colors.length; color++) {
-    const colorMask = layer(color + 1)
     const buckets = new Map<string, Part>()
-    for (const part of collectParts(colorMask, width, height)) {
+    for (const part of collectParts(layer(color + 1), width, height)) {
       if (part.pixels.length < 24 || part.w < 3 || part.h < 3) continue
-      const key = Math.floor((part.x + part.w / 2) / 400) + ':' + Math.floor((part.y + part.h / 2) / 400)
+      const host = hosts.find(p => contains(p, part))
+      const key = host ? 'shape:' + hosts.indexOf(host) : Math.floor((part.x + part.w / 2) / 400) + ':' + Math.floor((part.y + part.h / 2) / 400)
       const previous = buckets.get(key)
-      if (!previous || previous.pixels.length + part.pixels.length > 80000) {
-        buckets.set(previous ? key + ':' + buckets.size : key, { ...part, pixels: [...part.pixels] })
-      } else {
+      if (previous && previous.pixels.length + part.pixels.length <= 80000) {
         const x = Math.min(previous.x, part.x), y = Math.min(previous.y, part.y)
         previous.w = Math.max(right(previous), right(part)) - x
         previous.h = Math.max(bottom(previous), bottom(part)) - y
         previous.x = x; previous.y = y
         previous.pixels.push(...part.pixels)
+        continue
       }
+      const bucket = { ...part, pixels: [...part.pixels] }
+      buckets.set(previous ? key + ':' + buckets.size : key, bucket)
+      if (host) fills.set(host, [...fills.get(host) ?? [], { color, part: bucket }])
+      else tiles.push({ color, part: bucket })
     }
-    for (const part of buckets.values()) {
-      const marks = outlines(part, s, colorMask, palette.colors[color])
-      const { x, y, w, h } = part
-      for (let i = 0; i < marks.length; i += 32) {
-        const chunk = marks.slice(i, i + 32)
-        bytes += JSON.stringify(chunk).length + 480
-        if (bytes > 432000 || regions.length >= 380) throw complex()
-        regions.push({ x, y, w, h, marks: chunk, kind: 'Color', label: 'Color ' + (regions.length + 1) })
-      }
+  }
+  const addColor = (box: Box, marks: SketchMark[]) => {
+    for (let i = 0; i < marks.length; i += maxSketchMarks) {
+      const chunk = marks.slice(i, i + maxSketchMarks)
+      bytes += JSON.stringify(chunk).length + 480
+      if (bytes > 432000 || regions.length >= 380) throw complex()
+      regions.push({ x: box.x, y: box.y, w: box.w, h: box.h, marks: chunk, kind: 'Color', label: 'Color ' + (regions.length + 1) })
     }
+  }
+  for (const { color, part } of tiles) addColor(part, outlines(part, s, scratch, palette.colors[color]))
+  for (const [{ x, y, w, h }, layers] of fills) {
+    // Paint broad fills first so smaller accents stay visible.
+    layers.sort((a, b) => b.part.pixels.length - a.part.pixels.length)
+    addColor({ x, y, w, h }, layers.flatMap(({ color, part }) => outlines({ ...part, x, y, w, h }, s, scratch, palette.colors[color])))
   }
   if (!regions.length) throw new Error('No distinct strokes found. Try a higher contrast diagram.')
   return { width, height, background: palette.background, regions, arrows }

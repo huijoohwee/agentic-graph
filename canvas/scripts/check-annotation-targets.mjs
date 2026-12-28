@@ -19,7 +19,9 @@ const origin = `http://127.0.0.1:${port}/`;
 const server = spawn(process.execPath, [
   resolve(process.cwd(), 'node_modules/vite/bin/vite.js'), '--configLoader', 'runner',
   '--host', '127.0.0.1', '--port', String(port), '--strictPort',
-], { cwd: resolve('canvas'), stdio: ['ignore', 'pipe', 'inherit'] });
+], { cwd: resolve('canvas'), stdio: ['ignore', 'pipe', 'inherit'],
+  // Serve the root the way `dev:apex` does, so the first page checked is the one people open.
+  env: { ...process.env, VITE_BASE_PATH: '/', VITE_APEX_ROOT_ALIAS: '1' } });
 let output = '';
 const stripAnsi = value => value.replace(/\u001B\[[0-?]*[ -/]*[@-~]/gu, '');
 await new Promise((resolveStart, reject) => {
@@ -43,12 +45,14 @@ try {
     page.on('pageerror', error => pageErrors.push(error.message));
     const activate = control => profile.hasTouch ? control.tap() : control.press('Enter');
     await page.goto(new URL('agentic-graph/', origin).href, { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-selection-target="main-toolbar"]').waitFor({ state: 'visible', timeout: 45_000 });
+    await page.evaluate(assertAnnotationTargets, { requiredTargets: ['canvas-workspace', 'main-toolbar'], checkOverlayStylesheet: true });
     const historyButton = page.getByRole('button', { name: 'History', exact: true });
     await activate(historyButton);
     const target = page.locator('[data-selection-target="graph-main-panel"]');
     await target.waitFor({ state: 'visible', timeout: 45_000 });
-    const report = await page.evaluate(assertAnnotationTargets, { minTargets: 1, scrollIntoView: true });
-    assert.equal(report.targets.some(row => row.name === 'graph-main-panel' && row.ok), true);
+    // An open panel or dialog can cover the page behind it. Audit the surface in front.
+    await target.evaluate(assertAnnotationTargets, { requiredTargets: ['graph-main-panel'], scrollIntoView: true });
     await activate(target.getByRole('button', { name: 'Close', exact: true }));
     await target.waitFor({ state: 'hidden' });
     await page.locator('[data-kg-canvas-viewport-root][data-kg-source-authority-phase="ready"]').waitFor();
@@ -119,8 +123,15 @@ try {
       await checkEditableReceipt(page, send, toolMenu, target);
     }
     assert.deepEqual(pageErrors, []);
-    process.stdout.write(`${device} rendered annotation targets and diagram authoring passed\n`);
     await context.close();
+    // The served root is the page people open first, so it must be annotatable before any panel opens.
+    const visit = await browser.newContext({ ...profile, serviceWorkers: 'block' });
+    const home = await visit.newPage();
+    await home.goto(origin, { waitUntil: 'domcontentloaded' });
+    await home.locator('[data-selection-target="canvas-home"]').waitFor({ state: 'visible', timeout: 45_000 });
+    await home.evaluate(assertAnnotationTargets, { requiredTargets: ['canvas-home'], checkOverlayStylesheet: true });
+    await visit.close();
+    process.stdout.write(`${device} rendered annotation targets and diagram authoring passed\n`);
   }
 } finally {
   await browser?.close();
