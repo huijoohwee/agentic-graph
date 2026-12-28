@@ -20,7 +20,11 @@ import { DesignAgentVideoPanel } from '@/features/design/DesignAgentVideoPanel'
 import { DesignEditorOverviewPanel } from '@/features/design/DesignEditorOverviewPanel'
 import DesignInspectorPanel from '@/features/design/DesignInspectorPanel'
 import DesignLayersPanel from '@/features/design/DesignLayersPanel'
+import { DesignSketchTools } from '@/features/design/DesignSketchTools'
 import DesignTokensPanel from '@/features/design/DesignTokensPanel'
+import { useSketchTools } from '@/features/graph-editor/canvasSketchFigures'
+import { GraphEditorInspectorTab } from '@/features/graph-editor/panels/GraphEditorInspectorTab'
+import { GraphEditorOutlineTab } from '@/features/graph-editor/panels/GraphEditorOutlineTab'
 
 type DesignFloatingPanelTab = 'overview' | 'layers' | 'inspector' | 'tokens' | 'domTree' | 'domInspect' | 'video'
 
@@ -37,6 +41,9 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
     undoDesignHistory,
     redoDesignHistory,
     lastLabel,
+    sketching,
+    undoHistory,
+    redoHistory,
   } = useGraphStore(
     useShallow(s => ({
       uiIconScale: s.uiIconScale,
@@ -44,14 +51,24 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
       canvasPointerMode2d: s.canvasPointerMode2d,
       setCanvasPointerMode2d: s.setCanvasPointerMode2d,
       schema: s.schema,
-      canUndo: s.canUndoDesignHistory(),
-      canRedo: s.canRedoDesignHistory(),
+      // Outside the Design renderer the same controls edit the drawing on the 2D canvas.
+      sketching: !active && s.canvasRenderMode === '2d' && s.canvas2dRenderer === 'd3',
+      canUndo: active ? s.canUndoDesignHistory() : s.historyIndex > 0,
+      canRedo: active ? s.canRedoDesignHistory() : s.historyIndex < s.history.length - 1,
+      undoHistory: s.undoHistory,
+      redoHistory: s.redoHistory,
       undoDesignHistory: s.undoDesignHistory,
       redoDesignHistory: s.redoDesignHistory,
       lastLabel: s.getDesignHistoryLastLabel(),
     })),
   )
   const iconSizeClass = getIconSizeClass(uiIconScale)
+  const usable = active || sketching
+  const setPointerMode = (mode: 'select' | 'pan') => {
+    if (!usable) return activateDesignEditorSurface({ openFloatingPanel: true, pointerMode: mode })
+    useSketchTools.getState().setTool(null)
+    setCanvasPointerMode2d(mode)
+  }
 
   const [tab, setTab] = React.useState<DesignFloatingPanelTab>('overview')
   const snapGrid = React.useMemo(() => readSnapGridConfigFromSchema(schema), [schema])
@@ -87,10 +104,7 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
               canvasPointerMode2d === 'select' ? UI_THEME_TOKENS.text.primary : UI_THEME_TOKENS.text.secondary,
               UI_THEME_TOKENS.button.hoverBg,
             )}
-            onClick={() => {
-              if (!active) activateDesignEditorSurface({ openFloatingPanel: true, pointerMode: 'select' })
-              else setCanvasPointerMode2d('select')
-            }}
+            onClick={() => setPointerMode('select')}
             title="Select tool (V)"
             aria-label="Select tool"
           >
@@ -106,10 +120,7 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
               canvasPointerMode2d === 'pan' ? UI_THEME_TOKENS.text.primary : UI_THEME_TOKENS.text.secondary,
               UI_THEME_TOKENS.button.hoverBg,
             )}
-            onClick={() => {
-              if (!active) activateDesignEditorSurface({ openFloatingPanel: true, pointerMode: 'pan' })
-              else setCanvasPointerMode2d('pan')
-            }}
+            onClick={() => setPointerMode('pan')}
             title="Pan tool (H)"
             aria-label="Pan tool"
           >
@@ -120,12 +131,11 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
             type="button"
             className={cn('agentic-toolbar-item', UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME, 'gap-1', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
             onClick={() => {
-              if (!active) return
-              dispatchRuntimeFitToViewSoon()
+              if (usable) dispatchRuntimeFitToViewSoon()
             }}
             title="Fit to view"
             aria-label="Fit to view"
-            disabled={!active}
+            disabled={!usable}
           >
             <Maximize2 className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
             <span className="hidden md:inline">Fit</span>
@@ -135,12 +145,12 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
             type="button"
             className={cn('agentic-toolbar-item', UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME, 'justify-center', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
             onClick={() => {
-              if (!active) return
-              undoDesignHistory()
+              if (active) undoDesignHistory()
+              else if (sketching) undoHistory()
             }}
             title="Undo (Cmd/Ctrl+Z)"
             aria-label="Undo"
-            disabled={!active || !canUndo}
+            disabled={!usable || !canUndo}
           >
             <Undo className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
           </button>
@@ -148,12 +158,12 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
             type="button"
             className={cn('agentic-toolbar-item', UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME, 'justify-center', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
             onClick={() => {
-              if (!active) return
-              redoDesignHistory()
+              if (active) redoDesignHistory()
+              else if (sketching) redoHistory()
             }}
             title="Redo (Shift+Cmd/Ctrl+Z)"
             aria-label="Redo"
-            disabled={!active || !canRedo}
+            disabled={!usable || !canRedo}
           >
             <Redo className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
           </button>
@@ -192,13 +202,14 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
         {tab === 'overview' && (
           <DesignEditorOverviewPanel
             active={active}
+            sketching={sketching}
             hideSummary={sections.hasSections && sections.allCollapsed}
             onOpenLayers={() => setTab('layers')}
             onOpenTokens={() => setTab('tokens')}
           />
         )}
-        {tab === 'layers' && <DesignLayersPanel active={active} />}
-        {tab === 'inspector' && <DesignInspectorPanel active={active} />}
+        {tab === 'layers' && (sketching ? <GraphEditorOutlineTab /> : <DesignLayersPanel active={active} />)}
+        {tab === 'inspector' && (sketching ? <><DesignSketchTools showTools={false} /><GraphEditorInspectorTab /></> : <DesignInspectorPanel active={active} />)}
         {tab === 'tokens' && <DesignTokensPanel active={active} />}
         {tab === 'domTree' && <DesignDomTreePanel active={active} />}
         {tab === 'domInspect' && <DesignDomInspectPanel active={active} />}
