@@ -6,7 +6,7 @@ import {
   FLIGHT_SIM_HERO_DEMO_SOURCE_PATH,
   LIVE_CANVAS_HERO_DEMO_SOURCE,
 } from '@/features/agentic-os/liveCanvasHeroDemoSource'
-import { buildLiveCanvasHeroDemoDocument, handoffLiveCanvasHeroDemoHistory } from '@/features/agentic-os/activateLiveCanvasHeroDemo'
+import { buildLiveCanvasHeroDemoDocument, handoffLiveCanvasHeroDemoHistory, IMAGE_SKETCH_FOLDER } from '@/features/agentic-os/activateLiveCanvasHeroDemo'
 import { tryParseMarkdownFrontmatterFlowGraph } from '@/features/parsers/markdownFrontmatterFlowGraph'
 import { buildHistoryKey, getCachedChatHistory, putChatHistoryCache } from '@/features/chat/floatingPanelChat/floatingPanelChatRuntime'
 import { loadPromptPresetCatalog, isPromptPresetCatalogError } from '@/features/chat/promptPresetCatalog'
@@ -17,6 +17,7 @@ import { activateLiveCanvasHeroRepositoryDemo } from '@/features/agentic-os/acti
 import { agentGraphResult, SOURCE_BACKED_INVOCATION } from './agentGraphWorkspaceArtifact.test'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 import { getWorkspaceFs, resetWorkspaceFsForTests } from '@/features/workspace-fs/workspaceFs'
+import { isWorkspaceCanonicalDocsMirrorPath, resolveWorkspaceSourceRootPaths } from '@/features/workspace-fs/workspaceSourceRoots'
 import { deriveGraphGroups } from '@/components/GraphCanvas/layout/graphGroups'
 import { isFlightSimRunReadyDemoActive } from '@/features/workspace-fs/workspaceRunReadyDemos'
 import { readNodeSketch } from '@/lib/graph/canvasSketch'
@@ -55,6 +56,9 @@ export async function testLiveCanvasHeroDemoDocumentMatchesConversation(): Promi
     || !sourceBackedPreview.text.includes('preset_id: software-forensics')
     || sourceBackedGraph.graphData.nodes.some(node => node.properties.command)) {
     throw new Error('A source-backed preset without a Graph-owned example must open as a local, non-executing preview')
+  }
+  if (isWorkspaceCanonicalDocsMirrorPath(IMAGE_SKETCH_FOLDER) || !resolveWorkspaceSourceRootPaths().some(root => IMAGE_SKETCH_FOLDER.startsWith(root + '/'))) {
+    throw new Error('A created sketch must stay visible in Source Files and outside the mirrored docs folder')
   }
   const sketch = demos.find(demo => demo.id === 'canvas-sketch')
   if (!sketch) throw new Error('Sketch on Canvas must have an authored demo')
