@@ -12,7 +12,11 @@ const maxFileBytes = 500_000
 const maxPayloadBytes = 64 * 1024 * 1024
 const maxFiles = 128
 const gatewayPath = '/agentic-gateway/'
+const mirrorPrefix = 'content/agentic-gateway/'
+const ownerProjectionsName = '.agentic-os/owner-projections.json'
+const ownerPolicyPath = path.join(scriptRoot, '..', 'node_modules', 'agentic-os', 'catalog', 'owner-reuse.json')
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+const gitBlob = bytes => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
 const exactKeys = (value, keys) => assert.deepEqual(Object.keys(value || {}).sort(), [...keys].sort())
 const loadGatewayCsp = async () => (await import('./pages-mirror-headers.mjs')).AGENTIC_GATEWAY_CSP
 
@@ -68,7 +72,7 @@ async function collectFiles(root) {
   return files
 }
 
-async function verifyArtifact(artifactRoot, { pin, expectedRevision = pin?.revision } = {}) {
+async function verifyArtifact(artifactRoot, { pin, expectedRevision = pin?.revision, refreshedPaths = new Set() } = {}) {
   const gatewayCsp = await loadGatewayCsp()
   const root = await assertPlainDirectory(artifactRoot, 'Gateway artifact')
   const files = await collectFiles(root)
@@ -104,9 +108,10 @@ async function verifyArtifact(artifactRoot, { pin, expectedRevision = pin?.revis
   let payloadBytes = 0
   for (const row of rows) {
     const body = files.get(row.path)
+    payloadBytes += row.bytes
+    if (refreshedPaths.has(row.path)) continue
     assert.equal(body.length, row.bytes, `Gateway artifact byte count drifted: ${row.path}`)
     assert.equal(digest(body), row.sha256, `Gateway artifact digest drifted: ${row.path}`)
-    payloadBytes += body.length
   }
   assert.equal(payloadBytes, manifest.payloadBytes, 'Gateway artifact payload size drifted')
 
@@ -168,23 +173,63 @@ async function verifyMirrorRoutes(mirrorRoot) {
   return true
 }
 
-async function verifyExistingOwner(targetRoot) {
+async function readOwnerProjections(mirrorRoot) {
+  let source
+  try { source = await fs.readFile(resolveWithin(mirrorRoot, ownerProjectionsName), 'utf8') } catch (error) {
+    if (error.code === 'ENOENT') return {}
+    throw error
+  }
+  const projections = JSON.parse(source)
+  assert.ok(projections && typeof projections === 'object' && !Array.isArray(projections), 'Mirror owner projections must be an object')
+  return projections
+}
+
+// The mirror's owner-reuse gate accepts a copied owner file only when it is enrolled at the catalog pin.
+export function planGatewayProjections({ files, projections, policy }) {
+  const owners = new Map()
+  for (const [owner, source, current, ...earlier] of policy.assets) {
+    if (!owners.has(current)) owners.set(current, { owner, source, pin: policy.pins[owner] })
+    for (const blob of earlier) if (!owners.has(blob)) owners.set(blob, { owner, source, pin: null })
+  }
+  // Current bytes win when the same blob is also an earlier version of another source.
+  for (const [owner, source, current] of policy.assets) {
+    if (!owners.get(current).pin) owners.set(current, { owner, source, pin: policy.pins[owner] })
+  }
+  const next = Object.fromEntries(Object.entries(projections).filter(([name]) => !name.startsWith(mirrorPrefix)))
+  for (const [name, body] of files) {
+    const row = owners.get(gitBlob(body))
+    if (!row) continue
+    assert.match(row.pin ?? '', /^[0-9a-f]{40}$/u,
+      `Gateway copies an outdated ${row.owner}/${row.source}; advance the Gateway source pin: ${name}`)
+    next[mirrorPrefix + name] = row
+  }
+  return Object.fromEntries(Object.entries(next).sort(([left], [right]) => left.localeCompare(right)))
+}
+
+async function verifyExistingOwner(targetRoot, projections) {
   let stat
   try { stat = await fs.lstat(targetRoot) } catch (error) { if (error.code === 'ENOENT') return null; throw error }
   assert.ok(stat.isDirectory() && !stat.isSymbolicLink(), 'Existing Gateway mirror must be a plain directory')
-  const prior = await verifyArtifact(targetRoot, { expectedRevision: undefined })
+  // Shared pin promotion refreshes enrolled copies in place, so their digests may be newer than release.json.
+  const refreshedPaths = new Set(Object.keys(projections)
+    .filter(name => name.startsWith(mirrorPrefix)).map(name => name.slice(mirrorPrefix.length)))
+  const prior = await verifyArtifact(targetRoot, { expectedRevision: undefined, refreshedPaths })
   assert.equal(prior.manifest.source.repository, 'huijoohwee/agentic-gateway')
   return prior
 }
 
-export async function admitGatewayArtifact({ artifactRoot, mirrorRoot, pin } = {}) {
+export async function admitGatewayArtifact({ artifactRoot, mirrorRoot, pin, ownerPolicy } = {}) {
   pin = pin === undefined ? await loadGatewayPin() : validateGatewayPin(pin)
   const artifact = await verifyArtifact(artifactRoot, { pin })
   const mirror = await assertPlainDirectory(mirrorRoot, 'Production mirror')
   await verifyMirrorRoutes(mirror)
   const contentRoot = await assertPlainDirectory(resolveWithin(mirror, 'content'), 'Production mirror content')
   const targetRoot = resolveWithin(contentRoot, 'agentic-gateway')
-  await verifyExistingOwner(targetRoot)
+  const projections = await readOwnerProjections(mirror)
+  await verifyExistingOwner(targetRoot, projections)
+  const policy = ownerPolicy ?? JSON.parse(await fs.readFile(ownerPolicyPath, 'utf8'))
+  const nextProjections = planGatewayProjections({ files: artifact.files, projections, policy })
+  const projectionsPath = resolveWithin(mirror, ownerProjectionsName)
 
   const suffix = randomUUID()
   const stagingRoot = resolveWithin(contentRoot, `.agentic-gateway-staging-${suffix}`)
@@ -208,6 +253,8 @@ export async function admitGatewayArtifact({ artifactRoot, mirrorRoot, pin } = {
       await fs.rename(stagingRoot, targetRoot)
       currentMoved = true
       const admitted = await verifyArtifact(targetRoot, { pin })
+      await fs.mkdir(path.dirname(projectionsPath), { recursive: true })
+      await fs.writeFile(projectionsPath, JSON.stringify(nextProjections, null, 2) + '\n')
       if (previousMoved) await fs.rm(backupRoot, { recursive: true })
       return {
         schema: 'agentic-graph/gateway-admission/v1',
@@ -216,6 +263,7 @@ export async function admitGatewayArtifact({ artifactRoot, mirrorRoot, pin } = {
         manifestDigest: admitted.manifestDigest,
         fileCount: admitted.manifest.fileCount,
         payloadBytes: admitted.manifest.payloadBytes,
+        ownerProjectionCount: Object.keys(nextProjections).filter(name => name.startsWith(mirrorPrefix)).length,
       }
     } catch (error) {
       if (currentMoved) await fs.rm(targetRoot, { recursive: true, force: true })

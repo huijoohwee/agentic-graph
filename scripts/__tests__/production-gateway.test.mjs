@@ -11,12 +11,14 @@ import {
   admitGatewayArtifact,
   bindGatewayProofToTransportEvidence,
   loadGatewayPin,
+  planGatewayProjections,
   validateGatewayPin,
   verifyGatewayRoute,
 } from '../production-gateway.mjs'
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const text = value => Buffer.from(value)
+const gitBlob = bytes => createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
 const redirectRules = [
   '/agentic-gateway /agentic-gateway/ 301',
   '/agentic-gateway/ /content/agentic-gateway/index.html 200',
@@ -96,6 +98,37 @@ test('admission verifies the exact inventory, refuses unowned bytes, and preserv
   assert.equal(result.fileCount, f.content.size - 1)
   assert.equal(await fs.readFile(path.join(f.targetRoot, 'assets/app.js'), 'utf8'), 'export const ready = true\n')
   assert.equal(await fs.readFile(path.join(f.mirrorRoot, 'content/sibling/preserve.txt'), 'utf8'), 'owned elsewhere')
+})
+
+test('admission enrolls owner copies, replaces stale records, and accepts copies refreshed by pin promotion', async t => {
+  const f = await fixture(t)
+  const name = 'assets/app.js'
+  const pin = 'a'.repeat(40)
+  const ownerPolicy = { pins: { 'agentic-gateway': pin }, assets: [['agentic-gateway', 'app.js', gitBlob(f.content.get(name))]] }
+  const manifestPath = path.join(f.mirrorRoot, '.agentic-os/owner-projections.json')
+  const sibling = { owner: 'agentic-geo', source: 'src/core.mjs', pin: 'b'.repeat(40) }
+  await fs.mkdir(path.dirname(manifestPath))
+  await fs.writeFile(manifestPath, JSON.stringify({ 'content/sibling/core.mjs': sibling, 'content/agentic-gateway/removed.mjs': sibling }))
+  const admit = () => admitGatewayArtifact({ artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot, ownerPolicy })
+  const expected = {
+    'content/agentic-gateway/assets/app.js': { owner: 'agentic-gateway', source: 'app.js', pin },
+    'content/sibling/core.mjs': sibling,
+  }
+  assert.equal((await admit()).ownerProjectionCount, 1)
+  assert.deepEqual(JSON.parse(await fs.readFile(manifestPath, 'utf8')), expected)
+
+  await fs.writeFile(path.join(f.targetRoot, name), 'export const ready = "promoted"\n')
+  await admit()
+  assert.deepEqual(await fs.readFile(path.join(f.targetRoot, name)), f.content.get(name))
+  await fs.writeFile(path.join(f.targetRoot, 'sw.js'), 'unowned edit')
+  await assert.rejects(admit(), /drifted: sw\.js/)
+})
+
+test('projection planning refuses an outdated owner copy', () => {
+  const [current, earlier] = [text('new\n'), text('old\n')]
+  const policy = { pins: { owner: 'c'.repeat(40) }, assets: [['owner', 'a.js', gitBlob(current), gitBlob(earlier)]] }
+  assert.throws(() => planGatewayProjections({ files: new Map([['a.js', earlier]]), projections: {}, policy }), /outdated owner\/a\.js/)
+  assert.deepEqual(planGatewayProjections({ files: new Map([['b.js', text('own\n')]]), projections: {}, policy }), {})
 })
 
 test('artifact drift and route policy drift refuse admission before replacing content', async t => {
