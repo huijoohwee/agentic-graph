@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { traceImage } from '../features/graph-editor/imageSketchTrace'
-import { initialReview, projectReview, stageImageSketch } from '../features/graph-editor/imageSketch'
+import { connectAll, initialReview, projectReview, stageImageSketch } from '../features/graph-editor/imageSketch'
+import { similarRegions } from '../features/graph-editor/imageSketchFigures'
+import { readSketchStyle, restyleMarks, shapeMark, defaultStyle } from '../features/graph-editor/canvasSketchFigures'
 import { isImageSketchCommand } from '../features/graph-editor/imageSketchAction'
-import { readNodeSketch } from '../lib/graph/canvasSketch'
+import { createStroke, packSketchRings, readNodeSketch, type SketchPoint } from '../lib/graph/canvasSketch'
 import { readAuthoringFlow } from '../features/graph-editor/canvasAuthoringFlow'
 import type { GraphState } from '../hooks/store/types'
 
@@ -132,4 +134,110 @@ test('transparent input keeps a transparent canvas background', () => {
   const trace = traceImage({ width, height, data })
   assert.equal(trace.background, null)
   assert.ok(trace.regions.some(r => r.marks.some(m => m.fill === '#ff0000')))
+})
+
+const empty = { graphData: null, markdownDocumentText: '' } as GraphState
+function drawing(width: number, height: number) {
+  const data = new Uint8ClampedArray(width * height * 4).fill(255)
+  const dot = (x: number, y: number, color = [20, 20, 20]) => data.set([...color, 255], (x + width * y) * 4)
+  const box = (x0: number, y0: number, x1: number, y1: number) => {
+    for (let t = 0; t < 2; t++) {
+      for (let x = x0; x <= x1; x++) { dot(x, y0 + t); dot(x, y1 - t) }
+      for (let y = y0; y <= y1; y++) { dot(x0 + t, y); dot(x1 - t, y) }
+    }
+  }
+  const fill = (x0: number, y0: number, x1: number, y1: number, color: number[]) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) dot(x, y, color)
+  }
+  // An arrow pointing down, from y0 to its tip at y1.
+  const down = (x: number, y0: number, y1: number) => {
+    for (let y = y0; y <= y1; y++) dot(x, y)
+    for (let d = 1; d <= 8; d++) { dot(x - d, y1 - d); dot(x + d, y1 - d); dot(x - d, y1 - d - 1); dot(x + d, y1 - d - 1) }
+  }
+  return { image: { width, height, data }, dot, box, fill, down }
+}
+
+test('a connector that crosses panel borders leaves separate panels and one whole arrow', () => {
+  const { image, box, down } = drawing(320, 420)
+  box(10, 10, 300, 180); box(60, 60, 200, 110)
+  box(10, 220, 300, 400); box(60, 300, 200, 350)
+  down(130, 116, 294)
+  const trace = traceImage(image)
+  const frames = trace.regions.filter(r => r.kind === 'Frame')
+  assert.equal(frames.length, 2)
+  assert.ok(frames.every(f => f.h < 190), 'panels stay apart')
+  assert.equal(trace.arrows.length, 1)
+  const [{ from, to, region }] = trace.arrows
+  assert.ok(trace.regions[region].h > 170, 'the arrow keeps the part drawn over each border')
+  assert.ok(trace.regions[from].y < 70 && trace.regions[from].h < 60)
+  assert.ok(trace.regions[to].y > 290)
+})
+
+test('boxes joined by touching strokes stay separate shapes, while table rules stay with their table', () => {
+  const joined = drawing(300, 120)
+  joined.box(10, 30, 100, 80); joined.box(190, 30, 280, 80)
+  for (let x = 100; x <= 190; x++) joined.dot(x, 55)
+  assert.equal(traceImage(joined.image).regions.filter(r => r.kind === 'Box').length, 2)
+  const table = drawing(260, 160)
+  table.box(10, 10, 240, 140)
+  for (let y = 10; y <= 140; y++) table.dot(120, y)
+  for (let x = 10; x <= 240; x++) table.dot(x, 70)
+  assert.equal(traceImage(table.image).regions.length, 1)
+})
+
+test('a shape carries its fill and text as one figure, and excluded shapes release their contents', () => {
+  const { image, box, fill } = drawing(260, 140)
+  fill(20, 20, 200, 110, [220, 240, 225])
+  box(20, 20, 200, 110)
+  for (let i = 0; i < 4; i++) fill(60 + i * 14, 55, 66 + i * 14, 70, [20, 20, 20])
+  const trace = traceImage(image), review = initialReview()
+  review.background = false
+  review.labels.set(trace.regions.findIndex(r => r.kind === 'Ink'), 'Start here')
+  const one = stageImageSketch(empty, trace, review)
+  assert.equal(one.graph.nodes.length, 1)
+  assert.equal(one.graph.nodes[0].label, 'Start here')
+  const marks = readNodeSketch(one.graph.nodes[0])!.marks
+  assert.equal(marks[0].fill, '#dcf0e1', 'the fill is painted below the ink')
+  const numbers = marks.at(-1)!.d.match(/-?[\d.]+/g)!.map(Number)
+  const xs = numbers.filter((_, i) => i % 2 === 0).map(x => trace.regions[0].x + x * trace.regions[0].w / 120)
+  assert.ok(Math.abs(Math.min(...xs) - 60) < 1.5 && Math.abs(Math.max(...xs) - 109) < 1.5, 'text keeps its place inside the shape')
+  assert.equal(stageImageSketch(empty, trace, { ...review, combine: false }).graph.nodes.length, trace.regions.length)
+  review.excluded.add(0)
+  assert.equal(stageImageSketch(empty, trace, review).graph.nodes.length, trace.regions.length - 1)
+})
+
+test('similar regions match kind and color, and connecting all arrows is reversible', () => {
+  const trace = traceImage(fixture())
+  const region = (fill: string) => ({ ...trace.regions[0], kind: 'Ink', marks: [{ ...trace.regions[0].marks[0], fill }] })
+  trace.regions.push(region('#c8c8c8'), region('#cacaca'), region('#101010'))
+  assert.deepEqual(similarRegions(trace, 3), [3, 4])
+  const live = connectAll(trace, initialReview(), true)
+  assert.equal(projectReview(trace, live).edges[0].mode, 'live')
+  assert.equal(projectReview(trace, connectAll(trace, live, false)).edges[0].mode, 'linked')
+})
+
+test('long paths split between outlines and never detach a hole', () => {
+  const outline = (x: number) => 'M' + x + ' 0L' + (x + 9) + ' 0L' + (x + 9) + ' 9L' + x + ' 9Z'
+  const hole = (x: number) => 'M' + (x + 3) + ' 3L' + (x + 3) + ' 6L' + (x + 6) + ' 6L' + (x + 6) + ' 3Z'
+  const rings = Array.from({ length: 80 }, (_, i) => [outline(i * 10), hole(i * 10)]).flat()
+  const paths = packSketchRings(rings)
+  assert.ok(paths.length > 1 && paths.every(d => d.length <= 2048))
+  assert.equal(paths.join(''), rings.join(''))
+  assert.ok(paths.every(d => d.split('M').length % 2 === 1), 'each path holds outline and hole pairs')
+})
+
+test('freehand strokes curve within limits, and restyling keeps shapes and traced ink distinct', () => {
+  const wave: SketchPoint[] = Array.from({ length: 128 }, (_, i) => [i * 9, Math.sin(i / 6) * 300])
+  const stroke = createStroke(wave, { stroke: '#e88378', width: 5, dash: 'dotted' }, true)
+  const mark = readNodeSketch(stroke)!.marks[0]
+  assert.match(mark.d, /^M[\d. ]+Q/)
+  assert.deepEqual([mark.stroke, mark.width, mark.dash], ['#e88378', 5, 'dotted'])
+  const box = shapeMark('rectangle', { ...defaultStyle, color: '#87c79b', fill: 'tint' })
+  assert.equal(readSketchStyle({ marks: [box], caption: false }, undefined).fill, 'tint')
+  const [solid] = restyleMarks([box], { color: '#74a7d3', fill: 'solid', line: 'dashed', width: 8 })
+  assert.deepEqual([solid.stroke, solid.fill, solid.dash, solid.width], ['#74a7d3', '#74a7d3', 'dashed', 8])
+  const traced = [{ d: box.d, fill: '#dcf0e1', stroke: 'none', width: 0 }, { d: box.d, fill: '#141414', stroke: 'none', width: 0 }]
+  const recolored = restyleMarks(traced, { color: '#e88378', width: 8 })
+  assert.deepEqual(recolored.map(m => m.fill), ['#dcf0e1', '#e88378'])
+  assert.equal(recolored[1].width, 0, 'traced ink has no stroke to thicken')
 })

@@ -3,6 +3,7 @@ import { pointer, zoomTransform } from 'd3'
 import { canvasTools, type CanvasToolId } from 'agentic-design-system/react/panels'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { GraphEditorToolRail } from './GraphEditorToolRail'
+import { useSketchTools } from './canvasSketchFigures'
 import { isSpacePanHeld } from '@/lib/canvas/space-pan'
 import { UI_RESPONSIVE_PASSIVE_FILL_SURFACE_CLASSNAME, UI_RESPONSIVE_SIDE_PANEL_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 
@@ -16,8 +17,9 @@ export function GraphEditorOverlay({ active, svgRef }: { active: boolean; svgRef
   React.useLayoutEffect(() => {
     setWorkspace(active && !!svgRef.current?.closest('[data-kg-graph-authoring-surface="workspace"]'))
   }, [active, svgRef])
-  const [freehand, setFreehand] = React.useState(false)
-  const strokeActive = toolId === 'node' && freehand
+  const sketchTool = useSketchTools(state => state.tool)
+  const setSketchTool = useSketchTools(state => state.setTool)
+  const strokeActive = toolId === 'node' && sketchTool !== null
   const [inspecting, setInspecting] = React.useState(false)
   const documentKey = useGraphStore(state => state.markdownDocumentName)
   const [status, setStatus] = React.useState('')
@@ -35,6 +37,7 @@ export function GraphEditorOverlay({ active, svgRef }: { active: boolean; svgRef
       if (event.key === 'Escape' || match) {
         first = null
         setStatus('')
+        setSketchTool(null)
         setToolId(match ?? 'select')
         event.preventDefault()
       }
@@ -74,16 +77,16 @@ export function GraphEditorOverlay({ active, svgRef }: { active: boolean; svgRef
       svg.removeEventListener('click', onClick, true)
       svg.style.pointerEvents = previous
     }
-  }, [active, documentKey, setToolId, svgRef, strokeActive, toolId, workspace])
+  }, [active, documentKey, setSketchTool, setToolId, svgRef, strokeActive, toolId, workspace])
   if (!active || !workspace) return null
   return (
     <section className={UI_RESPONSIVE_PASSIVE_FILL_SURFACE_CLASSNAME} aria-label="Graph editor overlay">
       <section className="absolute left-3 top-3 z-[260] max-w-full pointer-events-auto">
         <details>
           <summary className="agentic-toolbar-item">Graph tools · {canvasTools[toolId]?.label}</summary>
-          <GraphEditorToolRail activeToolId={toolId} onSelectTool={setToolId} />
+          <GraphEditorToolRail activeToolId={toolId} onSelectTool={id => { setSketchTool(null); setToolId(id) }} />
           {toolId === 'node' && <label className="agentic-toolbar-item">
-            <input type="checkbox" checked={freehand} onChange={event => setFreehand(event.target.checked)} /> Freehand stroke
+            <input type="checkbox" checked={sketchTool === 'pen'} onChange={event => setSketchTool(event.target.checked ? 'pen' : null)} /> Freehand stroke
           </label>}
           <button type="button" className="agentic-toolbar-item" aria-expanded={inspecting} onClick={() => setInspecting(!inspecting)}>Inspector</button>
         </details>

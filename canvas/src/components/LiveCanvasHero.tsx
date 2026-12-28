@@ -161,6 +161,8 @@ export function LiveCanvasHeroEditorial(props: LiveCanvasHeroEditorialProps) {
       <article
         className="pointer-events-auto absolute bottom-[calc(var(--kg-safe-bottom,0px)+var(--kg-canvas-viewport-edge-gap,12px)+var(--kg-toolbar-compact-surface-height,38px)+12px)] left-4 right-4 flex max-h-[calc(100dvh-var(--kg-main-toolbar-height,38px)-var(--kg-toolbar-compact-surface-height,38px)-4rem)] flex-col overflow-y-auto pr-1 md:bottom-auto md:left-8 md:right-auto md:top-1/2 md:w-[min(34rem,calc(100%-4rem))] md:max-h-[calc(100dvh-var(--kg-main-toolbar-height,38px)-2.5rem)] md:-translate-y-1/2 lg:left-12 lg:w-[34rem]"
         data-kg-live-canvas-hero-editorial="overlay"
+        aria-labelledby="agentic-graph-live-canvas-hero-title"
+        data-selection-target="canvas-home"
       >
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-normal text-[var(--kg-text-secondary)]">
           <span
