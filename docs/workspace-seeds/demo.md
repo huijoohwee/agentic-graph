@@ -10,6 +10,8 @@ demos:
     outputs:
       - title: Editable sketch
         text: "Select a figure on the Canvas to inspect its source properties. The drawing and its labels are stored in the demo document."
+      - title: Image to Sketch demo
+        text: "Open [Image to Sketch](workspace:/docs/workspace-seeds/agentic-graph-image-to-sketch-demo.md) in Source Files to inspect an editable example and try image import."
       - title: Continue in Chat
         text: "Use /canvas.project with @canvas and #canvas to add a supported figure, stroke or named diagram to the active document."
   - id: programmatic-drone-flight

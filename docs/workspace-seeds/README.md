@@ -68,6 +68,10 @@ browser-smoke gates exist and pass.
 
 ## Source Files inventory
 
+The Image to Sketch demo is authored in `agentic-graph-image-to-sketch-demo.md`.
+It demonstrates the existing local sketch projection and links the import and
+review workflow without owning a second preset or tracing implementation.
+
 Explorer → Source Files must reconcile this exact authored inventory in both repository-local Dev and the release-pinned Prod dataset:
 
 - `README.md`
@@ -83,6 +87,7 @@ Explorer → Source Files must reconcile this exact authored inventory in both r
 - `agentic-graph-game-mmorpg-demo.md`
 - `agentic-graph-geo-xr-cinema-aigeddon.md`
 - `agentic-graph-hackamap.md`
+- `agentic-graph-image-to-sketch-demo.md`
 - `agentic-graph-logistics-supply-chain-overview.md`
 - `agentic-graph-maps-places-reference.md`
 - `agentic-graph-maps-places.md`
