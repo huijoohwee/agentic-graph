@@ -1,3 +1,4 @@
+import { reviewImageSketch } from '@/features/graph-editor/imageSketchAction'
 import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
 import { useToolbarIconClass } from '@/hooks/useToolbarIconClass'
@@ -161,6 +162,8 @@ function SemanticSpaceMediaSource() {
       <option value="layout">Solid scene · orbit and select</option><option value="photo">Compare with photo</option><option value="models">Photo-aligned meshes only</option>
     </PanelSelect></label>
     <p>{objectPresentation === 'layout' ? 'Explore saved solid objects. Use Compose solid scene below to turn box or contour regions into buildings, terrain and other shapes.' : 'Compare source regions with their models. The photograph is reference evidence, not reconstructed surroundings.'}</p>
+    <button type="button" className="App-toolbar__btn min-h-11" disabled={opening}
+      onClick={() => void reviewImageSketch({ source: displayedImageUrl })}>Image to Sketch</button>
     {(['objects', 'image'] as const).map(presentation => <button key={presentation} type="button" className="App-toolbar__btn min-h-11" disabled={opening} onClick={() => {
       const job = new AbortController(); openingRef.current?.abort(); openingRef.current = job
       setOpening(true)

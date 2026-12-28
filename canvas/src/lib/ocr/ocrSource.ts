@@ -114,7 +114,11 @@ const resolveBrowserFetchSource = (source: string): string => {
 export const readRasterImageBlob = async (source: string, signal: AbortSignal): Promise<Blob> => {
   const value = String(source || '').trim()
   if (!isRasterImageSource(value)) throw new Error('Local OCR supports PNG, JPEG, GIF, BMP, and WebP images.')
-  const response = await fetch(resolveBrowserFetchSource(value), { signal, credentials: 'same-origin' })
+  return readRasterResponse(resolveBrowserFetchSource(value), signal)
+}
+
+export const readRasterResponse = async (url: string, signal: AbortSignal): Promise<Blob> => {
+  const response = await fetch(url, { signal, credentials: 'same-origin' })
   if (!response.ok) throw new Error(`Unable to read the image (${response.status}).`)
   const mime = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
   if (mime && mime !== 'application/octet-stream' && !IMAGE_MIME.test(mime)) throw new Error('The source did not return a supported raster image.')

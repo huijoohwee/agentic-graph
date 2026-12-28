@@ -3,6 +3,7 @@ import { FileText, Files, LoaderCircle } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import type { WorkspaceDeleteMode, WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
 import { ancestorPathsForWorkspacePath } from '@/features/workspace-fs/path'
+import { MARKDOWN_EXPLORER_OPEN_SOURCE_FILES_EVENT } from '@/features/markdown/ui/useMarkdownExplorerSectionCollapseState'
 import { MarkdownExplorerSection } from './MarkdownExplorerSection'
 import type { WorkspaceSourceIndex } from '@/features/workspace-fs/sourceIndex'
 import { loadWorkspaceSourceIndex } from '@/features/workspace-fs/sourceIndex'
@@ -149,21 +150,35 @@ export const MarkdownWorkspaceExplorer = React.memo(function MarkdownWorkspaceEx
   }), [activePath, activeDocumentKey, activeDocumentText, entries])
   const focusDemoFile = !!demoFile && expandedDemoPath !== demoFile.path && !search.trim()
   const focusedEntries = React.useMemo(() => demoFile ? [{ ...demoFile, parentPath: '/' }] : [], [demoFile])
-  const revealActiveFile = () => {
-    if (!activePath) return
+  const revealFile = (path: WorkspacePath) => {
     setSearch('')
     setSourceFilesCollapsed(false)
-    for (const path of ancestorPathsForWorkspacePath(activePath)) {
-      if (!expandedPaths.has(path)) toggleExpanded(path)
+    setExpandedDemoPath(path)
+    for (const ancestor of ancestorPathsForWorkspacePath(path)) {
+      if (!expandedPaths.has(ancestor)) toggleExpanded(ancestor)
     }
-    setRevealPath(activePath)
+    setRevealPath(path)
   }
+  const revealActiveFile = () => { if (activePath) revealFile(activePath) }
+  React.useEffect(() => {
+    const onOpen = (event: Event) => {
+      const path = (event as CustomEvent<{ path?: WorkspacePath }>).detail?.path
+      if (typeof path !== 'string' || !path.startsWith('/')) return
+      setSearch('')
+      setSourceFilesCollapsed(false)
+      setExpandedDemoPath(path)
+      setRevealPath(path)
+    }
+    window.addEventListener(MARKDOWN_EXPLORER_OPEN_SOURCE_FILES_EVENT, onOpen)
+    return () => window.removeEventListener(MARKDOWN_EXPLORER_OPEN_SOURCE_FILES_EVENT, onOpen)
+  })
   React.useLayoutEffect(() => {
     if (!revealPath) return
-    if (revealPath !== activePath) { setRevealPath(null); return }
+    if (revealPath !== activePath) return
     if (search || sourceFilesCollapsed || loading) return
-    const row = Array.from(sourceFilesSectionRef.current?.querySelectorAll<HTMLButtonElement>('button[title]:not([aria-pressed])') ?? [])
-      .find(button => button.title === revealPath)
+    const treeRow = Array.from(sourceFilesSectionRef.current?.querySelectorAll<HTMLElement>('[data-directory-tree-path]') ?? [])
+      .find(element => element.dataset.directoryTreePath === revealPath)
+    const row = treeRow?.querySelector<HTMLButtonElement>('button[aria-label^="File "]')
     if (!row) return
     row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     const section = sourceFilesSectionRef.current

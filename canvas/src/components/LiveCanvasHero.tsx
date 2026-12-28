@@ -1,3 +1,4 @@
+import { reviewImageSketch, isImageSketchCommand } from '@/features/graph-editor/imageSketchAction'
 import React from 'react'
 import { CANVAS_VIEW_MCP_TOOL_NAME } from '@/lib/canvas/canvasViewInvocationContract.mjs'
 import { Play, Upload } from 'lucide-react'
@@ -110,10 +111,13 @@ export function LiveCanvasHeroEditorial(props: LiveCanvasHeroEditorialProps) {
     return () => window.removeEventListener('message', handleMessage)
   }, [])
 
+  const imageSketch = () => reviewImageSketch({ onCreate: () => props.onEnter?.() })
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const query = normalizeInvocationTokenSpacing(draft.trim())
     if (demoPending.current) return
+    if (selectedPromptPresetId === 'canvas-sketch' && isImageSketchCommand(query)) return imageSketch()
     if (presetLoading || !query) {
       setErrorText('Choose or enter a prompt before opening Demo.')
       return
@@ -194,6 +198,8 @@ export function LiveCanvasHeroEditorial(props: LiveCanvasHeroEditorialProps) {
             Prompt Presets
           </label>
           <LiveCanvasHeroQueryEditor value={draft} onChange={value => { if (!demoPending.current) setDraft(value) }} />
+          {selectedPromptPresetId === 'canvas-sketch' && <button type="button" className={heroActionControlClassName}
+            onClick={() => void imageSketch()}>Image to Sketch</button>}
           {presetLoading ? <p className="mt-2 text-xs text-[var(--kg-text-secondary)]" role="status">Loading prompt preset…</p> : null}
           {selectedPromptPresetId === 'video-agent' && model.sourceLabel ? <p className="mt-2 truncate text-xs text-[var(--kg-text-secondary)]" title={model.sourceWorkspacePath || model.sourceLabel}>Script: {model.sourceLabel}</p> : null}
           <section className="mt-3 h-24 shrink-0 overflow-y-auto overscroll-contain pr-1" aria-label="Prompt preset controls" data-kg-live-canvas-hero-prompt-controls-scroll="fixed">

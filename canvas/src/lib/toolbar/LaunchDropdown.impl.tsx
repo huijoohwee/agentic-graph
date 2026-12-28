@@ -1,3 +1,4 @@
+import { reviewImageSketch } from '@/features/graph-editor/imageSketchAction'
 import React from 'react'
 import { BarChart3, CloudDownload, FilePlus2, FolderOpen, FolderPlus, Home, Image as ImageIcon, Save, Sparkles, Upload, Workflow } from 'lucide-react'
 import { DropdownPanel } from '@/lib/ui/overlay'
@@ -461,6 +462,12 @@ export function LaunchDropdown({
               <ImageIcon className={menuIconClass} />
               <span className="truncate">Import Image</span>
               <WorkspaceLaunchRowValue label="Import Image" value="Choose images" optionId="importImage:choose" />
+            </button>
+            <button type="button" className={menuItemClass} aria-label="Import Image as Image to Sketch" onClick={() => {
+              onClose()
+              void reviewImageSketch()
+            }}>
+              <span className="ml-6">Image to Sketch</span>
             </button>
           </li>
 

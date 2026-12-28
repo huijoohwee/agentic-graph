@@ -119,18 +119,28 @@ export async function activateLiveCanvasHeroDemo(selection: LiveCanvasHeroPreset
   }
   const id = `preset-demo-${selection.id}-${crypto.randomUUID()}`
   const { text, messages } = buildLiveCanvasHeroDemoDocument(selection, demo, id)
+  await activateCanvasDocument(selection.id, id, text)
+  handoffLiveCanvasHeroDemoHistory(id, text, messages)
+  whenFloatingPanelBridgeReady(() => { openFloatingPanelChat() })
+}
+
+export async function activateImageSketchDocument(text: string) {
+  const id = 'image-sketch-' + crypto.randomUUID()
+  await activateCanvasDocument('canvas-sketch', id, text.replace(/^---\n/, '---\ngraphId: ' + id + '\n'), true)
+}
+
+async function activateCanvasDocument(preset: string, id: string, text: string, imageSketch = false) {
   const fs = await getWorkspaceFs()
-  const parentPath = `/docs/demos/${selection.id}/${id}`
+  const parentPath = imageSketch ? '/docs/sketches' : `/docs/demos/${preset}/${id}`
   await ensureWorkspaceFolderTreeIfMissing({ fs, folderPath: parentPath })
-  const path = await fs.createFile({ parentPath, name: 'demo.md', text, mirrorToHost: false })
+  const path = await fs.createFile({ parentPath, name: imageSketch ? `${id}.md` : 'demo.md', text, mirrorToHost: false,
+    ...(imageSketch ? { requireExactPath: true } : {}) })
   await applyWorkspaceImportToCanvas({ fs, createdPaths: [path], opts: { applyToGraph: false, skipComposedGraphApply: true } })
   useGraphStore.getState().setWorkspaceViewMode('editor')
   if (!await activateFirstImportedWorkspaceFile({ fs, createdPaths: [path], applyToGraph: true })) {
-    throw new Error('The demo file could not become the active document. Your prompt is still here; try again.')
+    throw new Error('The new file could not become the active document. Check Source Files.')
   }
   const store = useGraphStore.getState()
-  if (store.markdownDocumentText !== text) throw new Error('The active document changed before Demo was ready. Try again.')
-  if (!String(store.graphData?.metadata?.source || '').includes(id)) throw new Error('The demo graph is not ready. Try again.')
-  handoffLiveCanvasHeroDemoHistory(id, text, messages)
-  whenFloatingPanelBridgeReady(() => { openFloatingPanelChat() })
+  if (store.markdownDocumentText !== text) throw new Error('The active document changed before the drawing was ready.')
+  if (!String(store.graphData?.metadata?.source || '').includes(id)) throw new Error('The new graph is not ready. Check Source Files.')
 }
