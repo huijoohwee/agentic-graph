@@ -32,6 +32,8 @@ function SketchPartInspector({ node, sketch }: { node: GraphNode; sketch: Sketch
     <TwoColumnEditorGrid>
       <PanelField label="Ink"><input type="color" aria-label="Stroke color" value={mark.stroke === 'none' ? '#243548' : mark.stroke}
         onChange={event => update({ stroke: event.target.value })} /></PanelField>
+      <PanelField label="Fill"><input type="color" aria-label="Fill color" value={mark.fill === 'none' ? '#ffffff' : mark.fill}
+        onChange={event => update({ fill: event.target.value })} /></PanelField>
       <PanelField label="Width"><input type="number" aria-label="Stroke width" min={0} max={16} step={0.5} value={mark.width}
         onChange={event => { const width = event.target.valueAsNumber; if (Number.isFinite(width) && width >= 0 && width <= 16) update({ width }) }} /></PanelField>
     </TwoColumnEditorGrid>
@@ -150,6 +152,11 @@ export function GraphEditorInspectorTab() {
             aria-label="Node type"
           />
         </PanelField>
+        {sketch && !sketch.caption && <label className="flex items-center gap-2 text-xs">
+          <input type="checkbox" checked={selectedNode.properties?.['visual:hideLabel'] !== true}
+            onChange={e => updateNode(selectedNode.id, { properties: { ...selectedNode.properties, 'visual:hideLabel': !e.target.checked } })} />
+          Show label on the canvas
+        </label>}
         {sketch && <SketchPartInspector key={selectedNode.id} node={selectedNode} sketch={sketch} />}
         <PanelField label="Subgraph">
           <PanelSelect

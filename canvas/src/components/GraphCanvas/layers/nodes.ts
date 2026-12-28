@@ -311,6 +311,12 @@ export const createNodesLayer = (args: {
   node.sort(cmp)
   if (groupChevronSel) groupChevronSel.sort(cmp)
 
+  // A drawing's coordinates are authored, not simulated. Save a move from any view, otherwise the next edit
+  // would put the figure back. Loading the author defers the save until a drop into another group has settled.
+  const saveDrawnPosition = (move: { id: string; x: number; y: number }) => void import('@/features/graph-editor/authorCanvasTool')
+    .then(({ authorCanvasTool }) => authorCanvasTool({ tool: 'move', ...move }))
+    .catch(error => useGraphStore.getState().pushUiToast({ id: 'canvas-drawing-move', kind: 'error',
+      message: error instanceof Error ? error.message : 'The move could not be saved.' }))
   if (schema.behavior?.allowNodeDrag !== false) {
     bindNodeDraggingWithGroupContainment({
       g,
@@ -319,7 +325,7 @@ export const createNodesLayer = (args: {
       simulation,
       graphData,
       schema,
-      onCommitNodePosition,
+      onCommitNodePosition: onCommitNodePosition ?? (sketches.size ? saveDrawnPosition : undefined),
       edgeScroll: args.edgeScroll,
     })
   }

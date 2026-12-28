@@ -12,10 +12,12 @@ import { UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME } from '@/lib/ui/responsiveE
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
 import { DesignAgentVideoPanel } from '@/features/design/DesignAgentVideoPanel'
+import { DesignSketchTools } from '@/features/design/DesignSketchTools'
 import { summarizeDesignTokens } from '@/features/design/designTokenSummary'
 
 export function DesignEditorOverviewPanel(props: {
   active: boolean
+  sketching?: boolean
   hideSummary?: boolean
   onOpenLayers?: () => void
   onOpenTokens?: () => void
@@ -53,19 +55,19 @@ export function DesignEditorOverviewPanel(props: {
     if (ids.length > 0) return Array.from(new Set(ids)).length
     return String(selectedNodeId || '').trim() ? 1 : 0
   }, [selectedNodeId, selectedNodeIds])
-  const layerCount = Array.isArray(designRendererNodes) ? designRendererNodes.length : 0
+  const layerCount = props.sketching ? graphData?.nodes?.length ?? 0 : Array.isArray(designRendererNodes) ? designRendererNodes.length : 0
 
   const statClass = cn('agentic-panel-section-content rounded border py-[var(--agentic-control-padding-block)]', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)
 
   return (
     <section className="min-h-full" aria-label="Design editor overview">
-
+      {props.sketching && <DesignSketchTools />}
 
       <section className="agentic-panel-metric-grid" aria-label="Design editor state" hidden={props.hideSummary}>
         <section className={statClass}>
           <section className={cn(panelTypography.microLabelClass, UI_THEME_TOKENS.text.tertiary)}>Mode</section>
           <section className={cn('mt-0.5 truncate font-mono text-xs', UI_THEME_TOKENS.text.primary)}>
-            {props.active ? 'design' : 'inactive'}
+            {props.active ? 'design' : props.sketching ? 'canvas' : 'inactive'}
           </section>
         </section>
         <section className={statClass}>
