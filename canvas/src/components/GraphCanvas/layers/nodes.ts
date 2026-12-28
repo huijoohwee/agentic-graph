@@ -1,7 +1,7 @@
 import { compareCanvasSurfaceArea } from '@/lib/canvas/layerOrder2d'
 import * as d3 from 'd3';
 import { readNodeSketch, type Sketch } from '@/lib/graph/canvasSketch'
-import { drawNodeSketch } from './nodeSketch'
+import { announceDrawnMove, drawNodeSketch } from './nodeSketch'
 import type { MutableRefObject } from 'react';
 import type { GraphNode, GraphEdge, GraphData } from '@/lib/graph/types';
 import type { GraphSchema } from '@/lib/graph/schema';
@@ -311,12 +311,8 @@ export const createNodesLayer = (args: {
   node.sort(cmp)
   if (groupChevronSel) groupChevronSel.sort(cmp)
 
-  // A drawing's coordinates are authored, not simulated. Save a move from any view, otherwise the next edit
-  // would put the figure back. Loading the author defers the save until a drop into another group has settled.
-  const saveDrawnPosition = (move: { id: string; x: number; y: number }) => void import('@/features/graph-editor/authorCanvasTool')
-    .then(({ authorCanvasTool }) => authorCanvasTool({ tool: 'move', ...move }))
-    .catch(error => useGraphStore.getState().pushUiToast({ id: 'canvas-drawing-move', kind: 'error',
-      message: error instanceof Error ? error.message : 'The move could not be saved.' }))
+  // A drawing's coordinates are authored, not simulated. Announce a move from any view so the editor can save it,
+  // otherwise the next edit would put the figure back.
   if (schema.behavior?.allowNodeDrag !== false) {
     bindNodeDraggingWithGroupContainment({
       g,
@@ -325,7 +321,7 @@ export const createNodesLayer = (args: {
       simulation,
       graphData,
       schema,
-      onCommitNodePosition: onCommitNodePosition ?? (sketches.size ? saveDrawnPosition : undefined),
+      onCommitNodePosition: onCommitNodePosition ?? (sketches.size ? announceDrawnMove : undefined),
       edgeScroll: args.edgeScroll,
     })
   }

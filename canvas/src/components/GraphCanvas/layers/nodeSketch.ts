@@ -3,6 +3,16 @@ import type { GraphNode } from '@/lib/graph/types'
 import { getVisualOpacity } from '@/components/GraphCanvas/helpers'
 import { readNodeSketch, type Sketch, type SketchMark } from '@/lib/graph/canvasSketch'
 
+// Announce a moved figure without importing the author. Read-only pages share this renderer and must not load the
+// editing and workspace modules. The mounted editor supplies the save.
+export type DrawnMove = { id: string; x: number; y: number }
+let saveDrawnMove: ((move: DrawnMove) => void) | null = null
+export function onDrawnMove(save: (move: DrawnMove) => void) {
+  saveDrawnMove = save
+  return () => { if (saveDrawnMove === save) saveDrawnMove = null }
+}
+export const announceDrawnMove = (move: DrawnMove) => saveDrawnMove?.(move)
+
 // Round caps extend each dash by the line width, so a dot is a zero-length dash.
 const dashes = ({ dash, width }: SketchMark) => dash === 'dashed' ? width * 2 + ' ' + width * 2.5 : dash === 'dotted' ? '0 ' + width * 2 : null
 
