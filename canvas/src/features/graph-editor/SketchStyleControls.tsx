@@ -41,7 +41,7 @@ export function SketchStyleControls({ report }: { report: (text: string) => void
   const next = useSketchTools(state => state.style), setStyle = useSketchTools(state => state.setStyle)
   const first = figures[0], sketch = first && readNodeSketch(first)
   const style: SketchStyle = sketch ? readSketchStyle(sketch, first.properties?.['visual:opacity']) : next
-  const traced = !!figures.length && figures.every(n => readNodeSketch(n)!.marks.every(m => m.stroke === 'none'))
+  const unlined = !!figures.length && figures.every(n => readNodeSketch(n)!.marks.every(m => m.stroke === 'none' || m.width === 0))
   const [opacity, setOpacity] = React.useState<number | null>(null)
   const change = (value: Partial<SketchStyle>) => {
     setStyle(value)
@@ -79,13 +79,13 @@ export function SketchStyleControls({ report }: { report: (text: string) => void
       <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true" fill="currentColor" stroke="currentColor" strokeWidth="1.5">{marks[value]}</svg>
     </button>)}</Choices></Row>
     <Row label="Line"><Choices>{choices.line.map(([value, label]) => <button key={value} type="button" aria-label={label}
-      title={traced ? 'Traced ink has no stroke to change' : label} disabled={traced} aria-pressed={!traced && style.line === value} onClick={() => change({ line: value })}>
+      title={unlined ? 'Text and traced ink have no line to change' : label} disabled={unlined} aria-pressed={!unlined && style.line === value} onClick={() => change({ line: value })}>
       <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
         <path d="M2 10H18" strokeDasharray={value === 'dashed' ? '4 5' : value === 'dotted' ? '0 5' : undefined} />
       </svg>
     </button>)}</Choices></Row>
     <Row label="Size"><Choices>{choices.width.map(([value, label]) => <button key={value} type="button" className="text-xs font-semibold" aria-label={label + ' line'}
-      title={traced ? 'Traced ink has no stroke to change' : label} disabled={traced} aria-pressed={!traced && style.width === value} onClick={() => change({ width: value })}>
+      title={unlined ? 'Text and traced ink have no line to change' : label} disabled={unlined} aria-pressed={!unlined && style.width === value} onClick={() => change({ width: value })}>
       {{ Small: 'S', Medium: 'M', Large: 'L', 'Extra large': 'XL' }[label]}
     </button>)}</Choices></Row>
   </fieldset>
