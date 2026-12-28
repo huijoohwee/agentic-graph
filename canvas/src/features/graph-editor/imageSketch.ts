@@ -4,6 +4,7 @@ import { readRasterResponse, validateRasterBlob } from '@/lib/ocr/ocrSource'
 import { resolveBinaryDownloadProxyUrl } from '@/lib/chatEndpoint'
 import { buildLocalFsFetchPath, normalizeGitHubBlobLikeUrl } from '@/lib/url'
 import { stageSketchFlow } from './canvasSketchPrompt'
+import { figureLabel, figureMarks, inside, shapeContents } from './imageSketchFigures'
 import { traceImage, type Trace } from './imageSketchTrace'
 
 export async function traceSource(source: Blob | string, signal: AbortSignal) {
@@ -58,10 +59,20 @@ export type SketchReview = {
   excluded: Set<number>
   links: Map<number, LinkChoice>
   background: boolean
+  combine: boolean
 }
 
 export function initialReview(): SketchReview {
-  return { labels: new Map(), excluded: new Set(), links: new Map(), background: true }
+  return { labels: new Map(), excluded: new Set(), links: new Map(), background: true, combine: true }
+}
+
+export function connectAll({ arrows }: Trace, review: SketchReview, live: boolean): SketchReview {
+  const links = new Map(review.links)
+  for (const { region, from, to } of arrows) {
+    if (live) links.set(region, { ...links.get(region) ?? { from, to }, mode: 'live' })
+    else links.delete(region)
+  }
+  return { ...review, links }
 }
 
 // Keep trace indices stable through filtering. Removing an endpoint suspends its
@@ -81,7 +92,11 @@ export function projectReview(trace: Trace, review: SketchReview) {
     if (choice.mode === 'live') nodes.delete(region)
     return [{ region, ...choice }]
   })
-  return { nodes, edges }
+  const contents = review.combine ? shapeContents(trace, nodes, new Set(edges.flatMap(({ from, to }) => [from, to]))) : new Map<number, number[]>()
+  // `drawn` keeps every visible region. `nodes` holds one entry for each combined figure.
+  const drawn = new Set(nodes)
+  for (const members of contents.values()) for (const i of members) nodes.delete(i)
+  return { nodes, drawn, contents, edges }
 }
 
 export function stageImageSketch(state: GraphState, trace: Trace, review: SketchReview) {
@@ -96,11 +111,12 @@ export function stageImageSketch(state: GraphState, trace: Trace, review: Sketch
   }, state.markdownDocumentText?.trim() ? 540 : 0)
   const nodes = Array.from(plan.nodes, i => {
     const r = trace.regions[i]
-    const label = labels.get(i)?.trim()
-    const properties = sketchProperties({ caption: false, marks: r.marks }, r.w, r.h)
+    const members = plan.contents.get(i) ?? []
+    const marks = members.length ? figureMarks(trace.regions, i, members)! : r.marks
+    const properties = sketchProperties({ caption: false, marks }, r.w, r.h)
     if (!readNodeSketch({ properties })) throw new Error('Invalid outline. Crop and retry.')
     return {
-      id: base + i, label: label || r.label, type: 'Sketch', position: { x: r.x + r.w / 2, y: y0 + r.y + r.h / 2 },
+      id: base + i, label: figureLabel(trace.regions, labels, i, members), type: 'Sketch', position: { x: r.x + r.w / 2, y: y0 + r.y + r.h / 2 },
       properties: { ...properties, ...(r.kind === 'Color' ? { 'visual:zIndex': -1 } : {}), 'sketch:kind': r.kind, 'sketch:bounds': [r.x, r.y, r.w, r.h] }
     }
   })
@@ -118,14 +134,12 @@ export function stageImageSketch(state: GraphState, trace: Trace, review: Sketch
   const edges = plan.edges.map(({ from, to, region, mode }) => ({
     id: base + 'link-' + region, source: base + from, target: base + to, label: labels.get(region)?.trim() || '',
     relation: 'points to',
-    ...(mode === 'live' ? { 'visual:markerEnd': 'arrow' } : { 'visual:opacity': 0, 'visual:hideLabel': true }),
+    // A live connector replaces the arrow, so it keeps the arrow's ink.
+    ...(mode === 'live' ? { 'visual:markerEnd': 'arrow', 'visual:stroke': trace.regions[region].marks[0].fill, 'visual:strokeWidth': 2 } : { 'visual:opacity': 0, 'visual:hideLabel': true }),
   }))
   const groups = trace.regions.flatMap((r, i) => r.kind === 'Frame' && plan.nodes.has(i) ? [{
     id: base + 'frame-' + i, label: labels.get(i)?.trim() || r.label,
-    memberNodeIds: [...plan.nodes].filter(j => {
-      const p = trace.regions[j]
-      return p.x >= r.x && p.y >= r.y && p.x + p.w <= r.x + r.w && p.y + p.h <= r.y + r.h
-    }).map(j => base + j)
+    memberNodeIds: [...plan.nodes].filter(j => inside(r, trace.regions[j])).map(j => base + j)
   }] : [])
   return stageSketchFlow(state, 'Image to Sketch', {
     nodes, edges, subgraphs: groups.length ? groups : [

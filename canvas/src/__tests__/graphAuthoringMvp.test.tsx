@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { commitCanvasAuthoring } from '@/hooks/store/commitCanvasAuthoring'
 import { canUndoCanvasTurn, runCanvasAuthoringTurn } from '@/features/graph-editor/canvasAuthoringTurn'
+import { defaultStyle } from '@/features/graph-editor/canvasSketchFigures'
 import { stageSketchPrompt } from '@/features/graph-editor/canvasSketchPrompt'
 import { createStroke, readNodeSketch } from '@/lib/graph/canvasSketch'
 import { isCanvasDrawingRequest, readCanvasDrawingRequest, isStructuredDiagramAuthoringPrompt } from '@/features/chat/promptPresetInvocation'
@@ -13,7 +14,7 @@ import { stageCanvasReply, stageFlow } from '@/features/graph-editor/canvasAutho
 import { submitCanvasProjection } from '@/features/chat/floatingPanelChat/canvasProjectionSubmit'
 import type { ChatMessage } from '@/features/chat/FloatingPanelChatSections'
 import { parseChatHistory } from '@/features/chat/floatingPanelChat/useFloatingPanelChatHistory'
-import { authorCanvasTool } from '@/features/graph-editor/authorCanvasTool'
+import { authorCanvasTool, foldSketchCells } from '@/features/graph-editor/authorCanvasTool'
 import { isWorkspaceGraphMutationBlocked } from '@/features/workspace-table/workspaceTableSsot'
 import { registerWorkspaceSceneMetadataEditor } from '@/features/workspace-table/workspaceSceneMetadataAuthoring'
 import { listGatewayPresets, selectGatewayPreset } from '@/features/chat/gatewayPresetCatalog'
@@ -212,6 +213,36 @@ export async function testGraphAuthoringMvp() {
     const historyIndex = store.getState().historyIndex
     await assert.rejects(runCanvasAuthoringTurn(store.getState(), new AbortController(), 'Invalid', async state => stageCanvasReply(state, 'broken')), /flow/)
     assert.equal(store.getState().historyIndex, historyIndex)
+    // Each drawing edit is one saved step, and a property edit between them never forks or bloats the drawing.
+    reset()
+    const drawn = () => stageFlow(null, store.getState().markdownDocumentText!).graph
+    const figure = (id: string) => drawn().nodes.find(node => node.id === id)!
+    const box = await authorCanvasTool({ tool: 'rectangle', frame: { x: 100, y: 80, width: 200, height: 120 }, style: { ...defaultStyle, fill: 'tint', opacity: .5 } }) as string
+    assert.deepEqual([figure(box).x, figure(box).y, figure(box).properties!['visual:opacity']], [100, 80, .5])
+    const note = await authorCanvasTool({ tool: 'note', frame: { x: 500, y: 80, width: 180, height: 140 }, style: defaultStyle }) as string
+    assert.equal(figure(note).properties!['visual:hideLabel'], false)
+    await authorCanvasTool({ tool: 'edge', source: box, target: note })
+    store.getState().updateNode(box, { label: 'Named' })
+    const expanded = store.getState().markdownDocumentText!
+    const folded = foldSketchCells(expanded)
+    assert.match(expanded, /visual:sketch["']?: \{key:/)
+    assert.ok(folded.length < expanded.length)
+    assert.deepEqual(stageFlow(null, folded).graph.nodes.map(node => [node.id, node.label, node.x, node.properties?.['visual:width']]),
+      drawn().nodes.map(node => [node.id, node.label, node.x, node.properties?.['visual:width']]))
+    await authorCanvasTool({ tool: 'restyle', ids: [box], change: { color: '#e88378', line: 'dashed' } })
+    assert.deepEqual([figure(box).label, readNodeSketch(figure(box))!.marks[0].stroke, readNodeSketch(figure(box))!.marks[0].dash], ['Named', '#e88378', 'dashed'])
+    await authorCanvasTool({ tool: 'move', id: box, x: 40, y: 300 })
+    const steps = store.getState().historyIndex
+    await authorCanvasTool({ tool: 'move', id: box, x: 40.2, y: 300 })
+    assert.equal(store.getState().historyIndex, steps, 'a click without a drag is not an edit')
+    const copies = await authorCanvasTool({ tool: 'duplicate', ids: [box, note] }) as string[]
+    assert.deepEqual([figure(copies[0]).x, figure(copies[0]).y], [64, 324])
+    assert.equal(drawn().edges.length, 2)
+    await authorCanvasTool({ tool: 'erase', ids: [box] })
+    assert.deepEqual([drawn().nodes.length, drawn().edges.length], [3, 1])
+    store.getState().undoHistory()
+    assert.deepEqual([figure(box).x, figure(box).y, drawn().edges.length], [40, 300, 2])
+    await assert.rejects(authorCanvasTool({ tool: 'erase', ids: ['missing'] }), /Select a drawn figure/)
     for (const refusal of ['cancel', 'switch', 'changed draft', 'stale source']) {
       reset()
       store.setState({ workspaceViewMode: 'editor', markdownDocumentName: '/authoring.md' })
