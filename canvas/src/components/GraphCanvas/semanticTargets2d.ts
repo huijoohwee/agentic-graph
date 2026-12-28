@@ -20,6 +20,7 @@ export function bindGraphSemanticTargets2d(root: SVGGElement | null, graph: Grap
     .map(element => [element.getAttribute('data-kg-group-id'), element.getAttribute('data-label-full') || element.textContent]))
   const selectors = [
     '[data-kg-layer="nodes"] > [data-node-id]',
+    '[data-kg-layer="sketch-backgrounds"] > [data-node-id]',
     '[data-kg-layer="labels"] > [data-node-id]',
     '[data-kg-layer="links-hit"] > [data-edge-id]',
     '[data-kg-layer="edge-labels"] > [data-edge-id]',

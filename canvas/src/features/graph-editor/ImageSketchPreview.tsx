@@ -64,8 +64,11 @@ export function ImageSketchPreview({ draft, review, update, selected, select, bu
   }
   const control = sketchButton + ' min-w-0 bg-[var(--kg-panel-bg)]'
   const ordered = React.useMemo(() => [...regions.keys()].sort((a, b) =>
+    Number(regions[b].kind === 'Color') - Number(regions[a].kind === 'Color') ||
     regions[b].w * regions[b].h - regions[a].w * regions[a].h), [regions])
   return <>
+    {trace.background && <label className="flex items-center gap-2"><input type="checkbox" checked={review.background} disabled={busy}
+      onChange={e => update({ ...review, background: e.target.checked })} /> Preserve image background</label>}
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p aria-live="polite">{plan.nodes.size} editable regions · {plan.edges.length} links{excluded.size ? ' · ' + excluded.size + ' excluded' : ''}</p>
       <div className="flex flex-wrap gap-1">
@@ -83,6 +86,7 @@ export function ImageSketchPreview({ draft, review, update, selected, select, bu
         <defs><marker id={marker} viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto">
           <path d="M0 0L8 4L0 8Z" fill={accent} />
         </marker></defs>
+        {!original && review.background && trace.background && <rect x={0} y={0} width={width} height={height} fill={trace.background} />}
         {ordered.map(i => {
           const r = regions[i]
           if (!original && !plan.nodes.has(i)) return null
@@ -134,7 +138,7 @@ export function ImageSketchPreview({ draft, review, update, selected, select, bu
             {side === 'from' ? 'From' : 'To'}
             <select className={control + ' flex-1'} value={choice[side]} disabled={busy} onChange={e =>
               changeLink({ ...choice, mode: 'live', [side]: Number(e.target.value) })}>
-              {regions.map((r, i) => r.kind !== 'Arrow' && <option key={i} value={i}
+              {regions.map((r, i) => r.kind !== 'Arrow' && r.kind !== 'Color' && <option key={i} value={i}
                 disabled={excluded.has(i) || choice[side === 'from' ? 'to' : 'from'] === i}>
                 {i + 1} · {name(i)}{excluded.has(i) ? ' (excluded)' : ''}
               </option>)}

@@ -1,9 +1,10 @@
 import type { SketchMark } from '@/lib/graph/canvasSketch'
+import { imageInkColor, imageSketchPalette } from './imageSketchPalette'
 
 type Box = { x: number; y: number; w: number; h: number }
 type Part = Box & { pixels: number[] }
 export type Region = Box & { label: string; marks: SketchMark[]; kind: string }
-export type Trace = { width: number; height: number; regions: Region[]; arrows: { from: number; to: number; region: number }[] }
+export type Trace = { width: number; height: number; background?: string | null; regions: Region[]; arrows: { from: number; to: number; region: number }[] }
 const right = (a: Box) => a.x + a.w
 const bottom = (a: Box) => a.y + a.h
 const contains = (a: Box, b: Box) => a.x <= b.x && a.y <= b.y && right(a) >= right(b) && bottom(a) >= bottom(b)
@@ -71,31 +72,8 @@ function outlines(part: Part, stride: number, mask: Uint8Array, fill: string) {
   return marks
 }
 
-// Preserve strongly colored annotations while matching neutral ink to the destination.
-function ink(part: Part, data: Uint8ClampedArray, stride: number, neutral: string) {
-  let red = 0, green = 0, blue = 0, count = 0
-  for (const pixel of part.pixels) {
-    const i = ((Math.floor(pixel / stride) - 1) * (stride - 2) + (pixel % stride - 1)) * 4
-    const r = data[i], g = data[i + 1], b = data[i + 2]
-    if (Math.max(r, g, b) - Math.min(r, g, b) < 72) continue
-    red += r
-    green += g
-    blue += b
-    count++
-  }
-  if (count < part.pixels.length * .55) return neutral
-  return '#' + [red, green, blue].map(c => Math.round(c / count).toString(16).padStart(2, '0')).join('')
-}
-
-export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'height' | 'data'>, neutral = '#202733'): Trace {
-  if (width * height > 2400000 || data.length !== width * height * 4) throw complex()
-  const s = width + 2, mask = new Uint8Array(s * (height + 2)), seen = mask.slice()
-  const luminance = (i: number) => 255 - (255 - (data[i] * .3 + data[i + 1] * .59 + data[i + 2] * .11)) * data[i + 3] / 255
-  const dark = [0, width - 1, width * (height - 1), width * height - 1].filter(i => luminance(i * 4) < 115).length >= 3
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const value = luminance((y * width + x) * 4)
-    mask[(y + 1) * s + x + 1] = Number(dark ? value > 125 : value < 175)
-  }
+function collectParts(mask: Uint8Array, width: number, height: number) {
+  const s = width + 2, seen = new Uint8Array(mask.length)
   const parts: Part[] = []
   for (let i = s; i < mask.length - s; i++) {
     if (!mask[i] || seen[i]) continue
@@ -113,6 +91,21 @@ export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'h
     if (pixels.length >= 3) parts.push({ x, y, w: r - x + 1, h: b - y + 1, pixels })
     if (parts.length > 7000) throw complex()
   }
+  return parts
+}
+
+export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'height' | 'data'>): Trace {
+  if (width * height > 2400000 || data.length !== width * height * 4) throw complex()
+  const s = width + 2
+  const palette = imageSketchPalette(data)
+  function layer(label: number) {
+    const mask = new Uint8Array(s * (height + 2))
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++)
+      mask[(y + 1) * s + x + 1] = Number(palette.labels[y * width + x] === label)
+    return mask
+  }
+  const mask = layer(1)
+  const parts = collectParts(mask, width, height)
   // Enclosed components stay independently editable from their enclosing borders.
   const large = parts.filter(p => p.w >= 32 || p.h >= 30)
   const small = parts.filter(p => !large.includes(p)).sort((a, b) => a.x - b.x)
@@ -129,7 +122,7 @@ export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'h
   const regions: Region[] = [], traced: Part[] = []
   let bytes = 0
   for (const p of [...large, ...lines]) {
-    const marks = outlines(p, s, mask, ink(p, data, s, neutral))
+    const marks = outlines(p, s, mask, imageInkColor(p.pixels, data, s))
     if (!marks.length) continue
     const { x, y, w, h } = p
     const kind = shapes.includes(p) ? (shapes.some(q => q !== p && contains(p, q)) ? 'Frame' :
@@ -141,7 +134,6 @@ export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'h
     regions.push({ x, y, w, h, marks, kind, label: kind + ' ' + (regions.length + 1) })
     traced.push(p)
   }
-  if (!regions.length) throw new Error('No distinct strokes found. Try a higher contrast diagram.')
   const arrows: Trace['arrows'] = []
   traced.forEach((p, region) => {
     const horizontal = p.w > p.h
@@ -172,5 +164,36 @@ export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'h
       regions[region].label = 'Arrow ' + (region + 1)
     }
   })
-  return { width, height, regions, arrows }
+  // Coalesce nearby color components into editable tiles. This keeps antialias
+  // fragments from becoming hundreds of separate Canvas nodes.
+  for (let color = 1; color < palette.colors.length; color++) {
+    const colorMask = layer(color + 1)
+    const buckets = new Map<string, Part>()
+    for (const part of collectParts(colorMask, width, height)) {
+      if (part.pixels.length < 24 || part.w < 3 || part.h < 3) continue
+      const key = Math.floor((part.x + part.w / 2) / 400) + ':' + Math.floor((part.y + part.h / 2) / 400)
+      const previous = buckets.get(key)
+      if (!previous || previous.pixels.length + part.pixels.length > 80000) {
+        buckets.set(previous ? key + ':' + buckets.size : key, { ...part, pixels: [...part.pixels] })
+      } else {
+        const x = Math.min(previous.x, part.x), y = Math.min(previous.y, part.y)
+        previous.w = Math.max(right(previous), right(part)) - x
+        previous.h = Math.max(bottom(previous), bottom(part)) - y
+        previous.x = x; previous.y = y
+        previous.pixels.push(...part.pixels)
+      }
+    }
+    for (const part of buckets.values()) {
+      const marks = outlines(part, s, colorMask, palette.colors[color])
+      const { x, y, w, h } = part
+      for (let i = 0; i < marks.length; i += 32) {
+        const chunk = marks.slice(i, i + 32)
+        bytes += JSON.stringify(chunk).length + 480
+        if (bytes > 432000 || regions.length >= 380) throw complex()
+        regions.push({ x, y, w, h, marks: chunk, kind: 'Color', label: 'Color ' + (regions.length + 1) })
+      }
+    }
+  }
+  if (!regions.length) throw new Error('No distinct strokes found. Try a higher contrast diagram.')
+  return { width, height, background: palette.background, regions, arrows }
 }

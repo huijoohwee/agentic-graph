@@ -31,6 +31,7 @@ test('pixels yield positioned, editable and connected sketches without embedding
   assert.deepEqual(trace.arrows, [{ from: 0, to: 1, region: 2 }])
   const empty = { graphData: null, markdownDocumentText: '' } as GraphState
   const review = initialReview()
+  review.background = false
   review.labels.set(0, 'Start')
   const first = stageImageSketch(empty, trace, review)
   assert.equal(first.graph.nodes[0].label, 'Start')
@@ -49,6 +50,7 @@ test('pixels yield positioned, editable and connected sketches without embedding
 test('live connectors replace the arrow ink, preserve labels and follow corrected endpoints', () => {
   const trace = traceImage(fixture())
   const review = initialReview()
+  review.background = false
   review.labels.set(2, ' Return ')
   review.links.set(2, { from: 1, to: 0, mode: 'live' })
   const empty = { graphData: null, markdownDocumentText: '' } as GraphState
@@ -69,6 +71,7 @@ test('excluded endpoints suspend links and restore arrow ink without shifting id
   const trace = traceImage(fixture())
   trace.regions.push({ ...trace.regions[0], kind: 'Frame', x: 0, y: 0, w: trace.width, h: trace.height })
   const review = initialReview()
+  review.background = false
   review.links.set(2, { from: 1, to: 0, mode: 'live' })
   review.excluded.add(0)
   const empty = { graphData: null, markdownDocumentText: '' } as GraphState
@@ -91,7 +94,42 @@ test('reject invalid self, missing and arrow endpoints before staging', () => {
   const trace = traceImage(fixture())
   for (const to of [0, 2, 99]) {
     const review = initialReview()
+  review.background = false
     review.links.set(2, { from: 0, to, mode: 'live' })
     assert.throws(() => projectReview(trace, review), /different regions/)
   }
+})
+
+test('preserves the source background and flat colors as editable native figures', () => {
+  const width = 80, height = 60
+  const data = new Uint8ClampedArray(width * height * 4).fill(255)
+  for (let y = 15; y < 40; y++) for (let x = 20; x < 60; x++) {
+    const i = (y * width + x) * 4
+    data.set([210, 240, 220, 255], i)
+  }
+  for (let y = 20; y < 35; y++) {
+    const i = (y * width + 40) * 4
+    data.set([24, 24, 24, 255], i)
+  }
+  const trace = traceImage({ width, height, data })
+  assert.equal(trace.background, '#ffffff')
+  assert.ok(trace.regions.some(r => r.kind === 'Color' && r.marks.some(m => m.fill === '#d2f0dc')))
+  const staged = stageImageSketch({ graphData: null, markdownDocumentText: '' } as GraphState, trace, initialReview())
+  const background = staged.graph.nodes[0]
+  assert.equal(background.properties?.['visual:sketchBackground'], true)
+  assert.equal(readNodeSketch(background)?.marks[0].fill, '#ffffff')
+  assert.ok(staged.graph.nodes.every(n => readNodeSketch(n)))
+  assert.ok(!staged.text.includes('data:image'))
+  const review = initialReview()
+  review.background = false
+  assert.ok(!stageImageSketch({ graphData: null, markdownDocumentText: '' } as GraphState, trace, review)
+    .graph.nodes.some(n => n.properties?.['visual:sketchBackground']))
+})
+
+test('transparent input keeps a transparent canvas background', () => {
+  const width = 20, height = 20, data = new Uint8ClampedArray(width * height * 4)
+  for (let y = 5; y < 15; y++) for (let x = 5; x < 15; x++) data.set([255, 0, 0, 255], (y * width + x) * 4)
+  const trace = traceImage({ width, height, data })
+  assert.equal(trace.background, null)
+  assert.ok(trace.regions.some(r => r.marks.some(m => m.fill === '#ff0000')))
 })

@@ -145,6 +145,7 @@ export const createNodesLayer = (args: {
 
   const mediaSel: d3.Selection<SVGGraphicsElement, GraphNode, SVGGElement, unknown> | null = null;
 
+  g.selectAll(':scope > [data-kg-layer="sketch-backgrounds"]').remove()
   const nodeLayer = g.append('g').attr('data-kg-layer', 'nodes').style('pointer-events', 'all');
 
   const sketches = new Map<GraphNode, Sketch>()
@@ -528,5 +529,11 @@ export const createNodesLayer = (args: {
     }
   }
 
+  // Background sketches remain editable nodes, painted below the link layer.
+  const backgrounds = node.filter(d => d.properties?.['visual:sketchBackground'] === true && !!sketches.get(d))
+  if (!backgrounds.empty()) {
+    const layer = g.insert('g', ':first-child').attr('data-kg-layer', 'sketch-backgrounds')
+    backgrounds.each(function () { layer.node()!.appendChild(this) })
+  }
   return { nodeSel: node, mediaSel, portHandlesSel, groupChevronSel };
 };

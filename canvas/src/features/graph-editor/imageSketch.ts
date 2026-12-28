@@ -31,8 +31,7 @@ export async function traceSource(source: Blob | string, signal: AbortSignal) {
     if (!ctx) throw new Error('2D drawing is unavailable.')
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
     signal.throwIfAborted()
-    const ink = getComputedStyle(document.documentElement).getPropertyValue('--kg-canvas-label-fill').trim()
-    const trace = traceImage(ctx.getImageData(0, 0, canvas.width, canvas.height), /^#[a-f0-9]{6}$/i.test(ink) ? ink : undefined)
+    const trace = traceImage(ctx.getImageData(0, 0, canvas.width, canvas.height))
     return { trace, canvas }
   } finally { bitmap.close() }
 }
@@ -58,10 +57,11 @@ export type SketchReview = {
   labels: Map<number, string>
   excluded: Set<number>
   links: Map<number, LinkChoice>
+  background: boolean
 }
 
 export function initialReview(): SketchReview {
-  return { labels: new Map(), excluded: new Set(), links: new Map() }
+  return { labels: new Map(), excluded: new Set(), links: new Map(), background: true }
 }
 
 // Keep trace indices stable through filtering. Removing an endpoint suspends its
@@ -101,9 +101,20 @@ export function stageImageSketch(state: GraphState, trace: Trace, review: Sketch
     if (!readNodeSketch({ properties })) throw new Error('Invalid outline. Crop and retry.')
     return {
       id: base + i, label: label || r.label, type: 'Sketch', position: { x: r.x + r.w / 2, y: y0 + r.y + r.h / 2 },
-      properties: { ...properties, 'sketch:kind': r.kind, 'sketch:bounds': [r.x, r.y, r.w, r.h] }
+      properties: { ...properties, ...(r.kind === 'Color' ? { 'visual:zIndex': -1 } : {}), 'sketch:kind': r.kind, 'sketch:bounds': [r.x, r.y, r.w, r.h] }
     }
   })
+  if (trace.background && review.background !== false) {
+    const properties = { ...sketchProperties({ caption: false, marks: [
+      { d: 'M0 0 L120 0 L120 100 L0 100 Z', fill: trace.background, stroke: 'none', width: 0 }
+    ] }, trace.width, trace.height), 'visual:sketchBackground': true, 'visual:zIndex': -2,
+      'sketch:kind': 'Background', 'sketch:bounds': [0, 0, trace.width, trace.height] }
+    nodes.unshift({
+      id: base + 'background', label: 'Image background', type: 'Sketch',
+      position: { x: trace.width / 2, y: y0 + trace.height / 2 },
+      properties
+    })
+  }
   const edges = plan.edges.map(({ from, to, region, mode }) => ({
     id: base + 'link-' + region, source: base + from, target: base + to, label: labels.get(region)?.trim() || '',
     relation: 'points to',
