@@ -13,7 +13,7 @@ export function openImageSketch(input: Input = {}) {
   const dialog = document.createElement('dialog')
   active = dialog
   dialog.setAttribute('aria-label', 'Image to Sketch')
-  dialog.className = 'm-auto w-[min(94vw,52rem)] max-h-[92dvh] overflow-auto rounded-xl border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-4 text-[var(--kg-text-primary)] backdrop:bg-black/60'
+  dialog.className = 'm-auto w-[min(96vw,72rem)] max-h-[94dvh] overflow-auto rounded-xl border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-4 text-[var(--kg-text-primary)] backdrop:bg-black/60'
   document.body.append(dialog)
   const root = createRoot(dialog)
   const controller = new AbortController()
@@ -36,6 +36,8 @@ function Review({ source, onCreate, dialog, controller }: Input & { dialog: HTML
   const [selected, select] = React.useState(0)
   const [status, setStatus] = React.useState('')
   const [busy, setBusy] = React.useState('')
+  const [fileName, setFileName] = React.useState('')
+  const [dropping, setDropping] = React.useState(false)
   const job = React.useRef<AbortController | null>(null)
   const applying = React.useRef(false)
   const load = React.useCallback(async (input: Blob | string) => {
@@ -44,6 +46,7 @@ function Review({ source, onCreate, dialog, controller }: Input & { dialog: HTML
     const task = job.current = new AbortController()
     const signal = AbortSignal.any([controller.signal, task.signal, AbortSignal.timeout(30000)])
     setBusy('Tracing…'); setDraft(undefined); setStatus('')
+    setFileName(input instanceof File ? input.name : '')
     try {
       const result = await traceSource(input, signal)
       signal.throwIfAborted()
@@ -57,9 +60,28 @@ function Review({ source, onCreate, dialog, controller }: Input & { dialog: HTML
       const file = e.clipboardData?.files[0]
       if (file && file.type.startsWith('image/')) { e.preventDefault(); void load(file) }
     }
+    // Accept a drop anywhere in the dialog, and never let the browser open the file instead.
+    const over = (e: DragEvent) => { e.preventDefault(); setDropping(true) }
+    const leave = (e: DragEvent) => { if (!dialog.contains(e.relatedTarget as Node | null)) setDropping(false) }
+    const drop = (e: DragEvent) => {
+      e.preventDefault()
+      setDropping(false)
+      const file = Array.from(e.dataTransfer?.files ?? []).find(f => f.type.startsWith('image/'))
+      if (file) void load(file)
+      else setStatus('Drop a PNG, JPEG, WebP, AVIF or GIF image.')
+    }
+    dialog.addEventListener('dragover', over)
+    dialog.addEventListener('dragleave', leave)
+    dialog.addEventListener('drop', drop)
     dialog.addEventListener('paste', paste)
     dialog.oncancel = e => { if (applying.current) e.preventDefault() }
-    return () => { dialog.removeEventListener('paste', paste); job.current?.abort() }
+    return () => {
+      dialog.removeEventListener('dragover', over)
+      dialog.removeEventListener('dragleave', leave)
+      dialog.removeEventListener('drop', drop)
+      dialog.removeEventListener('paste', paste)
+      job.current?.abort()
+    }
   }, [source, load, dialog])
   async function ocr() {
     if (!draft || busy) return
@@ -121,11 +143,14 @@ function Review({ source, onCreate, dialog, controller }: Input & { dialog: HTML
   }
   const empty = draft && review.excluded.size === draft.trace.regions.length
   const primary = ' bg-[var(--kg-accent-strong-bg)] text-[color:var(--kg-accent-contrast)]'
-  return <section className="grid min-w-0 gap-3 text-sm">
+  return <section className="grid min-w-0 gap-3 text-sm" aria-label="Image to Sketch review" data-selection-target="image-to-sketch">
     <header className="flex items-center justify-between"><h2 className="text-lg font-semibold">Image to Sketch</h2>
       <button className={button} disabled={applying.current} onClick={() => dialog.close()}>Cancel</button></header>
-    <label className="grid gap-1">Choose or paste a diagram. The original stays unchanged.
-      <input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" disabled={!!busy} onChange={e => {
+    <label className={'flex cursor-pointer flex-wrap items-center gap-2 rounded-lg border border-dashed p-3 focus-within:border-[var(--kg-accent)] ' +
+      (dropping ? 'border-[var(--kg-accent)] bg-[var(--kg-accent-soft-bg)]' : 'border-[var(--kg-border)]')}>
+      <span className={button + ' inline-flex items-center' + (draft || busy ? '' : primary)}>{draft ? 'Replace image' : 'Choose image'}</span>
+      <span className="min-w-0 break-words">{fileName ? fileName + ' ·' : 'Choose, drop or paste a diagram.'} The original stays unchanged.</span>
+      <input className="sr-only" type="file" aria-label="Choose image" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" disabled={!!busy} onChange={e => {
         const file = e.target.files?.[0]
         if (file) void load(file)
         e.target.value = ''

@@ -245,6 +245,7 @@ export default function Toolbar({ onZoomSelection }: ToolbarProps) {
       className={`agentic-toolbar ${shouldUseToolbarRowScroll ? uiToolbarTouchRowScrollClassName : ''}`}
       role="navigation"
       aria-label="Main Toolbar"
+      data-selection-target="main-toolbar"
       data-kg-canvas-pointer-ignore="true"
       data-kg-canvas-wheel-ignore="true"
     >

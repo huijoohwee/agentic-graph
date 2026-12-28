@@ -2,6 +2,7 @@ import { dump as dumpYaml, load as loadYaml } from 'js-yaml'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
 import { ensureWorkspaceFolderTreeIfMissing } from '@/features/workspace-fs/ensureFolderTreeIfMissing'
+import { WORKSPACE_AUTHORED_NOTES_SOURCE_ROOT_PATH } from '@/features/workspace-fs/workspaceSourceRoots'
 import { applyWorkspaceImportToCanvas } from '@/features/workspace-fs/applyWorkspaceImportToCanvas'
 import { activateFirstImportedWorkspaceFile } from '@/features/markdown-workspace/useWorkspaceFileActions/importRuntimeActions'
 import { buildHistoryKey, putChatHistoryCache, publishChatHistoryTransition } from '@/features/chat/floatingPanelChat/floatingPanelChatRuntime'
@@ -124,6 +125,9 @@ export async function activateLiveCanvasHeroDemo(selection: LiveCanvasHeroPreset
   whenFloatingPanelBridgeReady(() => { openFloatingPanelChat() })
 }
 
+// Startup removes files under /docs that the mirrored folder does not hold. A person's sketch must outlive a reload.
+export const IMAGE_SKETCH_FOLDER = `${WORKSPACE_AUTHORED_NOTES_SOURCE_ROOT_PATH}/sketches`
+
 export async function activateImageSketchDocument(text: string) {
   const id = 'image-sketch-' + crypto.randomUUID()
   await activateCanvasDocument('canvas-sketch', id, text.replace(/^---\n/, '---\ngraphId: ' + id + '\n'), true)
@@ -131,7 +135,7 @@ export async function activateImageSketchDocument(text: string) {
 
 async function activateCanvasDocument(preset: string, id: string, text: string, imageSketch = false) {
   const fs = await getWorkspaceFs()
-  const parentPath = imageSketch ? '/docs/sketches' : `/docs/demos/${preset}/${id}`
+  const parentPath = imageSketch ? IMAGE_SKETCH_FOLDER : `/docs/demos/${preset}/${id}`
   await ensureWorkspaceFolderTreeIfMissing({ fs, folderPath: parentPath })
   const path = await fs.createFile({ parentPath, name: imageSketch ? `${id}.md` : 'demo.md', text, mirrorToHost: false,
     ...(imageSketch ? { requireExactPath: true } : {}) })

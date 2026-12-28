@@ -26,6 +26,16 @@ export default function CanvasTurnReceiptActions({ entryId }: { entryId: string 
     }
     return { groups, figures, strokes }
   }, [entry, parent])
+  // The read-only window after a turn ends by the clock, and the store does not announce it while the editor is open.
+  // Check again when it ends, otherwise Undo stays hidden until something else changes.
+  const blockedUntil = useGraphStore(state => state.workspaceGraphMutationBlockUntilMs)
+  const [, recheck] = React.useReducer((count: number) => count + 1, 0)
+  React.useEffect(() => {
+    const remaining = Number(blockedUntil || 0) - Date.now()
+    if (!(remaining > 0)) return
+    const timer = setTimeout(recheck, remaining + 16)
+    return () => clearTimeout(timer)
+  }, [blockedUntil])
   const current = useGraphStore(state => canUndoCanvasTurn(state, entryId))
   if (!entry) return <small>History entry unavailable</small>
   const buttonClass = getUiSectionActionClassName('secondary', 'px-2')

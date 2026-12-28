@@ -1,6 +1,6 @@
 import { reviewImageSketch } from '@/features/graph-editor/imageSketchAction'
 import React from 'react'
-import { BarChart3, CloudDownload, FilePlus2, FolderOpen, FolderPlus, Home, Image as ImageIcon, Save, Sparkles, Upload, Workflow } from 'lucide-react'
+import { BarChart3, CloudDownload, FilePlus2, FolderOpen, FolderPlus, Home, Image as ImageIcon, PencilLine, Save, Sparkles, Upload, Workflow } from 'lucide-react'
 import { DropdownPanel } from '@/lib/ui/overlay'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { SOURCE_FILES_FORMATS } from '@/lib/config-copy/importExportCopy'
@@ -467,7 +467,8 @@ export function LaunchDropdown({
               onClose()
               void reviewImageSketch()
             }}>
-              <span className="ml-6">Image to Sketch</span>
+              <PencilLine className={menuIconClass} />
+              <span className="truncate">Image to Sketch</span>
             </button>
           </li>
 
