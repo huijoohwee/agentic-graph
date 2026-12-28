@@ -85,7 +85,9 @@ jobs:
           repository: huijoohwee/huijoohwee
           ref: main
           path: huijoohwee
-          fetch-depth: 1
+          # The deployed commit can be older than the mirror tip; its ancestry needs commits, not old file contents.
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Verify exact source and prepare private evidence directory
         id: prepare_capture
