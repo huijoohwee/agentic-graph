@@ -26,7 +26,7 @@ lifecycle_status: "draft"
 
 Extend Sketch on Canvas with local raster tracing and a review step for image files and image URLs. The outcome is an editable Canvas drawing that the author can inspect before saving. The first increment serves people turning diagram screenshots and hand-drawn workflows into working graphs.
 
-The record follows the [authoring guideline](../../../huijoohwee.github.io/guidelines/prd-tad-adr-mvp-gtm-guidelines.md) at version 3.6.0. The joined record is `agentic-image-to-sketch@1.0.0`. The implementation is in the Graph image-to-sketch worktree. Delivery remains closed. Local evidence and production availability are separate decisions.
+The record follows the PRD, TAD & ADR Guidelines v3.6.0. Resolve the governing source through Gateway reference `guideline/prd-tad-adr-mvp-gtm`, whose current index pins v3.5.2. The joined record is `agentic-image-to-sketch@1.0.0`. The implementation lives in Graph Canvas. Delivery remains closed. Local evidence and production availability are separate decisions.
 
 ## PRD
 
