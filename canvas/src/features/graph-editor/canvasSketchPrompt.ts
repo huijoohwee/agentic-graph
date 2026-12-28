@@ -99,6 +99,10 @@ export function stageSketchPrompt(state: GraphState, request: string, paths?: st
   }
   const groupId = createUniqueId('sketch-group-', new Set(data ? readSubgraphs(data).map(group => group.id) : []))
   const flow = { nodes, edges, subgraphs: [{ id: groupId, label: title, memberNodeIds: nodes.map(n => n.id) }] }
+  return stageSketchFlow(state, title, flow)
+}
+
+export function stageSketchFlow(state: GraphState, title: string, flow: import('./canvasAuthoringFlow').AuthoringFlow) {
   const reply = '---\n' + yaml.dump({ title, ...view, flow }, { noRefs: true, lineWidth: -1 }) + '---\n\n# ' + title + '\n'
   if (!state.markdownDocumentText?.trim()) return stageCanvasReply(state, reply)
   let text = state.markdownDocumentText

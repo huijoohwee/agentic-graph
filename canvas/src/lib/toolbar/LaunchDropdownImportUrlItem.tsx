@@ -1,3 +1,4 @@
+import { reviewImageSketch } from '@/features/graph-editor/imageSketchAction'
 import React from 'react'
 import { ChevronDown, Download, FileDown, GitBranch, Globe, Link, Palette, Workflow } from 'lucide-react'
 import type { UiToastInput } from '@/hooks/store/types'
@@ -403,6 +404,12 @@ export function LaunchDropdownImportUrlItem(props: {
             <ImportUrlRendererSelect value={importUrlRenderer} onChange={setImportUrlRenderer} />
             <span className={UI_THEME_TOKENS.text.secondary}>Images offer next steps after saving.</span>
           </label>
+          <button type="button" className={props.menuItemClass} disabled={isImportingUrl || !urlDraft.trim()}
+            aria-label="Image to Sketch from URL" onClick={() => {
+              const source = urlDraft.trim()
+              onClose()
+              void reviewImageSketch({ source })
+            }}>Image to Sketch · Image URL</button>
           {rateLimitRecoveryUrl ? (
             <section
               className={cn('mt-1 grid gap-1 rounded border p-2 text-xs', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.text)}

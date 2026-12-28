@@ -1,3 +1,4 @@
+import { reviewImageSketch, isImageSketchCommand } from '@/features/graph-editor/imageSketchAction'
 import React from 'react'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import {
@@ -19,7 +20,7 @@ import { tryActivateVoiceStudioInvocation } from '@/features/voice-studio/voiceS
 import { tryActivateGeospatialInvocation } from './geospatialInvocationSubmit'
 
 export function canSubmitChatWithoutModel(input: string) {
-  return isCanvasSourceProjection(input) || isCanvasDrawingRequest(input) || isNativeImportUrlInvocationAttempt(input) || /^\/canvas\.widget(?:\s|$)/.test(input.trim())
+  return isImageSketchCommand(input) || isCanvasSourceProjection(input) || isCanvasDrawingRequest(input) || isNativeImportUrlInvocationAttempt(input) || /^\/canvas\.widget(?:\s|$)/.test(input.trim())
 }
 
 export type FloatingPanelChatSubmitHookDeps = {
@@ -44,6 +45,11 @@ export const useFloatingPanelChatSubmit = (
     ev.preventDefault()
     const trimmed = normalizeInvocationTokenSpacing(args.input.trim())
     if (!trimmed || args.isLoading) return
+    if (isImageSketchCommand(trimmed)) {
+      const { readImportedImageChoice } = await import('@/features/immersive-media/importedImageChoiceRuntime')
+      await reviewImageSketch({ source: readImportedImageChoice()?.mediaUrl })
+      return
+    }
     const currentStore = useGraphStore.getState()
     const hasEditableDiagram = Boolean(currentStore.graphData?.nodes?.length)
       || /(?:^|\n)flow\s*:|```mermaid/i.test(String(currentStore.markdownDocumentText || ''))

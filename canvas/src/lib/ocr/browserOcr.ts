@@ -206,6 +206,7 @@ const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
 export const recognizeRasterImageInBrowser = async (args: {
   source: string
   image?: Blob
+  preserveCoordinates?: boolean
   signal?: AbortSignal
   onProgress?: OcrProgressHandler
   timeoutMs?: number
@@ -231,7 +232,7 @@ export const recognizeRasterImageInBrowser = async (args: {
       const onAbort = () => { void terminateWorker() }
       signal.addEventListener('abort', onAbort, { once: true })
       activeProgress?.({ status: 'Preparing image…', progress: 0 })
-      const preparedImage = await prepareRasterImageForOcr(image, signal)
+      const preparedImage = args.preserveCoordinates ? image : await prepareRasterImageForOcr(image, signal)
       try {
         const stages: string[] = []
         let attemptCount = 0
@@ -255,8 +256,8 @@ export const recognizeRasterImageInBrowser = async (args: {
         let orientationStage = 'base'
         let alternateOrientation: Blob | undefined
         try {
-          const oriented = await correctRasterImageOrientation(preparedImage, signal)
-          if (oriented.correction === 'rotated-90') {
+          const oriented = args.preserveCoordinates ? null : await correctRasterImageOrientation(preparedImage, signal)
+          if (oriented?.correction === 'rotated-90') {
             baseImage = oriented.image
             alternateOrientation = oriented.alternateImage
             orientationStage = 'orientation-corrected'
@@ -269,7 +270,7 @@ export const recognizeRasterImageInBrowser = async (args: {
         if (shouldRetryOcr(best) && alternateOrientation && attemptCount < MAX_OCR_ATTEMPTS) {
           const candidate = await recognize(alternateOrientation, 'orientation-corrected-opposite')
           if (candidate.score > best.score) best = candidate
-        } else if (shouldRetryOcr(best) && best.score < 58 && attemptCount < MAX_OCR_ATTEMPTS) {
+        } else if (!args.preserveCoordinates && shouldRetryOcr(best) && best.score < 58 && attemptCount < MAX_OCR_ATTEMPTS) {
           try {
             const upsideDown = await rotateRasterImage(preparedImage, 180, signal)
             if (upsideDown) {
