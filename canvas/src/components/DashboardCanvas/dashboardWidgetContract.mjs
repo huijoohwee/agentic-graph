@@ -1,5 +1,5 @@
 import { parseInvocationToken } from 'agentic-os/invocation'
-import { DASHBOARD_WIDGETS_PATH, DASHBOARD_WIDGET_TEMPLATES, DASHBOARD_WIDGET_INVOCATION, widgetIdentity } from './dashboardWidgetToolContract.mjs'
+import { DASHBOARD_WIDGETS_PATH, DASHBOARD_WIDGET_TEMPLATES, DASHBOARD_WIDGET_INVOCATION, DASHBOARD_WIDGET_OPERATIONS, widgetIdentity } from './dashboardWidgetToolContract.mjs'
 export * from './dashboardWidgetToolContract.mjs'
 const empty = () => ({ version: 1, widgets: {} })
 export function parseDashboardWidgets(text, unwrapKeyTypeValue = value => value) {
@@ -57,7 +57,7 @@ export function parseDashboardWidgets(text, unwrapKeyTypeValue = value => value)
 
 /** Canonical / # @ tuple; parameters are data, never executable source. */
 export function resolveWidgetCommand(input = {}) {
-  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !['operation', 'invocation', 'id', 'settings', 'template', 'aspectRatio', 'columns', 'boardId', 'rows', 'document', 'registryEntryId', 'layoutVariantId'].includes(key))) throw Error('Invalid widget request.')
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !['operation', 'invocation', 'id', 'settings', 'template', 'aspectRatio', 'columns', 'boardId', 'rows', 'document', 'registryEntryId', 'layoutVariantId', 'templatePath', 'observation'].includes(key))) throw Error('Invalid widget request.')
   if (input.invocation !== undefined && (typeof input.invocation !== 'string' || input.invocation.length > 4096)) throw Error('Invalid widget invocation.');
   if (input.settings !== undefined && (!input.settings || typeof input.settings !== 'object' || Array.isArray(input.settings))) throw Error('Invalid widget settings.');
   const request = { ...input }
@@ -76,7 +76,13 @@ export function resolveWidgetCommand(input = {}) {
     }
   }
   const operation = request.operation || 'inspect'
-  if (!['inspect', 'upsert', 'remove', 'layout', 'export', 'create', 'expand', 'collapse'].includes(operation)) throw Error('Unsupported widget operation.')
+  if (!DASHBOARD_WIDGET_OPERATIONS.includes(operation)) throw Error('Unsupported widget operation.')
+  if (operation === 'project') {
+    const path = request.templatePath, observation = request.observation
+    if (typeof path !== 'string' || path.length > 512 || !/^\/.+\.(md|markdown)$/i.test(path) || path.split('/').includes('..') || /[\\\u0000-\u001f]/.test(path)) throw Error('Choose a workspace Markdown template path.')
+    if (!observation || typeof observation !== 'object' || Array.isArray(observation)) throw Error('Supply one dashboard observation.')
+    if (Object.keys(request).some(key => !['operation', 'invocation', 'templatePath', 'observation'].includes(key))) throw Error('Projection accepts only a template path and an observation.')
+  } else if (request.templatePath !== undefined || request.observation !== undefined) throw Error('Use operation=project with a template path and observation.')
   const settings = { ...(request.settings || {}) }
   for (const key of ['template', 'aspectRatio', 'columns']) if (request[key] !== undefined) {
     if (settings[key] !== undefined && settings[key] !== request[key]) throw Error(`Conflicting widget ${key}.`)
@@ -89,9 +95,47 @@ export function resolveWidgetCommand(input = {}) {
   return { ...request, operation, id, settings }
 }
 
-export function applyDashboardWidgetCommand(document, input = {}) {
+const CHARTS = ['bar', 'line', 'area']
+/** Advisory findings for widgets a reader could not interpret. Values are known only for saved dashboards. */
+export function checkDashboardWidgets(document, values) {
+  const findings = [], add = (id, code, message) => findings.push({ id, code, message })
+  const visible = Object.entries(document.widgets).filter(([, widget]) => widget.visible !== false)
+  if (values && !visible.length) add('', 'empty-dashboard', 'Add at least one visible widget.')
+  for (const [id, widget] of visible) {
+    const kind = widget.kind ?? widget.template
+    if (widget.template === 'divider' || id.startsWith('mission:')) continue
+    if (values && !widget.title?.trim()) add(id, 'missing-title', 'Give this widget a title that names what it shows.')
+    if (widget.template === 'container') {
+      const filled = values ? widget.children?.some(child => document.widgets[child] && document.widgets[child].visible !== false) : widget.children?.length
+      if (!filled && (values || !id.startsWith('graph:container-'))) add(id, 'empty-container', 'Add a visible widget to this container or hide it.')
+      continue
+    }
+    if (['heading', 'text'].includes(widget.template)) {
+      if (id !== 'graph:header' && !widget.markdown?.trim() && !widget.subtitle?.trim()) add(id, 'empty-text', 'Write the text for this widget or hide it.')
+      continue
+    }
+    if (!values || widget.markdown !== undefined || ['tree', 'codebase'].includes(widget.template)) continue
+    const value = values[widget.source ?? id]
+    if (widget.template === 'metric') {
+      if (value?.value === undefined || value.value === null) add(id, 'unknown-value', 'This metric has no observed value.')
+      continue
+    }
+    if (!value?.rows?.length) { add(id, 'empty-data', 'This widget has no rows to show.'); continue }
+    if (CHARTS.includes(kind)) {
+      const [x, y] = value.columns ?? []
+      if (!x?.trim() || !y?.trim()) add(id, 'unlabeled-axes', 'Name the first two columns; they label the chart axes.')
+      const plotted = value.rows.filter(row => typeof row[1] === 'number' && Number.isFinite(row[1])).length
+      if (!plotted) add(id, 'no-chart-values', 'The second column has no numbers, so this chart shows as a table.')
+      else if (plotted < value.rows.length) add(id, 'partial-chart', `Rows without a number left out of the chart: ${value.rows.length - plotted} of ${value.rows.length}.`)
+    }
+  }
+  return findings
+}
+
+export function applyDashboardWidgetCommand(document, input = {}, values) {
   const before = parseDashboardWidgets(JSON.stringify(document)), request = resolveWidgetCommand(input)
   if (request.operation === 'create') throw Error('Registry Widget Card creation requires the browser WebMCP tool and an editable Storyboard.')
+  if (request.operation === 'project') throw Error('Saving a Markdown dashboard requires the browser WebMCP tool.')
   const next = structuredClone(before)
   if (request.operation === 'upsert') next.widgets[request.id] = { ...next.widgets[request.id], ...request.settings, visible: request.settings.visible !== false }
   if (['expand', 'collapse'].includes(request.operation)) next.widgets[request.id] = { ...next.widgets[request.id], expanded: request.operation === 'expand' }
@@ -108,11 +152,12 @@ export function applyDashboardWidgetCommand(document, input = {}) {
     next.boards = { ...next.boards, [request.boardId]: rows }
   }
   const markdown = Object.entries(next.widgets).filter(([, widget]) => widget.visible !== false).map(([id, widget]) => {
-    const title = widget.title || id, body = widget.markdown ?? widget.subtitle ?? ''
+    const title = widget.title || id, body = [widget.markdown ?? widget.subtitle ?? '', widget.footnote].filter(Boolean).join('\n\n')
     if (widget.template !== 'disclosure') return [`## ${title}`, body].filter(Boolean).join('\n\n')
     const summary = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     return `<details${widget.expanded === false ? '' : ' open'}>\n<summary>${summary}</summary>\n\n${body}\n\n</details>`
   }).join('\n\n')
-  return { ok: true, operation: request.operation, ...(request.operation === 'export' ? { markdown } : {}), path: DASHBOARD_WIDGETS_PATH, document: parseDashboardWidgets(JSON.stringify(next)) }
+  return { ok: true, operation: request.operation, ...(request.operation === 'export' ? { markdown } : {}),
+    ...(request.operation === 'check' ? { findings: checkDashboardWidgets(before, values) } : {}), path: DASHBOARD_WIDGETS_PATH, document: parseDashboardWidgets(JSON.stringify(next)) }
 }
 

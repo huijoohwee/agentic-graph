@@ -5,14 +5,19 @@ import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
 export async function controlDashboardWidget(input: Record<string, unknown> = {}) {
   const request = resolveWidgetCommand(input)
   if (request.operation === 'create') return (await import('./dashboardRegistryWidgetCommand')).createRegistryWidget(request)
+  if (request.operation === 'project') {
+    const { saveDashboardSnapshot } = await import('./dashboardSnapshotSave')
+    const { files, document, findings } = await saveDashboardSnapshot(request.templatePath, request.observation)
+    return { ok: true, operation: 'project', path: files.output, files, document, findings, surface: 'browser-workspace' }
+  }
   const current = await readDashboardWidgetConfiguration()
   let result: ReturnType<typeof applyDashboardWidgetCommand>
   const apply = (document: ReturnType<typeof parseDashboardWidgets>) => {
     if (input.document && JSON.stringify(parseDashboardWidgets(JSON.stringify(input.document))) !== JSON.stringify(document)) throw Error('The expected widget document changed. Inspect it again before applying.')
-    result = applyDashboardWidgetCommand(document, request)
+    result = applyDashboardWidgetCommand(document, request, current.dashboard?.values)
     return result.document
   }
-  if (['inspect', 'export'].includes(request.operation)) {
+  if (['inspect', 'check', 'export'].includes(request.operation)) {
     apply(current.document)
     if (request.operation === 'export' && current.dashboard) result!.markdown = (await (await getWorkspaceFs()).readFileText(current.sourcePath))!
   } else await mutateDashboardWidgets(apply)

@@ -18,7 +18,7 @@ export default function DashboardDocumentWidgets({ sourceIds }: { sourceIds: str
     const markdown = config.markdown ?? (config.template === 'heading' ? '## Heading' : config.template === 'divider' ? '---' : config.template === 'table' ? serializeMarkdownPipeTable({ columns: ['Label', 'Value'], rows: [['A', '—']] }).join('\n') : 'Add Markdown text in Props.')
     const body = <DashboardMarkdown text={markdown} onChange={next => { void updateDashboardWidget(id, { markdown: next }).catch(() => undefined) }} />
     return { id, cardId, content: <DashboardWidgetFlip widgetId={id} template={config.template as DashboardTemplate} title={title} defaults={config}>
-      <DashboardCardView card={{ id: cardId, title, subtitle: config.subtitle ?? '', kind: 'table', tone: config.tone ?? 'slate', rows: [], series: [] }}>
+      <DashboardCardView card={{ id: cardId, title, subtitle: config.subtitle ?? '', footnote: config.footnote, kind: 'table', tone: config.tone ?? 'slate', rows: [], series: [] }}>
         {config.template === 'disclosure' ? <DashboardWidgetDisclosure id={id} title={title}>{body}</DashboardWidgetDisclosure> : body}
       </DashboardCardView>
     </DashboardWidgetFlip> }

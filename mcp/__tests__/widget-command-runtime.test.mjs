@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { runWidgetCommand, WIDGET_COMMAND_TOOL } from '../widget-command-runtime.js';
+import { applyDashboardWidgetCommand } from '../../canvas/src/components/DashboardCanvas/dashboardWidgetContract.mjs';
 const invocation = '/canvas.widget #widget @dashboard';
 
 test('widget commands share identity, layout and Markdown without mutating source input', () => {
@@ -49,4 +50,29 @@ test('stdio MCP discovers and invokes the canonical Widget Card tool', async () 
     assert.equal(result.path, '/notes/dashboard.widgets.json');
     assert.equal(result.document.widgets['graph:notes'].template, 'text');
   } finally { await client.close(); await transport.close(); }
+});
+
+test('widget check reports unclear widgets without changing the document', () => {
+  const document = { version: 1, widgets: {
+    'graph:trend': { template: 'line', title: 'Latency', footnote: 'Source: local probe' },
+    'graph:count': { template: 'metric' },
+    'graph:empty': { template: 'table', title: 'Rows' },
+    'graph:group': { template: 'container', title: 'Group' },
+    'graph:hidden': { template: 'text', visible: false },
+  } };
+  const result = runWidgetCommand({ invocation: `${invocation} operation=check`, document });
+  assert.deepEqual(result.document, document);
+  assert.deepEqual(result.findings.map(finding => [finding.id, finding.code]), [['graph:group', 'empty-container']]);
+  const values = {
+    'graph:trend': { columns: ['Day', 'Latency (ms)'], rows: [['Mon', 0], ['Tue', null]] },
+    'graph:count': { value: null }, 'graph:empty': { columns: ['Name'], rows: [] },
+  };
+  assert.deepEqual(applyDashboardWidgetCommand(document, { operation: 'check' }, values).findings.map(finding => finding.code),
+    ['partial-chart', 'missing-title', 'unknown-value', 'empty-data', 'empty-container']);
+  assert.match(runWidgetCommand({ operation: 'export', document }).markdown, /## Latency\n\nSource: local probe/);
+  const project = { operation: 'project', templatePath: '/docs/report.md', observation: { schema: 'agentic-graph/dashboard-event/v1' } };
+  assert.throws(() => runWidgetCommand(project), /browser WebMCP/);
+  for (const change of [{ templatePath: '/docs/../report.md' }, { templatePath: 'report.md' }, { observation: [] }, { id: 'graph:trend' }])
+    assert.throws(() => runWidgetCommand({ ...project, ...change }));
+  assert.throws(() => runWidgetCommand({ operation: 'inspect', templatePath: '/docs/report.md' }), /operation=project/);
 });

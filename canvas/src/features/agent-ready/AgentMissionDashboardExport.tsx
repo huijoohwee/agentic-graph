@@ -2,14 +2,11 @@ import { DashboardPrimitive } from 'agentic-design-system/react/dashboard'
 import { PanelSelect, PanelTextInput } from '@/lib/ui/panelFormControls'
 import React from 'react'
 import { DASHBOARD_TEMPLATE_PATH, readDashboardTemplate } from '@/components/DashboardCanvas/dashboardTemplateSource'
-import { projectDashboardMarkdown, type DashboardEvent } from '@/components/DashboardCanvas/dashboardMarkdownDocument'
+import type { DashboardEvent } from '@/components/DashboardCanvas/dashboardMarkdownDocument'
+import { saveDashboardSnapshot } from '@/components/DashboardCanvas/dashboardSnapshotSave'
 import { readDashboardSnapshotStream } from '@/components/DashboardCanvas/dashboardSnapshotStream'
 import { useDashboardWidgets } from '@/components/DashboardCanvas/dashboardWidgetConfiguration'
 import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
-import { ensureWorkspaceFolderTreeIfMissing } from '@/features/workspace-fs/ensureFolderTreeIfMissing'
-import { upsertWorkspaceTextDocument } from '@/features/workspace-fs/upsertWorkspaceTextDocument'
-import { setWorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
-import { upsertWorkspaceMarkdownSourceFile } from '@/features/source-files/upsertWorkspaceMarkdownSourceFile'
 import { applyWorkspaceImportToCanvas } from '@/features/workspace-fs/applyWorkspaceImportToCanvas'
 import { useMarkdownExplorerStore } from '@/features/markdown-explorer/store'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -80,18 +77,8 @@ export default function AgentMissionDashboardExport() {
         event = agentMissionDashboardEvent(trace, { trace, codebase, graph, schema: useGraphStore.getState().schema })
       }
       if (!event) throw Error('Import a snapshot JSON/SSE file first.')
-      const fs = await getWorkspaceFs(), template = await readDashboardTemplate(fs, templatePath)
-      const stem = `dashboard-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`
-      const nextFiles = { input: `/docs/dashboards/${stem}.input.json`, template: templatePath, output: `/docs/dashboards/${stem}.md` }
-      const markdown = projectDashboardMarkdown(template, event, trace ? settings.document : undefined, nextFiles)
-      active.signal.throwIfAborted()
-      await ensureWorkspaceFolderTreeIfMissing({ fs, folderPath: '/docs/dashboards' })
-      await upsertWorkspaceTextDocument({ fs, parentPath: '/docs/dashboards', name: `${stem}.input.json`, text: JSON.stringify({ ...event, dashboard_output: nextFiles.output }, null, 2) + '\n' })
-      setWorkspaceEntrySource(nextFiles.input, { kind: 'local', originalName: null }, { persist: 'sync' })
-      await upsertWorkspaceMarkdownSourceFile({ fs, parentPath: '/docs/dashboards', name: `${stem}.md`, text: markdown,
-        source: { kind: 'local', originalName: null }, sourcePersistence: 'sync' })
-      await applyWorkspaceImportToCanvas({ fs, createdPaths: Object.values(nextFiles), opts: { applyToGraph: false, skipComposedGraphApply: true } })
-      setSavedFiles(nextFiles); setStatus('Saved input JSON and dashboard Markdown. All three files are available in Source Files.')
+      const { files: nextFiles, findings } = await saveDashboardSnapshot(templatePath, event, { settings: trace ? settings.document : undefined, signal: active.signal })
+      setSavedFiles(nextFiles); setStatus(`Saved input JSON and dashboard Markdown. All three files are available in Source Files.${!trace && findings.length ? ` Found ${findings.length} ${findings.length === 1 ? 'issue' : 'issues'}; run operation=check on the saved dashboard.` : ''}`)
     } catch (error) { if (!active.signal.aborted) setStatus((error as Error).message) }
     finally { if (!active.signal.aborted) setBusy(false) }
   }

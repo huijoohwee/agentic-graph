@@ -100,6 +100,26 @@ export function readDashboardSnapshot(text: string): DashboardSnapshot | null {
   if (meta.schema !== DASHBOARD_SNAPSHOT_SCHEMA) return null
   return validateSnapshot(meta.dashboard_snapshot)
 }
+export type DashboardDocumentText = { title: string; introduction: string; notes: string }
+/** The authored title and prose around the generated block. The header already states observation time and coverage. */
+export function readDashboardDocumentText(text: string, snapshot: DashboardSnapshot): DashboardDocumentText {
+  const { meta, body } = parseDocument(text)
+  const title = typeof meta.title === 'string' && meta.title.trim() ? meta.title.trim().slice(0, 256) : snapshot.template.id
+  const start = body.indexOf(START), end = body.indexOf(END)
+  if (start < 0 || end < start) return { title, introduction: '', notes: '' }
+  const observed = `Observed: ${new Date(snapshot.source.observedAt).toISOString()} · ${snapshot.source.complete ? 'Complete' : 'Partial'} coverage · Historical snapshot`
+  const before = body.slice(0, start).trim(), after = body.slice(end + END.length).trim()
+  return { title, introduction: before.endsWith(observed) ? before.slice(0, -observed.length).trim() : before,
+    notes: after === '## Notes' ? '' : after }
+}
+/** Chart points from the first two columns, which also name the axes. */
+export function dashboardChartSeries(value?: DashboardValue) {
+  const rows = value?.rows ?? []
+  const series = rows.flatMap(row => typeof row[1] === 'number' && Number.isFinite(row[1]) ? [{ label: dashboardValueText(row[0]), value: row[1] }] : [])
+  const omitted = rows.length - series.length
+  const axes = `${value?.columns?.[1] || 'Value'} by ${value?.columns?.[0] || 'Label'}`
+  return { series, caption: omitted ? `${axes} · ${series.length} of ${rows.length} rows plotted` : axes }
+}
 export function dashboardGeneratedMarkdown(snapshot: DashboardSnapshot): string {
   const { configuration, values } = snapshot
   const ordered = [...new Set([...Object.values(configuration.boards ?? {}).flat(2), ...Object.keys(configuration.widgets)])]
@@ -107,7 +127,8 @@ export function dashboardGeneratedMarkdown(snapshot: DashboardSnapshot): string 
     const config = configuration.widgets[id], value = values[config?.source ?? id]
     if (!config || config.visible === false) return []
     const body = dashboardWidgetMarkdown(config, value)
-    return [`## ${dashboardLiteral(config.title ?? id)}\n\n${body}`]
+    const subtitle = config.subtitle && body !== config.subtitle ? config.subtitle : ''
+    return [`## ${dashboardLiteral(config.title ?? id)}\n\n${[subtitle, body, config.footnote].filter(Boolean).join('\n\n')}`]
   }).join('\n\n')
 }
 export function dashboardWidgetMarkdown(config: DashboardWidgetSettings, value?: DashboardValue): string {

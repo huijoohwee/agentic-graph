@@ -2,14 +2,14 @@
 title: "Stream to Markdown Dashboard — reference implementation"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
 continuity_id: "GRAPH-STREAM-DASHBOARD-001"
-version: "2.1.2"
-date: "2026-09-30"
+version: "2.2.0"
+date: "2026-12-29"
 lang: "en-US"
-prd_revision: "2.1.2"
-tad_revision: "2.1.2"
-adr_revision: "2.1.2"
-mvp_revision: "2.1.2"
-gtm_revision: "2.1.2"
+prd_revision: "2.2.0"
+tad_revision: "2.2.0"
+adr_revision: "2.2.0"
+mvp_revision: "2.2.0"
+gtm_revision: "2.2.0"
 owner: "agentic-graph"
 frontmatter_contract: "required"
 local_rung: "dev-proven"
@@ -21,7 +21,7 @@ reviewed_source_revision: "1ee1282ad7346762d3a172094233839aadcd0498"
 
 # Stream to Markdown Dashboard — reference implementation
 
-All five roles consume GRAPH-STREAM-DASHBOARD-001@2.1.2. The user's explicit instruction
+All five roles consume GRAPH-STREAM-DASHBOARD-001@2.2.0. The user's explicit instruction
 “UPDATE agentic-os, prd-tad-adr-mvp-gtm md, then IMPLEMENT” authorizes this implementation.
 The [Agentic OS contract](https://github.com/huijoohwee/agentic-os/blob/main/guides/STREAM-DASHBOARDS.md)
 owns the observation/presentation boundary. This document owns product behavior, not a new lifecycle.
@@ -224,3 +224,23 @@ source receipt are pending. No competing repository edit has been made.
 GTM: reduce maintenance drift and inconsistent document counts. Buyer demand, savings and
 revenue remain unmeasured. Development proof does not imply protected integration, Production
 Release or deployed Runtime proof; those transitions retain their existing authority gates.
+
+## Self-describing saved dashboards (2.2.0)
+
+PRD SD-11: a saved dashboard shows its document title, the authored introduction and notes, each
+card's note, and the axis names of every chart. A chart with missing numbers says how many rows it plots. Empty boards and containers are not drawn, and Rows and columns lists the saved boards.
+SD-12: `/canvas.widget #widget @dashboard operation=check` lists untitled, empty or unlabeled widgets
+without writing. SD-13: the browser tool's `operation=project` saves a new dashboard from a workspace
+`templatePath` and one `observation`.
+
+TAD/ADR SD-ADR-08: extend the existing snapshot reader, widget contract and cards. The save form and
+`project` share `dashboardSnapshotSave.ts`. Native MCP refuses `project` because projection runs in the
+browser. The snapshot schema and template ownership are unchanged.
+
+MVP: 14 files, one new module, zero dependencies and zero spend. Check with
+`node --test mcp/__tests__/widget-command-runtime.test.mjs` and the existing dashboard Markdown cases.
+Rollback reverts this change; saved documents remain readable.
+
+GTM: clearer shared reports for operators. Demand and savings are unmeasured.
+
+Shared-skill disposition: no-change — this increment changes Graph's dashboard behavior only.
