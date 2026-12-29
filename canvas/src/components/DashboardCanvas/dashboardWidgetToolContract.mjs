@@ -17,16 +17,16 @@ export function buildDashboardWidgetToolContract() {
     children: { type: 'array', maxItems: 128, uniqueItems: true, items: { type: 'string' } },
   } }
   return { name: DASHBOARD_WIDGET_TOOL_ID, webName: `agentic-graph.${DASHBOARD_WIDGET_TOOL_ID}`, title: 'Configure Widget Cards',
-    description: `Inspect, check, upsert, expand, collapse, hide, arrange or export Widget Cards. ${DASHBOARD_WIDGET_INVOCATION} operation=upsert id=graph:notes template=text. WebMCP edits the active workspace. Expand/collapse ids include mission:index-economics and mission:execution-economics. Create invokes an enabled registry card in an editable Storyboard. Check lists untitled, empty or unlabeled widgets without writing. Project saves a new Markdown dashboard in the browser workspace from a template and an observation. Native MCP transforms the supplied document and returns the same importable configuration.`,
+    description: `${DASHBOARD_WIDGET_INVOCATION} operation=upsert id=graph:notes template=text. Expand/collapse: mission:index-economics, mission:execution-economics. Create adds a Storyboard registry card. Check reports incomplete widgets. Project saves a dashboard from dashboard-template/v1 templatePath and agentic-graph/dashboard-event/v1 observation. WebMCP edits the workspace; MCP transforms document.`,
     inputSchema: { type: 'object', additionalProperties: false, properties: {
       operation: { type: 'string', enum: DASHBOARD_WIDGET_OPERATIONS }, invocation: { type: 'string', maxLength: 4096 },
-      templatePath: { type: 'string', maxLength: 512, description: 'Project: workspace path of a dashboard-template/v1 Markdown file.' },
-      observation: { type: 'object', additionalProperties: true, description: 'Project: one agentic-graph/dashboard-event/v1 observation.' },
+      templatePath: { type: 'string', maxLength: 512 },
+      observation: { type: 'object' },
       id: { type: 'string', pattern: widgetIdentity.source }, settings,
       registryEntryId: { type: 'string', maxLength: 128 }, layoutVariantId: { type: 'string', maxLength: 128 },
       template: settings.properties.template, aspectRatio: settings.properties.aspectRatio, columns: settings.properties.columns,
       boardId: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,79}$' },
       rows: { type: 'array', maxItems: 128, items: { type: 'array', minItems: 1, maxItems: 12, items: { type: 'string', pattern: widgetIdentity.source } } },
-      document: { type: 'object', description: 'Native MCP input document; in WebMCP this is an optional exact expected document.', additionalProperties: true },
+      document: { type: 'object', description: 'MCP input; WebMCP expected document.' },
     } }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false, idempotentHint: true } }
 }
