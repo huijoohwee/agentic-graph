@@ -5,36 +5,41 @@ import { DashboardCardView, DashboardMetricTile } from './DashboardWidgets'
 import { DashboardMarkdown } from './DashboardMarkdown'
 import DashboardWidgetDisclosure from './DashboardWidgetDisclosure'
 import DashboardWidgetContainer from './DashboardWidgetContainer'
-import { useDashboardWidgets } from './dashboardWidgetConfiguration'
-import { dashboardValueText, dashboardWidgetMarkdown } from './dashboardMarkdownDocument'
+import { savedDashboardBoards, useDashboardWidgets } from './dashboardWidgetConfiguration'
+import { dashboardChartSeries, dashboardValueText, dashboardWidgetMarkdown } from './dashboardMarkdownDocument'
 import type { DashboardCardKind } from './dashboardModel'
 
 /** Snapshot data feeds the original cards, board, Props, resize and collapse owners. */
 export default function DashboardSnapshotView() {
-  const { dashboard, document, error } = useDashboardWidgets()
+  const { dashboard, document, error, text } = useDashboardWidgets()
   if (!dashboard) return null
-  const containers = Object.entries(document.widgets).filter(([, config]) => config.template === 'container' && config.visible !== false)
-  const contained = new Set(containers.flatMap(([, config]) => config.children ?? []))
-  const items = Object.entries(document.widgets).filter(([, config]) => config.visible !== false && config.template !== 'container').map(([id, config]) => {
+  const { boards, containers } = savedDashboardBoards(document)
+  const item = (id: string) => {
+    const config = document.widgets[id]
     const value = dashboard.values[config.source ?? id], cardId = id.split(':')[1], title = config.title ?? id, tone = config.tone ?? 'slate'
     const kind = (config.kind ?? (['bar', 'line', 'area'].includes(config.template ?? '') ? config.template : 'table')) as DashboardCardKind
     const markdown = dashboardWidgetMarkdown(config, value)
     const body = <DashboardMarkdown text={markdown} label={`${title} Markdown`} />
-    const series = value?.rows?.flatMap(row => typeof row[1] === 'number' && Number.isFinite(row[1]) ? [{ label: dashboardValueText(row[0]), value: row[1] }] : []) ?? []
+    const { series, caption } = dashboardChartSeries(value)
+    const chart = kind !== 'table' && series.length > 0
+    const rows = value?.rows?.length
+    // Axis names share the subtitle line so the chart keeps its fixed card height.
+    const subtitle = chart ? [caption, config.subtitle].filter(Boolean).join(' · ')
+      : config.subtitle || (rows !== undefined ? `${rows} ${rows === 1 ? 'row' : 'rows'}` : '')
     return { id, cardId, content: <DashboardWidgetFlip widgetId={id} template={(config.template ?? 'table') as DashboardTemplate} title={title} defaults={config}>
       {config.template === 'metric'
-        ? <DashboardMetricTile metric={{ id: cardId, label: title, value: dashboardValueText(value?.value), detail: config.subtitle ?? '', tone }} />
-        : <DashboardCardView card={{ id: cardId, title, subtitle: config.subtitle ?? '', tone, kind, rows: [], series }}>
-          {kind !== 'table' && series.length ? undefined : config.template === 'disclosure' ? <DashboardWidgetDisclosure id={id} title={title}>{body}</DashboardWidgetDisclosure> : body}
+        ? <DashboardMetricTile metric={{ id: cardId, label: title, value: dashboardValueText(value?.value), detail: config.subtitle || config.footnote || '', tone }} />
+        : <DashboardCardView card={{ id: cardId, title, subtitle, footnote: config.footnote, tone, kind, rows: [], series }}>
+          {chart ? undefined : config.template === 'disclosure' ? <DashboardWidgetDisclosure id={id} title={title}>{body}</DashboardWidgetDisclosure> : body}
         </DashboardCardView>}
     </DashboardWidgetFlip> }
-  })
-  const placed = new Set(Object.values(document.boards ?? {}).flat(2))
+  }
   return <>
     {error && <p role="alert">{error}</p>}
-    {Object.entries(document.boards ?? {}).map(([id, rows]) => <DashboardWidgetBoard key={id} id={id} items={items.filter(item => rows.flat().includes(item.id) && !contained.has(item.id))} />)}
-    <DashboardWidgetBoard id="snapshot-other" items={items.filter(item => !placed.has(item.id) && !contained.has(item.id))} />
-    {containers.map(([id, config]) => <DashboardWidgetContainer key={id} id={id.split(':')[1]} widgetId={id} title={config.title ?? id} subtitle={config.subtitle} columns={config.columns ?? 2}
-      items={(config.children ?? []).flatMap(child => items.find(item => item.id === child) ?? [])} />)}
+    {text?.introduction && <DashboardMarkdown text={text.introduction} label="Dashboard introduction" />}
+    {boards.map(board => <DashboardWidgetBoard key={board.id} id={board.id} items={board.ids.map(item)} />)}
+    {containers.filter(container => container.ids.length).map(({ id, widgetId, config, ids }) => <DashboardWidgetContainer key={widgetId} id={id} widgetId={widgetId} title={config.title ?? widgetId} subtitle={config.subtitle} columns={config.columns ?? 2}
+      items={ids.map(item)} />)}
+    {text?.notes && <DashboardMarkdown text={text.notes} label="Dashboard notes" />}
   </>
 }

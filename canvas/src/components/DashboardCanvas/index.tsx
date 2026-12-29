@@ -96,7 +96,7 @@ export default function DashboardCanvas(props: DashboardCanvasProps) {
           <DashboardCanvasLayout className="kg-dashboard-content" data-kg-dashboard-responsive-width="1"
             ariaLabel="Saved Markdown dashboard" data-dashboard-document={widgetConfiguration.sourcePath ?? undefined}
             beforeHeader={exportControl}
-            title={<DashboardPrimitive kind="heading">{saved.template.id}</DashboardPrimitive>}
+            title={<DashboardPrimitive kind="heading">{widgetConfiguration.text?.title ?? saved.template.id}</DashboardPrimitive>}
             description={<DashboardPrimitive kind="text">{saved.source.sourceId} · Revision {saved.source.sequence} · {saved.source.complete ? 'Complete' : 'Partial'} coverage</DashboardPrimitive>}
             observation={`Historical snapshot · ${new Date(saved.source.observedAt).toISOString()}`}>
             <React.Suspense fallback={<p>Opening saved dashboard…</p>}><DashboardSnapshotView /></React.Suspense>

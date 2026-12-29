@@ -6,7 +6,7 @@ import { parseDashboardWidgets as parseWidgetDocument } from './dashboardWidgetC
 import type { DashboardCard, DashboardMetric } from './dashboardModel'
 import { useMarkdownExplorerStore } from '@/features/markdown-explorer/store'
 import { readAgentRunWorkspace, useAgentRunWorkspace } from '@/features/agent-ready/agentRunInspectionStore'
-import { readDashboardSnapshot, updateDashboardSnapshotConfiguration, type DashboardSnapshot } from './dashboardMarkdownDocument'
+import { readDashboardDocumentText, readDashboardSnapshot, updateDashboardSnapshotConfiguration, type DashboardDocumentText, type DashboardSnapshot } from './dashboardMarkdownDocument'
 
 /** One owner for authored settings and explicit, historical dashboard documents. */
 import { DASHBOARD_WIDGETS_PATH } from './dashboardWidgetToolContract.mjs'
@@ -15,8 +15,8 @@ export type DashboardWidgetSettings = { source?: string; visible?: boolean; expa
 export type DashboardWidgetDocument = { version: 1; widgets: Record<string, DashboardWidgetSettings>; boards?: Record<string, string[][]> }
 const empty = (): DashboardWidgetDocument => ({ version: 1, widgets: {} })
 export const parseDashboardWidgets = (text: string | null): DashboardWidgetDocument => parseWidgetDocument(text, unwrapKeyTypeValue) as DashboardWidgetDocument
-let snapshot: { document: DashboardWidgetDocument; error: string; ready: boolean; sourcePath: string; scope: string; dashboard: DashboardSnapshot | null } = {
-  document: empty(), error: '', ready: false, sourcePath: DASHBOARD_WIDGETS_PATH, scope: '', dashboard: null }
+let snapshot: { document: DashboardWidgetDocument; error: string; ready: boolean; sourcePath: string; scope: string; dashboard: DashboardSnapshot | null; text: DashboardDocumentText | null } = {
+  document: empty(), error: '', ready: false, sourcePath: DASHBOARD_WIDGETS_PATH, scope: '', dashboard: null, text: null }
 const sourceScope = () => readAgentRunWorkspace() ? 'mission' : useMarkdownExplorerStore.getState().activePath ?? ''
 const listeners = new Set<() => void>()
 const emit = () => { for (const listener of listeners) listener() }
@@ -37,7 +37,7 @@ async function reload() {
     const dashboard = selected ? readDashboardSnapshot(selected) : null
     if (dashboard && selectedPath !== scope && dashboard.files?.input !== scope) throw Error('Dashboard input/output association changed.')
     const document = dashboard?.configuration ?? parseDashboardWidgets(await fs.readFileText(DASHBOARD_WIDGETS_PATH))
-    if (ticket === generation && scope === sourceScope()) { snapshot = { document, dashboard, sourcePath: dashboard ? selectedPath : DASHBOARD_WIDGETS_PATH, scope, error: '', ready: true }; emit() }
+    if (ticket === generation && scope === sourceScope()) { snapshot = { document, dashboard, text: dashboard ? readDashboardDocumentText(selected!, dashboard) : null, sourcePath: dashboard ? selectedPath : DASHBOARD_WIDGETS_PATH, scope, error: '', ready: true }; emit() }
   } catch (error) { if (ticket === generation) { snapshot = { ...snapshot, scope, ready: true, error: String((error as Error).message) }; emit() } }
 }
 export function useDashboardWidgets() {
@@ -118,4 +118,21 @@ export function configureDashboardMetrics(document: DashboardWidgetDocument, met
 export function authoredDashboardWidgets(document: DashboardWidgetDocument, sourceIds: string[] = []) {
   return Object.entries(document.widgets).filter(([id, config]) => id.startsWith('graph:') && !sourceIds.includes(id)
     && !id.startsWith('graph:container-') && id !== 'graph:header' && config.template && !config.source && config.visible !== false)
+}
+
+/** Boards of a saved dashboard in display order. Boards with nothing visible are left out. */
+export function savedDashboardBoards(document: DashboardWidgetDocument) {
+  const visible = Object.entries(document.widgets).filter(([, config]) => config.visible !== false)
+    .sort(([, a], [, b]) => (a.order ?? 0) - (b.order ?? 0))
+  const containers = visible.filter(([, config]) => config.template === 'container')
+  const contained = new Set(containers.flatMap(([, config]) => config.children ?? []))
+  const ids = visible.filter(([id, config]) => config.template !== 'container' && !contained.has(id)).map(([id]) => id)
+  const boards = Object.entries(document.boards ?? {})
+  const placed = new Set(boards.flatMap(([, rows]) => rows.flat()))
+  return {
+    boards: [...boards.map(([id, rows]) => ({ id, ids: ids.filter(item => rows.flat().includes(item)) })),
+      { id: 'snapshot-other', ids: ids.filter(item => !placed.has(item)) }].filter(board => board.ids.length),
+    containers: containers.map(([widgetId, config]) => ({ id: widgetId.split(':')[1], widgetId, config,
+      ids: (config.children ?? []).filter(child => document.widgets[child] && document.widgets[child].visible !== false) })),
+  }
 }
