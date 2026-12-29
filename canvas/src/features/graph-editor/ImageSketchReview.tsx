@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { runCanvasAuthoringTurn } from './canvasAuthoringTurn'
 import { ImageSketchPreview, sketchButton as button } from './ImageSketchPreview'
-import { initialReview, stageImageSketch, suggestLabels, traceSource } from './imageSketch'
+import { initialReview, readSource, stageImageSketch, suggestLabels, traceCanvas, traceSubject, type Draft, type SketchReview } from './imageSketch'
 
 type Input = { source?: string | Blob; onCreate?: () => void }
 let active: HTMLDialogElement | null = null
@@ -27,10 +27,14 @@ export function openImageSketch(input: Input = {}) {
   dialog.showModal()
 }
 
-type Draft = Awaited<ReturnType<typeof traceSource>>
+// The full image and its cut-out are separate traces, so each keeps its own edits.
+type View = { draft?: Draft; review: SketchReview; selected: number; status: string }
 function Review({ source, onCreate, dialog, controller }: Input & { dialog: HTMLDialogElement; controller: AbortController }) {
   const [page] = React.useState(() => location.href)
   const [initial] = React.useState(() => useGraphStore.getState())
+  const [image, setImage] = React.useState<HTMLCanvasElement>()
+  const [cutout, setCutout] = React.useState(false)
+  const otherView = React.useRef<View | null>(null)
   const [draft, setDraft] = React.useState<Draft>()
   const [review, setReview] = React.useState(initialReview)
   const [selected, select] = React.useState(0)
@@ -46,11 +50,14 @@ function Review({ source, onCreate, dialog, controller }: Input & { dialog: HTML
     const task = job.current = new AbortController()
     const signal = AbortSignal.any([controller.signal, task.signal, AbortSignal.timeout(30000)])
     setBusy('Tracing…'); setDraft(undefined); setStatus('')
+    setImage(undefined); setCutout(false); otherView.current = null
     setFileName(input instanceof File ? input.name : '')
     try {
-      const result = await traceSource(input, signal)
+      const canvas = await readSource(input, signal)
       signal.throwIfAborted()
-      setDraft(result); select(0); setReview(initialReview())
+      setImage(canvas); select(0); setReview(initialReview())
+      try { setDraft(traceCanvas(canvas)) }
+      catch (e) { setStatus(String(e) + ' For a photo or illustration, try Remove background.') }
     } catch (e) { if (!task.signal.aborted) setStatus(String(e)) }
     finally { if (job.current === task) setBusy('') }
   }, [controller])
@@ -83,6 +90,25 @@ function Review({ source, onCreate, dialog, controller }: Input & { dialog: HTML
       job.current?.abort()
     }
   }, [source, load, dialog])
+  async function toggleBackground() {
+    if (!image || busy || applying.current) return
+    const task = job.current!
+    const current: View = { draft, review, selected, status }
+    let next = otherView.current
+    if (!next) {
+      setBusy('Finding the main subject…'); setStatus('')
+      try {
+        next = { draft: await traceSubject(image, AbortSignal.any([task.signal, controller.signal, AbortSignal.timeout(60000)])),
+          review: initialReview(), selected: 0, status: 'Background removed. Check the edges before applying.' }
+      } catch (e) {
+        if (job.current === task) setStatus('Background kept. ' + (e instanceof Error ? e.message : String(e)))
+      } finally { if (job.current === task) setBusy('') }
+      if (!next || job.current !== task || controller.signal.aborted) return
+    }
+    otherView.current = current
+    setCutout(!cutout)
+    setDraft(next.draft); setReview(next.review); select(next.selected); setStatus(next.status)
+  }
   async function ocr() {
     if (!draft || busy) return
     setBusy('Reading labels…')
@@ -155,15 +181,17 @@ function Review({ source, onCreate, dialog, controller }: Input & { dialog: HTML
         if (file) void load(file)
         e.target.value = ''
       }} /></label>
+    {image && <label className="flex flex-wrap items-center gap-x-2"><input type="checkbox" checked={cutout} disabled={!!busy} onChange={toggleBackground} />
+      Remove background <span className="text-[color:var(--kg-text-secondary)]">Best for a photo or illustration with one clear subject.</span></label>}
     {draft && <>
-      <ImageSketchPreview draft={draft} review={review} update={setReview} selected={selected} select={select} busy={!!busy} />
+      <ImageSketchPreview key={cutout ? 'cutout' : 'full'} draft={draft} review={review} update={setReview} selected={selected} select={select} busy={!!busy} />
       {empty && <p role="alert">Restore at least one region to continue.</p>}
       <div className="flex flex-wrap justify-between gap-2">
         <button className={button} disabled={!!busy} onClick={ocr}>Suggest labels with OCR</button>
         <button className={button + (onCreate ? primary : '')} disabled={!!busy || empty} onClick={() => apply(true)}>Create sketch</button>
         {!onCreate && <button className={button + primary} disabled={!!busy || empty} onClick={() => apply(false)}>Apply to Canvas</button>}
       </div>
-      <small>Loaded images are traced on this device. Optional browser OCR may download language and engine files.</small>
+      <small>Loaded images are traced on this device, including when you remove a background. Optional browser OCR may download language and engine files.</small>
     </>}
     <p role="status" className="break-words">{busy || status}</p>
   </section>

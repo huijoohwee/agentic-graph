@@ -1,6 +1,6 @@
 import { maxPathLength, maxSketchMarks, packSketchRings, type SketchMark } from '@/lib/graph/canvasSketch'
 import { separateFrames, type Box, type Part } from './imageSketchFrames'
-import { imageInkColor, imageSketchPalette } from './imageSketchPalette'
+import { averageColor, imageInkColor, imageSketchPalette } from './imageSketchPalette'
 
 export type Region = Box & { label: string; marks: SketchMark[]; kind: string }
 export type Trace = { width: number; height: number; background?: string | null; regions: Region[]; arrows: { from: number; to: number; region: number }[] }
@@ -11,7 +11,8 @@ const complex = () => new Error('Too much detail. Crop a smaller diagram or use 
 
 // Trace directed pixel boundaries, including counter-wound holes. Simplify in source pixels.
 // `mask` is blank scratch space, so parts separated from one component keep their own edges.
-function outlines(part: Part, stride: number, mask: Uint8Array, fill: string) {
+// `adapt` simplifies an outline further when it is too long to store. Without it the image is rejected.
+function outlines(part: Part, stride: number, mask: Uint8Array, fill: string, adapt = false) {
   for (const p of part.pixels) mask[p] = 1
   const paths = new Map<number, number[]>()
   function add(a: number, b: number) {
@@ -31,6 +32,32 @@ function outlines(part: Part, stride: number, mask: Uint8Array, fill: string) {
   const Y = (p: number) => Math.floor(p / stride) - 1 - part.y
   const rings: string[] = []
   let budget = 3000000
+  function simplify(xs: number[], ys: number[], tolerance: number): string {
+    const keep = new Set([0])
+    const stack = [[0, xs.length - 1]]
+    while (stack.length) {
+      const [lo, hi] = stack.pop()!
+      const x = xs[lo], y = ys[lo], dx = xs[hi] - x, dy = ys[hi] - y
+      let best = tolerance, at = 0
+      for (let i = lo + 1; i < hi; i++) {
+        if (--budget < 0) throw complex()
+        const u = xs[i] - x, v = ys[i] - y
+        const t = Math.max(0, Math.min(1, (u * dx + v * dy) / (dx * dx + dy * dy || 1)))
+        const dist = (u - dx * t) ** 2 + (v - dy * t) ** 2
+        if (dist > best) { best = dist; at = i }
+      }
+      if (at) { keep.add(at); stack.push([lo, at], [at, hi]) }
+    }
+    if (keep.size < 3) return ''
+    const segment = [...keep].sort((a, b) => a - b).map((i, k) => {
+      const x = Number((xs[i] * 120 / part.w).toFixed(part.w > 60 ? 1 : 0))
+      const y = Number((ys[i] * 100 / part.h).toFixed(part.h > 50 ? 1 : 0))
+      return (k ? 'L' : 'M') + x + ' ' + y
+    }).join('') + 'Z'
+    if (segment.length <= maxPathLength) return segment
+    if (!adapt) throw complex()
+    return simplify(xs, ys, tolerance * 2)
+  }
   for (const start of paths.keys()) while (paths.get(start)?.length) {
     const ring = [start]
     let p = start
@@ -42,28 +69,8 @@ function outlines(part: Part, stride: number, mask: Uint8Array, fill: string) {
     const from = (i: number) => ring.length <= 16 ? ring[i + 1] : ring[i]
     const xs = ring.slice(1).map((q, i) => (X(q) + X(from(i))) / 2), ys = ring.slice(1).map((q, i) => (Y(q) + Y(from(i))) / 2)
     xs.push(xs[0]); ys.push(ys[0])
-    const keep = new Set([0])
-    const stack = [[0, xs.length - 1]]
-    while (stack.length) {
-      const [lo, hi] = stack.pop()!
-      const x = xs[lo], y = ys[lo], dx = xs[hi] - x, dy = ys[hi] - y
-      let best = Math.max(part.h, part.w) > 300 && Math.min(part.h, part.w) > 20 ? 2 : 0.3, at = 0
-      for (let i = lo + 1; i < hi; i++) {
-        if (--budget < 0) throw complex()
-        const u = xs[i] - x, v = ys[i] - y
-        const t = Math.max(0, Math.min(1, (u * dx + v * dy) / (dx * dx + dy * dy || 1)))
-        const dist = (u - dx * t) ** 2 + (v - dy * t) ** 2
-        if (dist > best) { best = dist; at = i }
-      }
-      if (at) { keep.add(at); stack.push([lo, at], [at, hi]) }
-    }
-    if (keep.size < 3) continue
-    const segment = [...keep].sort((a, b) => a - b).map((i, k) => {
-      const x = Number((xs[i] * 120 / part.w).toFixed(part.w > 60 ? 1 : 0))
-      const y = Number((ys[i] * 100 / part.h).toFixed(part.h > 50 ? 1 : 0))
-      return (k ? 'L' : 'M') + x + ' ' + y
-    }).join('') + 'Z'
-    if (segment.length > maxPathLength) throw complex()
+    const segment = simplify(xs, ys, Math.max(part.h, part.w) > 300 && Math.min(part.h, part.w) > 20 ? 2 : 0.3)
+    if (!segment) continue
     rings.push(segment)
   }
   const marks = packSketchRings(rings).map((d): SketchMark => ({ d, fill, stroke: 'none', width: 0 }))
@@ -93,10 +100,10 @@ function collectParts(mask: Uint8Array, width: number, height: number) {
   return parts
 }
 
-export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'height' | 'data'>): Trace {
+export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'height' | 'data'>, cutout = false): Trace {
   if (width * height > 2400000 || data.length !== width * height * 4) throw complex()
   const s = width + 2
-  const palette = imageSketchPalette(data)
+  const palette = imageSketchPalette(data, width, cutout)
   function layer(label: number) {
     const mask = new Uint8Array(s * (height + 2))
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++)
@@ -122,7 +129,7 @@ export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'h
   const scratch = new Uint8Array(mask.length)
   let bytes = 0
   for (const p of [...large, ...lines]) {
-    const marks = outlines(p, s, scratch, imageInkColor(p.pixels, data, s))
+    const marks = outlines(p, s, scratch, imageInkColor(p.pixels, data, s), cutout)
     if (!marks.length) continue
     const { x, y, w, h } = p
     const kind = shapes.includes(p) ? (shapes.some(q => q !== p && contains(p, q)) ? 'Frame' :
@@ -198,11 +205,20 @@ export function traceImage({ width, height, data }: Pick<ImageData, 'width' | 'h
       regions.push({ x: box.x, y: box.y, w: box.w, h: box.h, marks: chunk, kind: 'Color', label: 'Color ' + (regions.length + 1) })
     }
   }
-  for (const { color, part } of tiles) addColor(part, outlines(part, s, scratch, palette.colors[color]))
+  // The subject's own silhouette sits under its colors, so dropped fragments never leave holes.
+  if (cutout) {
+    const body = new Uint8Array(mask.length)
+    for (let i = 0; i < palette.labels.length; i++) if (palette.labels[i]) body[(Math.floor(i / width) + 1) * s + i % width + 1] = 1
+    for (const part of collectParts(body, width, height)) {
+      if (part.pixels.length < 24 || part.w < 3 || part.h < 3) continue
+      addColor(part, outlines(part, s, scratch, averageColor(part.pixels, data, s), cutout))
+    }
+  }
+  for (const { color, part } of tiles) addColor(part, outlines(part, s, scratch, palette.colors[color], cutout))
   for (const [{ x, y, w, h }, layers] of fills) {
     // Paint broad fills first so smaller accents stay visible.
     layers.sort((a, b) => b.part.pixels.length - a.part.pixels.length)
-    addColor({ x, y, w, h }, layers.flatMap(({ color, part }) => outlines({ ...part, x, y, w, h }, s, scratch, palette.colors[color])))
+    addColor({ x, y, w, h }, layers.flatMap(({ color, part }) => outlines({ ...part, x, y, w, h }, s, scratch, palette.colors[color], cutout)))
   }
   if (!regions.length) throw new Error('No distinct strokes found. Try a higher contrast diagram.')
   return { width, height, background: palette.background, regions, arrows }

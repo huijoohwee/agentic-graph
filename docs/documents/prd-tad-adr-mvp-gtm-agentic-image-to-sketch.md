@@ -1,18 +1,18 @@
 ---
 title: "Agentic Image to Sketch"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
-version: "1.1.0"
-revision: "1.1.0"
-date: "2026-12-28"
+version: "1.2.0"
+revision: "1.2.0"
+date: "2026-12-29"
 lang: "en-US"
 frontmatter_contract: "required"
 owner: "Canvas authoring function"
 continuity_id: "agentic-image-to-sketch"
-prd_revision: "1.1.0"
-tad_revision: "1.1.0"
-adr_revision: "1.1.0"
-mvp_revision: "1.1.0"
-gtm_revision: "1.1.0"
+prd_revision: "1.2.0"
+tad_revision: "1.2.0"
+adr_revision: "1.2.0"
+mvp_revision: "1.2.0"
+gtm_revision: "1.2.0"
 local_rung: "dev-proven"
 delivered_rung: "undocumented"
 lane: "authoring"
@@ -26,7 +26,7 @@ lifecycle_status: "draft"
 
 Extend Sketch on Canvas with local raster tracing and a review step for image files and image URLs. The outcome is an editable Canvas drawing that the author can inspect before saving. The first increment serves people turning diagram screenshots and hand-drawn workflows into working graphs. The second increment keeps each shape with its contents, separates panels from the connectors that cross them, and lets the author draw, restyle and move figures from the existing Design panel.
 
-The record follows the PRD, TAD & ADR Guidelines v3.6.0. Resolve the governing source through Gateway reference `guideline/prd-tad-adr-mvp-gtm`, whose current index pins v3.5.2. The joined record is `agentic-image-to-sketch@1.1.0`. The implementation lives in Graph Canvas. Delivery remains closed. Local evidence and production availability are separate decisions.
+The record follows the PRD, TAD & ADR Guidelines v3.6.0. Resolve the governing source through Gateway reference `guideline/prd-tad-adr-mvp-gtm`, whose current index pins v3.5.2. The joined record is `agentic-image-to-sketch@1.2.0`. The implementation lives in Graph Canvas. Delivery remains closed. Local evidence and production availability are separate decisions.
 
 ## PRD
 
@@ -54,6 +54,7 @@ An author has a screenshot of a process or an annotated diagram. Recreating its 
 | V7 | Must | A shape carries its fill and text as one figure, and excluding the shape releases them, checked by the image-to-sketch suite. | Unit suite passed. In the browser a moved box kept its text and connectors. |
 | V8 | Must | Drawing, restyling, duplicating, erasing and moving are each one undoable edit that survives the next edit and a reload. | Local browser run with pointer input on the 197-figure sample. |
 | V9 | Must | The served root, the workspace and the review dialog each expose a valid annotation target, checked by the shared audit on desktop and phone profiles. | `canvas/scripts/check-annotation-targets.mjs` |
+| V10 | Must | An author can remove the background of a photo or illustration that is otherwise rejected, review the subject as editable figures, and switch back without losing edits, checked by the image-to-sketch suite and browser review. | Unit suite passed. In the browser a rejected 3,000-pixel illustration became 69 figures, and an exclusion survived switching off and on. |
 
 ### Metrics and scope
 
@@ -64,7 +65,7 @@ An author has a screenshot of a process or an annotated diagram. Recreating its 
 | Cost | No paid provider required | $0 incremental provider spend for tracing. Confirm no provider calls in the local browser run. |
 | Local / delivered readiness | dev-proven / undocumented | Recompute after each changed acceptance check. |
 
-Must reuse the existing Canvas authoring path and sketch marks. Optional OCR suggests names. Its availability depends on the existing browser OCR assets. Handwriting remains vector ink and labels are metadata. Automatic recovery of every text box, arbitrary photo vectorization, and exact chart data extraction are Won't for this increment.
+Must reuse the existing Canvas authoring path and sketch marks. Optional OCR suggests names. Its availability depends on the existing browser OCR assets. Handwriting remains vector ink and labels are metadata. Automatic recovery of every text box, photo-realistic vectorization, and exact chart data extraction are Won't for this increment.
 
 ### Pain mapping
 
@@ -81,6 +82,7 @@ Must reuse the existing Canvas authoring path and sketch marks. Optional OCR sug
 | Entry | Existing Launch, Canvas preset and chat handlers under `canvas/src` | Route file, URL and preset actions to one review dialog. |
 | Trace | `features/graph-editor/imageSketchTrace.ts` | Bound raster processing, derive vector paths, identify candidate regions and possible arrows. |
 | Separation | `imageSketchFrames.ts` | Find rectangles in a connected component, then return borders and the strokes that cross them as separate parts. |
+| Subject | `lib/imageBackground/subjectMask.ts` and `canvas/scripts/prepare-subject-model.mjs` | Find the main subject on the device with a pinned model, clear everything else, and size the result for tracing. |
 | Figures | `imageSketchFigures.ts` | Assign ink and fills to the smallest shape around them. Match repeated decoration by kind and color. |
 | Drawing tools | `canvasSketchFigures.ts`, `authorCanvasTool.ts` and `features/design/DesignSketchTools.tsx` | Hold one shared tool and style, commit each edit through the authoring turn, and present the tools in the Design panel. |
 | Review | `ImageSketchReview.tsx` and `ImageSketchPreview.tsx` | Compare original and trace, focus selection, edit names and links, include or exclude regions. |
@@ -159,16 +161,31 @@ Reuse the existing Design panel, outline, inspector and authoring turn for the 2
 | Switch to the Design renderer to draw | Decline because it leaves the canvas that holds the drawing. |
 | Let the Design panel act on the active canvas | Select. One shared tool and style serve the canvas gesture and the panel. |
 
+### ADR-3 — Subject cut-out on the device
+
+Offer Remove background in the review, off by default. The model is U-2-Netp (4.6 MB, Apache-2.0), pinned by revision and SHA-256, fetched when the app is built and served with the app's own assets. It runs in the ONNX engine that the app already publishes, so the image never leaves the device. ADR-1 still covers tracing itself.
+
+| Alternative | Decision |
+|---|---|
+| Hosted background removal | Decline because images would leave the device and each use would have a cost. |
+| Larger local models (176 MB to 973 MB) | Decline for the web app because of download size. On five samples they found more subjects in crowded scenes and matched on a single clear subject. |
+| Trace the whole photo | Decline because detail in the backdrop exceeds the document limits. |
+| Small model with review | Select. The author sees the cut-out before anything is saved and can switch it off. |
+
+A cut-out has no page color, so only its darkest tones count as ink and every other tone keeps a color. An outline that is too long to store is simplified until it fits. Diagrams keep the original rules and limits. The model misses subjects in crowded scenes, and it can drop parts of a diagram. Revisit the model if authors often switch the option off after trying it.
+
 ## MVP
 
 ### Evidence and limits
 
 | Check | Result | Surface |
 |---|---|---|
-| Image-to-sketch unit suite | Thirteen tests passed | `canvas/src/__tests__/imageToSketch.test.ts` |
+| Image-to-sketch unit suite | Eighteen tests passed | `canvas/src/__tests__/imageToSketch.test.ts` |
 | Desktop image review | 289 regions become 224 figures with 18 candidate links on `ai-evals.png` | Local browser at 882 × 905 |
 | Noise | One selection excluded 19 matching watermark regions | Local browser review |
 | Connector correction | Reversed link rendered as a live edge. Exclusion suspended the link. | Local browser review and Canvas |
+| Background removal | A rejected illustration became 69 figures in 1.9 seconds, including the model load. The same image matched a 176 MB model by 96% on a smaller copy. | Local browser at 1140 × 963 and an offline comparison |
+| Diagram tracing | Output for `ai-evals.png` is identical before and after background removal was added | Local comparison of 289 regions |
 | Mobile review | Zero horizontal dialog overflow | Local browser at 360 × 780 |
 | URL and undo | Controlled same-origin image URL opened review. Canvas application and undo restored the prior sketch count. | Local browser |
 | OCR | Optional integration uses the existing browser engine. Cold asset availability and accuracy remain unverified. | Next check on a device with the required assets |
@@ -233,4 +250,4 @@ Coverage is 16/16 dispositioned and 10/15 applicable covered, with five deferred
 
 | PRD-TAD-ADR-MVP-GTM | CID | RAO | Updated Date |
 |---|---|---|---|
-| `agentic-image-to-sketch@1.1.0` | C: Diagram authors need editable drawings · I: Reduce manual recreation · D: Extend the existing Canvas image review | R: Canvas authoring · A: Canvas authoring projects reviewed regions · O: Editable drawing · check: V1–V5 | 2026-12-28 |
+| `agentic-image-to-sketch@1.2.0` | C: Diagram authors need editable drawings · I: Reduce manual recreation · D: Extend the existing Canvas image review | R: Canvas authoring · A: Canvas authoring projects reviewed regions · O: Editable drawing · check: V1–V5 | 2026-12-29 |

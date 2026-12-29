@@ -7,6 +7,7 @@ import { readSketchStyle, restyleMarks, shapeMark, defaultStyle } from '../featu
 import { isImageSketchCommand } from '../features/graph-editor/imageSketchAction'
 import { createStroke, packSketchRings, readNodeSketch, type SketchPoint } from '../lib/graph/canvasSketch'
 import { readAuthoringFlow } from '../features/graph-editor/canvasAuthoringFlow'
+import { clearBackground, cutoutScale, subjectInput, subjectLevel, subjectModelSize } from '../lib/imageBackground/subjectMask'
 import type { GraphState } from '../hooks/store/types'
 
 function fixture() {
@@ -240,4 +241,73 @@ test('freehand strokes curve within limits, and restyling keeps shapes and trace
   const recolored = restyleMarks(traced, { color: '#e88378', width: 8 })
   assert.deepEqual(recolored.map(m => m.fill), ['#dcf0e1', '#e88378'])
   assert.equal(recolored[1].width, 0, 'traced ink has no stroke to thicken')
+})
+
+function subject(size: number, kind: 'round' | 'flat') {
+  const data = new Uint8ClampedArray(size * size * 4).fill(255)
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const i = (y * size + x) * 4
+    // A busy backdrop, then a red subject with a white patch and a dark patch.
+    const noise = Math.imul(x * 7919 + y * 104729 + 13, 2654435761) >>> 0
+    data.set([noise & 255, noise >> 8 & 255, noise >> 16 & 255], i)
+    if (Math.hypot(x - size / 2, y - size / 2) > size / 4) continue
+    data.set([200, 40, 40], i)
+    if (kind === 'round' && Math.abs(x - size / 2) < size / 16) data.set(y < size / 2 ? [250, 250, 250] : [10, 10, 10], i)
+  }
+  return { width: size, height: size, data }
+}
+const mask = (radius: number, inside = 0.95, outside = 0.02) => Float32Array.from({ length: subjectModelSize ** 2 }, (_, i) =>
+  Math.hypot(i % subjectModelSize - subjectModelSize / 2, Math.floor(i / subjectModelSize) - subjectModelSize / 2) <= radius ? inside : outside)
+
+test('removing the background traces only the subject, in its own colors, with nothing behind it', () => {
+  const image = subject(240, 'round')
+  assert.ok(traceImage(image).regions.some(r => r.x < 56 || r.x + r.w > 184))
+  const response = mask(subjectModelSize * 0.23)
+  const level = subjectLevel(response)!
+  assert.ok(Math.abs(level.share - Math.PI * 0.23 ** 2) < 0.01)
+  clearBackground(image, response, level.cut)
+  const trace = traceImage(image, true)
+  assert.equal(trace.background, null)
+  assert.ok(trace.regions.every(r => r.x >= 56 && r.y >= 56 && r.x + r.w <= 184 && r.y + r.h <= 184))
+  const fills = trace.regions.flatMap(r => r.marks.map(m => m.fill))
+  // White stays a color of the subject instead of reading as an empty page.
+  assert.ok(fills.includes('#c82828') && fills.includes('#fafafa'))
+  assert.ok(trace.regions.some(r => r.kind !== 'Color' && r.marks[0].fill === '#0a0a0a'))
+  const empty = { graphData: null, markdownDocumentText: '' } as GraphState
+  assert.ok(stageImageSketch(empty, trace, initialReview()).graph.nodes.every(n => readNodeSketch(n)))
+})
+
+test('a flat subject that fills most of the image is never mistaken for the page', () => {
+  const image = subject(120, 'flat')
+  const response = mask(subjectModelSize * 0.23)
+  clearBackground(image, response, subjectLevel(response)!.cut)
+  const trace = traceImage(image, true)
+  assert.equal(trace.background, null)
+  assert.ok(trace.regions.length >= 1 && trace.regions.every(r => r.marks.every(m => m.fill === '#c82828')))
+})
+
+test('a weak, flat or tiny response keeps the image, and large subjects are reduced', () => {
+  assert.equal(subjectLevel(mask(80, 0.08, 0)), null)
+  assert.equal(subjectLevel(mask(80, 0.9, 0.8)), null)
+  assert.equal(subjectLevel(mask(5)), null)
+  assert.equal(cutoutScale(200, 100, 0.5, 80000), 1)
+  const scale = cutoutScale(2000, 1000, 0.5, 80000)
+  assert.ok(Math.abs(2000 * scale * 1000 * scale * 0.5 - 80000) < 1)
+  const input = subjectInput(new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255]))
+  assert.equal(input.length, 6)
+  assert.ok(Math.abs(input[0] - (1 - 0.485) / 0.229) < 1e-5 && Math.abs(input[1] + 0.485 / 0.229) < 1e-5)
+})
+
+test('only a cut-out simplifies an outline that is too long to store', () => {
+  const width = 280, height = 280, data = new Uint8ClampedArray(width * height * 4)
+  for (let y = 40; y < 240; y++) for (let x = 40; x < 240; x++)
+    if (Math.hypot(x - 140, y - 140) < 70 + 25 * Math.sin(Math.atan2(y - 140, x - 140) * 60)) data.set([10, 10, 10, 255], (y * width + x) * 4)
+  assert.throws(() => traceImage({ width, height, data }), /Too much detail/)
+  assert.ok(traceImage({ width, height, data }, true).regions.length > 0)
+})
+
+test('the published model name matches the pinned download', async () => {
+  const { subjectModelFile } = await import('../../scripts/prepare-subject-model.mjs' as string)
+  const { subjectModelUrl } = await import('../lib/imageBackground/subjectMask')
+  assert.ok(subjectModelUrl.endsWith('/assets/' + subjectModelFile))
 })

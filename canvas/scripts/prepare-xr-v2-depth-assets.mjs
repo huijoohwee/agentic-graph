@@ -83,7 +83,7 @@ function retryAfterMs(response, fallbackMs) {
   return Math.min(Math.max(timestamp - Date.now(), 0), 15_000)
 }
 
-async function fileMatches(pathname, expected) {
+export async function fileMatches(pathname, expected) {
   try {
     const metadata = await stat(pathname)
     if (!metadata.isFile() || metadata.size !== expected.bytes) return false
@@ -93,7 +93,7 @@ async function fileMatches(pathname, expected) {
   }
 }
 
-async function writeAtomically(pathname, bytes) {
+export async function writeAtomically(pathname, bytes) {
   await mkdir(path.dirname(pathname), { recursive: true })
   const temporaryPath = `${pathname}.preparing-${process.pid}`
   await writeFile(temporaryPath, bytes)
@@ -112,13 +112,14 @@ export async function downloadPinnedXrDepthBytes(file, {
   fetchImpl = fetch,
   wait = sleep,
   report = message => process.stderr.write(`[agentic-graph] ${message}\n`),
+  sourceRoot = modelSourceRoot,
 } = {}) {
   let lastFailure
   for (let attempt = 0; attempt < MODEL_DOWNLOAD_ATTEMPTS; attempt += 1) {
     let response
     let phase = 'request'
     try {
-      response = await fetchImpl(`${modelSourceRoot}/${file.path}`, {
+      response = await fetchImpl(`${sourceRoot}/${file.path}`, {
         redirect: 'follow',
         signal: AbortSignal.timeout(45_000),
       })
