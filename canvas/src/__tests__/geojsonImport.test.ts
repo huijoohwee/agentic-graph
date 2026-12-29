@@ -1,6 +1,21 @@
+import assert from 'node:assert/strict'
 import { parseGraph } from '@/lib/graph/io/adapter'
+import { InvalidTransitCollection } from '@/lib/graph/io/geojsonToGraphData'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
+
+const assertSingaporeRailImports = () => {
+  const text = readFileSync(createRequire(import.meta.url).resolve('agentic-geo/data/sg/rail.geojson'), 'utf8')
+  const { data } = parseGraph('stations.geojson', text)
+  assert.equal(data.nodes.length, 184)
+  assert.equal(data.edges.length, 213)
+  assert.equal((data.metadata?.transitAttribution as { source?: string }).source, 'LTA MRT Station Exit')
+  const labels = new Map(data.nodes.map(node => [node.id, node.label]))
+  const eastWest = data.edges.filter(edge => edge.label === 'East-West Line')
+  assert.deepEqual([labels.get(String(eastWest[0].source)), labels.get(String(eastWest[0].target))], ['Pasir Ris', 'Tampines'])
+  assert.ok(data.edges.every(edge => edge.properties.bidirectional === true && labels.has(String(edge.source)) && labels.has(String(edge.target))))
+}
 
 export const testGeoJsonImport = () => {
   const geoJsonText = JSON.stringify({
@@ -44,9 +59,14 @@ export const testGeoJsonImport = () => {
       network.edges[0].target !== network.nodes[1].id || network.edges[0].properties.bidirectional !== false ||
       !network.metadata?.transitAttribution) throw Error('Lost ordered transit link or attribution')
   packet.transit.routes[0].stops.push('unknown')
-  let rejected = false
-  try { load() } catch { rejected = true }
-  if (!rejected) throw Error('Dangling transit link accepted')
+  assert.throws(load, InvalidTransitCollection, 'Dangling transit link accepted')
+  packet.transit.routes[0].stops.pop()
+  packet.attribution.licence = ' '
+  assert.throws(load, InvalidTransitCollection, 'Unattributed transit stops accepted')
+  packet.attribution.licence = 'Fixture'
+  packet.features.length = 0
+  assert.throws(load, InvalidTransitCollection, 'Empty transit collection accepted')
+  assertSingaporeRailImports()
 }
 
 export const testGeoJsonImportWithForeignMembers = () => {
