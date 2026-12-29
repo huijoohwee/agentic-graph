@@ -14,6 +14,9 @@ const viteOrigin = new URL(process.env.AG_STORAGE_AUTH_BASE_URL).origin
 let origin = viteOrigin, providerOrigin = ''
 const proofPath = '/__storage_auth_browser_proof'
 const root = resolve(process.cwd(), '..')
+// Vite compiles each file on first request, which can take many seconds on a busy machine.
+// One aborted file leaves the page unready for good, so a cold load gets more time.
+const coldLoadMs = 60_000
 const observedPaths = [
   'cloudflare/workers/agentic-graph-storage/storageOAuthSignup.ts',
   'cloudflare/workers/agentic-graph-storage/storageOAuthFlow.ts',
@@ -73,7 +76,7 @@ const server = createServer(async (incoming, outgoing) => {
       callback.searchParams.set('state', url.searchParams.get('state')); callback.searchParams.set('code', 'fixture-code')
       response = new Response(null, { status: 303, headers: { location: callback.href } })
     } else if (url.pathname === proofPath) response = new Response(html, { headers: { 'content-type': 'text/html' } })
-    else if (!url.pathname.startsWith('/api/storage/')) response = await fetch(viteOrigin + url.pathname + url.search, { redirect: 'error', signal: AbortSignal.timeout(5000) })
+    else if (!url.pathname.startsWith('/api/storage/')) response = await fetch(viteOrigin + url.pathname + url.search, { redirect: 'error', signal: AbortSignal.timeout(coldLoadMs) })
     else if (metadataFailure && url.searchParams.get('format') === 'json') response = new Response('Unavailable', { status: 503 })
     else if (url.pathname.startsWith('/api/storage/auth/')) response = await handleAgenticGraphStorageBrowserSessionRoute({
       request: new Request(url, init), db: f.d1, env, dependencies: { oauthFetch },
@@ -123,14 +126,14 @@ await context.route(url => url.origin !== origin && url.origin !== providerOrigi
 })
 const open = async () => { await page.locator('#open').click(); await page.getByRole('dialog', { name: 'Airvio account' }).waitFor() }
 const readCloudWorkspace = () => page.getByRole('button', { name: 'Cloud workspace', exact: true }).getAttribute('data-value')
-const ready = async () => page.locator('body[data-ready="1"]').waitFor()
+const ready = async timeout => page.locator('body[data-ready="1"]').waitFor({ timeout })
 const screenshot = async name => {
   if (!process.env.AG_STORAGE_AUTH_SCREENSHOT_DIR) return
   mkdirSync(process.env.AG_STORAGE_AUTH_SCREENSHOT_DIR, { recursive: true })
   await page.screenshot({ path: resolve(process.env.AG_STORAGE_AUTH_SCREENSHOT_DIR, name + '.png') })
 }
 try {
-  await page.goto(origin + proofPath); await ready()
+  await page.goto(origin + proofPath, { timeout: coldLoadMs }); await ready(coldLoadMs)
   await open(); await page.getByRole('link', { name: 'Continue with GitHub', exact: true }).waitFor()
   assert.equal(await page.locator('dialog').evaluate(node => node.matches(':modal')), true)
   await page.getByRole('heading', { name: 'Sign in to Airvio' }).click()
