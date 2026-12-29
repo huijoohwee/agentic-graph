@@ -6411,7 +6411,7 @@ export default defineConfig(({ command, mode }) => {
   },
   resolve: {
     preserveSymlinks: true,
-    dedupe: ['react', 'react-dom', 'highlight.js', 'dayjs', 'mermaid', 'maplibre-gl', 'd3', 'zustand'],
+    dedupe: ['agentic-geo', 'react', 'react-dom', 'highlight.js', 'dayjs', 'mermaid', 'maplibre-gl', 'd3', 'zustand'],
     alias: [
       { find: 'react/jsx-runtime', replacement: resolvedReactJsxRuntime },
       { find: 'react/jsx-dev-runtime', replacement: resolvedReactJsxDevRuntime },

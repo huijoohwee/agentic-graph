@@ -236,7 +236,6 @@ export function extractGrabMapsPoiFeatureCollectionsFromMarkdown(args: {
             countryCode: 'SGP',
             city: 'Singapore City',
             postcode,
-            street,
           })
         : null
       const properties: Record<string, unknown> = {
