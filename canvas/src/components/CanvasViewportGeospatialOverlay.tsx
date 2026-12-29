@@ -34,6 +34,7 @@ import {
   publishGrabMapsPoiRichMediaPreview,
   type GrabMapsPoiRichMediaDetail,
 } from '@/features/geospatial/grabMapsPoiRichMedia'
+import { hasSgAdministrativeNodes, loadSgPlanningAreas, withSgPlanningArea } from '@/features/geospatial/sgPlanningAreas'
 import { hashScopedStringArraySignature } from '@/lib/hash/signature'
 import { resolveGraphNodeByCanonicalId } from '@/lib/graph/canonicalNodeIds'
 import { buildSourceFilesGeospatialSelectionSignature } from '@/features/source-files/sourceFilesSignatures'
@@ -285,6 +286,15 @@ export const CanvasViewportGeospatialOverlay = React.memo(function CanvasViewpor
     localPoiDataset, supplyChainView, timelineTransport.documentKey, timelineTransport.position,
     gympgrphBridge.selectedNodeId, gympgrphBridge.selectedNodeIds])
 
+  // Ready the boundaries before a place is opened. If they cannot load, its card leaves the planning area out.
+  const needsSgPlanningAreas = React.useMemo(
+    () => active && hasSgAdministrativeNodes(geospatialGraphData),
+    [active, geospatialGraphData],
+  )
+  React.useEffect(() => {
+    if (needsSgPlanningAreas) void loadSgPlanningAreas().catch(() => undefined)
+  }, [needsSgPlanningAreas])
+
   const supplyChainFitRequestedRef = React.useRef(false)
   React.useEffect(() => {
     const supplyChainActive = active && isSupplyChainWorkspaceSource(canvasMarkdownDocument.name)
@@ -341,7 +351,7 @@ export const CanvasViewportGeospatialOverlay = React.memo(function CanvasViewpor
   const renderPoiInRichMediaPanel = React.useCallback((detail: GrabMapsPoiRichMediaDetail): boolean => {
     const selection = useGraphStore.getState()
     const payload = buildGrabMapsPoiRichMediaPreviewPayload({
-      detail,
+      detail: withSgPlanningArea(detail),
       graphData,
       selectedNodeId: selection.selectedNodeId,
       selectedNodeIds: selection.selectedNodeIds,

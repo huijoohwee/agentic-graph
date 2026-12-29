@@ -142,8 +142,11 @@ export const GeoView = React.memo(function GeoView(props: {
     gympgrphBridge.selectNode(String(targetNode.id))
     const detail = readGraphNodePoiDetail(targetNode, featureId)
     if (detail) {
+      const { prepareSgPlanningArea, withSgPlanningArea } = await import('@/features/geospatial/sgPlanningAreas')
+      await prepareSgPlanningArea(detail)
+      if (generation !== mapFeatureSelectionGenerationRef.current) return false
       publishGrabMapsPoiRichMediaPreview(buildGrabMapsPoiRichMediaPreviewPayload({
-        detail,
+        detail: withSgPlanningArea(detail),
         graphData: activeGraphData,
         selectedNodeId: selection.selectedNodeId,
         selectedNodeIds: selection.selectedNodeIds,
