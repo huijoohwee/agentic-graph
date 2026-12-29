@@ -7,7 +7,9 @@ import { stageSketchFlow } from './canvasSketchPrompt'
 import { figureLabel, figureMarks, inside, shapeContents } from './imageSketchFigures'
 import { traceImage, type Trace } from './imageSketchTrace'
 
-export async function traceSource(source: Blob | string, signal: AbortSignal) {
+export type Draft = { trace: Trace; canvas: HTMLCanvasElement }
+
+export async function readSource(source: Blob | string, signal: AbortSignal) {
   let blob: Blob
   if (typeof source === 'string') {
     const local = buildLocalFsFetchPath(source)
@@ -32,9 +34,19 @@ export async function traceSource(source: Blob | string, signal: AbortSignal) {
     if (!ctx) throw new Error('2D drawing is unavailable.')
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
     signal.throwIfAborted()
-    const trace = traceImage(ctx.getImageData(0, 0, canvas.width, canvas.height))
-    return { trace, canvas }
+    return canvas
   } finally { bitmap.close() }
+}
+
+export function traceCanvas(canvas: HTMLCanvasElement): Draft {
+  return { trace: traceImage(canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)), canvas }
+}
+
+// Trace the main subject only. The result carries its own copy of the image at the traced size.
+export async function traceSubject(source: HTMLCanvasElement, signal: AbortSignal): Promise<Draft> {
+  const { removeImageBackground } = await import('@/lib/imageBackground/subjectMask')
+  const { pixels, canvas } = await removeImageBackground(source, signal)
+  return { trace: traceImage(pixels, true), canvas }
 }
 
 export async function suggestLabels(canvas: HTMLCanvasElement, trace: Trace, signal: AbortSignal) {

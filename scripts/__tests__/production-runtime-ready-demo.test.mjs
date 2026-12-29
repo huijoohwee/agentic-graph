@@ -23,6 +23,8 @@ test('runtime-readiness demo has a lean local launcher and keeps optional assets
   assert.match(canvas.scripts.predev, /prepare:xr-v2-depth-assets/u)
   assert.match(canvas.scripts.prebuild, /prepare:litert-assets/u)
   assert.match(canvas.scripts.prebuild, /prepare:xr-v2-depth-assets/u)
+  assert.match(canvas.scripts.predev, /prepare:subject-model/u)
+  assert.match(canvas.scripts.prebuild, /prepare:subject-model/u)
   assert.match(demo, /id: production-runtime-readiness\s+title: Production Runtime Readiness/u)
   assert.match(demo, /demo_only_prompt:/u)
   assert.doesNotMatch(demo, /id: production-runtime-readiness[\s\S]{0,500}source_path:/u)

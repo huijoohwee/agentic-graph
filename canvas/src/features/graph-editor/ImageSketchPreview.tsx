@@ -1,11 +1,11 @@
 import React from 'react'
-import { connectAll, projectReview, type LinkChoice, type SketchReview, type traceSource } from './imageSketch'
+import { connectAll, projectReview, type Draft, type LinkChoice, type SketchReview } from './imageSketch'
 import { similarRegions } from './imageSketchFigures'
 import type { Region } from './imageSketchTrace'
 import { useSketchViewport, type ViewBox } from './useSketchViewport'
 
 type Props = {
-  draft: Awaited<ReturnType<typeof traceSource>>
+  draft: Draft
   review: SketchReview
   update: (review: SketchReview) => void
   selected: number
