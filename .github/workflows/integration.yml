@@ -388,7 +388,6 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           policy: .agentic-os-ci-source-evidence.json
-          defer-verification: 'true'
 
       - name: Capture source-plan inputs
         id: source_inputs
