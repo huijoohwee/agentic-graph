@@ -1,4 +1,4 @@
-import { assertIntegrationsDisclosure } from './helpers/mainPanelIntegrationsDisclosure'
+import { assertIntegrationsDisclosure, assertCommerceDisclosure } from './helpers/mainPanelIntegrationsDisclosure'
 import { readMenuOptions, selectMenuValue } from './helpers/semanticMenu'
 import React, { act } from 'react'
 import fs from 'node:fs'
@@ -200,7 +200,7 @@ export async function testIntegrationsHubReusesSettingsEntryList() {
     if (text.includes('Global Reset')) {
       throw new Error('expected integrations hub reuse to omit global reset section')
     }
-    await assertIntegrationsDisclosure(container, actions)
+    await assertIntegrationsDisclosure(container, () => actions)
   } finally {
     try {
       await unmountAndFlush(root)
@@ -1231,14 +1231,11 @@ export async function testCommerceHubOmitsGlobalResetSection() {
     const container = doc.createElement('section')
     doc.body.appendChild(container)
     root = createRoot(container as unknown as HTMLElement)
-    await renderAndFlush(root, React.createElement(CommerceHubView), anyWindow.requestAnimationFrame, 4)
+    let actions: { collapseAll?: () => void; expandAll?: () => void; allCollapsed?: boolean } | undefined
+    await renderAndFlush(root, React.createElement(CommerceHubView, { onRegisterActions: next => { actions = next } }), anyWindow.requestAnimationFrame, 4)
 
     const text = container.textContent || ''
-    ;['Key', 'Type', 'Value'].forEach(token => {
-      if (!text.includes(token)) {
-        throw new Error(`expected commerce hub settings surface to include ${JSON.stringify(token)}, got ${JSON.stringify(text)}`)
-      }
-    })
+    await assertCommerceDisclosure(container as HTMLElement, () => actions)
     if (text.includes('Global Reset')) {
       throw new Error('expected commerce hub to omit global reset section')
     }

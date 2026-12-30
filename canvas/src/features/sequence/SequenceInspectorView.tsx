@@ -1,5 +1,5 @@
 import React from 'react'
-import 'agentic-design-system/panel-tab-layout.css'
+import { PanelTabHeader } from 'agentic-design-system/react/panels'
 
 export type SequenceInspectorItem = {
   id: string
@@ -30,7 +30,7 @@ export function SequenceInspectorView({
   ariaLabel = 'Sequence inspector', headingRef, beforeItems, selectedAction, footer,
 }: SequenceInspectorViewProps) {
   return <section className="agentic-panel-tab-layout sequence-flow sequence-inspector" aria-label={ariaLabel} aria-busy={disabled || undefined}>
-    <header className="agentic-panel-tab-header"><h2 className="agentic-panel-section-title" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{title}</h2></header>
+    <PanelTabHeader title={title} headingRef={headingRef} />
     <section className="agentic-panel-tab-body">
       <p className="agentic-panel-section-description">{summary}</p>
       {beforeItems}

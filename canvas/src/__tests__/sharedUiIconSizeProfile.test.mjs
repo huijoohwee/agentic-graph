@@ -79,8 +79,10 @@ test('Graph FloatingPanel consumes the pinned Design System shell without a loca
   const appManifest = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
   const lock = JSON.parse(fs.readFileSync(new URL('../../../package-lock.json', import.meta.url), 'utf8'))
   const dependency = appManifest.dependencies['agentic-design-system']
-  assert.match(dependency, /^github:huijoohwee\/agentic-design-system#[a-f0-9]{40}$/u)
-  assert.ok(lock.packages?.['node_modules/agentic-design-system']?.resolved?.endsWith(dependency.slice(-40)))
+  assert.equal(dependency, 'https://codeload.github.com/huijoohwee/agentic-design-system/tar.gz/' + pin.profile.registryRevision)
+  assert.equal(lock.packages['node_modules/agentic-design-system'].resolved, dependency)
+  assert.equal(lock.packages[''].dependencies['agentic-design-system'], dependency)
+  assert.equal(lock.packages.canvas.dependencies['agentic-design-system'], dependency)
   assert.match(panelCss, /\.agentic-base-floating-panel-header/)
   assert.match(panelCss, /border-radius:\s*var\(--agentic-panel-radius\)/)
   assert.match(panelCss, /:is\(\.agentic-floating-panel-tab, \.agentic-base-floating-panel-close\):has\(> \.agentic-icon:only-child\)/)
@@ -137,7 +139,9 @@ test('headless typography metadata and KTV layout are projections of the pinned 
   for (const [name, value] of [['sans', fonts.UI_FONT_SANS], ['mono', fonts.UI_FONT_MONO]]) {
     assert.ok(profileCss.toString().includes(`--agentic-font-${name}: ${value};`))
   }
-  assert.match(toolbarCss, /font-size: var\(--agentic-font-size-body\)/)
+  const owner = fs.readFileSync(fileURLToPath(import.meta.resolve('agentic-design-system/toolbar.css')), 'utf8')
+  assert.match(owner, /\.agentic-toolbar-item, \.agentic-toolbar-status\s*\{[^}]*font: var\(--agentic-font-size-body\)\/var\(--agentic-line-height-body\) var\(--agentic-font-sans\)/)
+  assert.doesNotMatch(toolbarCss, /\.agentic-toolbar-item\s*\{[^}]*font(?:-size)?:/)
   const rows = fs.readFileSync(new URL('../../../grph-shared/src/ui/keyTypeValueRows.ts', import.meta.url), 'utf8')
   assert.ok(rows.includes('KTV_KEY_TYPE_VALUE_GRID_CLASS_NAME = KTV_ROW_CLASS'))
   assert.match(profileCss.toString(), /\.agentic-ktv-row\s*\{[^}]*grid-template-columns:\s*var\(--agentic-ktv-columns\)/s)
@@ -210,9 +214,9 @@ test('sequence inspector body and spacing consume the same shared roles', () => 
   assert.doesNotMatch(inspectorCss, /\.sequence-inspector > (?:h2|p)\s*\{/)
   assert.doesNotMatch(inspectorCss, /\.sequence-inspector[^{}]*\{[^}]*font-size: (?:12|13)px/)
   const inspector = fs.readFileSync(new URL('../features/sequence/SequenceInspectorView.tsx', import.meta.url), 'utf8')
-  assert.ok(inspector.includes("import 'agentic-design-system/panel-tab-layout.css'"))
+  assert.ok(inspector.includes("import { PanelTabHeader } from 'agentic-design-system/react/panels'"))
   assert.match(inspector, /<section className="agentic-panel-tab-layout sequence-flow sequence-inspector"/)
-  assert.match(inspector, /<header className="agentic-panel-tab-header"><h2 className="agentic-panel-section-title"/)
+  assert.match(inspector, /<PanelTabHeader title=\{title\} headingRef=\{headingRef\}/)
   assert.match(inspector, /<section className="agentic-panel-tab-body">/)
 })
 

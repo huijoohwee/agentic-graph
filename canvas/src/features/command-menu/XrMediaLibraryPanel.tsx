@@ -193,8 +193,6 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
               allCollapsed={allLibrarySectionsCollapsed}
               onExpandAll={expandAllLibrarySections}
               onCollapseAll={collapseAllLibrarySections}
-              titleExpand="Expand All XR library sections"
-              titleCollapse="Collapse All XR library sections"
             />
           </section>
         </section>

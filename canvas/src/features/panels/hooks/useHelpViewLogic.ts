@@ -1,4 +1,5 @@
 import React from 'react';
+import { usePanelDisclosureGroup } from 'agentic-design-system/react/panels';
 import { useLaunchSpotlight } from '@/features/panels/hooks/useLaunchSpotlight';
 import { HELP_SHORTCUT_ITEMS, type HelpStepKey } from '@/features/panels/config';
 import { emitMainPanelOpen } from '@/features/panels/utils/useMainPanelRect';
@@ -98,15 +99,6 @@ export function useHelpViewLogic({ searchQuery }: UseHelpViewLogicProps) {
 
   // 5. Store values
   const uiIconScale = useGraphStore(s => s.uiIconScale);
-  const uiPanelMonospaceTextClass = useGraphStore(
-    s => s.uiPanelMonospaceTextClass || 'font-mono text-xs',
-  );
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || 'text-sm',
-  );
-  const uiPanelTextFontClass = useGraphStore(
-    s => s.uiPanelTextFontClass || 'font-sans',
-  );
 
   // 6. Collapse state
   const [collapsedBySection, setCollapsedBySection] = React.useState<Record<HelpStepKey, boolean>>({
@@ -124,35 +116,11 @@ export function useHelpViewLogic({ searchQuery }: UseHelpViewLogicProps) {
     setCollapsedBySection(prev => prev.shortcuts ? { ...prev, shortcuts: false } : prev)
   }, [normalizedQuery]);
 
-  const collapseAll = React.useCallback(() => {
-    setCollapsedBySection({
-      shortcuts: true,
-      cheatsheet: true,
-      commandMenu: true,
-      cloudflareMedia: true,
-      panelTour: true,
-      workflowLinks: true,
-      icons: true,
-    });
-  }, []);
-
-  const expandAll = React.useCallback(() => {
-    setCollapsedBySection({
-      shortcuts: false,
-      cheatsheet: false,
-      commandMenu: false,
-      cloudflareMedia: false,
-      panelTour: false,
-      workflowLinks: false,
-      icons: false,
-    });
-  }, []);
+  const { group, collapseAll, expandAll, allCollapsed: allSectionsCollapsed } = usePanelDisclosureGroup();
 
   const handleToggleSection = React.useCallback((key: HelpStepKey, next: boolean) => {
     setCollapsedBySection(prev => ({ ...prev, [key]: next }));
   }, []);
-
-  const allSectionsCollapsed = Object.values(collapsedBySection).every(Boolean);
 
   // 7. Navigation handlers
   const handleOpenStoryboardWidgetManagerTab = React.useCallback(() => {
@@ -178,9 +146,7 @@ export function useHelpViewLogic({ searchQuery }: UseHelpViewLogicProps) {
     scrollRef,
     launch,
     uiIconScale,
-    uiPanelMonospaceTextClass,
-    uiPanelKeyValueTextSizeClass,
-    uiPanelTextFontClass,
+    group,
     collapsedBySection,
     collapseAll,
     expandAll,

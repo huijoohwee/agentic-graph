@@ -13,9 +13,7 @@ const formatTime = (value: number): string => new Date(value).toLocaleString()
 
 export function CommerceTransferRehearsal({
   store = commerceTransferRehearsalStore,
-  collapsedKeys,
-  setCollapsed,
-}: Readonly<{ store?: RehearsalStore; collapsedKeys?: ReadonlySet<string>; setCollapsed?: (key: string, value: boolean) => void }>) {
+}: Readonly<{ store?: RehearsalStore }>) {
   const snapshot = React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
   const { draft, reviewed, activity } = snapshot
   const queued = activity.some(item => item.state === 'queued_offline')
@@ -23,7 +21,7 @@ export function CommerceTransferRehearsal({
   return (
     <>
       <section id="commerce-transfer" aria-label="Pay and transfer rehearsal">
-        <CollapsibleSection headingAs="h2" title="Pay / transfer rehearsal" defaultCollapsed={false} collapsed={collapsedKeys?.has('transfer')} onToggle={next => setCollapsed?.('transfer', next)}>
+        <CollapsibleSection headingAs="h2" title="Pay / transfer rehearsal" defaultCollapsed={false}>
         <p className="agentic-panel-section-description">
           Simulation only. Demo units and recipients have no monetary value. This view never contacts a provider or moves money.
         </p>
@@ -85,7 +83,7 @@ export function CommerceTransferRehearsal({
         </CollapsibleSection>
       </section>
       <section id="commerce-activity" aria-label="Commerce activity">
-        <CollapsibleSection headingAs="h2" title="Activity" defaultCollapsed={false} collapsed={collapsedKeys?.has('activity')} onToggle={next => setCollapsed?.('activity', next)}>
+        <CollapsibleSection headingAs="h2" title="Activity" defaultCollapsed={false}>
         <p className="agentic-panel-section-description">
           Session-local demo records only. No payment receipt, provider event, or settlement evidence is represented here.
         </p>

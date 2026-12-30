@@ -3,7 +3,7 @@ import { WorkspaceDataViewSettingsCalendarSection } from './WorkspaceDataViewSet
 import { WorkspaceDataViewSettingsLifecycle } from './WorkspaceDataViewSettingsLifecycle'
 import { filterRuleCount as countFilterRules } from './workspaceDataViewFilterTree'
 import React from 'react'
-import { PanelTabHeader } from 'agentic-design-system/react/panels'
+import { PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import { ArrowLeftRight, ArrowUpDown, CalendarDays, Filter, Globe2, LayoutGrid, RotateCcw, SlidersHorizontal, Table as TableIcon } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { MARKDOWN_DATA_VIEW_COPY } from '@/lib/config-copy/markdownDataViewCopy'
@@ -156,24 +156,7 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
       icon: <RotateCcw className="h-4 w-4" aria-hidden="true" />,
     },
   ]), [filterRuleCount, groupByColumnName, props.viewerMode, shownCount, sortColumnName])
-  const allCollapsed = React.useMemo(
-    () => Object.values(collapsedByPanel).every(Boolean),
-    [collapsedByPanel],
-  )
-  const collapseAll = React.useCallback(() => {
-    setCollapsedByPanel(buildCollapsedState(null))
-  }, [buildCollapsedState])
-  const expandAll = React.useCallback(() => {
-    setCollapsedByPanel({
-      query: false,
-      layout: false,
-      properties: false,
-      filter: false,
-      sort: false,
-      group: false,
-      reset: false,
-    })
-  }, [])
+  const { group, allCollapsed, expandAll, collapseAll } = usePanelDisclosureGroup()
   const togglePanel = React.useCallback((panel: WorkspaceDataViewSettingsPanelKey | 'query', next: boolean) => {
     setCollapsedByPanel(prev => {
       if (prev[panel] === next) return prev
@@ -507,13 +490,11 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
           allCollapsed={allCollapsed}
           onExpandAll={expandAll}
           onCollapseAll={collapseAll}
-          titleExpand="Expand"
-          titleCollapse="Collapse (Default)"
         />
       )} />
       <div className="agentic-panel-tab-body">
         {props.viewConfig.recoveryError && <p className="agentic-panel-section-content" role="alert">{props.viewConfig.recoveryError} Settings are read-only until recovered.</p>}
-        {settings}
+        <PanelDisclosureGroup group={group}>{settings}</PanelDisclosureGroup>
       </div>
     </section>
   )

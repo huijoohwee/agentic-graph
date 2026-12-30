@@ -45,13 +45,15 @@ export const testGeospatialPanelCompositionSplit = () => {
     )
   }
   expectSourceMarker(sourceByOwner.display, 'GeoPanelKtvRow', 'Expected display controls to compose shared Geo KTV rows')
-  expectSourceMarker(sourceByOwner.ui, 'className="agentic-panel-section-header"', 'Expected Geo section headings to reuse the shared panel header')
+  const geoView = readUtf8(path.resolve(process.cwd(), 'src/lib/toolbar/ToolbarToolMenuGeoView.tsx'))
+  expectSourceMarker(geoView, 'Section={CollapsibleSection}', 'The browser host must inject the shared disclosure')
+  expectSourceMarker(sourceByOwner.ui, '<Section headingAs="h4"', 'Geo controls must use the injected nested section')
   for (const marker of ['keyNode="Key"', 'typeNode="Type"', 'valueNode="Value"']) {
     if (sourceByOwner.host.includes(marker)) throw new Error(`Expected Geo panel to omit header marker ${marker}`)
   }
   expectSourceMarker(
     sourceByOwner.ui,
-    'GeoPanelTypeIconRenderContext',
+    'GeoPanelRenderContext',
     'Expected Geo panel Type cells to use the upstream icon context',
   )
   expectSourceMarker(

@@ -540,9 +540,6 @@ export function useSettingsView({
     apply: () => void
     reset: () => void
     globalReset?: () => void
-    collapseAll?: () => void
-    expandAll?: () => void
-    allCollapsed?: boolean
   }) => void
   mode?: SettingsViewMode
   paymentsProviderId?: string
@@ -1239,29 +1236,6 @@ export function useSettingsView({
     })
     return grouped
   }, [filtered, mode, normalizedQuery])
-  const allCollapsed = React.useMemo(
-    () => {
-      if (groupByArea.length === 0) return true
-      return groupByArea.every(([area]) => {
-        const value = collapsedByArea[area]
-        if (value === undefined) return true
-        return value
-      })
-    },
-    [groupByArea, collapsedByArea],
-  )
-  const collapseAll = React.useCallback(() => {
-    const next: Record<string, boolean> = {}
-    groupByArea.forEach(([area]) => { next[area] = true })
-    setCollapsedByArea(next)
-    saveCollapsed(next)
-  }, [groupByArea, saveCollapsed])
-  const expandAll = React.useCallback(() => {
-    const next: Record<string, boolean> = {}
-    groupByArea.forEach(([area]) => { next[area] = false })
-    setCollapsedByArea(next)
-    saveCollapsed(next)
-  }, [groupByArea, saveCollapsed])
   const toggleArea = React.useCallback((area: string, next: boolean) => {
     setCollapsedByArea(prev => {
       const merged = { ...prev, [area]: next }
@@ -1276,12 +1250,9 @@ export function useSettingsView({
         apply: applyAll,
         reset: resetToDefaults,
         globalReset: onGlobalReset,
-        collapseAll,
-        expandAll,
-        allCollapsed,
       })
     }
-  }, [onRegisterActions, applyAll, resetToDefaults, onGlobalReset, collapseAll, expandAll, allCollapsed])
+  }, [onRegisterActions, applyAll, resetToDefaults, onGlobalReset])
 
   return {
     flowDetailsRuntime,
@@ -1315,9 +1286,6 @@ export function useSettingsView({
     setCollapsedByArea,
     saveCollapsed,
     groupByArea,
-    allCollapsed,
-    collapseAll,
-    expandAll,
     toggleArea,
   }
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { PanelDisclosureGroup } from 'agentic-design-system/react/panels';
 import { useHelpViewLogic } from '@/features/panels/hooks/useHelpViewLogic';
 import MainPanelBody from '@/features/panels/ui/MainPanelBody';
 import MainPanelHelpHeader from '@/features/panels/ui/MainPanelHelpHeader';
@@ -38,8 +39,7 @@ export default function HelpView({ searchQuery }: HelpViewProps) {
     scrollRef,
     launch,
     uiIconScale,
-    uiPanelKeyValueTextSizeClass,
-    uiPanelTextFontClass,
+    group,
     collapsedBySection,
     collapseAll,
     expandAll,
@@ -97,7 +97,7 @@ export default function HelpView({ searchQuery }: HelpViewProps) {
               <HelpKtvActionGroup>
                 <button
                   type="button"
-                  className={`App-toolbar__btn ${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.secondary}`}
+                  className={`App-toolbar__btn ${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.secondary}`}
                   onClick={handleOpenSettingsTab}
                   data-kg-anchor={UI_ANCHORS.settingsUiIconScale}
                 >
@@ -126,16 +126,7 @@ export default function HelpView({ searchQuery }: HelpViewProps) {
 
   return (
     <MainPanelBody header={header} scrollRef={scrollRef}>
-      <article
-        className={
-          [
-            'min-h-0 flex flex-col',
-            UI_THEME_TOKENS.text.secondary,
-            uiPanelKeyValueTextSizeClass,
-            uiPanelTextFontClass,
-          ].join(' ')
-        }
-      >
+      <PanelDisclosureGroup group={group}>
         <HelpSections
           collapsedBySection={collapsedBySection}
           onToggleSection={handleToggleSection}
@@ -148,7 +139,7 @@ export default function HelpView({ searchQuery }: HelpViewProps) {
           onOpenSettingsTab={handleOpenSettingsTab}
           iconExtras={iconExtras}
         />
-      </article>
+      </PanelDisclosureGroup>
     </MainPanelBody>
   );
 }

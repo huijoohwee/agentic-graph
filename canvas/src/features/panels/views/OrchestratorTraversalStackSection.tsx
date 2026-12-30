@@ -119,7 +119,6 @@ export function OrchestratorTraversalSection({
             </span>
           </Tooltip>
         )}
-        headerClassName="z-20"
         collapsed={graphRagCollapsed}
         onToggle={setGraphRagCollapsed}
       >

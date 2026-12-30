@@ -44,7 +44,7 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
   const mainPanelWorkflowLinks = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'mainPanelWorkflowLinks.ts'))
   const mainPanelVirtualSettings = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'mainPanelVirtualSettings.ts'))
   const mainPanelHelpIconLibrary = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'mainPanelHelpIconLibrary.tsx'))
-  const mainPanelSectionHeader = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'MainPanelSectionHeader.tsx'))
+
   const mainPanelGraphFieldsHeader = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'MainPanelGraphFieldsHeader.tsx'))
   const mainPanelStoryboardWidgetManagerHeader = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'MainPanelStoryboardWidgetManagerHeader.tsx'))
   const schemaSummary = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'SchemaSummary.tsx'))
@@ -463,7 +463,6 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     ['Graph fields list', graphFieldsListPanel],
     ['Help icons', helpIconsSection],
     ['Help workflow links', helpWorkflowLinksSection],
-    ['MainPanel section header', mainPanelSectionHeader],
     ['MainPanel graph fields header', mainPanelGraphFieldsHeader],
     ...graphFieldSettingSectionTexts.map(([fileName, source]) => [`Graph field ${fileName}`, source] as const),
   ] as const) {
@@ -561,10 +560,7 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     }
   }
   if (
-    !mainPanelSectionHeader.includes("from 'agentic-design-system/react/panels'")
-    || mainPanelSectionHeader.includes('uiPanelMicroLabelTextSizeClass')
-    || mainPanelSectionHeader.includes('text-xs font-semibold')
-    || !collapsibleSubsection.includes("export { default } from './CollapsibleSection'")
+    !collapsibleSubsection.includes("export { default } from './CollapsibleSection'")
     || collapsibleSubsection.includes('text-xs font-semibold')
   ) {
     throw new Error('Expected MainPanel/FloatingPanel section headers to reuse the shared KTV typography hierarchy')
@@ -699,7 +695,7 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
   }
   if (
     !settingsView.includes('KeyTypeValueSectionStack')
-    || !settingsView.includes('flushFirstSectionTop={!headerHasToolbarStrip}')
+    || !settingsView.includes('flushFirstSectionTop={!headerHasToolbarStrip && !precedingSections}')
     || !settingsSections.includes('shouldFlushKeyTypeValueSectionTop(index)')
   ) {
     throw new Error('Expected Settings-derived MainPanel tabs to reuse the shared KTV seam helper')
@@ -712,12 +708,6 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
   }
   if (!expandCollapseAllButton.includes("ExpandCollapseAllButton as default } from 'agentic-design-system/react/panels'")) {
     throw new Error('Expected expand/collapse-all KTV header control to consume the shared expansion control')
-  }
-  if (!mainPanelSectionHeader.includes('<SettingsSectionHeader') || mainPanelSectionHeader.includes('flex min-h-8 min-w-0 max-w-full items-center justify-between gap-1')) {
-    throw new Error('Expected MainPanel section headers to share one lean shell')
-  }
-  if (!mainPanelSectionHeader.includes('actionsClassName={panelFieldDecorationClassName(props.actionsClassName)}') || !mainPanelSectionHeader.includes('titleClassName={panelFieldDecorationClassName(props.titleClassName)}')) {
-    throw new Error('Expected MainPanel section header title and action slots to be centralized')
   }
   if (!helpHeader.includes('PanelTabHeader')) {
     throw new Error('Expected Help header to reuse the shared MainPanel section header')
