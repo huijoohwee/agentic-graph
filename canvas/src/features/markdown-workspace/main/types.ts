@@ -4,6 +4,7 @@ import type { MonacoTextEditorHandle } from '@/features/monaco/MonacoTextEditor'
 import type { MarkdownWorkspaceLayoutMode } from '@/features/markdown-explorer/workspaceUi'
 import type { HighlightedLineRange, MarkdownPresentationApi } from '../markdownWorkspaceTypes'
 import type { WebpageFrontmatterMeta, WebpageViewMode } from '@/lib/markdown/frontmatter'
+import type { MarkdownWorkspaceViewerReveal } from './scroll/useViewerReveal'
 
 export type MarkdownWorkspacePaneVisibility = { json: boolean; markdown: boolean; viewer: boolean; html: boolean; python?: boolean; block?: boolean }
 
@@ -153,6 +154,9 @@ export type MarkdownWorkspaceMainProps = {
   suppressFrontmatterWarnings?: boolean
   activeDocumentKey: string
   highlightedLineRange: HighlightedLineRange
+  viewerReveal?: MarkdownWorkspaceViewerReveal | null
+  /** Pages reached through links, where moving between them keeps the reader's panes. */
+  linkedDocumentKeys?: ReadonlySet<string>
   revealLineInEditor: (line: number, endLine?: number) => void
   showInViewer: (line: number) => void
   showInPresentation: (line: number) => void

@@ -5,6 +5,7 @@ import { parseMarkdownCommentMarker } from 'grph-shared/markdown/markdownComment
 import { areReplacementLinesNoop } from '@/features/markdown/ui/markdownEditParitySsot'
 import { rewriteInlineCodeSigilsToStyledSpansHtml, rewriteSigilSpansToInlineCodeHtml } from '@/features/markdown/ui/markdownSigil'
 import { replaceMarkdownLineRange } from 'grph-shared/markdown/lineEditing'
+import { restoreWikiLinkSource } from 'grph-shared/markdown/wikiLinks'
 import { getSelectionOffsetsWithin, setSelectionByOffsetsWithin } from './markdownBlockContainerCore.selection'
 import { buildReplacementLinesFromDraftWithPrefixes, HTML_TO_MARKDOWN_UNIFIED_DEFAULTS } from './markdownBlockContainerCore.commit'
 import {
@@ -386,18 +387,18 @@ export const useMarkdownBlockContainerDraftCommit = (args: {
       return String(plainDraft || '').replace(/\r/g, '').replace(/\n+$/g, '')
     }
     const fastInlineDraft = readFastInlineMarkdownDraft(root, args.htmlRenderMode)
-    if (typeof fastInlineDraft === 'string') return fastInlineDraft
+    if (typeof fastInlineDraft === 'string') return restoreWikiLinkSource(fastInlineDraft, args.initialPresentTextRef.current)
     const result = await convertHtmlToMarkdownUnified({
       html: `<section>${htmlForMarkdownConversion}</section>`,
       ...HTML_TO_MARKDOWN_UNIFIED_DEFAULTS,
     })
     if (!result.ok) return ''
-    return String(result.markdown || '')
+    return restoreWikiLinkSource(String(result.markdown || ''), args.initialPresentTextRef.current)
       .replace(/KGUNDERLINETOKEN\s*(\d+)\s*KG/g, (_, idx: string) => preservedUnderlines[Number(idx)] || '')
       .replace(/KGHIGHLIGHTTOKEN\s*(\d+)\s*KG/g, (_, idx: string) => preservedHighlights[Number(idx)] || '')
       .replace(/KGHTMLCOMMENTTOKEN\s*(\d+)\s*KG/g, (_, idx: string) => preservedComments[Number(idx)] || '')
       .replace(/\s+$/g, '')
-  }, [args.htmlRenderMode, hasSemanticRichMarkup, readPlainTextFromRoot])
+  }, [args.htmlRenderMode, args.initialPresentTextRef, hasSemanticRichMarkup, readPlainTextFromRoot])
 
   const htmlDraftEmitVersionRef = React.useRef(0)
   const pendingHtmlDraftSerializationRef = React.useRef<Promise<void> | null>(null)

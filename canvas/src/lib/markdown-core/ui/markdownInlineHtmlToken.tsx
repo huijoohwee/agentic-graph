@@ -14,6 +14,7 @@ import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import type { InlineRenderOpts } from '@/features/markdown/ui/MarkdownRendererTypes'
 import { MediaIframe, MediaWebpageSnapshot } from '@/lib/markdown-core/ui/MarkdownMediaUi.impl'
 import { useGraphStore } from '@/hooks/useGraphStore'
+import { MarkdownDocumentAnchor } from './MarkdownDocumentAnchor'
 import { parseHtmlFragmentCached } from './markdownHtmlParseCache'
 
 const SAFE_HTML_ID_RE = /^[A-Za-z0-9^][A-Za-z0-9^:._-]{0,255}$/
@@ -222,9 +223,9 @@ export const renderInlineHtmlElement = (args: RenderInlineHtmlElementArgs): Reac
         const href = resolveHref(hrefRaw, args.opts.activeDocumentPath)
         const anchor = buildAnchorAttrs(href)
         return (
-          <a key={args.key} href={href || undefined} target={anchor.target} rel={anchor.rel} className={anchor.className}>
+          <MarkdownDocumentAnchor key={args.key} href={href} sourceHref={hrefRaw} anchor={anchor}>
             {fallbackChildren(el.textContent || href)}
-          </a>
+          </MarkdownDocumentAnchor>
         )
       }
       const idRaw = String(el.getAttribute('id') || '').trim()
