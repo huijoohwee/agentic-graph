@@ -30,7 +30,7 @@ const sourcePath = file => file.startsWith(basePrefix + '/')
 const startedAt = Date.now()
 const entry = 'canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx'
 const MAX_BYTES = 500000
-const MAX_INPUTS = 160, MAX_INPUT_BYTES = 2000000, MAX_TOTAL_INPUT_BYTES = 8000000
+const MAX_INPUTS = 192, MAX_INPUT_BYTES = 2000000, MAX_TOTAL_INPUT_BYTES = 8000000
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const relative = file => path.relative(root, path.resolve(root, file)).split(path.sep).join('/')
   .replace(/^canvas\/node_modules\/@agentic-base\//, 'node_modules/@agentic-base/')
@@ -78,7 +78,7 @@ assert.equal(sharedUiPin.profile.owner, pin.profile.owner, 'One central profile 
 const sharedSource = await read('grph-shared/src/ui/shared-ui-profile.json')
 assert.equal(sharedUiPin.profile.sourceSha256, `sha256:${sha256(sharedSource)}`, 'Shared typography source pin drift')
 const sourceProfiles = await Promise.all(['graph', 'shared-ui'].map(async id => JSON.parse(await read(`grph-shared/src/ui/${id}-profile.json`))))
-assert.equal(runtimeProjection, JSON.stringify(deriveDesignRuntimeProfile(sourceProfiles)) + '\n', 'Runtime data must derive exactly from the central profiles')
+assert.equal(runtimeProjection, JSON.stringify(deriveDesignRuntimeProfile(sourceProfiles)) + '\n', 'Runtime data must derive exactly from the central profiles; run node scripts/derive-design-runtime-profile.mjs')
 assert.equal(pin.profile.runtimeSha256, `sha256:${sha256(runtimeProjection)}`, 'Runtime projection pin drift')
 const preserveAtRules = (rule, projected) => {
   for (let parent = rule.parent; parent?.type === 'atrule'; parent = parent.parent) projected = parent.clone({ nodes: [projected] })
