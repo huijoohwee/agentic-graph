@@ -17,3 +17,19 @@ export async function assertIntegrationsDisclosure(
   await act(async () => { getActions()?.expandAll?.() })
   if (toggle('OpenAI-compatible audio')?.getAttribute('aria-expanded') !== 'true') throw new Error('expected audio to expand')
 }
+
+export async function assertCommerceDisclosure(container: Element, getActions: () => { collapseAll?: () => void; expandAll?: () => void; allCollapsed?: boolean } | undefined) {
+    const toggles = () => Array.from(container.querySelectorAll('button.agentic-panel-section-toggle'))
+    for (const title of ['Overview', 'Pay / transfer rehearsal', 'Payments', 'Developer']) {
+      if (!toggles().some(el => el.textContent === title)) throw new Error('Missing Commerce section ' + title)
+    }
+    if (!container.querySelector('.agentic-ktv-row')) throw new Error('Expected shared Commerce rows')
+    await act(async () => getActions()?.collapseAll?.())
+    if (!getActions()?.allCollapsed || toggles().some(el => el.getAttribute('aria-expanded') !== 'false')) {
+      throw new Error('Collapse All missed a Commerce section')
+    }
+    await act(async () => getActions()?.expandAll?.())
+    if (getActions()?.allCollapsed || toggles().some(el => el.getAttribute('aria-expanded') !== 'true')) {
+      throw new Error('Expand All missed a Commerce section')
+    }
+}

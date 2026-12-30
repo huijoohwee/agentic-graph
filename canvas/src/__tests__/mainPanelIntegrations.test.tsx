@@ -1,4 +1,4 @@
-import { assertIntegrationsDisclosure } from './helpers/mainPanelIntegrationsDisclosure'
+import { assertIntegrationsDisclosure, assertCommerceDisclosure } from './helpers/mainPanelIntegrationsDisclosure'
 import { readMenuOptions, selectMenuValue } from './helpers/semanticMenu'
 import React, { act } from 'react'
 import fs from 'node:fs'
@@ -1235,19 +1235,7 @@ export async function testCommerceHubOmitsGlobalResetSection() {
     await renderAndFlush(root, React.createElement(CommerceHubView, { onRegisterActions: next => { actions = next } }), anyWindow.requestAnimationFrame, 4)
 
     const text = container.textContent || ''
-    const toggles = () => Array.from((container as HTMLElement).querySelectorAll('button.agentic-panel-section-toggle'))
-    for (const title of ['Overview', 'Pay / transfer rehearsal', 'Payments', 'Developer']) {
-      if (!toggles().some(el => el.textContent === title)) throw new Error('Missing Commerce section ' + title)
-    }
-    if (!container.querySelector('.agentic-ktv-row')) throw new Error('Expected shared Commerce rows')
-    await act(async () => actions?.collapseAll?.())
-    if (!actions?.allCollapsed || toggles().some(el => el.getAttribute('aria-expanded') !== 'false')) {
-      throw new Error('Collapse All missed a Commerce section')
-    }
-    await act(async () => actions?.expandAll?.())
-    if (actions?.allCollapsed || toggles().some(el => el.getAttribute('aria-expanded') !== 'true')) {
-      throw new Error('Expand All missed a Commerce section')
-    }
+    await assertCommerceDisclosure(container as HTMLElement, () => actions)
     if (text.includes('Global Reset')) {
       throw new Error('expected commerce hub to omit global reset section')
     }
