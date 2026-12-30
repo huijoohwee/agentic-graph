@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
+import { isAllowedOriginHeader, isLoopbackHostHeader } from 'agentic-os/mcp-http'
 import {
   AGENTIC_CANVAS_OS_DOCS_MCP_TOOL_NAME,
 } from '../mcp/agentic-canvas-os-docs-contract.mjs'
@@ -17,7 +18,6 @@ const SESSION_TTL_MS = 5 * 60 * 1000
 const corsHeaders = {
   'access-control-allow-headers': 'content-type, mcp-session-id',
   'access-control-allow-methods': 'OPTIONS, POST',
-  'access-control-allow-origin': '*',
   'access-control-expose-headers': 'mcp-session-id',
   'cache-control': 'no-store',
 }
@@ -139,6 +139,17 @@ export const createLocalAgenticCanvasOsMcpServer = ({
   }
 
   return createServer(async (request, response) => {
+    // Binding to loopback does not keep web pages out: a browser on this machine can still reach the port.
+    const { host, origin } = request.headers
+    if (!isLoopbackHostHeader(host) || !isAllowedOriginHeader(origin)) {
+      response.writeHead(403, { 'cache-control': 'no-store' })
+      response.end()
+      return
+    }
+    if (origin) {
+      response.setHeader('access-control-allow-origin', origin)
+      response.setHeader('vary', 'origin')
+    }
     const requestUrl = new URL(request.url || '/', 'http://127.0.0.1')
     if (request.method === 'OPTIONS') {
       response.writeHead(204, corsHeaders)
