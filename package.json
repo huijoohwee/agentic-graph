@@ -50,10 +50,10 @@
     "dompurify": "3.5.1",
     "cross-spawn": "7.1.2",
     "glob": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     },
     "react-router": "7.18.7",
     "react-router-dom": "7.18.7",
