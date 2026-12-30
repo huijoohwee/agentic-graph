@@ -155,7 +155,7 @@ test("cache_hits flagged when negative / non-integer / unknown / missing", () =>
   assert.ok(pathsOf(validateCostLog(missing)).includes("cache_hits"));
 });
 
-// --- 5. estimated_cost_usd: number >= 0.00 ----------------------------------
+// --- 5. estimated_cost_usd: number >= 0.00, or null when unknown ----------------------------------
 
 test("estimated_cost_usd accepts 0.00 and positive decimals", () => {
   for (const ok of [0, 0.0, 0.01, 12.34]) {
@@ -164,7 +164,7 @@ test("estimated_cost_usd accepts 0.00 and positive decimals", () => {
 });
 
 test("estimated_cost_usd flagged when negative / non-number / missing", () => {
-  for (const bad of [-0.01, -5, "1.0", null, NaN, Infinity]) {
+  for (const bad of [-0.01, -5, "1.0", undefined, NaN, Infinity]) {
     const result = validateCostLog(completeCostLog({ estimated_cost_usd: bad }));
     assert.equal(result.valid, false);
     assert.ok(pathsOf(result).includes("estimated_cost_usd"));
@@ -172,6 +172,16 @@ test("estimated_cost_usd flagged when negative / non-number / missing", () => {
   const missing = completeCostLog();
   delete missing.estimated_cost_usd;
   assert.ok(pathsOf(validateCostLog(missing)).includes("estimated_cost_usd"));
+});
+
+test("an unknown price is null, never zero, and marks the entry incomplete", () => {
+  assert.equal(validateCostLog(completeCostLog({ estimated_cost_usd: null, incomplete: true })).valid, true);
+  assert.deepEqual(pathsOf(validateCostLog(completeCostLog({ estimated_cost_usd: null }))), ["incomplete"]);
+  for (const missing of [undefined, null, -1, "free", NaN]) {
+    const entry = createCostLog({ model: "m", prompt_tokens: 1, completion_tokens: 1, estimated_cost_usd: missing });
+    assert.equal(entry.estimated_cost_usd, null);
+    assert.equal(entry.incomplete, true);
+  }
 });
 
 // --- 6. incomplete flag consistency (R10.2) ---------------------------------
@@ -274,7 +284,7 @@ test("PROPERTY: a complete entry with any single field corrupted stays total and
     prompt_tokens: [-1, 1.5, "0", "unkown", null, NaN],
     completion_tokens: [-2, 3.3, "x", null, {}],
     cache_hits: [-1, 2.5, COST_LOG_UNKNOWN, "3", null],
-    estimated_cost_usd: [-0.01, "1", null, NaN, Infinity],
+    estimated_cost_usd: [-0.01, "1", undefined, NaN, Infinity],
     incomplete: ["true", 1, null, {}],
   };
   for (const [field, badValues] of Object.entries(corruptions)) {

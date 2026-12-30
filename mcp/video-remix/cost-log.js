@@ -91,10 +91,21 @@ export function buildModelStageCostLogs({ plannedEstimateUsd = 0, actualCostUsd 
 }
 
 /**
+ * The USD total one paid stage reported, or null when any of its calls came back
+ * without a usable price. An unknown price is never counted as free.
+ */
+export function reportedCostUsd({ costLogs, costLogValidationFailures } = {}) {
+  const logs = Array.isArray(costLogs) ? costLogs : [];
+  if (costLogValidationFailures?.length || logs.some((log) => !Number.isFinite(log?.estimated_cost_usd))) return null;
+  return logs.reduce((total, log) => total + log.estimated_cost_usd, 0);
+}
+
+/**
  * Aggregate a set of per-stage Cost_Log entries into Budget_Meters fields
  * (R10.3 / Property 20). Summed in integer cents so the aggregated
  * estimated/actual costs equal the sums of the corresponding per-entry fields
- * with EXACT equality. Returns `entryCount` so callers can assert the
+ * with EXACT equality. The totals cover reported spend; a stage with an unknown
+ * price is named in `budgetMeters.unreportedCostStages`. Returns `entryCount` so callers can assert the
  * required base-stage coverage; optional model-bearing review stages may append entries.
  */
 export function aggregateCostLogs(costLogs = []) {
@@ -135,7 +146,7 @@ export function buildCostLogAccounting({ plannedEstimateUsd = 0, modelActualCost
  * `validation.checks` and `guardrails`. Holds iff:
  *   1. there is exactly one Cost_Log entry per required base model stage (no
  *      missing or duplicate stage), optional review stages are unique, and every entry carries the three
- *      required fields as finite numbers; and
+ *      required fields as finite numbers, or null when the price is unknown; and
  *   2. the aggregate estimated/actual costs EQUAL the sums of the per-entry
  *      fields (aggregation correctness — verified in integer cents).
  * This is the structural assertion of the R10.3 "within 1s" timing contract:
@@ -148,7 +159,7 @@ export function costLogAggregationHolds(costLogs, aggregate) {
     if (!entry || typeof entry.stageId !== "string" || !entry.stageId) return false;
     if (seen.has(entry.stageId)) return false; // duplicate stage -> not exactly one
     seen.add(entry.stageId);
-    if (!Number.isFinite(entry.estimatedCostUsd) || !Number.isFinite(entry.actualCostUsd)) return false;
+    if (![entry.estimatedCostUsd, entry.actualCostUsd].every((usd) => usd === null || Number.isFinite(usd))) return false;
   }
   if (!MODEL_BEARING_STAGE_IDS.every((stageId) => seen.has(stageId))) return false;
   const recomputed = aggregateCostLogs(costLogs);

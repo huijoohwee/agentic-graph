@@ -15,6 +15,7 @@ export type HarnessError =
   | { code: 'output-invalid'; reason: string }
   | { code: 'iteration-limit'; iterations: number }
   | { code: 'budget-exceeded'; estimatedCostUsd: number; budgetUsd: number }
+  | { code: 'cost-unreported'; budgetUsd: number }
   | { code: 'model-unavailable'; upstream: string }
 
 export type HarnessResult = {
@@ -148,10 +149,10 @@ export async function runGeoAuthoring(
     }
     const costLog = createCostLog({
       model: String(response.model || 'unknown'),
-      prompt_tokens: finiteNumber(response.promptTokens) ?? 0,
-      completion_tokens: finiteNumber(response.completionTokens) ?? 0,
-      cache_hits: finiteNumber(response.cacheHits) ?? 0,
-      estimated_cost_usd: finiteNumber(response.estimatedCostUsd) ?? 0,
+      prompt_tokens: response.promptTokens,
+      completion_tokens: response.completionTokens,
+      cache_hits: response.cacheHits,
+      estimated_cost_usd: response.estimatedCostUsd,
     })
     if (!validateCostLog(costLog).valid) {
       return { ok: false, draft: null, costLogs, error: { code: 'output-invalid', reason: 'Model cost log is invalid.' } }
@@ -166,7 +167,11 @@ export async function runGeoAuthoring(
         error: { code: 'budget-exceeded', estimatedCostUsd, budgetUsd: normalized.input.costBudgetUsd },
       }
     }
-    if (response.continue === true && response.draft == null) continue
+    if (response.continue === true && response.draft == null) {
+      // An unknown price cannot be shown to fit the budget, so no further model call is made.
+      if (costLog.estimated_cost_usd !== null) continue
+      return { ok: false, draft: null, costLogs, error: { code: 'cost-unreported', budgetUsd: normalized.input.costBudgetUsd } }
+    }
     const draft = validateDraft(response.draft, normalized.input)
     if (!draft) {
       return { ok: false, draft: null, costLogs, error: { code: 'output-invalid', reason: 'Model draft does not match the enhanced layer schema.' } }

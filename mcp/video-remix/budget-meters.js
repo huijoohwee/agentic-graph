@@ -42,6 +42,9 @@ function fromCents(cents) {
   return Number((cents / 100).toFixed(2));
 }
 
+// A stage whose provider reported no price keeps null on its event; totals sum what was reported.
+const reportedUsd = (usd) => (usd === null ? null : fromCents(toCents(usd)));
+
 /**
  * Build the canonical ordered list of spend events for a run (R2.5 / task 2.11).
  * Each event carries the estimated and actual USD it contributes. Zero-valued
@@ -58,8 +61,8 @@ export function buildSpendEvents({
   const events = modelCostLogs.map((entry) => ({
     kind: "model_call",
     stageId: entry.stageId,
-    estimatedCostUsd: fromCents(toCents(entry.estimatedCostUsd)),
-    actualCostUsd: fromCents(toCents(entry.actualCostUsd)),
+    estimatedCostUsd: reportedUsd(entry.estimatedCostUsd),
+    actualCostUsd: reportedUsd(entry.actualCostUsd),
   }));
   if (toCents(renderProviderSpendUsd) > 0) {
     events.push({

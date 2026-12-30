@@ -40,7 +40,7 @@ import { buildVideoWorkflowCheckpoint, prepareVideoWorkflow, refreshVideoWorkflo
 import { buildStoryboardFlow, buildStoryboardMarkdown } from "./storyboard.js";
 import { runStoryboardHarness } from "./storyboard-harness.js";
 import { runWithBoundedRetry } from "./retry.js";
-import { aggregateCostLogs, costLogAggregationHolds } from "./cost-log.js";
+import { aggregateCostLogs, costLogAggregationHolds, reportedCostUsd } from "./cost-log.js";
 import { buildStoryboardScriptContext } from "./long-script-engine.js";
 
 function retryingStoryboardClient(client, maxIterations, retryTrace, wait) {
@@ -209,20 +209,14 @@ function mergeVideoAgentResult(manifest, video, args = {}, workflow = null) {
     .filter((failure) => failure.reason === "provider_unavailable_degraded");
   manifest.failures = [...exhaustionFailures, ...providerFailures];
 
-  const qualityCostUsd = (video.qualityReview?.costLogs || []).reduce(
-    (total, entry) => total + (Number(entry?.estimated_cost_usd) || 0),
-    0,
-  );
-  const qualityDirectorLogs = qualityCostUsd > 0 || video.qualityProviderCalls > 0
-    ? [{ stageId: "visual_review", estimatedCostUsd: qualityCostUsd, actualCostUsd: qualityCostUsd }]
-    : [];
-  const imageConsistencyCostUsd = (video.imageConsistency?.costLogs || []).reduce(
-    (total, entry) => total + (Number(entry?.estimated_cost_usd) || 0),
-    0,
-  );
-  const imageConsistencyDirectorLogs = imageConsistencyCostUsd > 0 || video.imageCandidateProviderCalls > 0 || video.imageReviewProviderCalls > 0
-    ? [{ stageId: "image_consistency", estimatedCostUsd: imageConsistencyCostUsd, actualCostUsd: imageConsistencyCostUsd }]
-    : [];
+  // One entry per paid stage that ran; its cost is null when any of its calls came back without a price.
+  const paidStageLogs = (stageId, stage, calls) => {
+    const usd = reportedCostUsd(stage);
+    return usd !== 0 || calls > 0 ? [{ stageId, estimatedCostUsd: usd, actualCostUsd: usd }] : [];
+  };
+  const qualityDirectorLogs = paidStageLogs("visual_review", video.qualityReview, video.qualityProviderCalls);
+  const imageConsistencyDirectorLogs = paidStageLogs("image_consistency", video.imageConsistency,
+    video.imageCandidateProviderCalls + video.imageReviewProviderCalls);
   manifest.costLogs = [
     ...(Array.isArray(manifest.costLogs) ? manifest.costLogs.filter((entry) => !["image_consistency", "visual_review"].includes(entry.stageId)) : []),
     ...imageConsistencyDirectorLogs,
@@ -240,6 +234,7 @@ function mergeVideoAgentResult(manifest, video, args = {}, workflow = null) {
     ...manifest.budgetMeters,
     estimatedCostUsd: budgetUpdate.cumulativeEstimatedCostUsd,
     actualCostUsd: budgetUpdate.cumulativeActualCostUsd,
+    unreportedCostStages: manifest.costLogs.filter((entry) => entry.actualCostUsd === null).map((entry) => entry.stageId),
     spendEvents: budgetUpdate.spendEvents,
     spendEventCount: budgetUpdate.spendEventCount,
     budgetMetersUpdatedSynchronously: budgetUpdate.updatedSynchronously,

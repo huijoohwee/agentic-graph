@@ -23,6 +23,9 @@ const fail = (code, message, details) => { const error = new Error(message); err
 const statMaybe = async target => {
   try { return await fs.lstat(target); } catch (error) { if (error.code === "ENOENT") return null; throw error; }
 };
+const listMaybe = async target => {
+  try { return await fs.readdir(target); } catch (error) { if (error.code === "ENOENT") return []; throw error; }
+};
 const directory = async (target, missing = false) => {
   const stats = await statMaybe(target);
   if (!stats && missing) return false;
@@ -97,9 +100,11 @@ const storeBytes = async root => {
   let total = 0; let count = 0;
   const scan = async (target, depth) => {
     if (depth > 32 || ++count > 10000) fail("QUOTA_EXCEEDED", "Local store inventory exceeds its bound.");
-    const stats = await fs.lstat(target);
+    // Another local writer removes its staged objects while this walk runs; a vanished entry holds no bytes.
+    const stats = await statMaybe(target);
+    if (!stats) return;
     if (stats.isSymbolicLink()) fail("STORAGE_UNAVAILABLE", "Symbolic links are forbidden within the local store.");
-    if (stats.isDirectory()) { for (const name of await fs.readdir(target)) await scan(path.join(target, name), depth + 1); }
+    if (stats.isDirectory()) { for (const name of await listMaybe(target)) await scan(path.join(target, name), depth + 1); }
     else if (stats.isFile()) {
       if (stats.size >= 500000) fail("QUOTA_EXCEEDED", "A stored object or chunk exceeds its bound.");
       total += stats.size;
