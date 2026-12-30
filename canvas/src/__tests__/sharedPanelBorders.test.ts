@@ -67,8 +67,9 @@ export function testSharedPanelBordersForbidLegacyVariants() {
   assert.match(borders, /background-image: linear-gradient\(var\(--kg-border\), var\(--kg-border\)\)/)
   assert.match(borders, /\.kg-workspace-section-header\s*\{\s*border-bottom: var\(--kg-surface-border\)/)
   assert.doesNotMatch(borders, /--kg-workspace-divider/)
-  assert.match(read('features/markdown-workspace/MarkdownExplorerSection.tsx'), /kg-workspace-section-header/)
-  assert.match(read('features/markdown-workspace/MarkdownExplorerSection.tsx'), /collapsed \|\| resizeAfter/)
+  // The shared header owns the section border; the Graph section adds none of its own.
+  assert.match(read('features/markdown-workspace/MarkdownExplorerSection.tsx'), /<TreeSectionHeader /)
+  assert.doesNotMatch(read('features/markdown-workspace/MarkdownExplorerSection.tsx'), /\bborder-[a-z]/)
   assert.match(read('features/markdown-workspace/MarkdownWorkspaceExplorer.tsx'), /resizeAfter=\{!sourceFilesCollapsed && !tocCollapsed\}/)
   assert.match(read('features/markdown-workspace/MarkdownWorkspaceExplorer.tsx'), /resizeAfter=\{!tocCollapsed && !backlinksCollapsed\}/)
   assert.doesNotMatch(read('features/panels/views/SettingsView.tsx'), /<WorkspaceTableModeControl className=.*border-b/)

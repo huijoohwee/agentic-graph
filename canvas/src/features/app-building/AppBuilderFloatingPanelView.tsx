@@ -1,6 +1,7 @@
 import React from 'react'
 import { FloatingPanelCatalogHeader, floatingPanelCatalogBodyClassName, floatingPanelCatalogSurfaceClassName } from '@/lib/ui/floatingPanelCatalogLayout'
 import { useGraphStore } from '@/hooks/useGraphStore'
+import { SemanticSelect } from '@/lib/ui/SemanticSelect'
 import { normalizeComposedSourcePath } from '@/features/source-files/composedSourceSelection'
 import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
 import { readWorkspaceImportMarkdownSourceUrl } from '@/features/markdown-workspace/workspaceImport/sourceUrlIdentity'
@@ -286,11 +287,12 @@ export function AppBuilderFloatingPanelView() {
             <button type="button" className="rounded border px-2 py-1 text-xs" onClick={() => void refreshPages()} disabled={busy}>Refresh workspace</button>
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
-            <select aria-label="Select an optional local source page" className="min-w-0 flex-1 rounded border bg-background p-2 text-sm" value={sourcePath}
-              onChange={event => { cancelRequest(); inputRevision.current += 1; activeDraftRequestKey.current = ''; setSourcePath(event.target.value); setSourceRef(undefined); setDraft(null); setPreviewReceipt(null); setReviewedDraftDigest(''); setAppliedPath('') }}>
+            <SemanticSelect aria-label="Select an optional local source page" className="min-w-0 basis-full" value={sourcePath}
+              onValueChange={next => { cancelRequest(); inputRevision.current += 1; activeDraftRequestKey.current = ''; setSourcePath(next); setSourceRef(undefined); setDraft(null); setPreviewReceipt(null); setReviewedDraftDigest(''); setAppliedPath('') }}>
               <option value="">No source page</option>
-              {entries.map(entry => <option key={entry.path} value={entry.path}>{entry.path}{entry.sourceUrl ? ' · imported URL' : ''}</option>)}
-            </select>
+              {/* The popup is as wide as its trigger and clips long labels, so the file name leads and the folder follows. */}
+              {entries.map(entry => <option key={entry.path} value={entry.path}>{entry.path.slice(entry.path.lastIndexOf('/') + 1)} · {entry.path.slice(0, entry.path.lastIndexOf('/')) || '/'}{entry.sourceUrl ? ' · imported URL' : ''}</option>)}
+            </SemanticSelect>
             <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void acceptSource()} disabled={busy || !sourcePath}>Accept page</button>
           </div>
           {sourceRef && <p className="mt-2 break-all text-xs text-muted-foreground">Bound: {sourceRef.workspacePath} · SHA-256 {sourceRef.digest.slice(0, 12)}{sourceRef.sourceUrl ? ` · ${sourceRef.sourceUrl}${sourceRef.fetchedAt ? ` · fetched ${sourceRef.fetchedAt}` : ''}` : ' · local source'}</p>}
