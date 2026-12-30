@@ -31,10 +31,11 @@ export async function testPanelColorInteraction() {
   document.documentElement.style.setProperty('--kg-canvas-accent', '#3b82f6')
   const host = document.createElement('section'); document.body.append(host)
   const root = createRoot(host), changes: string[] = []
+  const closes: string[] = []
   const trigger = () => host.querySelector<HTMLButtonElement>('[data-kg-color-picker]')!
   function Fixture() {
     const [value, setValue] = React.useState('#336699')
-    return <Tooltip content="Field colour help"><label>Node colour<PanelColorPicker value={value} onValueChange={next => { changes.push(next); setValue(next) }} /></label></Tooltip>
+    return <Tooltip content="Field colour help"><label>Node colour<PanelColorPicker value={value} onValueChange={next => { changes.push(next); setValue(next) }} onPaletteClose={() => closes.push(value)} /></label></Tooltip>
   }
   try {
     await act(async () => root.render(<Fixture />))
@@ -63,6 +64,7 @@ export async function testPanelColorInteraction() {
     await act(async () => palette.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
     assert.equal(document.querySelector('[role="dialog"]'), null)
     assert.equal(document.activeElement, trigger())
+    assert.deepEqual(closes, ['#ff3456'], 'one close report, after every change, with the latest value')
     await act(async () => root.render(<PanelColorPicker value="#fff" disabled onValueChange={() => assert.fail('disabled colour changed')} />))
     trigger().click(); assert.equal(document.querySelector('[role="dialog"]'), null)
   } finally { await act(async () => root.unmount()); host.remove(); restore() }
