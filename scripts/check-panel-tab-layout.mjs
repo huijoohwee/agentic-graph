@@ -4,13 +4,19 @@ import { chromium } from 'playwright'
 // Run against a running Graph dev server. Each panel family gets a fresh browser context.
 const url = process.argv[2] || 'http://localhost:5173/'
 const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHROMIUM_CHANNEL || undefined })
-const families = ['floating', 'main', 'bottom']
+const families = ['floating', 'main', ...(process.argv.includes('--bottom') ? ['bottom'] : [])]
 
 async function openPanel(page, family) {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   const demo = page.getByRole('button', { name: 'Demo', exact: true })
   await demo.waitFor({ timeout: 3000 }).catch(() => {})
   if (await demo.isVisible()) await demo.click()
+  // Seed activation can otherwise replace the selected panel during the check.
+  await page.waitForFunction(async () => {
+    const { readSourceFilesBootstrapReady } = await import('/src/features/source-files/sourceFilesBootstrapReadiness.ts')
+    const { useGraphStore } = await import('/src/hooks/useGraphStore.ts')
+    return readSourceFilesBootstrapReady() && useGraphStore.getState().historyIndex >= 0
+  })
   if (family === 'floating') {
     await page.waitForFunction(() => window.__agenticGraphFloatingPanelBridge)
     await page.waitForFunction(() => {
@@ -112,7 +118,7 @@ try {
           await nav.waitFor({ state: 'hidden' })
           continue
         }
-        assert.equal(await trigger.getAttribute('aria-selected'), 'true', key)
+        await trigger.and(nav.locator('[aria-selected="true"]')).waitFor({ timeout: 12000 })
         const shell = nav.locator('xpath=ancestor::aside[1]')
         const owner = shell.locator('.agentic-panel-tab-layout:visible, .agentic-skills-catalog:visible').first()
         await owner.locator('.agentic-panel-tab-header h2:visible,.agentic-skills-header h2:visible').first().waitFor({ timeout: 12000 })
