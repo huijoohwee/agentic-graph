@@ -175,6 +175,13 @@ export function useMarkdownWorkspaceSelection(args: MarkdownWorkspaceSelectionAr
     args.setHighlightedLineRange,
   ])
 
+  // The switch reads the file more than once; a repeat read must not undo an edit made in between.
+  const applySwitchedText = React.useCallback((path: WorkspacePath, text: string) => {
+    if (String(args.activeTextRef.current || '') === text) return
+    if (args.lastLoadedRef.current?.path === path && args.userEditedActiveTextRef.current) return
+    args.setActiveTextProgrammatic(text)
+  }, [args.activeTextRef, args.lastLoadedRef, args.setActiveTextProgrammatic, args.userEditedActiveTextRef])
+
   React.useEffect(() => {
     const switched = switchedActivePathRef.current
     if (!switched) return
@@ -209,10 +216,7 @@ export function useMarkdownWorkspaceSelection(args: MarkdownWorkspaceSelectionAr
       }
       const nextText = snapshot.value.text
       if (cancelled || switchedActivePathRef.current?.next !== nextPath || args.activePath !== nextPath) return
-      const currentText = String(args.activeTextRef.current || '')
-      if (currentText !== nextText) {
-        args.setActiveTextProgrammatic(nextText)
-      }
+      applySwitchedText(nextPath, nextText)
       args.lastLoadedRef.current = { path: nextPath, ...snapshot.value }
       args.patchWorkspaceEntryInlineText(nextPath, nextText)
     }
@@ -225,11 +229,10 @@ export function useMarkdownWorkspaceSelection(args: MarkdownWorkspaceSelectionAr
     activeEntryKind,
     activeDocumentKey,
     args.activePath,
-    args.activeTextRef,
     args.getFs,
     args.lastLoadedRef,
     args.patchWorkspaceEntryInlineText,
-    args.setActiveTextProgrammatic,
+    applySwitchedText,
   ])
 
   const readPendingSwitchNextPath = React.useCallback(
@@ -282,11 +285,9 @@ export function useMarkdownWorkspaceSelection(args: MarkdownWorkspaceSelectionAr
       const nextText = snapshot.value.text
       if (cancelled || switchedActivePathRef.current?.next !== switched.next || args.activePath !== switched.next) return
 
+      applySwitchedText(switched.next, nextText)
       args.lastLoadedRef.current = { path: switched.next, ...snapshot.value }
       args.patchWorkspaceEntryInlineText(switched.next, nextText)
-      if (String(args.activeTextRef.current || '') !== nextText) {
-        args.setActiveTextProgrammatic(nextText)
-      }
       const applied = await applySelectedWorkspaceDocumentToCanvas({
         activeDocumentKey,
         text: nextText,
@@ -321,7 +322,7 @@ export function useMarkdownWorkspaceSelection(args: MarkdownWorkspaceSelectionAr
     args.markdownDocumentName,
     args.markdownDocumentText,
     args.patchWorkspaceEntryInlineText,
-    args.setActiveTextProgrammatic,
+    applySwitchedText,
     documentSwitchApplyRetryTick,
     applySelectedWorkspaceDocumentToCanvas,
     clearDocumentSwitchApplyRetry,

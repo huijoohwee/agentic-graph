@@ -217,4 +217,11 @@ export const TEST_CASES_POST_PARSER_3_TAIL: TestCaseTuple[] = [
   ["ui.mainPanel.research.bulkDisclosure","@/__tests__/researchPanelDisclosure.test","testResearchPanelBulkDisclosure"],
   ["ui.mainPanel.settings.bulkDisclosureWithSearch","@/__tests__/researchPanelDisclosure.test","testSettingsBulkDisclosureWithSearch"],
   ["ui.design.tokens.bulkDisclosure","@/__tests__/researchPanelDisclosure.test","testDesignTokenPanelBulkDisclosure"],
+  ["workspace.documentLinks.resolveEverySourceForm","@/__tests__/workspaceDocumentLinks.test","testWorkspaceDocumentLinksResolveEverySourceForm"],
+  ["workspace.documentLinks.backlinksMatchViewer","@/__tests__/workspaceDocumentLinks.test","testWorkspaceBacklinksMatchWhatTheViewerOpens"],
+  ["workspace.documentLinks.sourceSurvivesSerialization","@/__tests__/workspaceDocumentLinks.test","testMarkdownLinkSourceSurvivesSerialization"],
+  ["workspace.documentLinks.viewerFollowsAndPreserves","@/__tests__/workspaceDocumentLinks.test","testViewerFollowsLinksAndKeepsTheirSourceOnEdit"],
+  ["workspace.documentLinks.revealWaitsForText","@/__tests__/workspaceDocumentLinks.test","testLinkedDocumentRevealWaitsForItsOwnText"],
+  ["workspace.documentLinks.keepsPanesAndHistory","@/__tests__/workspaceDocumentLinks.test","testLinkedDocumentsKeepReaderPanesAndHistory"],
+  ["workspace.documentLinks.switchKeepsEdit","@/__tests__/workspaceDocumentLinks.test","testDocumentSwitchRereadKeepsAnEditMadeMeanwhile"],
 ]

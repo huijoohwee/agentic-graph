@@ -71,11 +71,12 @@ const normalizeInvocationTokenSpacingChunk = (raw: string): string => {
 export const normalizeInvocationTokenSpacing = (text: string): string => {
   const raw = String(text ?? '')
   if (!raw) return ''
-  const markdownCodePattern = /```[\s\S]*?```|`[^`\n]*`/g
+  // Code, link targets and URLs hold `#` and `/` that are not invocations.
+  const verbatimPattern = /```[\s\S]*?```|`[^`\n]*`|\[\[[^\]\n]*\]\]|\]\([^)\n]*\)|[a-z][a-z0-9+.-]*:\/\/[^\s<>)\]]+/gi
   let out = ''
   let lastIndex = 0
   let match: RegExpExecArray | null
-  while ((match = markdownCodePattern.exec(raw))) {
+  while ((match = verbatimPattern.exec(raw))) {
     out += normalizeInvocationTokenSpacingChunk(raw.slice(lastIndex, match.index))
     out += match[0]
     lastIndex = match.index + match[0].length

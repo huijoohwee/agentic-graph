@@ -39,6 +39,7 @@ import { renderAgenticOsInlineCodeInvocationLinks } from '@/features/agentic-os/
 import { parseMarkdownVariableTokens } from '@/features/markdown/ui/markdownVariableReferences'
 import { renderInlineHtmlElement, renderInlineHtmlToken } from './markdownInlineHtmlToken'
 import { renderInlineMediaWithDownload } from './MarkdownInlineMediaDownload'
+import { MarkdownDocumentAnchor } from './MarkdownDocumentAnchor'
 import { MarkdownImageOcr } from './MarkdownImageOcr'
 import { YouTubeTimestampPreviewLink } from './MarkdownYouTubeTimestampPreviewLink'
 import { normalizeSvgDataUriForImg } from './markdownSvgDataUri'
@@ -472,19 +473,6 @@ export const renderInlineTokens = (tokens: Token[] | undefined, opts: InlineRend
       const link = t as unknown as TokensLink
       const href = isSafeHref(link.href) ? resolveHref(link.href, activeDocumentPath) : ''
       const anchor = buildAnchorAttrs(href)
-      const rawHashHref = (() => {
-        if (!href.startsWith('#')) return href
-        const raw = href.slice(1)
-        const decoded = (() => {
-          try {
-            return decodeURIComponent(raw)
-          } catch {
-            return raw
-          }
-        })()
-        return decoded.startsWith('^') ? `#${decoded}` : href
-      })()
-      const enforceRawHashCaretHref = rawHashHref.startsWith('#^')
       const preview = buildYouTubeTimestampPreviewDescriptor(href)
       if (preview) {
         return (
@@ -494,27 +482,9 @@ export const renderInlineTokens = (tokens: Token[] | undefined, opts: InlineRend
         )
       }
       return (
-        <a
-          key={key}
-          href={href || undefined}
-          target={anchor.target}
-          rel={anchor.rel}
-          className={anchor.className}
-          ref={
-            enforceRawHashCaretHref
-              ? (el) => {
-                  if (!el) return
-                  try {
-                    el.setAttribute('href', rawHashHref)
-                  } catch {
-                    void 0
-                  }
-                }
-              : undefined
-          }
-        >
+        <MarkdownDocumentAnchor key={key} href={href} sourceHref={link.href} anchor={anchor}>
           {renderTokens(link.tokens, true)}
-        </a>
+        </MarkdownDocumentAnchor>
       )
     }
     if (tt.type === 'image') {

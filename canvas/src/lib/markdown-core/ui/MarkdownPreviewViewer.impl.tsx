@@ -13,13 +13,10 @@ import {
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { UI_COPY } from '@/lib/config'
-import { normalizeLooseKey, parseMarkdownWikiHref } from 'grph-shared/markdown/wikiLinks'
+import { MarkdownDocumentLinksContext } from '@/features/markdown-explorer/documentLinksContext'
 import type { MarkdownSourceFilesPanelIntegration } from '@/features/markdown/ui/markdownSourceFilesPanelTypes'
 import { useMarkdownExplorerControls } from '@/features/markdown/ui/useMarkdownExplorerControls'
 import { encodeUtf8ToBase64 } from '@/features/markdown/markdownRoundTrip'
-import {
-  writeBrowserLocationHash,
-} from '@/lib/browser/hashChangeEvents'
 import {
   buildMarkdownVariableSsotAnchorId,
 } from '@/features/markdown/ui/markdownVariableReferences'
@@ -34,6 +31,7 @@ import {
 } from './markdownPreviewViewerMode'
 import { useMarkdownVariablePreviewSource } from './markdownInlineVariableMediaPreview'
 import { MarkdownPreviewScrollSurface } from './MarkdownPreviewScrollSurface'
+import { followMarkdownDocumentLink } from './markdownDocumentLinkDom'
 const WorkspaceSourceTranscript = React.lazy(() => import('@/features/video-agent/WorkspaceSourceTranscript'))
 const MARKDOWN_INLINE_EMBED_MAX_CHARS = 120_000
 const MARKDOWN_VARIABLE_SSOT_SCAN_MAX_CHARS = 120_000
@@ -265,55 +263,13 @@ export function MarkdownPreviewViewer(props: MarkdownPreviewViewerProps) {
     }
   }, [onTocSelect])
 
-  const handleWikiLinkNavigate = React.useCallback(
-    (href: string): boolean => {
-      const parsed = parseMarkdownWikiHref(href)
-      if (!parsed) return false
-      const list = Array.isArray(sourceFiles) ? sourceFiles : []
-      if (!list.length || typeof onSourceFileSelect !== 'function') return false
+  const documentLinks = React.useContext(MarkdownDocumentLinksContext)
+  // Capture runs before a block opens its inline editor on the same click.
+  const handleClickCapture = React.useCallback((event: React.MouseEvent<HTMLElement>) => {
+    if (!markdownCardPreviewMode) followMarkdownDocumentLink(event, documentLinks)
+  }, [documentLinks, markdownCardPreviewMode])
 
-      const docKeyNorm = normalizeLooseKey(parsed.docKey)
-      if (!docKeyNorm) return false
-
-      const findMatch = (): { id: string; name: string } | null => {
-        for (const f of list) {
-          const name = String(f?.name || '')
-          const base = name.replace(/\\/g, '/').split('/').pop() || name
-          const baseNoExt = base.replace(/\.(md|markdown)$/i, '')
-          const candidates = [
-            normalizeLooseKey(baseNoExt),
-            normalizeLooseKey(base),
-            normalizeLooseKey(name.replace(/\.(md|markdown)$/i, '')),
-          ]
-          if (candidates.some(c => c && c === docKeyNorm)) {
-            const id = String(f?.id || '')
-            if (!id) continue
-            return { id, name }
-          }
-        }
-        return null
-      }
-
-      const match = findMatch()
-      if (!match) return false
-
-      try {
-        onSourceFileSelect(match.id)
-      } catch {
-        return false
-      }
-
-      const anchorId = parsed.anchorId
-      if (anchorId) {
-        writeBrowserLocationHash(`#${encodeURIComponent(anchorId)}`)
-      }
-
-      return true
-    },
-    [onSourceFileSelect, sourceFiles],
-  )
-
-  const handleClickWithWikiLinks = React.useCallback(
+  const handleVariableClick = React.useCallback(
     (event: React.MouseEvent<HTMLElement>) => {
       try {
         const target = event.target as Element | null
@@ -328,19 +284,12 @@ export function MarkdownPreviewViewer(props: MarkdownPreviewViewerProps) {
             return
           }
         }
-        const anchor = target ? target.closest('a') : null
-        const href = anchor?.getAttribute('href') || ''
-        if (href && href.startsWith('#') && handleWikiLinkNavigate(href)) {
-          event.preventDefault()
-          event.stopPropagation()
-          return
-        }
       } catch {
         void 0
       }
       onClick(event)
     },
-    [handleWikiLinkNavigate, onClick, onShowInEditor, variableSsotByKey],
+    [onClick, onShowInEditor, variableSsotByKey],
   )
 
   const visibleTokens = React.useMemo(() => {
@@ -513,7 +462,8 @@ export function MarkdownPreviewViewer(props: MarkdownPreviewViewerProps) {
       markdownTextHighlight={markdownTextHighlight}
       markdownCardPreviewMode={markdownCardPreviewMode}
       onScroll={onScroll}
-      onClick={handleClickWithWikiLinks}
+      onClick={handleVariableClick}
+      onClickCapture={handleClickCapture}
       onDoubleClick={onDoubleClick}
       style={getMarkdownPreviewScrollStyle(scrollClass, stickyHeadingScrollPaddingTopPx)}
       className={[

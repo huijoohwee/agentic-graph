@@ -70,6 +70,7 @@ export const readFastInlineMarkdownDraft = (
       const href = String(element.getAttribute('href') || '').trim()
       if (!href) return serializeChildren(element)
       const label = serializeChildren(element)
+      if (label === href && /^https?:/i.test(href)) return href
       return label == null ? null : `[${label}](${href})`
     }
     if (tag === 'div' || tag === 'p' || tag === 'section') {

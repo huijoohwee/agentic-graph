@@ -9,11 +9,12 @@ export type ParsedWikiLink = {
   label: string
 }
 
+/** Letters and digits of any script, so names outside ASCII keep a usable key. */
 export const normalizeLooseKey = (value: string): string =>
   String(value || '')
-    .trim()
+    .normalize('NFKC')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '')
 
 export const buildMarkdownWikiHref = (docKey: string, anchorId?: string | null): string => {
   const doc = String(docKey || '').trim()
@@ -215,6 +216,28 @@ export const replaceWikiLinksInMarkdown = (markdownText: string): string => {
   }
 
   return out.join('\n')
+}
+
+const RENDERED_WIKI_LINK_RE = /\[((?:[^[\]\\]|\\.)*)\]\((#md-wiki:[^)\s]+)\)/g
+
+/**
+ * Inverse of `replaceWikiLinksInMarkdown` for text serialized from a rendered surface.
+ * Links still present in `sourceText` return byte for byte; relabelled ones keep their target.
+ */
+export const restoreWikiLinkSource = (markdownText: string, sourceText: string): string => {
+  let out = String(markdownText || '')
+  if (!out.includes('](#')) return out
+  for (const { raw } of extractWikiLinksFromMarkdown(sourceText)) {
+    const rendered = replaceWikiLinksInMarkdown(raw)
+    if (!sourceText.includes(rendered)) out = out.split(rendered).join(raw)
+  }
+  return out.replace(RENDERED_WIKI_LINK_RE, (rendered: string, label: string, href: string) => {
+    const target = parseMarkdownWikiHref(href)
+    if (!target) return rendered
+    if (!target.anchorId) return label === target.docKey ? `[[${label}]]` : `[[${target.docKey}|${label}]]`
+    if (label === target.anchorId || slugify(label) === target.anchorId) return `[[${target.docKey}#${label}]]`
+    return `[[${target.docKey}#${target.anchorId}|${label}]]`
+  })
 }
 
 export const injectMarkdownBlockAnchorIds = (markdownText: string): string => {

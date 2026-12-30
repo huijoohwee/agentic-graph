@@ -18,6 +18,7 @@ import {
 } from '@/features/agentic-os/agenticOsInvocationChips'
 import { splitInvocationTokenSegments } from '@/lib/markdown/invocationTokens'
 import { DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS } from '@/lib/ui/designSystemInlineChip'
+import { restoreSourceHrefsInPlace } from './markdownDocumentLinkDom'
 
 const INLINE_MEDIA_EDIT_TOKEN_ATTR = 'data-kg-inline-media-edit-token'
 const INLINE_MEDIA_EDIT_MARKDOWN_ATTR = 'data-kg-inline-media-markdown'
@@ -289,6 +290,7 @@ export const prepareRenderedParagraphEditHtml = (html: string): string => {
 }
 
 export const restoreInlineMediaEditTokensInPlace = (root: HTMLElement): void => {
+  restoreSourceHrefsInPlace(root)
   const tokens = Array.from(root.querySelectorAll(`[${INLINE_MEDIA_EDIT_TOKEN_ATTR}="1"]`)) as HTMLElement[]
   tokens.forEach(token => {
     const markdown = String(token.getAttribute(INLINE_MEDIA_EDIT_MARKDOWN_ATTR) || '').trim()

@@ -169,7 +169,7 @@ async function openCrawlMarkdownRequest(
 async function handleLocalDeepLink(
   relativePath: string,
   pushUiToast: PushUiToast,
-  options: { applyToGraph: boolean },
+  options: { applyToGraph: boolean; isCurrentIntent: () => boolean },
 ): Promise<void> {
   const toastId = 'deep-link:doc-local'
   pushUiToast({ id: toastId, kind: 'neutral', message: 'Opening document…', ttlMs: null, dismissible: false })
@@ -196,6 +196,8 @@ async function handleLocalDeepLink(
     const targetPath = normalizeWorkspacePath(relativePath)
     const entries = await fs.listEntries()
     const entry = entries.find(e => e.path === targetPath)
+    // The reader opened another page while this one was still loading.
+    if (!options.isCurrentIntent()) return
 
     if (!entry || entry.kind !== 'file') {
       clearRetainedLocalDocDeepLinkPath()
@@ -268,6 +270,7 @@ async function handleLocalDeepLink(
       dismissible: false,
     })
   } catch (err) {
+    if (!options.isCurrentIntent()) throw err
     clearRetainedLocalDocDeepLinkPath()
     const message = err instanceof Error ? err.message : 'Failed to open document'
     pushUiToast({ id: toastId, kind: 'error', message, ttlMs: 5000, dismissible: true })
@@ -568,10 +571,17 @@ export function CanvasDocDeepLinkRuntime(props: { search: string }) {
     if (link.kind === 'local') {
       void runRemoteDeepLinkImportLifecycle(documentDeepLinkImports, intentKey, {
         prepareDocument: async () => link.relativePath,
-        commitDocument: relativePath => handleLocalDeepLink(relativePath, pushUiToast, { applyToGraph: previewRequested }),
+        commitDocument: relativePath => handleLocalDeepLink(relativePath, pushUiToast, {
+          applyToGraph: previewRequested,
+          isCurrentIntent: () => readCurrentIntentKey() === intentKey,
+        }),
         readCurrentIntentKey,
         completeIntent: completeCurrentDocumentIntent,
         reportError: failCurrentDocumentIntent,
+        cancelIntent: () => {
+          useGraphStore.getState().dismissUiToast('deep-link:doc-local')
+          clearSourceFilesDocumentIntent(intentKey)
+        },
       })
     } else {
       void importRemoteDeepLinkOnce(intentKey, currentSearch, link, pushUiToast)

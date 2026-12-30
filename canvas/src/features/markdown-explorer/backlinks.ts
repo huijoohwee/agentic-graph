@@ -1,5 +1,6 @@
 import type { WorkspaceBacklink, WorkspaceEntry, WorkspacePath } from '@/features/workspace-fs/types'
-import { workspaceBasename, workspaceStem } from '@/features/workspace-fs/path'
+import { normalizeWorkspacePath } from '@/features/workspace-fs/path'
+import { buildWorkspaceDocumentLinkIndex, extractMarkdownDocumentLinks, resolveWorkspaceDocumentLink } from './documentLinks'
 
 type BacklinkEntryLike = Pick<WorkspaceEntry, 'path' | 'kind' | 'name' | 'text'>
 
@@ -9,65 +10,27 @@ export type WorkspaceBacklinkSourceSummary = {
   count: number
 }
 
-function collectBacklinkReferences(args: {
-  activePath?: WorkspacePath | null
-  targetDocKey?: string | null
-}): string[] {
-  const rawRefs = [
-    String(args.activePath || '').trim(),
-    String(args.targetDocKey || '').trim(),
-  ].filter(Boolean)
-  if (rawRefs.length === 0) return []
-
-  const refs = new Set<string>()
-  for (const ref of rawRefs) {
-    refs.add(ref)
-    const base = workspaceBasename(ref)
-    const stem = workspaceStem(ref)
-    if (base) refs.add(base)
-    if (stem) refs.add(stem)
-  }
-  return [...refs]
-}
-
+/** Lines that link to one document, resolved exactly as the Viewer opens them. */
 export function computeWorkspaceBacklinks(args: {
   activePath?: WorkspacePath | null
   targetDocKey?: string | null
   entries: ReadonlyArray<BacklinkEntryLike>
 }): WorkspaceBacklink[] {
-  const activePath = String(args.activePath || '').trim()
-  const targetDocKey = String(args.targetDocKey || '').trim()
-  const references = collectBacklinkReferences({ activePath, targetDocKey })
-  if (references.length === 0) return []
-
-  const markdownLinkNeedles = references.map(ref => `](${ref})`)
-  const wikiNeedles = references.map(ref => `[[${ref}]]`)
+  const requested = String(args.activePath || args.targetDocKey || '').trim()
+  if (!requested) return []
+  const target = normalizeWorkspacePath(requested)
+  const files = (args.entries || []).filter(entry => entry?.kind === 'file')
+  const index = buildWorkspaceDocumentLinkIndex([target, ...files.map(entry => entry.path)])
   const out: WorkspaceBacklink[] = []
-
-  for (const entry of args.entries || []) {
-    if (!entry || entry.kind !== 'file') continue
-    const entryPath = String(entry.path || '').trim()
-    const entryName = String(entry.name || '').trim()
-    if (activePath && entryPath === activePath) continue
-    if (!activePath && targetDocKey && (entryName === targetDocKey || entryPath === targetDocKey)) continue
-    const text = String(entry.text ?? '')
-    if (!text) continue
-    const mightMatch =
-      markdownLinkNeedles.some(needle => text.includes(needle))
-      || wikiNeedles.some(needle => text.includes(needle))
-    if (!mightMatch) continue
-
-    const lines = text.split(/\r?\n/)
-    for (let i = 0; i < lines.length; i += 1) {
-      const lineText = lines[i]
-      if (!lineText) continue
-      if (markdownLinkNeedles.some(needle => lineText.includes(needle))) {
-        out.push({ fromPath: entryPath, line: i + 1, lineText })
-        continue
-      }
-      if (wikiNeedles.some(needle => lineText.includes(needle))) {
-        out.push({ fromPath: entryPath, line: i + 1, lineText })
-      }
+  for (const entry of files) {
+    if (normalizeWorkspacePath(entry.path) === target) continue
+    let lastLine = 0
+    for (const { line, lineText, href } of extractMarkdownDocumentLinks(String(entry.text ?? ''))) {
+      if (line === lastLine) continue
+      const link = resolveWorkspaceDocumentLink(index, href, entry.path)
+      if (link?.kind !== 'document' || link.path !== target) continue
+      lastLine = line
+      out.push({ fromPath: entry.path, line, lineText })
     }
   }
   return out

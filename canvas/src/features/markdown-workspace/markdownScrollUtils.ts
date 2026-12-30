@@ -88,7 +88,7 @@ export function scrollToLineInViewer(
   }
 }
 
-function readViewerScrollPaddingTopPx(viewer: HTMLElement): number {
+export function readViewerScrollPaddingTopPx(viewer: HTMLElement): number {
   const parsePx = (raw: string): number => {
     const v = Number.parseFloat(String(raw || '').trim())
     if (!Number.isFinite(v)) return 0

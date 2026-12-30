@@ -14,6 +14,7 @@ type UseInitialWorkspacePaneVisibilityArgs = {
   webpageView?: WebpageViewMode | null
   workspaceEditorOverlayOpen: boolean
   workspaceEditorSurfaceActive?: boolean
+  linkedDocumentKeys?: ReadonlySet<string>
   setSplitPaneVisibility: React.Dispatch<React.SetStateAction<MarkdownWorkspacePaneVisibility>>
 }
 
@@ -70,6 +71,9 @@ export function useInitialWorkspacePaneVisibility(args: UseInitialWorkspacePaneV
     if (appliedPresetKeyRef.current !== presetKey) {
       appliedPresetKeyRef.current = presetKey
       previousWebpageViewRef.current = webpageView
+      if (documentPanePreset === 'markdown' && !webpageView && !args.modelAssetFormat
+        && args.linkedDocumentKeys?.has(args.activeDocumentKey || '')
+        && (args.splitPaneVisibility.viewer || args.splitPaneVisibility.markdown)) return
       const initialVisibility = resolveMarkdownWorkspaceInitialPaneVisibility({
         activeDocumentKey: args.activeDocumentKey,
         modelAssetFormat: args.modelAssetFormat,
@@ -103,6 +107,7 @@ export function useInitialWorkspacePaneVisibility(args: UseInitialWorkspacePaneV
   }, [
     args.activeDocumentKey,
     args.modelAssetFormat,
+    args.linkedDocumentKeys,
     args.setSplitPaneVisibility,
     args.splitPaneVisibility.python,
     args.splitPaneVisibility.block,

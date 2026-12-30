@@ -31,7 +31,7 @@ test('Explorer reveal saves the current selected document and reports failure wi
       folderModeContract: 'sitemap', setFolderModeContract: () => {}, activePath, activeText, selectionPath: entry.path,
       selectionEntryKind: entry.kind, setActivePathSafe: forbidden, setSelectionPathSafe: forbidden, setSelectionSource: forbidden,
       setExpandedPaths: () => {}, resolveFolderContractDocPath: () => entry.path, pickFolderContractTargetPath: () => null,
-      revealLineInEditor: () => {}, setStatusWithAutoClear: s => statuses.push(s), setStatusError: s => statuses.push(s) })
+      setStatusWithAutoClear: s => statuses.push(s), setStatusError: s => statuses.push(s) })
     reveal = buildMarkdownFileTreeContextMenuItems({ entry, copyToClipboard: async () => false, closeContextMenu: () => {},
       onRevealInFinder: path => { pending = shell.revealInFinder(path) } }).find(item => item.key === 'reveal')!.onSelect
     return null

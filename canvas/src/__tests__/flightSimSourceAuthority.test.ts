@@ -358,7 +358,7 @@ test('explicit document departure releases Flight before its source commit and r
           return selection
         },
         setSelectionSource: noop, setExpandedPaths: noop, resolveFolderContractDocPath: value => value,
-        pickFolderContractTargetPath: () => null, revealLineInEditor: noop, setStatusError, setStatusWithAutoClear: noop })
+        pickFolderContractTargetPath: () => null, setStatusError, setStatusWithAutoClear: noop })
       selectFile = shell.onSelectFile
       selectFolder = shell.onSelectFolder
       return React.createElement(FlightSimRunReadyDemoRuntime)

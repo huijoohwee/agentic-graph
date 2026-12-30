@@ -52,7 +52,6 @@ export async function testMarkdownWorkspaceViewShellFileSelectionClearsCanvasSel
         setExpandedPaths,
         resolveFolderContractDocPath: folderPath => folderPath,
         pickFolderContractTargetPath: path => path === '/repo' ? '/repo/repo.sitemap.md' : null,
-        revealLineInEditor: () => {},
         setStatusWithAutoClear: () => {},
       setStatusError: () => {},
       })
@@ -159,7 +158,6 @@ export async function testMarkdownWorkspaceViewShellKeepsYoutubeFormatOutOfSourc
         setExpandedPaths,
         resolveFolderContractDocPath: folderPath => folderPath,
         pickFolderContractTargetPath: () => null,
-        revealLineInEditor: () => {},
         setStatusWithAutoClear: () => {},
       setStatusError: () => {},
       })
@@ -231,7 +229,6 @@ export async function testMarkdownWorkspaceViewShellShowsFrontmatterWarningBadge
         setExpandedPaths,
         resolveFolderContractDocPath: folderPath => folderPath,
         pickFolderContractTargetPath: () => null,
-        revealLineInEditor: () => {},
         setStatusWithAutoClear: () => {},
       setStatusError: () => {},
       })
@@ -299,7 +296,6 @@ export async function testMarkdownWorkspaceViewShellSuppressesYamlBadgeForLiveSt
         setExpandedPaths: () => {},
         resolveFolderContractDocPath: folderPath => folderPath,
         pickFolderContractTargetPath: () => null,
-        revealLineInEditor: () => {},
         setStatusWithAutoClear: () => {},
       setStatusError: () => {},
         streamingWorkspacePath: entry.path,

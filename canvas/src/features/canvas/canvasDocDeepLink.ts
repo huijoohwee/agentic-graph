@@ -197,6 +197,17 @@ export function clearRetainedLocalDocDeepLinkPath(): void {
 
 let mirroredSelection: { entry: object; path: string } | null = null
 
+/** Keeps the open document behind Back before a followed link replaces it in the address bar. */
+export function pushLocalDocHistoryEntry(): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.history.pushState({ ...window.history.state }, '')
+    if (mirroredSelection) mirroredSelection = { ...mirroredSelection, entry: window.history.state }
+  } catch {
+    void 0
+  }
+}
+
 export function setLocalDocDeepLinkPath(relativePath: string | null): void {
   if (typeof window === 'undefined') return
   try {

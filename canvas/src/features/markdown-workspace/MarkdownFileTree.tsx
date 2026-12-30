@@ -233,7 +233,7 @@ export const MarkdownFileTree = React.memo(function MarkdownFileTree(props: {
           <ul className="mt-1 list-disc pl-5">
             <li>Select a file in SOURCE FILES to load it into the editor.</li>
             <li>Headings show up in TOC.</li>
-            <li>Wikilinks like <span className={UI_THEME_TOKENS.text.primary}>[[SomePage]]</span> create backlinks.</li>
+            <li>Wikilinks like <span className={UI_THEME_TOKENS.text.primary}>[[SomePage]]</span> open that page and create backlinks.</li>
           </ul>
           <h4 className={`mt-2 ${panelTypography.microLabelClass} font-semibold tracking-normal uppercase ${UI_THEME_TOKENS.text.secondary}`}>Notes</h4>
           <p className="mt-1">This workspace is stored locally in your browser.</p>
