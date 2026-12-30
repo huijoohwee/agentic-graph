@@ -53,9 +53,20 @@ async function fixture(t: test.TestContext) {
     saved.set(key, Object.getOwnPropertyDescriptor(globalThis, key))
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
   }
+  const nodeFetch = fetch
+  const NodeAbortController = AbortController
   for (const key of ['window', 'document', 'navigator', 'localStorage', 'sessionStorage', 'Option', 'AbortController']) {
     set(key, key === 'window' ? dom.window : (dom.window as unknown as Record<string, unknown>)[key])
   }
+  // The panel gives one signal to DOM listeners and to fetch. A browser has one AbortSignal; Node's fetch accepts only its own.
+  set('fetch', (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const { signal } = init
+    if (!signal) return nodeFetch(input, init)
+    const bridge = new NodeAbortController()
+    if (signal.aborted) bridge.abort()
+    else signal.addEventListener('abort', () => bridge.abort(), { once: true })
+    return nodeFetch(input, { ...init, signal: bridge.signal })
+  })
   const locks = new Set<string>()
   const tools = new Map<string, unknown>()
   Object.defineProperty(dom.window.document, 'modelContext', { value: {
