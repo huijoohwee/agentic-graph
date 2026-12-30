@@ -25,19 +25,18 @@ type GeoPanelValueCellProps = {
   className?: string
 }
 
-const GeoPanelTypeIconRenderContext = React.createContext<GeoPanelTypeIconRenderer | null>(null)
+// The host supplies the browser component so importing the Geo package stays safe in Node.
+export type GeoPanelRenderers = {
+  Section: React.ComponentType<{ title: string; headingAs: 'h4'; defaultCollapsed: boolean; children: React.ReactNode }>
+  renderTypeIcon?: GeoPanelTypeIconRenderer
+}
+const GeoPanelRenderContext = React.createContext<GeoPanelRenderers | null>(null)
 
 export const GEOSPATIAL_PANEL_ROOT_CLASS_NAME = `h-full w-full ${UI_THEME_TOKENS.text.primary}`
 
-export function GeoPanelTypeIconProvider(props: {
-  children: React.ReactNode
-  renderTypeIcon?: GeoPanelTypeIconRenderer
-}): React.ReactElement {
-  return (
-    <GeoPanelTypeIconRenderContext.Provider value={props.renderTypeIcon || null}>
-      {props.children}
-    </GeoPanelTypeIconRenderContext.Provider>
-  )
+export function GeoPanelProvider({ children, Section, renderTypeIcon }: React.PropsWithChildren<GeoPanelRenderers>) {
+  const renderers = React.useMemo(() => ({ Section, renderTypeIcon }), [Section, renderTypeIcon])
+  return <GeoPanelRenderContext.Provider value={renderers}>{children}</GeoPanelRenderContext.Provider>
 }
 
 export function GeoPanelValueCell({ children, className }: GeoPanelValueCellProps): React.ReactElement {
@@ -59,7 +58,7 @@ export function GeoPanelKtvRow(props: GeoPanelKtvRowProps): React.ReactElement {
     isActive = false,
     align = 'center',
   } = props
-  const renderTypeIcon = React.useContext(GeoPanelTypeIconRenderContext)
+  const renderTypeIcon = React.useContext(GeoPanelRenderContext)?.renderTypeIcon
   const activeClass = isActive ? UI_THEME_TOKENS.table.rowSelected : UI_THEME_TOKENS.table.rowHoverHighlight
   const renderedTypeNode = React.useMemo(() => {
     if (!renderTypeIcon || typeof typeNode !== 'string') return typeNode
@@ -75,12 +74,11 @@ export function GeoPanelKtvRow(props: GeoPanelKtvRowProps): React.ReactElement {
 
 export function GeoPanelSection(props: GeoPanelSectionProps): React.ReactElement {
   const { title, children } = props
-  return (
-    <section className="agentic-panel-section" data-agentic-flush-top="false" aria-label={`Geo ${title}`}>
-      <header className="agentic-panel-section-header"><h3 className="agentic-panel-section-title">{title}</h3></header>
-      <section aria-label={`${title} settings`}>{children}</section>
-    </section>
-  )
+  const Section = React.useContext(GeoPanelRenderContext)?.Section
+  if (!Section) throw new Error('GeoPanelSection requires a panel host')
+  return <Section headingAs="h4" title={title} defaultCollapsed={false}>
+    <section aria-label={`${title} settings`}>{children}</section>
+  </Section>
 }
 
 export const buildGeoPanelButtonClassName = (selected = false, disabled = false): string => [

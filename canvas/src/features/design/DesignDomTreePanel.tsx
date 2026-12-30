@@ -1,3 +1,4 @@
+import { SettingsSectionHeader } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { Search, Target } from 'lucide-react'
@@ -188,14 +189,12 @@ export default function DesignDomTreePanel({ active }: { active: boolean }) {
 
   return (
     <section className={cn(UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME, UI_THEME_TOKENS.panel.bg)} aria-label="DOM Tree" data-main-panel-no-drag="true">
-      <header className="agentic-panel-section-header" aria-label="DOM Tree header">
-        <h3 className="agentic-panel-section-title">DOM Tree</h3>
-        <span className={cn('text-xs font-mono', UI_THEME_TOKENS.text.tertiary)}>
-          {hasLayout ? Object.keys(designRendererGraphNodesById || {}).length : 0}
-        </span>
+      <SettingsSectionHeader headingAs="h3" ariaLabel="DOM Tree header"
+        title="DOM Tree" actions={<>
+        <output>{hasLayout ? Object.keys(designRendererGraphNodesById || {}).length : 0}</output>
         <button
           type="button"
-          className={cn('App-toolbar__btn ml-auto', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
+          className="agentic-toolbar-item" data-icon-only=""
           onClick={() => dispatchRuntimeFitToViewSoon()}
           title="Fit"
           aria-label="Fit"
@@ -203,7 +202,7 @@ export default function DesignDomTreePanel({ active }: { active: boolean }) {
         >
           <Target className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
         </button>
-      </header>
+      </>} />
 
       {!hasLayout ? (
         <p className="agentic-panel-section-description">

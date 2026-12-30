@@ -302,7 +302,6 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
         headingAs="h3"
         title={RENDER_PANEL_SECTION_COPY.presetsAndTuning.title}
         toolbarAligned
-        headerClassName="z-20"
         {...disclosure('presets')}
       >
         <p className="agentic-panel-section-description">{RENDER_PANEL_SECTION_COPY.presetsAndTuning.descriptionShort}</p>

@@ -33,10 +33,8 @@ function useRendererPreference(key: LsStorageKey, initial: boolean, id: RenderSe
   return [collapsed, update]
 }
 
-/** Graph owns the preference keys and the sections available in each renderer. */
-export function useRendererPanelState({ source, radar, flowchart, design, topology }: {
-  source: RenderSectionToggleSource; tuning: boolean; radar: boolean; flowchart: boolean; design: boolean; topology?: boolean
-}) {
+/** Keep Graph-specific preference keys and analytics separate from group disclosure. */
+export function useRendererPanelState(source: RenderSectionToggleSource) {
   const sections = {
     links: useRendererPreference(LS_KEYS.renderThreeLinksCollapsed, false, 'threeLinks', source),
     layout: useRendererPreference(LS_KEYS.renderThreeLayoutCollapsed, false, 'threeLayout', source),
@@ -56,22 +54,11 @@ export function useRendererPanelState({ source, radar, flowchart, design, topolo
     richMedia: useState(false),
     topology: useState(false),
   }
-  const visible = [sections.appearance, sections.presets, sections.mediaNodes, sections.codebaseIndex, sections.edgeTypes, sections.richMedia]
-  if (topology) visible.push(sections.topology)
-  if (radar) visible.push(sections.radar)
-  if (flowchart) visible.push(sections.flowchart)
-  if (design) visible.push(sections.design)
-  // A section may become available after asynchronous renderer or graph hydration.
-  // Apply the action to every owned preference, including currently hidden sections.
-  const affected = Object.values(sections)
-  const setAll = (collapsed: boolean) => {
-    for (const [current, set] of affected) if (current !== collapsed) set(collapsed)
-  }
   const disclosure = (key: keyof typeof sections) => {
     const [collapsed, onToggle] = sections[key]
     return { collapsed, onToggle }
   }
-  return { allCollapsed: visible.every(([collapsed]) => collapsed), setAll, disclosure }
+  return disclosure
 }
 
-export type RendererSectionDisclosure = ReturnType<typeof useRendererPanelState>['disclosure']
+export type RendererSectionDisclosure = ReturnType<typeof useRendererPanelState>

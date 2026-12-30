@@ -1,3 +1,4 @@
+import { SettingsSectionHeader } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { ChevronDown, ChevronUp, Eye, EyeOff, Focus, Layers, Search, Target } from 'lucide-react'
@@ -151,12 +152,65 @@ export default function DesignLayersPanel({ active }: { active: boolean }) {
     [active, selectNode, setSelectionSource],
   )
 
+  const actions = active && (
+    <>
+      <output>{visibleCount}/{nodes.length}</output>
+      <button
+        type="button"
+        className="agentic-toolbar-item" data-icon-only=""
+        onClick={() => dispatchRuntimeFitToViewSoon()}
+        title={UI_LABELS.fitToView}
+        aria-label={UI_LABELS.fitToView}
+      >
+        <Target className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
+      </button>
+      <button
+        type="button"
+        className="agentic-toolbar-item" data-icon-only=""
+        onClick={handleShowAll}
+        title={normalizedQuery ? `${UI_LABELS.showAll} (filtered)` : UI_LABELS.showAll}
+        aria-label={normalizedQuery ? `${UI_LABELS.showAll} (filtered)` : UI_LABELS.showAll}
+      >
+        <Eye className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
+      </button>
+      <button
+        type="button"
+        className="agentic-toolbar-item" data-icon-only=""
+        onClick={handleHideAll}
+        title={normalizedQuery ? `${UI_LABELS.hideAll} (filtered)` : UI_LABELS.hideAll}
+        aria-label={normalizedQuery ? `${UI_LABELS.hideAll} (filtered)` : UI_LABELS.hideAll}
+      >
+        <EyeOff className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
+      </button>
+      <button
+        type="button"
+        className="agentic-toolbar-item" data-icon-only=""
+        onClick={handleSoloSelected}
+        title="Solo selected"
+        aria-label="Solo selected"
+        disabled={!selectedNodeId}
+      >
+        <Focus className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
+      </button>
+    </>
+  )
+  const header = (
+    <SettingsSectionHeader
+      headingAs="h3"
+      ariaLabel="Design Layers header"
+      title={(
+        <span className="inline-flex items-center gap-[var(--agentic-control-padding-inline)]">
+          <Layers className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
+          {UI_LABELS.layerMode}
+        </span>
+      )}
+      actions={actions || undefined}
+    />
+  )
   if (!active) {
     return (
       <section className={cn(UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME, UI_THEME_TOKENS.panel.bg)} aria-label="Design Layers" data-main-panel-no-drag="true">
-        <header className="agentic-panel-section-header" aria-label="Design Layers header">
-          <h3 className="agentic-panel-section-title flex items-center gap-[var(--agentic-control-padding-inline)]"><Layers className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />{UI_LABELS.layerMode}</h3>
-        </header>
+        {header}
         <p className="agentic-panel-section-description">Switch to Design renderer to view layers.</p>
       </section>
     )
@@ -164,53 +218,7 @@ export default function DesignLayersPanel({ active }: { active: boolean }) {
 
   return (
     <section className={cn(UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME, UI_THEME_TOKENS.panel.bg)} aria-label="Design Layers" data-main-panel-no-drag="true">
-      <header className="agentic-panel-section-header" aria-label="Design Layers header">
-        <h3 className="agentic-panel-section-title flex items-center gap-[var(--agentic-control-padding-inline)]"><Layers className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />{UI_LABELS.layerMode}</h3>
-        <span className={cn('text-xs font-mono', UI_THEME_TOKENS.text.tertiary)}>
-          {visibleCount}/{nodes.length}
-        </span>
-        <button
-          type="button"
-          className={cn('App-toolbar__btn ml-auto', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
-          onClick={() => dispatchRuntimeFitToViewSoon()}
-          title={UI_LABELS.fitToView}
-          aria-label={UI_LABELS.fitToView}
-          disabled={!active}
-        >
-          <Target className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-        </button>
-        <button
-          type="button"
-          className={cn('App-toolbar__btn', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
-          onClick={handleShowAll}
-          title={normalizedQuery ? `${UI_LABELS.showAll} (filtered)` : UI_LABELS.showAll}
-          aria-label={normalizedQuery ? `${UI_LABELS.showAll} (filtered)` : UI_LABELS.showAll}
-          disabled={!active}
-        >
-          <Eye className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-        </button>
-        <button
-          type="button"
-          className={cn('App-toolbar__btn', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
-          onClick={handleHideAll}
-          title={normalizedQuery ? `${UI_LABELS.hideAll} (filtered)` : UI_LABELS.hideAll}
-          aria-label={normalizedQuery ? `${UI_LABELS.hideAll} (filtered)` : UI_LABELS.hideAll}
-          disabled={!active}
-        >
-          <EyeOff className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-        </button>
-        <button
-          type="button"
-          className={cn('App-toolbar__btn', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
-          onClick={handleSoloSelected}
-          title="Solo selected"
-          aria-label="Solo selected"
-          disabled={!active || !selectedNodeId}
-        >
-          <Focus className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-        </button>
-      </header>
-
+      {header}
       <label className="agentic-panel-section-content block" aria-label="Layers search">
         <span className={cn(panelTypography.microLabelClass, UI_THEME_TOKENS.text.secondary)}>{UI_LABELS.search}</span>
         <span className={cn(UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.border)}>

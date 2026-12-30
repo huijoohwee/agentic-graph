@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
@@ -19,7 +21,31 @@ function NestedSectionsFixture({ late = false }: { late?: boolean }) {
   </PanelDisclosureGroup>
 }
 
+function assertSharedPanelOwnership() {
+  const copiedChrome = /\bagentic-panel-(?:tab-header|section-(?:header|title|toggle)|expand-collapse-all)\b/
+  const controlOverride = /<(?:ExpandCollapseAllButton|CollapsibleSection|PanelDisclosure|SettingsSectionHeader)\b(?:[^>]|=>)*?\b(?:titleExpand|titleCollapse|headerClassName|summaryClassName|fontClassName|titleClassName)\s*=/
+  for (const root of ['src', '../gympgrph/src']) {
+    for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
+      if (file.includes('__tests__') || !/\.(tsx|css)$/.test(file)) continue
+      const text = readFileSync(join(root, file), 'utf8')
+      if (file.endsWith('.tsx')) {
+        assert.doesNotMatch(text, /className=(?:\{\s*)?["'`][^"'`]*\bagentic-panel-(?:tab-header|section-(?:header|title|toggle)|expand-collapse-all)\b/, file)
+        assert.doesNotMatch(text, controlOverride, file)
+        if (/^(?:features\/(?:panels|toolbar)\/|lib\/(?:panels|toolbar)\/)|FloatingPanel/.test(file)) {
+          assert.doesNotMatch(text, /<SettingsSectionHeader\b(?:[^>]|=>)*?\bactionsClassName\s*=/, file)
+        }
+      } else if (file !== 'styles/shared-ui-profile.css') {
+        // Excluding shared headings from global typography is intentional.
+        const css = text.replace(/:not\(:where\(\.agentic-panel-section-title, \.agentic-panel-title\)\)/g, '')
+        assert.doesNotMatch(css, copiedChrome, file)
+        assert.doesNotMatch(css, /--agentic-(?:panel-[\w-]+|heading-weight|row-height|toolbar-height|font-size-body)\s*:/, file)
+      }
+    }
+  }
+}
+
 export async function testFloatingPanelSectionHeadingsAndBulkToggle() {
+  assertSharedPanelOwnership()
   const { restore } = initJsdomHarness()
   const host = document.createElement('main')
   document.body.append(host)
@@ -58,6 +84,12 @@ export async function testFloatingPanelSectionHeadingsAndBulkToggle() {
       let stack = groups[0]!.parentElement!
       while (!stack.contains(groups[1]!)) stack = stack.parentElement!
       assert.doesNotMatch(stack.className, /(?:^|\s)(?:gap-(?!x-)|space-y-)\S+/, title)
+      if (title === 'Renderer') {
+        assert.deepEqual(groups.slice(0, 2).map(section => section.querySelector('h3')?.textContent), ['Graph topology', 'Appearance'])
+        assert.equal(stack.parentElement, host.querySelector('.agentic-panel-tab-body'), 'One grid item for contiguous renderer rows')
+        assert.ok(!stack.classList.contains('agentic-panel-tab-body'))
+        assert.equal(groups[0]!.querySelector('header')?.dataset.agenticSticky, 'true')
+      }
       await clickBulk('Expand All')
       assertSections(true)
       const sw = host.querySelector<HTMLButtonElement>('h3 button[aria-controls]')!

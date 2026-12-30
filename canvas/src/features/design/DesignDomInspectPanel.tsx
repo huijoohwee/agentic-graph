@@ -1,3 +1,4 @@
+import { SettingsSectionHeader } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { useShallow } from 'zustand/react/shallow'
@@ -146,12 +147,8 @@ export default function DesignDomInspectPanel({ active }: { active: boolean }) {
 
   return (
     <section className={cn(UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME, UI_THEME_TOKENS.panel.bg)} aria-label="Inspect" data-main-panel-no-drag="true">
-      <header className="agentic-panel-section-header" aria-label="Inspect header">
-        <h3 className="agentic-panel-section-title flex items-center gap-[var(--agentic-control-padding-inline)]"><FileCode className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />Inspect</h3>
-        <span className={cn('ml-auto text-xs font-mono', UI_THEME_TOKENS.text.tertiary)}>
-          {hasLayout ? coerceString(selectedNodeId) || '—' : '—'}
-        </span>
-      </header>
+      <SettingsSectionHeader headingAs="h3" ariaLabel="Inspect header"
+        title={<span className="inline-flex items-center gap-[var(--agentic-control-padding-inline)]"><FileCode className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />Inspect</span>} actions={<output>{hasLayout ? coerceString(selectedNodeId) || '—' : '—'}</output>} />
 
       {!hasLayout ? (
         <p className="agentic-panel-section-description">

@@ -64,9 +64,6 @@ const noopMainPanelSharedAction = () => void 0
 const DEFAULT_MAIN_PANEL_SHARED_ACTIONS: MainPanelSharedActions = {
   apply: noopMainPanelSharedAction,
   reset: noopMainPanelSharedAction,
-  collapseAll: noopMainPanelSharedAction,
-  expandAll: noopMainPanelSharedAction,
-  allCollapsed: true,
 }
 const MAIN_PANEL_SHARED_VIEW_BY_TAB: Record<
   SharedMainPanelTabKey,
@@ -385,13 +382,11 @@ export default function MainPanel({
                       allCollapsed={activeSharedActions.allCollapsed === true}
                       onExpandAll={activeSharedActions.expandAll}
                       onCollapseAll={activeSharedActions.collapseAll}
-                      titleExpand="Expand all sections"
-                      titleCollapse="Collapse all sections"
                     />
                   ) : undefined}
                 />}>
                   <section
-                    className={`h-full min-h-0 ${UI_THEME_TOKENS.text.secondary}`}
+                    className="h-full min-h-0"
                     data-kg-anchor={UI_ANCHORS.settingsPanel}
                   >
                     <React.Suspense fallback={null}>
@@ -418,7 +413,7 @@ export default function MainPanel({
         >
           {tab === 'research' && (
             <PanelDisclosureGroup group={researchSections.group}><MainPanelBody header={<PanelTabHeader title={activeTabMeta.label} actions={researchSections.hasSections ? <ExpandCollapseAllButton allCollapsed={researchSections.allCollapsed} onCollapseAll={researchSections.collapseAll} onExpandAll={researchSections.expandAll} /> : undefined} />}>
-              <section className={`h-full min-h-0 ${UI_THEME_TOKENS.text.secondary}`}>
+              <section className="h-full min-h-0">
                 <React.Suspense fallback={null}>
                   <ResearchCompilerViewLazy searchQuery={search} />
                 </React.Suspense>

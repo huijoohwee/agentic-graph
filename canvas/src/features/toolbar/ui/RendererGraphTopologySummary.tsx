@@ -247,7 +247,7 @@ export function RendererGraphTopologySummary({ graph, collapsed, onToggle, child
 
   return (
     <section aria-label="Graph topology">
-      <CollapsibleSection headingAs="h3" title="Graph topology" collapsed={collapsed} onToggle={onToggle} defaultCollapsed={false} stickyHeader={false} flushTop>
+      <CollapsibleSection headingAs="h3" title="Graph topology" collapsed={collapsed} onToggle={onToggle} defaultCollapsed={false} flushTop>
         {summary && <section className={RENDERER_GRAPH_TOPOLOGY_STATS_GRID_CLASS_NAME}>
           <SimpleKeyValueRow label="Nodes">{formatCount(summary.nodeCount)}</SimpleKeyValueRow>
           <SimpleKeyValueRow label="Edges">{formatCount(summary.edgeCount)}</SimpleKeyValueRow>

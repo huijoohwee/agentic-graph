@@ -3,7 +3,7 @@ import { closeFloatingPanel } from './panel-close-helpers.mjs'
 import { waitForMissionAsync } from './mission-card-face.mjs'
 import { BASE_FLOATING_PANEL_ROOT_SELECTOR } from './panel-close-helpers.mjs'
 
-const SETTINGS_BODY_CONTROL = '#main-panel-settings-panel button[aria-label="Expand all sections"], #main-panel-settings-panel button[aria-label="Collapse all sections"]'
+const SETTINGS_BODY_CONTROL = '#main-panel-settings-panel .agentic-panel-tab-header button.agentic-panel-expand-collapse-all'
 const MAIN_PANEL_SHELL = '[data-kg-main-panel-shell="true"]'
 
 /** Retry only read-only module readiness across navigation; dispatch the effect exactly once. */
@@ -25,7 +25,7 @@ async function installEntryObservation(page) {
       requestedMainPanelTabs: Array.from(document.querySelectorAll('[data-kg-main-panel-shell="true"]')).slice(0, 4)
         .map(shell => shell.getAttribute('data-kg-main-panel-requested-tab')),
       settingsSelected: document.querySelector('#main-panel-settings-tab')?.getAttribute('aria-selected'),
-      settingsBodyMounted: !!document.querySelector('#main-panel-settings-panel button[aria-label="Expand all sections"], #main-panel-settings-panel button[aria-label="Collapse all sections"]'),
+      settingsBodyMounted: !!document.querySelector('#main-panel-settings-panel .agentic-panel-tab-header button.agentic-panel-expand-collapse-all'),
       dashboardSelected: document.querySelector('#main-panel-dashboard-tab')?.getAttribute('aria-selected'),
       mainPanels: document.querySelectorAll('[aria-label="Main panel"]').length,
       dashboards: document.querySelectorAll('[data-renderer="dashboard"]').length,

@@ -462,7 +462,7 @@ export function assertPhase2(fixture: SourceFixture) {
     !designLayersPanelText.includes('UI_RESPONSIVE_DESIGN_PANEL_REORDER_ROW_CLASSNAME') ||
     designPanelTexts.some(text =>
       [
-        'agentic-panel-section-header',
+        '<SettingsSectionHeader',
         'agentic-panel-section-content',
         'UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME',
         'UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME',

@@ -11,15 +11,15 @@ async function openPanel(page, family) {
   const demo = page.getByRole('button', { name: 'Demo', exact: true })
   await demo.waitFor({ timeout: 3000 }).catch(() => {})
   if (await demo.isVisible()) await demo.click()
-  if (family !== 'bottom') {
-    await page.waitForFunction(family => {
-      const main = family === 'main'
-      if (document.querySelector(main ? '[aria-label="Main panel tabs"]' : '[data-kg-floating-panel-view-trigger]')) return true
-      window.dispatchEvent(new CustomEvent(main ? 'kg:mainPanelOpen' : 'kg:floatingPanelOpen', {
-        detail: { tab: main ? 'settings' : 'renderer', open: true },
-      }))
+  if (family === 'floating') {
+    await page.waitForFunction(() => window.__agenticGraphFloatingPanelBridge)
+    await page.waitForFunction(() => {
+      if ([...document.querySelectorAll('.agentic-panel-tab-header')].some(h => h.offsetWidth && h.textContent === 'Renderer')) return true
+      window.__agenticGraphFloatingPanelBridge?.openRendererPanel()
       return false
-    }, family)
+    }, null, { polling: 1200 })
+  } else if (family === 'main') {
+    await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
   }
   return family === 'floating'
     ? page.getByRole('tablist').filter({ has: page.locator('[data-kg-floating-panel-view-trigger]') })
@@ -49,13 +49,43 @@ function measure(tab) {
 }
 
 async function readClosedRowGeometry(owner, key) {
-  const bulk = owner.getByRole('button', { name: /^collapse all$/i })
-  if (await bulk.isVisible()) await bulk.click()
-  const selector = key === 'skillsCommands'
-    ? '.agentic-skills-group-section h3 button[aria-expanded="false"]'
-    : '[aria-label="Renderer settings"] h3 button[aria-expanded="false"]'
-  const rows = owner.locator(selector)
+  const bulk = owner.locator('button.agentic-panel-expand-collapse-all').first()
+  await bulk.waitFor()
+  if (await bulk.getAttribute('aria-label') === 'Collapse All') await bulk.click()
+  const scope = key === 'skillsCommands' ? '.agentic-skills-group-section' : '[aria-label="Renderer settings"]'
+  const rows = owner.locator(scope + ' h3 button.agentic-panel-section-toggle[aria-expanded="false"]:visible')
   await rows.nth(1).waitFor()
+  if (key === 'renderer') {
+    const result = await rows.evaluateAll(buttons => {
+      const panel = buttons[0].closest('.agentic-panel-tab-layout')
+      const header = panel.querySelector('.agentic-panel-tab-header')
+      const title = header.querySelector('h2')
+      const bulk = header.querySelector('button.agentic-panel-expand-collapse-all')
+      const measure = (header, title, button) => {
+        const text = document.createRange()
+        text.selectNodeContents(title)
+        const icon = button.querySelector('.agentic-disclosure-control')
+        const { fontSize, fontWeight, lineHeight, fontFamily, color } = getComputedStyle(title)
+        const { x, width, height } = icon.getBoundingClientRect()
+        const row = header.getBoundingClientRect()
+        return { fontSize, fontWeight, lineHeight, fontFamily, color, height: row.height,
+          x: row.x, width: row.width, text: Math.round(text.getBoundingClientRect().left),
+          icon: [x, width, height, getComputedStyle(icon.querySelector('svg')).color] }
+      }
+      return { reference: measure(header, title, bulk), rows: buttons.map((button, index) => {
+        const row = button.closest('header')
+        const preceding = index ? buttons[index - 1].closest('header') : header
+        const gap = row.getBoundingClientRect().top - preceding.getBoundingClientRect().bottom
+        return { name: button.textContent, gap, expected: parseFloat(getComputedStyle(row.parentElement).borderTopWidth),
+          style: measure(row, button.firstElementChild, button) }
+      }) }
+    })
+    assert.deepEqual(result.rows.slice(0, 2).map(row => row.name), ['Graph topology', 'Appearance'])
+    for (const row of result.rows) {
+      assert.deepEqual(row.style, result.reference, row.name)
+      assert.equal(row.gap, row.expected, row.name + ' must only have its own separator')
+    }
+  }
   return rows.evaluateAll(([first, second]) => {
     const body = first.closest('.agentic-skills-body,.agentic-panel-tab-body').getBoundingClientRect()
     const a = first.getBoundingClientRect(), b = second.getBoundingClientRect()
@@ -65,10 +95,10 @@ async function readClosedRowGeometry(owner, key) {
 }
 
 try {
-  for (const width of [1063, 390]) {
+  for (const width of [1017, 390]) {
     let reference, referenceRows
     for (const family of families) {
-      const page = await browser.newPage({ viewport: { width, height: 951 }, hasTouch: width === 390, colorScheme: width === 390 ? 'dark' : 'light' })
+      const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width === 390, colorScheme: width === 390 ? 'dark' : 'light' })
       const nav = await openPanel(page, family)
       await nav.waitFor()
       const tabs = nav.getByRole('tab')
@@ -85,7 +115,7 @@ try {
         assert.equal(await trigger.getAttribute('aria-selected'), 'true', key)
         const shell = nav.locator('xpath=ancestor::aside[1]')
         const owner = shell.locator('.agentic-panel-tab-layout:visible, .agentic-skills-catalog:visible').first()
-        await owner.locator('h2').first().waitFor()
+        await owner.locator('.agentic-panel-tab-header h2:visible,.agentic-skills-header h2:visible').first().waitFor({ timeout: 12000 })
         const result = await owner.evaluate(measure)
         assert(result.title && result.visible && result.fixed && result.overflow <= 1, JSON.stringify({ width, family, key, ...result }))
         if (key === 'skillsCommands') reference = result.layout

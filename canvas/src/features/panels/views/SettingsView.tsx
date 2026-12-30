@@ -71,6 +71,7 @@ export default function SettingsView({
   onRegisterActions,
   mode = 'all',
   precedingSections = false,
+  children,
 }: {
   searchQuery: string
   requestedAnchorId?: string
@@ -85,6 +86,7 @@ export default function SettingsView({
   }) => void
   mode?: SettingsViewMode
   precedingSections?: boolean
+  children?: (settings: React.ReactNode) => React.ReactNode
 }) {
   const sections = usePanelDisclosureGroup()
   const [baseActions, setBaseActions] = React.useState<Parameters<NonNullable<typeof onRegisterActions>>[0] | null>(null)
@@ -384,8 +386,8 @@ export default function SettingsView({
       />
     )
   }, [normalizedQuery, setValues, shouldRenderSourceFileManagementRows, values])
-  return (
-    <PanelDisclosureGroup group={sections.group}><article className="min-h-full flex flex-col space-y-0">
+  const settings = (
+    <article className="min-h-full flex flex-col space-y-0">
       <input
         ref={agenticOsLocalImportInputRef}
         type="file"
@@ -559,6 +561,9 @@ export default function SettingsView({
           )}
         </KeyTypeValueSectionStack>
       </section>
-    </article></PanelDisclosureGroup>
+    </article>
   )
+  return <PanelDisclosureGroup group={sections.group}>
+    {children ? children(settings) : settings}
+  </PanelDisclosureGroup>
 }

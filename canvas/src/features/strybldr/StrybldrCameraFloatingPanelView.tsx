@@ -55,8 +55,6 @@ export function StrybldrCameraFloatingPanelView({ children }: React.PropsWithChi
             allCollapsed={sections.allCollapsed}
             onExpandAll={sections.expandAll}
             onCollapseAll={sections.collapseAll}
-            titleExpand="Expand All Camera sections"
-            titleCollapse="Collapse All Camera sections"
           />}
       />
       <section className="agentic-panel-tab-body" data-kg-camera-catalog-layout="3d-for-xr-shared">
