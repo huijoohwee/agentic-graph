@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
@@ -62,8 +62,10 @@ export function validateExecutionPartitions(partitions, policy) {
   }
 }
 
+// The workflow's lookup step verifies the earlier run with GitHub, because these commands get no token. Here the
+// inputs only have to be the ones it verified, which needs no network.
 export async function sourcePlanReuse(partition, partitions, {
-  environment = process.env, verify, captureInputs = ownerInputDigest, log = console.log,
+  environment = process.env, evidence, captureInputs = ownerInputDigest, log = console.log,
 } = {}) {
   readExecutionPartition(partition === 'all' ? [] : [`--partition=${partition}`])
   const selected = Object.entries(partitions).filter(([name]) => partition === 'all' || name === partition)
@@ -72,12 +74,16 @@ export async function sourcePlanReuse(partition, partitions, {
   if (!directory || environment.GITHUB_ACTIONS !== 'true' || environment.GITHUB_EVENT_NAME !== 'push'
     || environment.GITHUB_REF !== 'refs/heads/main') return null
   try {
-    const runCiEvidence = verify ?? (await import('../node_modules/agentic-os/bin/agentic-os-ci-evidence.mjs')).runCiEvidence
-    return runCiEvidence(['verify', '--policy=.agentic-os-ci-source-evidence.json',
-      `--lookup=${path.join(directory, 'ci-evidence-lookup.json')}`,
-      `--evidence=${path.join(directory, 'protected-ci-evidence/evidence.json')}`,
-      `--output=${path.join(directory, `ci-source-reuse-${partition}.json`)}`],
+    const runCiEvidence = evidence ?? (await import('../node_modules/agentic-os/bin/agentic-os-ci-evidence.mjs')).runCiEvidence
+    const verified = JSON.parse(readFileSync(path.join(directory, 'ci-evidence-reuse.json'), 'utf8'))
+    const { inputDigest } = runCiEvidence(['capture', '--policy=.agentic-os-ci-source-evidence.json',
+      `--output=${path.join(directory, `ci-source-inputs-${partition}.json`)}`],
     { ...environment, AGENTIC_OS_CI_OWNER_INPUTS: await captureInputs() })
+    const current = /^[a-f0-9]{64}$/u.test(inputDigest ?? '') && verified.inputDigest === inputDigest
+    const decision = verified.reused === true && !current
+      ? { ...verified, reused: false, reason: 'inputs-changed-after-verification' } : verified
+    writeFileSync(path.join(directory, `ci-source-reuse-${partition}.json`), `${JSON.stringify(decision)}\n`, { flag: 'wx', mode: 0o600 })
+    return decision
   } catch {
     log('[agentic-graph] source reuse unavailable; executing original plan')
     return null

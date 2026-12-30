@@ -14,24 +14,40 @@ test('nonempty partitions retain independent immutable reuse decisions', async t
     GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/main' }
   const partitions = { standard: [['node', 'standard']], 'extended-123456789abc': [['node', 'browser']],
     'extended-abcdef123456': [] }
-  let captures = 0, verifications = 0
+  let captures = 0, comparisons = 0, inputDigest = 'a'.repeat(64)
+  const verified = { reused: true, inputDigest, runUrl: 'https://example.test/exact-run' }, record = join(directory, 'ci-evidence-reuse.json')
+  writeFileSync(record, JSON.stringify(verified))
+  const decisions = () => readdirSync(directory).filter(file => file.startsWith('ci-source-reuse-'))
   const options = { environment, log: () => {}, captureInputs: async () => { captures++; return 'exact-inputs' },
-    verify: (args, env) => {
-      verifications++
+    evidence: (args, env) => {
+      comparisons++
+      assert.equal(args[0], 'capture', 'the test step never asks the provider')
       assert.equal(env.AGENTIC_OS_CI_OWNER_INPUTS, 'exact-inputs')
-      const receipt = { reused: true, runUrl: 'https://example.test/exact-run' }
-      writeFileSync(args.find(arg => arg.startsWith('--output=')).slice(9), JSON.stringify(receipt), { flag: 'wx' })
-      return receipt
+      writeFileSync(args.find(arg => arg.startsWith('--output=')).slice(9), '{}', { flag: 'wx' })
+      return { inputDigest }
     } }
   for (const partition of ['standard', 'extended-123456789abc', 'all'])
     assert.equal((await sourcePlanReuse(partition, partitions, options)).reused, true)
   assert.equal(await sourcePlanReuse('extended-abcdef123456', partitions, options), null)
   assert.equal(captures, 3)
-  assert.equal(verifications, 3)
-  assert.equal(readdirSync(directory).length, 3, 'later partitions must not collide with the first receipt')
-  const snapshots = readdirSync(directory).map(file => [file, readFileSync(join(directory, file), 'utf8')])
+  assert.equal(comparisons, 3)
+  assert.equal(decisions().length, 3, 'later partitions must not collide with the first receipt')
+  const snapshots = decisions().map(file => [file, readFileSync(join(directory, file), 'utf8')])
   assert.equal(await sourcePlanReuse('standard', partitions, options), null, 'a genuine repeated write falls back to fresh checks')
   for (const [file, bytes] of snapshots) assert.equal(readFileSync(join(directory, file), 'utf8'), bytes)
+  const other = name => sourcePlanReuse(name, { [name]: [['node', name]] }, options)
+  inputDigest = 'b'.repeat(64)
+  const changed = await other('extended-000000000001')
+  assert.equal(changed.reused, false, 'inputs that moved after the lookup run fresh checks')
+  assert.equal(changed.reason, 'inputs-changed-after-verification')
+  inputDigest = undefined
+  assert.equal((await other('extended-000000000002')).reused, false, 'an unreadable input never counts as a match')
+  writeFileSync(record, JSON.stringify({ reused: false, reason: 'blocked-ci-evidence:evidence-binding:input.sources' }))
+  const refused = await other('extended-000000000003')
+  assert.equal(refused.reused, false)
+  assert.equal(refused.reason, 'blocked-ci-evidence:evidence-binding:input.sources', 'the lookup reason stays visible')
+  rmSync(record)
+  assert.equal(await other('extended-000000000004'), null, 'no verified record runs fresh checks')
 })
 
 test('empty plans and non-main events make no provider or input-capture calls', async () => {
@@ -40,11 +56,11 @@ test('empty plans and non-main events make no provider or input-capture calls', 
   let calls = 0
   const forbidden = () => { calls++; return null }
   for (const partitions of [{ standard: [] }, { standard: [], 'extended-123456789abc': [['node', 'other']] }])
-    assert.equal(await sourcePlanReuse('standard', partitions, { environment, verify: forbidden, captureInputs: forbidden }), null)
+    assert.equal(await sourcePlanReuse('standard', partitions, { environment, evidence: forbidden, captureInputs: forbidden }), null)
   for (const override of [{ GITHUB_ACTIONS: 'false' }, { GITHUB_EVENT_NAME: 'pull_request' },
     { GITHUB_REF: 'refs/heads/task' }, { AGENTIC_OS_CI_SOURCE_EVIDENCE_DIR: '' }])
     assert.equal(await sourcePlanReuse('standard', { standard: [['node', 'check']] }, {
-      environment: { ...environment, ...override }, verify: forbidden, captureInputs: forbidden,
+      environment: { ...environment, ...override }, evidence: forbidden, captureInputs: forbidden,
     }), null)
   assert.equal(calls, 0, 'ineligible selection must not capture inputs or contact the provider')
 })
