@@ -62,6 +62,7 @@ export function buildRichMediaDeliverablesGenerationPrompt(args: {
     'The required shape is:',
     '{"structuredContent":{"panels":[{"id":"slide-deck","title":"Slide Deck","kind":"text","richMediaDeliverableKind":"slide-deck","output":"# Slide 1\\n\\n---\\n\\n# Slide 2"}],"tables":[{"id":"financial-model","title":"Financial Model","kind":"table","richMediaDeliverableKind":"financial-model","columns":["Metric","Base case","Downside","Upside","Source / assumption"],"rows":[["Example","...","...","...","..."]] }]}}',
     'Deck requirements: at least two non-empty Markdown slides separated by a line containing only ---.',
+    'Deck syntax: one claim as each slide title; bar, line or pie charts as a mermaid fence (xychart-beta or pie); speaker notes only as <!-- --> comments; the source or forecast label of a figure as a > line.',
     'Financial-model requirements: return columns and rows suitable for a Markdown pipe table; preserve currency and unit labels.',
     'Ground every claim and number in the connected source. Mark missing values as TBD and state assumptions explicitly.',
     '',
@@ -91,7 +92,7 @@ export function parseRichMediaDeliverablesResponse(responseText: string): RichMe
   ))
   const slideDeckMarkdown = readNodeString(slideNode?.properties.output)
   const financialModelMarkdown = readNodeString(financialNode?.properties.output)
-  const nonEmptySlides = splitSlides(slideDeckMarkdown).slides.filter(slide => slide.text.trim())
+  const nonEmptySlides = splitSlides(slideDeckMarkdown, { headingSlides: false }).slides.filter(slide => slide.text.trim())
   if (nonEmptySlides.length < 2) {
     throw new Error('Deliverables generation must return at least two non-empty Markdown slides.')
   }

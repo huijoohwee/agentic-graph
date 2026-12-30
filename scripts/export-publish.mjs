@@ -101,6 +101,7 @@ export async function runExportPublishCli(argv, dependencies = {}) {
   } else {
     io.log(`Published ${result.kind} to ${result.provider}: ${result.url}`);
     io.log(`Document ID: ${result.doc_id}`);
+    for (const finding of result.findings ?? []) io.log(`Check: ${finding}`);
   }
   return Object.freeze({ exitCode: 0, result });
 }

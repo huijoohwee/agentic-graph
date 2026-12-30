@@ -1,239 +1,79 @@
+import { looksLikeYaml } from 'grph-shared/markdown/markdownLines'
+import { findColumnBreak, splitSlideSource } from 'grph-shared/presentation/slideSource'
 import { parseMarkdownFrontmatter, splitMarkdownLines, type MarkdownFrontmatter } from '@/lib/markdown'
-import { normalizeSlideOrder } from './markdownPreviewFragments'
+import { lexMarkdownContent } from './markdownPreviewLex'
+import type { TokenWithLines } from './markdownPreviewLex'
 
 export type Slide = {
   index: number
   startLine: number
   endLine: number
   meta: MarkdownFrontmatter
+  /** Visible Markdown. Settings and notes are blank lines here, so line N is source line startLine + N. */
   text: string
   notes: string | null
+  /** Highest click step on the slide. */
+  clickSteps: number
+  /** Link and footnote definitions this slide refers to, wherever the document keeps them. */
+  definitions: string
 }
 
-const stripSlideNotes = (lines: string[]): { lines: string[]; notes: string | null } => {
-  let end = lines.length
-  while (end > 0 && !(lines[end - 1] || '').trim()) end -= 1
-  if (end <= 0) return { lines: [], notes: null }
-  
-  // Check for notes at the end
-  const last = (lines[end - 1] || '').trim()
-  if (last.endsWith('-->')) {
-    let start = end - 1
-    // Handle multi-line comment block
-    while (start >= 0) {
-      const line = (lines[start] || '').trim()
-      if (line.includes('<!--')) {
-        break
-      }
-      start -= 1
-    }
-    
-    if (start >= 0) {
-      const first = (lines[start] || '').trim()
-      if (first.startsWith('<!--')) {
-        const notesLines = lines.slice(start, end)
-        const remaining = lines.slice(0, start)
-        // Clean up notes: remove comment markers
-        const notesRaw = notesLines.join('\n')
-        const notes = notesRaw.replace(/^\s*<!--/g, '').replace(/-->\s*$/g, '').trim() || null
-        return { lines: remaining, notes }
-      }
-    }
-  }
-  
-  return { lines: lines.slice(0, end), notes: null }
-}
-
-const extractInlineHtmlCommentNotes = (lines: string[]): { lines: string[]; notes: string | null } => {
-  const out = Array.isArray(lines) ? lines.slice() : []
-  const noteBlocks: string[] = []
-  let inFence = false
-  let fenceMarker = ''
-  for (let i = 0; i < out.length; i += 1) {
-    const line = out[i] ?? ''
-    const trimmed = line.trim()
-    const fenceMatch = trimmed.match(/^(```+|~~~+)(.*)$/)
-    if (fenceMatch) {
-      const marker = fenceMatch[1] || ''
-      if (!inFence) {
-        inFence = true
-        fenceMarker = marker
-      } else if (marker === fenceMarker) {
-        inFence = false
-        fenceMarker = ''
-      }
-      continue
-    }
-    if (inFence) continue
-
-    if (!trimmed.startsWith('<!--')) continue
-
-    let j = i
-    const blockLines: string[] = []
-    let foundEnd = false
-    for (; j < out.length; j += 1) {
-      const cur = out[j] ?? ''
-      blockLines.push(cur)
-      if (String(cur).includes('-->')) {
-        foundEnd = true
-        break
-      }
-    }
-    if (!foundEnd) continue
-
-    const noteText = blockLines.join('\n').trim()
-    if (noteText) noteBlocks.push(noteText)
-    for (let k = i; k <= j; k += 1) {
-      out[k] = ''
-    }
-    i = j
-  }
-
-  const notes = noteBlocks.filter(Boolean).join('\n\n').trim() || null
-  return { lines: out, notes }
-}
-
-const buildSlideChunks = (
-  lines: string[],
-  opts?: { headMeta?: MarkdownFrontmatter; headStartIndex?: number },
-): {
-  headMeta: MarkdownFrontmatter
-  headStartIndex: number
-  slideChunks: Array<{ rawLines: string[]; startLine: number; meta: MarkdownFrontmatter; startIndex: number }>
-} => {
-  const parsedHead =
-    opts?.headMeta != null && typeof opts?.headStartIndex === 'number'
-      ? null
-      : parseMarkdownFrontmatter(lines)
-  const headMeta = opts?.headMeta ?? parsedHead?.meta ?? {}
-  const rawHeadStartIndex = (typeof opts?.headStartIndex === 'number'
-    ? opts.headStartIndex
-    : parsedHead?.startIndex) ?? 0
-  const lineCount = lines.length
-
-  let headStartIndex = rawHeadStartIndex
-  while (headStartIndex < lineCount && !(lines[headStartIndex] || '').trim()) {
-    headStartIndex += 1
-  }
-
-  const slideChunks: Array<{ rawLines: string[]; startLine: number; meta: MarkdownFrontmatter; startIndex: number }> = []
-
-  const findNextSeparator = (startIndex: number): number => {
-    let inFence = false
-    let fenceMarker = ''
-    for (let i = startIndex; i < lineCount; i += 1) {
-      const line = lines[i] ?? ''
-      const trimmed = line.trim()
-      const fenceMatch = trimmed.match(/^(```+|~~~+)(.*)$/)
-      if (fenceMatch) {
-        const marker = fenceMatch[1] || ''
-        if (!inFence) {
-          inFence = true
-          fenceMarker = marker
-        } else if (marker === fenceMarker) {
-          inFence = false
-          fenceMarker = ''
-        }
-      }
-      if (!inFence && trimmed === '---') return i
-    }
-    return -1
-  }
-
-  let offset = headStartIndex
-  while (offset < lineCount) {
-    const remaining = lines.slice(offset)
-    const { meta: slideMeta, startIndex: slideFrontmatterStartIndex } = parseMarkdownFrontmatter(remaining)
-    const afterFrontmatterIndex =
-      slideFrontmatterStartIndex > 0 ? offset + slideFrontmatterStartIndex : offset
-    const sepIndex = findNextSeparator(afterFrontmatterIndex)
-    const endIndex = sepIndex >= 0 ? sepIndex : lineCount
-    const rawLines = lines.slice(offset, endIndex)
-    const startLine = offset + 1
-    slideChunks.push({ rawLines, startLine, meta: slideMeta, startIndex: slideFrontmatterStartIndex })
-    if (sepIndex < 0) break
-    offset = sepIndex + 1
-  }
-
-  return { headMeta, headStartIndex, slideChunks }
-}
-
+/** Split a document with the grammar that PDF, PowerPoint and Google export also use. */
 export const splitSlides = (
   markdownText: string,
-  opts?: { headMeta?: MarkdownFrontmatter; headStartIndex?: number },
+  opts?: { headMeta?: MarkdownFrontmatter; headStartIndex?: number; headingSlides?: boolean },
 ): { headMeta: MarkdownFrontmatter; slides: Slide[] } => {
   const lines = splitMarkdownLines(markdownText || '')
-  const { headMeta, slideChunks } = buildSlideChunks(lines, opts)
-
-  const slides: Slide[] = slideChunks.map((chunk, idx) => {
-    const bodyLines = chunk.rawLines.slice(chunk.startIndex)
-    const { lines: bodySansTailNotes, notes: tailNotes } = stripSlideNotes(bodyLines)
-    const { lines: bodySansNotes, notes: inlineNotes } = extractInlineHtmlCommentNotes(bodySansTailNotes)
-    const combinedNotes = [inlineNotes, tailNotes].filter(Boolean).join('\n\n').trim() || null
-    const text = bodySansNotes.join('\n')
-    const startLine = chunk.startLine
-    const endLine = chunk.startLine + Math.max(0, chunk.rawLines.length - 1)
-    return { index: idx, startLine, endLine, meta: chunk.meta, text, notes: combinedNotes }
+  const head = opts?.headMeta != null && typeof opts.headStartIndex === 'number'
+    ? { meta: opts.headMeta, startIndex: opts.headStartIndex }
+    : parseMarkdownFrontmatter(lines)
+  // A leading `---` above a heading or prose is a slide break; the general reader would swallow that slide.
+  const hasHead = head.startIndex > 0 && looksLikeYaml(lines.slice(1, head.startIndex - 1))
+  const deck = splitSlideSource(markdownText || '', {
+    bodyStart: hasHead ? head.startIndex : 0,
+    ...(opts?.headingSlides === undefined ? {} : { headingSlides: opts.headingSlides }),
   })
-
-  return {
-    headMeta,
-    slides: slides.length
-      ? slides
-      : [
-          {
-            index: 0,
-            startLine: 1,
-            endLine: lines.length || 1,
-            meta: {},
-            text: markdownText || '',
-            notes: null,
-          },
-        ],
+  const references = Object.entries(deck.definitions)
+  const deckLayout = String((hasHead ? head.meta : {} as MarkdownFrontmatter).layout || '').trim().toLowerCase()
+  /** A column break implies two columns, and a deck-level cover styles the first slide only, as in the exported file. */
+  const resolveLayout = (meta: MarkdownFrontmatter, text: string, index: number): MarkdownFrontmatter => {
+    if (meta.layout) return meta
+    if (findColumnBreak(splitMarkdownLines(text)) >= 0) return { ...meta, layout: 'two-cols' }
+    return index > 0 && (deckLayout === 'cover' || deckLayout === 'intro') ? { ...meta, layout: 'default' } : meta
   }
+  const slides = deck.slides.map((slide): Slide => ({
+    index: slide.index,
+    startLine: slide.startLine,
+    endLine: slide.endLine,
+    meta: resolveLayout(slide.settings ? parseMarkdownFrontmatter(['---', ...slide.settings.split('\n'), '---']).meta : {}, slide.text, slide.index),
+    text: slide.text,
+    notes: slide.notes || null,
+    clickSteps: slide.clickSteps,
+    definitions: references.filter(([id]) => slide.text.includes(`[${id}]`)).map(([id, value]) => `[${id}]: ${value}`).join('\n'),
+  }))
+  return { headMeta: hasHead ? head.meta : {}, slides }
 }
 
-export const reorderSlidesInMarkdown = (markdownText: string, slideOrder: number[]): string => {
-  const lines = splitMarkdownLines(markdownText || '')
-  const { headStartIndex, slideChunks } = buildSlideChunks(lines)
-  const slideCount = slideChunks.length
-  if (!slideCount) return markdownText
+const slideTokenCache = new WeakMap<Slide, TokenWithLines[]>()
+const lexSlideText = (slide: Slide, text: string, firstLine: number): TokenWithLines[] =>
+  lexMarkdownContent(slide.definitions ? `${text}\n\n${slide.definitions}` : text, Math.max(0, firstLine - 1)).tokens as TokenWithLines[]
 
-  const normalizedOrder = normalizeSlideOrder(slideOrder, slideCount)
-  let isIdentity = normalizedOrder.length === slideCount
-  for (let i = 0; i < slideCount && isIdentity; i += 1) {
-    if (normalizedOrder[i] !== i) isIdentity = false
+/** Tokens for one slide, with source line numbers. Settings, notes and neighbouring slides cannot leak in. */
+export const getSlideTokens = (slide: Slide): TokenWithLines[] => {
+  const cached = slideTokenCache.get(slide)
+  if (cached) return cached
+  const tokens = slide.text.trim() ? lexSlideText(slide, slide.text, slide.startLine) : []
+  slideTokenCache.set(slide, tokens)
+  return tokens
+}
+
+/** Split a two-column slide at its first `::right::` line outside code. */
+export const getSlideColumnTokens = (slide: Slide): { left: TokenWithLines[]; right: TokenWithLines[] } => {
+  const lines = splitMarkdownLines(slide.text)
+  const at = findColumnBreak(lines)
+  if (at < 0) return { left: getSlideTokens(slide), right: [] }
+  return {
+    left: lexSlideText(slide, lines.slice(0, at).join('\n'), slide.startLine),
+    right: lexSlideText(slide, lines.slice(at + 1).join('\n'), slide.startLine + at + 1),
   }
-  if (isIdentity) return markdownText
-
-  const headLines = lines.slice(0, headStartIndex)
-  const outLines: string[] = []
-  for (let i = 0; i < headLines.length; i += 1) {
-    outLines.push(headLines[i] ?? '')
-  }
-
-  for (let pos = 0; pos < normalizedOrder.length; pos += 1) {
-    const idx = normalizedOrder[pos]
-    if (idx < 0 || idx >= slideCount) continue
-    const chunk = slideChunks[idx]
-    if (pos > 0) {
-      let trimEnd = outLines.length
-      while (trimEnd > 0 && !(outLines[trimEnd - 1] || '').trim()) {
-        trimEnd -= 1
-      }
-      outLines.length = trimEnd
-      outLines.push('')
-      outLines.push('---')
-      outLines.push('')
-    }
-    let chunkStart = 0
-    while (chunkStart < chunk.rawLines.length && !(chunk.rawLines[chunkStart] || '').trim()) {
-      chunkStart += 1
-    }
-    for (let i = chunkStart; i < chunk.rawLines.length; i += 1) {
-      outLines.push(chunk.rawLines[i] ?? '')
-    }
-  }
-
-  return outLines.join('\n')
 }

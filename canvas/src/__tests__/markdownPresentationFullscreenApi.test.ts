@@ -61,12 +61,8 @@ export async function testMarkdownPresentationEnterFullscreenExposedOnApi() {
       } as never),
     )
 
-    const tick = () =>
-      new Promise<void>(resolve =>
-        anyWindow.requestAnimationFrame
-          ? anyWindow.requestAnimationFrame(() => resolve())
-          : setTimeout(() => resolve(), 0),
-      )
+    // The presentation view loads on demand, so wait for it rather than for one frame.
+    const tick = () => new Promise<void>(resolve => setTimeout(resolve, 30))
     await tick()
 
     const api = presentationApiRef.current

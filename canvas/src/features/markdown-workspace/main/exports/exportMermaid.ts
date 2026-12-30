@@ -6,10 +6,9 @@ import {
   serializeGraphToMermaid,
   type MermaidFlowDirection,
 } from '@/lib/mermaid/serializeGraphToMermaid'
+import { readMermaidDiagramKind } from 'grph-shared/markdown/mermaidInput'
 import type { GraphData } from '@/lib/graph/types'
 import type { UiToastInput } from '@/hooks/store/types'
-
-const RAW_MERMAID_HEADER_RE = /^(?:%%\{[\s\S]*?\}%%\s*)*(?:flowchart|graph|sequenceDiagram|erDiagram|classDiagram|stateDiagram(?:-v2)?|gitGraph|gantt|mindmap|timeline|pie|journey|quadrantChart|xychart-beta|C4Context|requirementDiagram|sankey(?:-beta)?|kanban|packet(?:-beta)?|block-beta|architecture-beta|eventmodeling)\b/i
 
 export const resolveMermaidExportText = (args: {
   graphData?: unknown
@@ -20,7 +19,7 @@ export const resolveMermaidExportText = (args: {
 }): string => {
   const rawText = String(args.markdownText || '').trim()
   const docName = String(args.documentName || '').trim().toLowerCase()
-  if (rawText && (docName.endsWith('.mmd') || docName.endsWith('.mermaid') || RAW_MERMAID_HEADER_RE.test(rawText))) {
+  if (rawText && (docName.endsWith('.mmd') || docName.endsWith('.mermaid') || readMermaidDiagramKind(rawText) !== 'unknown')) {
     const strippedFence = /^```(?:mermaid|mmd)?\s*\n([\s\S]*?)\n```$/i.exec(rawText)
     return `${(strippedFence ? strippedFence[1] : rawText).trim()}\n`
   }

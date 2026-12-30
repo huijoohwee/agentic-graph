@@ -377,7 +377,6 @@ canvas/
 | Document                             | Purpose                                                  | Quality Gates           | Steward              |
 |--------------------------------------|----------------------------------------------------------|-------------------------|----------------------|
 | `agentic-graph-token-and-budget-management-document.md` | Token sharing, budget guards, performance tuning | docs:update, doc:lint, tests | Performance Engineer |
-| `markdown-slide-styling-guidelines.md`| Regression test fixture for budget guard                | manual testing          | QA Engineer          |
 
 ---
 

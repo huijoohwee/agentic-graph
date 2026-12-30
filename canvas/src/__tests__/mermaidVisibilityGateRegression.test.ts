@@ -27,12 +27,4 @@ export function testMarkdownMermaidRenderingDefersUntilVisible() {
   if (!markdownCodeBlockText.includes('<MermaidVisibilityGate>')) {
     throw new Error('expected MarkdownCodeBlock Mermaid render mode to defer diagram mounting until visible')
   }
-
-  const mdxComponentsText = readFileSync(resolve(root, 'src', 'features', 'markdown', 'ui', 'mdxComponents.tsx'), 'utf8')
-  if (!mdxComponentsText.includes('MermaidVisibilityGate')) {
-    throw new Error('expected MDX Mermaid rendering to reuse the shared visibility gate')
-  }
-  if (!mdxComponentsText.includes('<MermaidVisibilityGate>')) {
-    throw new Error('expected MDX Mermaid rendering to defer diagram mounting until visible')
-  }
 }

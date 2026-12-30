@@ -1,4 +1,5 @@
 import React from 'react'
+import { readMarkdownFragmentGate } from './markdownFragmentGate'
 import { Download, Volume2 } from 'lucide-react'
 import { parseAsciiBoxTable } from '@/features/markdown/ui/codeblock/asciiBoxTable'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
@@ -186,8 +187,6 @@ export const renderSafeHtmlBlockImpl = (
     if (!root) return null
     const fragmentOpts = opts.fragmentOptions
     const fragmentEnabled = !!fragmentOpts?.enabled
-    const fragmentClassNames = fragmentOpts?.classNames || []
-    const fragmentTags = fragmentOpts?.tags || []
     let fragmentIndex = 0
 
     const renderNode = (node: ChildNode, key: React.Key): React.ReactNode => {
@@ -204,27 +203,9 @@ export const renderSafeHtmlBlockImpl = (
       const safeClass = classFromElement(el, deps)
       const safeStyle = styleFromElement(el, deps)
 
-      let shouldUnwrapAfterFragmentGate = false
-      if (fragmentEnabled) {
-        const tagMatch = tag !== 'v-clicks' && fragmentTags.some(name => name.toLowerCase() === tag)
-        const classMatch = fragmentClassNames.length > 0 && (el.classList?.length || 0) > 0
-          ? fragmentClassNames.some(name => el.classList.contains(name))
-          : false
-        if (tagMatch || classMatch) {
-          const explicitIndexAttr = el.getAttribute('data-fragment-index') || (tag === 'v-click' ? el.getAttribute('at') : null)
-          let idx: number
-          if (explicitIndexAttr?.trim()) {
-            const parsed = Number.parseInt(explicitIndexAttr.trim(), 10)
-            idx = Number.isFinite(parsed) && parsed > 0 ? parsed : 0
-          } else {
-            fragmentIndex += 1
-            idx = fragmentIndex
-          }
-          const current = Number.isFinite(fragmentOpts?.currentStep) ? Math.max(0, fragmentOpts?.currentStep || 0) : 0
-          if (idx <= 0 || current < idx) return <React.Fragment key={key}>{''}</React.Fragment>
-          if (tagMatch) shouldUnwrapAfterFragmentGate = true
-        }
-      }
+      const gate = readMarkdownFragmentGate(el, fragmentOpts, () => { fragmentIndex += 1; return fragmentIndex })
+      if (gate?.hidden) return <React.Fragment key={key}>{''}</React.Fragment>
+      const shouldUnwrapAfterFragmentGate = gate?.matchedTag === true
 
       if (tag === 'v-click') return <React.Fragment key={key}>{children}</React.Fragment>
       if (tag === 'v-mark') {

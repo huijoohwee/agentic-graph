@@ -1,13 +1,12 @@
-import { strToU8, zipSync } from 'fflate'
-
 import {
   escapeOfficeXml,
   FIXED_OFFICE_TIMESTAMP,
-  FIXED_ZIP_DATE,
   MARKDOWN_SPREADSHEET_MIME_TYPE,
   parseBoundedMarkdownPipeTable,
   type ParsedMarkdownPipeTable,
 } from './markdownOfficeModel.js'
+import { zipOfficePackage } from './officePackage.js'
+import { OFFICE_FONT, OFFICE_THEME_COLORS } from './officeTheme.js'
 
 export type MarkdownSpreadsheetArtifactInput = {
   markdown: string
@@ -158,7 +157,7 @@ const buildStylesXml = (formats: readonly string[]): string => {
     `<xf numFmtId="${formatIds.get(format)}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="top"/></xf>`,
   ).join('')
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${numFmts}<fonts count="2"><font><sz val="11"/><color theme="1"/><name val="Aptos"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Aptos"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF17365D"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFB4C7E7"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${3 + formats.length}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>${numericStyles}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>`
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${numFmts}<fonts count="2"><font><sz val="11"/><color theme="1"/><name val="${OFFICE_FONT}"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="${OFFICE_FONT}"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF${OFFICE_THEME_COLORS.accent1.hex}"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FF${OFFICE_THEME_COLORS.dk2.hex}"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${3 + formats.length}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>${numericStyles}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>`
 }
 
 const inlineCell = (reference: string, value: string, styleId: number): string =>
@@ -196,8 +195,14 @@ const buildWorksheetXml = (
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="${range}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${columnXml}</cols><sheetData><row r="1" spans="1:${table.columns.length}" ht="24" customHeight="1">${headerXml}</row>${rowsXml}</sheetData><autoFilter ref="${range}"/><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`
 }
 
-const buildWorkbookParts = (table: ParsedMarkdownPipeTable, sheetName: string): Record<string, Uint8Array> => {
-  const rows = table.rows.map(row => row.map(toWorkbookCell))
+/** Build workbook bytes from a table. Listed text columns keep labels such as `2026` as text. */
+export const buildWorkbookBytes = (
+  table: ParsedMarkdownPipeTable,
+  sheetName: string,
+  options: { textColumns?: readonly number[] } = {},
+): Uint8Array<ArrayBuffer> => {
+  const rows = table.rows.map(row => row.map((cell, index): WorkbookCell =>
+    options.textColumns?.includes(index) ? { kind: 'text', value: cell } : toWorkbookCell(cell)))
   const formats = [...new Set(rows.flatMap(row => row.flatMap(cell => cell.kind === 'number' ? [cell.numberFormat] : [])))]
   const styleIds = new Map(formats.map((format, index) => [format, 3 + index]))
   const parts: Record<string, string> = {
@@ -210,7 +215,7 @@ const buildWorkbookParts = (table: ParsedMarkdownPipeTable, sheetName: string): 
     'xl/styles.xml': buildStylesXml(formats),
     'xl/worksheets/sheet1.xml': buildWorksheetXml(table, rows, styleIds),
   }
-  return Object.fromEntries(Object.entries(parts).map(([path, xml]) => [path, strToU8(xml)]))
+  return zipOfficePackage(parts)
 }
 
 /** Build a deterministic, formula-safe XLSX while keeping Markdown authoritative. */
@@ -220,9 +225,5 @@ export const buildSpreadsheetArtifactFromMarkdown = (
   const table = parseBoundedMarkdownPipeTable(input.markdown)
   if (!table) throw new Error('Spreadsheet Markdown must contain one bounded pipe table.')
   const sheetName = sanitizeSheetName(input.sheetName)
-  const bytes = Uint8Array.from(zipSync(buildWorkbookParts(table, sheetName), {
-    level: 6,
-    mtime: FIXED_ZIP_DATE,
-  }))
-  return { bytes, mimeType: MARKDOWN_SPREADSHEET_MIME_TYPE, sheetName, table }
+  return { bytes: buildWorkbookBytes(table, sheetName), mimeType: MARKDOWN_SPREADSHEET_MIME_TYPE, sheetName, table }
 }
