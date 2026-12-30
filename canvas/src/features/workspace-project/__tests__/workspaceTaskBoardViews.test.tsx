@@ -34,10 +34,14 @@ function snapshotJson(content: string) {
     freshness: { status: 'offline-local', remoteRevision: null }, content, grantsAuthority: false })
 }
 
+// The shared dropdown renders only its trigger until opened. It is disabled when the value is not an offered status.
+const statusTrigger = (html: string, id: string) => html.match(new RegExp(`<button[^>]*aria-label="Status for ${id}"[^>]*>`, 'u'))?.[0] ?? ''
+
 test('task cards accept triage, show the title, and show the cycle only when it is set', async () => {
   const snapshot = await parseWorkspaceTaskSnapshot(snapshotJson(board))
   const html = renderToStaticMarkup(<WorkspaceTaskSnapshotCards snapshot={snapshot} writable />)
-  assert.match(html, /<option value="triage" selected="">triage<\/option>/u)
+  assert.match(statusTrigger(html, 'TASK-A'), /data-value="triage"/u)
+  assert.doesNotMatch(statusTrigger(html, 'TASK-A'), / disabled=""/u)
   assert.match(html, /TASK-A · Triage me/u)
   assert.equal(html.match(/>cycle</gu)?.length, 1)
   assert.match(html, />2026-12</u)
@@ -49,7 +53,8 @@ test('an old board without title and cycle columns shows plain id cards', async 
   const html = renderToStaticMarkup(<WorkspaceTaskSnapshotCards snapshot={await parseWorkspaceTaskSnapshot(snapshotJson(old))} writable />)
   assert.match(html, /<h3 class="font-semibold">OLD-1<\/h3>/u)
   assert.doesNotMatch(html, />(title|cycle)</u)
-  assert.match(html, /<option value="ready" selected="">ready<\/option>/u)
+  assert.match(statusTrigger(html, 'OLD-1'), /data-value="ready"/u)
+  assert.doesNotMatch(statusTrigger(html, 'OLD-1'), / disabled=""/u)
 })
 
 test('board views render the task table read-only and leave the open document store untouched', async () => {

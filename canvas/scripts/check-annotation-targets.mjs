@@ -49,7 +49,8 @@ try {
     await page.evaluate(assertAnnotationTargets, { requiredTargets: ['canvas-workspace', 'main-toolbar'], checkOverlayStylesheet: true });
     const historyButton = page.getByRole('button', { name: 'History', exact: true });
     await activate(historyButton);
-    const target = page.locator('[data-selection-target="graph-main-panel"]');
+    // While its code loads, a placeholder uses the same target name and is then replaced. Audit the panel itself.
+    const target = page.locator('[data-selection-target="graph-main-panel"]:not(:has([data-kg-main-panel-loading]))');
     await target.waitFor({ state: 'visible', timeout: 45_000 });
     // An open panel or dialog can cover the page behind it. Audit the surface in front.
     await target.evaluate(assertAnnotationTargets, { requiredTargets: ['graph-main-panel'], scrollIntoView: true });

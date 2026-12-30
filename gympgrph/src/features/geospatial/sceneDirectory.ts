@@ -34,11 +34,11 @@ async function loadDirectory(region: Region): Promise<Directory> {
   }
   const [land, areas, manifest] = await Promise.all([
     import('agentic-geo/data/sg/land.json?raw'), import('agentic-geo/data/sg/planning-areas.geojson?raw'),
-    import('agentic-geo/data/sg/manifest.json?raw'),
+    import('agentic-geo/data/manifests/sg-planning-areas.json?raw'),
   ])
-  const notice = JSON.parse(manifest.default)
+  const { attribution } = JSON.parse(manifest.default)
   return { pack: { ...JSON.parse(land.default), areas: JSON.parse(areas.default) },
-    credit: notice.attribution, source: notice.sourceUrl, license: notice.licenseUrl }
+    credit: attribution.credit, source: attribution.sourceUrl, license: attribution.licenceUrl }
 }
 
 export function directoryRegion(bounds: readonly number[] | null, city: boolean): Region {

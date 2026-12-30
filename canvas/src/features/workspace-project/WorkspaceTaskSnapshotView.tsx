@@ -6,6 +6,7 @@ import { WorkspaceSprintCalendar } from './WorkspaceSprintCalendar'
 import { WorkspaceSprintGantt } from './WorkspaceSprintGantt'
 
 import { ImportedMarkdownTableContext } from '@/features/markdown-workspace/main/viewer/useSavedWorkspaceDataView'
+import { SemanticSelect } from '@/lib/ui/SemanticSelect'
 const MarkdownPreview = React.lazy(() => import('@/features/markdown/ui/MarkdownPreview'))
 
 type Task = TaskSnapshot['tasks'][number]
@@ -39,18 +40,18 @@ export function WorkspaceTaskSnapshotCards({ snapshot, writable = false, busyTas
             <dd className="break-words">{value || '—'}</dd></div>)}
       </dl>{writable && <div className="mt-3 flex flex-wrap gap-4">
         <label className="grid gap-1">Status
-          <select aria-label={`Status for ${task.id}`} value={taskField(task, 'status')}
+          <SemanticSelect aria-label={`Status for ${task.id}`} value={taskField(task, 'status')}
             disabled={Boolean(busyTask) || !STATUSES.includes(taskField(task, 'status'))}
-            onChange={event => onUpdate(task, { status: event.target.value })}>
+            onValueChange={status => onUpdate(task, { status })}>
             {STATUSES.map(status => <option key={status} value={status}>{status}</option>)}
-          </select>
+          </SemanticSelect>
         </label>
         <label className="grid gap-1">Priority
-          <select aria-label={`Priority for ${task.id}`} value={taskField(task, 'priority')}
+          <SemanticSelect aria-label={`Priority for ${task.id}`} value={taskField(task, 'priority')}
             disabled={Boolean(busyTask) || !/^[0-5]$/u.test(taskField(task, 'priority'))}
-            onChange={event => onUpdate(task, { priority: Number(event.target.value) })}>
+            onValueChange={priority => onUpdate(task, { priority: Number(priority) })}>
             {[0, 1, 2, 3, 4, 5].map(priority => <option key={priority} value={priority}>{priority}</option>)}
-          </select>
+          </SemanticSelect>
         </label>
       </div>}</li>)}</ul>,
   }]} />

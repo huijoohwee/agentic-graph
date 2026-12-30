@@ -1,6 +1,6 @@
 import React from 'react'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import {
   SCHEMA_STEP_COPY,
   getSchemaSidebarItems,

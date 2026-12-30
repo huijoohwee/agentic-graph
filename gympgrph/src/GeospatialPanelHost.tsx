@@ -29,15 +29,14 @@ import { GeospatialPanelDisplayControls } from './GeospatialPanelDisplayControls
 import { GeospatialPanelDatasetControls } from './GeospatialPanelDatasetControls.js'
 import {
   GEOSPATIAL_PANEL_ROOT_CLASS_NAME,
-  GeoPanelTypeIconProvider,
-  type GeoPanelTypeIconRenderer,
+  GeoPanelProvider,
+  type GeoPanelRenderers,
 } from './geospatialPanelUi.js'
 
-type GeospatialPanelHostProps = {
+type GeospatialPanelHostProps = GeoPanelRenderers & {
   active?: boolean
   enhancedLayerCatalog?: React.ReactNode
   panelTypography?: unknown
-  renderTypeIcon?: GeoPanelTypeIconRenderer
   snapshot?: unknown
   handlers?: unknown
 }
@@ -311,7 +310,7 @@ export function GeospatialPanelHost(props: GeospatialPanelHostProps): React.Reac
       : 'custom'
 
   return (
-    <GeoPanelTypeIconProvider renderTypeIcon={props.renderTypeIcon}>
+    <GeoPanelProvider Section={props.Section} renderTypeIcon={props.renderTypeIcon}>
       <article className={`${GEOSPATIAL_PANEL_ROOT_CLASS_NAME} flex min-h-full flex-col space-y-0`}>
         <section>
           <GeospatialPanelDisplayControls
@@ -351,6 +350,6 @@ export function GeospatialPanelHost(props: GeospatialPanelHostProps): React.Reac
           />
         </section>
       </article>
-    </GeoPanelTypeIconProvider>
+    </GeoPanelProvider>
   )
 }

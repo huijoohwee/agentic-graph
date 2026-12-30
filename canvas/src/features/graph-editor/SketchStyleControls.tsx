@@ -4,6 +4,7 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import { readNodeSketch } from '@/lib/graph/canvasSketch'
 import type { GraphNode } from '@/lib/graph/types'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
+import { PanelColorPicker } from '@/lib/ui/PanelColorPicker'
 import { defaultStyle, readSketchStyle, sameInk, sketchColors, useSketchTools, type SketchStyle } from './canvasSketchFigures'
 
 const swatches = Object.entries({ default: defaultStyle.color, ...sketchColors })
@@ -54,6 +55,12 @@ export function SketchStyleControls({ report }: { report: (text: string) => void
     if (opacity !== null && opacity !== style.opacity) change({ opacity })
     setOpacity(null)
   }
+  // The picker reports every drag step; the figures are restyled once, when it closes.
+  const [ink, setInk] = React.useState<string | null>(null)
+  const commitInk = () => {
+    if (ink !== null && ink !== style.color) change({ color: ink })
+    setInk(null)
+  }
   const shown = opacity ?? style.opacity
   return <fieldset className="agentic-panel-section-content grid gap-2" aria-label="Drawing style">
     <p className={'text-xs ' + UI_THEME_TOKENS.text.tertiary}>{figures.length ? figures.length + (figures.length === 1 ? ' figure selected' : ' figures selected') : 'Style for the next drawing'}</p>
@@ -63,10 +70,9 @@ export function SketchStyleControls({ report }: { report: (text: string) => void
           aria-label={'Color: ' + name} aria-pressed={sameInk(style.color, color, 4)} onClick={() => change({ color })}>
           <span aria-hidden="true" className="h-4 w-4 rounded-full border border-[var(--kg-border)]" style={{ background: color }} />
         </button>)}
-        {i === 1 && <input key={style.color} type="color" aria-label="Custom color" title="Custom color" className="h-full w-8"
-          defaultValue={style.color === 'none' ? defaultStyle.color : style.color}
-          // The native change event fires once, when the picker closes.
-          ref={input => { if (input) input.onchange = () => change({ color: input.value }) }} />}
+        {i === 1 && <PanelColorPicker aria-label="Custom color" title="Custom color"
+          value={ink ?? (style.color === 'none' ? defaultStyle.color : style.color)}
+          onValueChange={setInk} onPaletteClose={commitInk} />}
       </Choices>)}
     </div></Row>
     <Row label="Opacity">

@@ -71,8 +71,9 @@ export const testPanelShellUsesResponsiveRowScrolling = () => {
   const packageLock = JSON.parse(readUtf8(path.resolve(root, '..', 'package-lock.json')))
   const designSystemDependency = appManifest.dependencies?.['agentic-design-system']
   const designSystemLock = packageLock.packages?.['node_modules/agentic-design-system']?.resolved
-  if (!/^github:huijoohwee\/agentic-design-system#[a-f0-9]{40}$/u.test(designSystemDependency ?? '')
-    || !designSystemLock?.endsWith(designSystemDependency.slice(-40))) {
+  const designSystemPin = JSON.parse(readUtf8(path.resolve(root, 'src/styles/shared-ui-profile.pin.json')))
+  const expectedDesignSystem = 'https://codeload.github.com/huijoohwee/agentic-design-system/tar.gz/' + designSystemPin.profile.registryRevision
+  if (designSystemDependency !== expectedDesignSystem || designSystemLock !== expectedDesignSystem) {
     throw new Error('Graph must pin and lock the direct Design System package revision')
   }
   if (!tabHeader.includes('FloatingPanelTabs') || tabHeader.includes('kg-panel-tabs-nav')) {
@@ -106,7 +107,7 @@ export const testPanelShellUsesResponsiveRowScrolling = () => {
     || floatingPanel.includes('kg-safe-viewport-panel')
     || floatingPanel.includes('w-80')
     || !designSystemFloatingPanelShell.includes('agentic-base-floating-panel')
-    || !/agentic-design-system#[a-f0-9]{40}/u.test(designSystemDependency ?? '')
+    || designSystemDependency !== expectedDesignSystem
     || !/^[a-f0-9]{64}$/u.test(createHash('sha256').update(designSystemPanelStyles).digest('hex'))) {
     throw new Error('Expected Graph to import panel sizing and chrome directly from the pinned Design System shell')
   }

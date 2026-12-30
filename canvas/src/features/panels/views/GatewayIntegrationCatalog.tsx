@@ -1,12 +1,11 @@
 import React from 'react'
 import { selectIntegrationCatalog, type IntegrationFacet } from 'agentic-gateway/integration-catalog'
-import CollapsibleSection from '../ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 
 type Props = {
   facets: readonly IntegrationFacet[]
   searchQuery?: string
-  collapsed?: boolean
-  onToggle?: (collapsed: boolean) => void
+  defaultCollapsed?: boolean
   headingAs?: 'h2' | 'h3'
 }
 
@@ -16,15 +15,14 @@ export function gatewayCatalogEntries(facets: readonly IntegrationFacet[], query
 }
 
 export default function GatewayIntegrationCatalog({
-  facets, searchQuery = '', collapsed, onToggle, headingAs = 'h3',
+  facets, searchQuery = '', defaultCollapsed = !searchQuery.trim(), headingAs = 'h3',
 }: Props) {
   const [showAll, setShowAll] = React.useState(false)
   const entries = gatewayCatalogEntries(facets, searchQuery)
   if (!entries.length) return null
   const visible = showAll ? entries : entries.slice(0, 12)
   return (
-    <CollapsibleSection headingAs={headingAs} title="Gateway connector contracts" defaultCollapsed={!searchQuery.trim()}
-      collapsed={collapsed} onToggle={onToggle}>
+    <CollapsibleSection headingAs={headingAs} title="Gateway connector contracts" defaultCollapsed={defaultCollapsed}>
       <p className="agentic-panel-section-description">
         Published contracts from Agentic Gateway. Provider availability depends on the host.
       </p>

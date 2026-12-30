@@ -353,3 +353,21 @@ test('geo harness validates before model calls and emits schema-valid bounded ou
     assert.equal(input.input.modelTimeoutMs, 1_000)
   }
 })
+
+test('geo harness stops asking for more when a model call reports no price', async () => {
+  const input = {
+    intent: 'Extrude the selected buildings', datasetId: 'buildings', kind: 'building' as const,
+    maxIterations: 3, costBudgetUsd: 0.05, modelTimeoutMs: 1_000,
+  }
+  for (const [estimatedCostUsd, expectedCalls, code] of [[undefined, 1, 'cost-unreported'], [0, 3, 'iteration-limit']] as const) {
+    let calls = 0
+    const result = await runGeoAuthoring(input, {
+      callModel: async () => { calls += 1; return { continue: true, model: 'offline', estimatedCostUsd } },
+    })
+    assert.equal(calls, expectedCalls)
+    assert.equal(result.error?.code, code)
+    const [costLog] = result.costLogs as readonly { prompt_tokens: unknown; estimated_cost_usd: unknown }[]
+    assert.equal(costLog.estimated_cost_usd, estimatedCostUsd ?? null)
+    assert.equal(costLog.prompt_tokens, 'unknown')
+  }
+})

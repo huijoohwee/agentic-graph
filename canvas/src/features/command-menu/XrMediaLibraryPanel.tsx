@@ -46,9 +46,7 @@ import {
   buildXrStageMediaDragPayload,
   type XrSceneMediaDropCommittedDetail,
 } from '@/features/three/xrSceneMediaDrag'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
-import ExpandCollapseAllButton from '@/features/panels/ui/ExpandCollapseAllButton'
-import { useCollapsibleSectionGroup } from '@/features/panels/ui/useCollapsibleSectionGroup'
+import { CollapsibleSection, ExpandCollapseAllButton, useCollapsibleSectionGroup } from 'agentic-design-system/react/panels'
 import {
   XR_MEDIA_CATEGORY_ICONS,
   XrAssetRow,
@@ -193,8 +191,6 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
               allCollapsed={allLibrarySectionsCollapsed}
               onExpandAll={expandAllLibrarySections}
               onCollapseAll={collapseAllLibrarySections}
-              titleExpand="Expand All XR library sections"
-              titleCollapse="Collapse All XR library sections"
             />
           </section>
         </section>

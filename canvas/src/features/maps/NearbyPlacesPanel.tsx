@@ -1,5 +1,5 @@
 import React from 'react'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import LocalPoiDirectory from '@/features/maps/LocalPoiDirectory'
 
 export default function NearbyPlacesPanel({ onSelectMapFeature, selectedMapFeatureId, selectionSource }: {

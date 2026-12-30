@@ -1,5 +1,5 @@
 import { Camera } from 'lucide-react'
-import { PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
+import { CollapsibleSection, ExpandCollapseAllButton, PanelDisclosureGroup, useCollapsibleSectionGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import { renderAgenticOsInvocationKeywordChip } from '@/features/agentic-os/agenticOsInvocationChips'
 import { useAgenticOsRemoteGrammarCatalog } from '@/features/agentic-os/agenticOsRemoteGrammarClient'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -9,9 +9,6 @@ import { renderMarkdownSigilInlineText } from '@/lib/ui/MarkdownSigilText'
 import { UI_INLINE_CHIP_GROUP_CLASSNAME } from '@/lib/ui/textLayout'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
-import ExpandCollapseAllButton from '@/features/panels/ui/ExpandCollapseAllButton'
-import { useCollapsibleSectionGroup } from '@/features/panels/ui/useCollapsibleSectionGroup'
 import { CameraMcpInvocationSection } from './CameraMcpInvocationSection'
 import { StrybldrCameraFramingSection } from './StrybldrCameraFramingSection'
 import { XrShootCameraSection } from './XrShootCameraSection'
@@ -55,8 +52,6 @@ export function StrybldrCameraFloatingPanelView({ children }: React.PropsWithChi
             allCollapsed={sections.allCollapsed}
             onExpandAll={sections.expandAll}
             onCollapseAll={sections.collapseAll}
-            titleExpand="Expand All Camera sections"
-            titleCollapse="Collapse All Camera sections"
           />}
       />
       <section className="agentic-panel-tab-body" data-kg-camera-catalog-layout="3d-for-xr-shared">

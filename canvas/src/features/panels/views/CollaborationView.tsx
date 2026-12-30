@@ -1,8 +1,8 @@
+import { CollapsibleSection, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { MainPanelIconButton } from '../ui/MainPanelIconButton'
 import { collaborationFieldHelp } from './collaborationFieldHelp'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
 import { RightAlignedValueCell } from '@/features/panels/ui/canvasKeyTypeValueValueCell'
 import { CanvasEditableKeyTypeValueRow as KeyTypeValueRow } from '@/features/panels/ui/CanvasEditableKeyTypeValueRow'
 import { RightAlignedTooltipInput } from '@/features/panels/ui/RightAlignedTooltipInput'
@@ -33,17 +33,6 @@ type CollaborationViewProps = {
     expandAll?: () => void
     allCollapsed?: boolean
   }) => void
-}
-
-const SECTION_ORDER: SectionId[] = ['session', 'invite', 'answer', 'peer']
-
-function buildCollapsedState(next: boolean): Record<SectionId, boolean> {
-  return {
-    session: next,
-    invite: next,
-    answer: next,
-    peer: next,
-  }
 }
 
 export default function CollaborationView({ searchQuery, onRegisterActions }: CollaborationViewProps) {
@@ -77,18 +66,12 @@ export default function CollaborationView({ searchQuery, onRegisterActions }: Co
   const queueApplyAnswer = useP2PCollaborationStore(s => s.queueApplyAnswer)
   const queueDisconnect = useP2PCollaborationStore(s => s.queueDisconnect)
   const queueRemovePeer = useP2PCollaborationStore(s => s.queueRemovePeer)
-  const [collapsedBySection, setCollapsedBySection] = React.useState<Record<SectionId, boolean>>(() => buildCollapsedState(false))
-
   const normalizedQuery = React.useMemo(() => String(searchQuery || '').trim().toLowerCase(), [searchQuery])
   const hasAuthenticatedRoomTransport = React.useMemo(() => !!readAgenticGraphStorageCanvasRoomConfig(), [])
   const iconSizeClass = getIconSizeClass(uiIconScale)
   const renderTypeIcon = React.useCallback((iconKey: MainPanelTypeIconKey) => (
     <MainPanelTypeIcon iconKey={iconKey} className={iconSizeClass} strokeWidth={uiIconStrokeWidth} />
   ), [iconSizeClass, uiIconStrokeWidth])
-  const allCollapsed = React.useMemo(
-    () => SECTION_ORDER.every(sectionId => collapsedBySection[sectionId]),
-    [collapsedBySection],
-  )
   const remotePeers = React.useMemo(() => peers.filter(peer => !peer.isLocal), [peers])
   const connectedRemotePeers = React.useMemo(
     () => remotePeers.filter(peer => peer.connectionState === 'connected'),
@@ -98,32 +81,12 @@ export default function CollaborationView({ searchQuery, onRegisterActions }: Co
   const hostActionLabel = hasAuthenticatedRoomTransport
     ? (phase === 'connected' ? 'Reconnect Room' : 'Connect Room')
     : (role === 'host' ? 'Generate Invite' : 'Start Host')
-  const collapseAll = React.useCallback(() => {
-    setCollapsedBySection(buildCollapsedState(true))
-  }, [])
-  const expandAll = React.useCallback(() => {
-    setCollapsedBySection(buildCollapsedState(false))
-  }, [])
-  const registeredActions = React.useMemo(() => ({
-    collapseAll,
-    expandAll,
-    allCollapsed,
-  }), [allCollapsed, collapseAll, expandAll])
-
   React.useEffect(() => {
     if (!followModeEnabled) return
     if (followPeerId) return
     if (connectedRemotePeers.length !== 1) return
     setFollowPeerId(connectedRemotePeers[0]?.peerId || null)
   }, [connectedRemotePeers, followModeEnabled, followPeerId, setFollowPeerId])
-
-  React.useEffect(() => {
-    onRegisterActions?.(registeredActions)
-  }, [onRegisterActions, registeredActions])
-
-  const toggleSection = React.useCallback((sectionId: SectionId) => {
-    setCollapsedBySection(prev => ({ ...prev, [sectionId]: !prev[sectionId] }))
-  }, [])
 
   const matchesQuery = React.useCallback((...parts: Array<string | number | null | undefined>) => {
     if (!normalizedQuery) return true
@@ -494,16 +457,21 @@ export default function CollaborationView({ searchQuery, onRegisterActions }: Co
     ),
   )
 
+  const { group, collapseAll, expandAll, allCollapsed } = usePanelDisclosureGroup()
+  const registeredActions = React.useMemo(() => ({ collapseAll, expandAll, allCollapsed }), [collapseAll, expandAll, allCollapsed])
+  React.useEffect(() => {
+    onRegisterActions?.(registeredActions)
+  }, [onRegisterActions, registeredActions])
+
   return (
     <article className="min-h-full flex flex-col space-y-0">
-      <KeyTypeValueSectionStack>
+      <PanelDisclosureGroup group={group}><KeyTypeValueSectionStack>
         {sectionDescriptors.map((section, index) => (
           <CollapsibleSection
             headingAs="h3"
-            key={section.id}
+            key={normalizedQuery ? 'search-' + section.id : section.id}
             title={section.title}
-            collapsed={normalizedQuery ? false : collapsedBySection[section.id]}
-            onToggle={() => toggleSection(section.id)}
+            defaultCollapsed={false}
             flushTop={shouldFlushKeyTypeValueSectionTop(index)}
           >
             <section className="space-y-0.5">
@@ -516,7 +484,7 @@ export default function CollaborationView({ searchQuery, onRegisterActions }: Co
             No collaboration rows match the current search query.
           </p>
         ) : null}
-      </KeyTypeValueSectionStack>
+      </KeyTypeValueSectionStack></PanelDisclosureGroup>
     </article>
   )
 }

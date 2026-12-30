@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      DOC_SYNC_OS_REVISION: bb71395e0b12a5aca2cfebff42bb84e5504bac76
+      DOC_SYNC_OS_REVISION: b7c76dee4e94f4aa28516efd5615a5672e99113d
       DOC_SYNC_TEMPLATE_REVISION: fc14505ac603c6e72bd682326d0b4c4d75e1745c
     steps:
       - name: Checkout agentic-graph
@@ -225,13 +225,13 @@ jobs:
           persist-credentials: false
 
       - name: Enforce shared owner reuse
-        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@bb71395e0b12a5aca2cfebff42bb84e5504bac76
+        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@b7c76dee4e94f4aa28516efd5615a5672e99113d
         with:
           baseline: 48deb82e7c4680becacb928c2b3ce4ed0d8724e6
           checkout: agentic-graph
 
       - name: Qualify registered fleet reuse
-        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@bb71395e0b12a5aca2cfebff42bb84e5504bac76
+        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@b7c76dee4e94f4aa28516efd5615a5672e99113d
         with:
           checkout: agentic-graph
 
@@ -388,7 +388,6 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           policy: .agentic-os-ci-source-evidence.json
-          defer-verification: 'true'
 
       - name: Capture source-plan inputs
         id: source_inputs

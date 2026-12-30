@@ -11,6 +11,7 @@ import {
   validateCreditLedgerEvent,
 } from "../../contracts/credit-ledger.schema.js";
 import { cleanString } from "./helpers.js";
+import { reportedCostUsd } from "./cost-log.js";
 import { RENDER_GATE_ID } from "./render-token.js";
 import { runRenderHarness } from "./render-harness.js";
 import { runEditingHarness, runEditingHarnessSync } from "./editing-harness.js";
@@ -427,7 +428,23 @@ export async function executeVideoAgentStagesAsync({
   };
 }
 
-export function buildVideoAgentExecutionFailure({ renderResult, editResult, qualityReview, maxIterations } = {}) {
+export function buildVideoAgentExecutionFailure({ renderResult, editResult, imageConsistency, qualityReview, maxIterations } = {}) {
+  const unpricedStage = reportedCostUsd(imageConsistency) === null ? "image_consistency"
+    : reportedCostUsd(qualityReview) === null ? "visual_review" : "";
+  if (unpricedStage) {
+    return {
+      toolName: `agentic-graph.video_remix.${unpricedStage}`,
+      stageId: unpricedStage,
+      failureKind: "cost_unreported",
+      retryCount: 0,
+      finalRetryCount: 0,
+      backoffMs: 0,
+      runState: RUN_STATE_BLOCKED,
+      exhausted: false,
+      reason: "cost_unreported",
+      resolution: "held: the provider reported no price, so later paid steps wait until it does",
+    };
+  }
   const stageId = renderResult?.status === "failed" || renderResult?.status === "rejected"
     ? "render"
     : qualityReview?.status === "failed"

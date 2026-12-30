@@ -159,7 +159,9 @@ test("createAiGatewayVisualReviewClient scores first-frame consistency dimension
   const result = await client.reviewCandidate({ assetUrl: "https://asset.example/candidate.png", prompt: "p", expectedContinuity: {} });
   assert.equal(result.identityScore, 0.9);
   assert.equal(result.spatialScore, 0.95);
-  assert.equal(result.costLog.incomplete, false);
+  assert.equal(result.costLog.prompt_tokens, 10);
+  assert.equal(result.costLog.estimated_cost_usd, null);
+  assert.equal(result.costLog.incomplete, true);
 });
 
 test("createAiGatewayImageGenerationClient maps one durable candidate asset", async () => {

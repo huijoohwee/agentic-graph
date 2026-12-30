@@ -14,7 +14,7 @@ import {
   type ChatInvocationCatalogPrefixFilter,
 } from '@/features/chat/chatInvocationRegistry'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { MainPanelTypeIcon, resolveMainPanelInvocationSubjectIconKey } from '@/features/panels/ui/mainPanelHelpIconLibrary'
 import { getIconSizeClass } from '@/lib/ui'
 import { insertTextIntoActiveCardInlineTextEditor } from '@/lib/cards/cardInlineTextExternalCommands'

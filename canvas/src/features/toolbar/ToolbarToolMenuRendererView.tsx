@@ -5,7 +5,7 @@ import React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useRendererPanelState } from '@/features/panels/hooks/useRendererPanelState'
 import RenderSettingsSection from '@/lib/panels/views/RenderSettingsSection.impl'
-import { CollapsibleSection, ExpandCollapseAllButton, PanelTabHeader } from 'agentic-design-system/react/panels'
+import { CollapsibleSection, ExpandCollapseAllButton, PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import { RendererPaletteSettings } from '@/features/toolbar/ui/RendererPaletteSettings'
 import { RendererHoverSettings } from '@/features/toolbar/ui/RendererHoverSettings'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
@@ -116,9 +116,8 @@ export function ToolbarToolMenuRendererView(props: {
   const showDesignWireframeUi = canvasRenderMode === '2d' && canvas2dRenderer === 'design'
   const showFlowchartUi = canvasRenderMode === '2d' && isFlowchartCanvas2dRenderer(canvas2dRenderer)
   const showRadarGalaxyUi = !inspectionGraph && canvasRenderMode === '2d' && isD3Like2dRenderer(canvas2dRenderer)
-  const { allCollapsed, setAll, disclosure } = useRendererPanelState({
-    source: 'floatingPanel', topology: true, tuning: !inspectionGraph, radar: showRadarGalaxyUi, flowchart: showFlowchartUi, design: showDesignWireframeUi,
-  })
+  const disclosure = useRendererPanelState('floatingPanel')
+  const sections = usePanelDisclosureGroup()
   const allowLayoutModeSelection = !!inspectionGraph || isD3Like2dRenderer(canvas2dRenderer)
 
   React.useEffect(() => {
@@ -154,47 +153,49 @@ export function ToolbarToolMenuRendererView(props: {
   return (
     <section className="agentic-panel-tab-layout">
       <PanelTabHeader title="Renderer" actions={
-        <ExpandCollapseAllButton allCollapsed={allCollapsed} onExpandAll={() => setAll(false)} onCollapseAll={() => setAll(true)} />
+        <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} />
       } />
       <div className="agentic-panel-tab-body">
-        <RendererGraphTopologySummary graph={inspectionGraph ?? undefined} {...disclosure('topology')}>
-          <React.Suspense fallback={null}>
-            <WorkspaceTableModeControlLazy />
-          </React.Suspense>
-        </RendererGraphTopologySummary>
         <section aria-label="Renderer settings">
-          <CollapsibleSection headingAs="h3" title="Appearance" {...disclosure('appearance')}>
-            <RendererPaletteSettings />
-            <RendererHoverSettings />
-          </CollapsibleSection>
-          <RenderSettingsSection
-            inspection={!!inspectionGraph}
-            layoutSettings={{ selectedLayoutMode: layoutModeDraft, onSelectLayoutMode: setLayoutModeDraft, disabled: !allowLayoutModeSelection }}
-            disclosure={disclosure}
-          />
-          <EdgeTypesRendererSettings
-            {...disclosure('edgeTypes')}
-            selectedEdgeType={edgeTypeDraft}
-            onSelectEdgeType={handleSelectEdgeType}
-          />
-          {showRadarGalaxyUi ? <RadarGalaxyRendererSettings {...disclosure('radar')} /> : null}
-          {showFlowchartUi ? <FlowchartRendererSettings {...disclosure('flowchart')} /> : null}
-          <CollapsibleSection headingAs="h3" title="Rich media" {...disclosure('richMedia')}>
-            <ResponsiveControlRow label="Panel mode" typeNode={<MainPanelTypeIcon iconKey="setting.text" />}>
-              <PanelSelect
-                className={`App-toolbar__btn text-xs ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
-                value={richMediaPanelMode}
-                onValueChange={selectedValueInput => {
-                  const v = String(selectedValueInput || '')
-                  setRichMediaPanelMode(v === 'embed' ? 'embed' : 'snapshot')
-                }}
-              >
-                <option value="snapshot">Snapshot preview</option>
-                <option value="embed">Interactive embed</option>
-              </PanelSelect>
-            </ResponsiveControlRow>
-          </CollapsibleSection>
-          {showDesignWireframeUi ? <DesignWireframeSettings {...disclosure('design')} /> : null}
+          <PanelDisclosureGroup group={sections.group}>
+            <RendererGraphTopologySummary graph={inspectionGraph ?? undefined} {...disclosure('topology')}>
+              <React.Suspense fallback={null}>
+                <WorkspaceTableModeControlLazy />
+              </React.Suspense>
+            </RendererGraphTopologySummary>
+            <CollapsibleSection headingAs="h3" title="Appearance" {...disclosure('appearance')}>
+              <RendererPaletteSettings />
+              <RendererHoverSettings />
+            </CollapsibleSection>
+            <RenderSettingsSection
+              inspection={!!inspectionGraph}
+              layoutSettings={{ selectedLayoutMode: layoutModeDraft, onSelectLayoutMode: setLayoutModeDraft, disabled: !allowLayoutModeSelection }}
+              disclosure={disclosure}
+            />
+            <EdgeTypesRendererSettings
+              {...disclosure('edgeTypes')}
+              selectedEdgeType={edgeTypeDraft}
+              onSelectEdgeType={handleSelectEdgeType}
+            />
+            {showRadarGalaxyUi ? <RadarGalaxyRendererSettings {...disclosure('radar')} /> : null}
+            {showFlowchartUi ? <FlowchartRendererSettings {...disclosure('flowchart')} /> : null}
+            <CollapsibleSection headingAs="h3" title="Rich media" {...disclosure('richMedia')}>
+              <ResponsiveControlRow label="Panel mode" typeNode={<MainPanelTypeIcon iconKey="setting.text" />}>
+                <PanelSelect
+                  className={`App-toolbar__btn text-xs ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
+                  value={richMediaPanelMode}
+                  onValueChange={selectedValueInput => {
+                    const v = String(selectedValueInput || '')
+                    setRichMediaPanelMode(v === 'embed' ? 'embed' : 'snapshot')
+                  }}
+                >
+                  <option value="snapshot">Snapshot preview</option>
+                  <option value="embed">Interactive embed</option>
+                </PanelSelect>
+              </ResponsiveControlRow>
+            </CollapsibleSection>
+            {showDesignWireframeUi ? <DesignWireframeSettings {...disclosure('design')} /> : null}
+          </PanelDisclosureGroup>
         </section>
         {showGraphEditorUi ? (
           <section className="flex min-w-0 max-w-full flex-wrap gap-2" aria-label="Graph editor tools and inspector">

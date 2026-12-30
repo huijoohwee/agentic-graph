@@ -1,6 +1,6 @@
 import React from 'react'
 import type { AgenticRagContextComparison, AgenticRagIgnoreFiltersSummary } from '@/lib/graph/jsonld/index'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import Tooltip from 'agentic-design-system/react/hover'
 import { RENDER_PANEL_SECTION_COPY } from '@/features/panels/config'
 import { AgenticRagIgnoreFiltersSummaryView } from '@/features/panels/views/AgenticRagContextSection'
@@ -43,7 +43,6 @@ interface DatasetInspectorSectionProps {
   graphOverride?: GraphData | null
   contextComparison?: AgenticRagContextComparison | null
   ignoreFilters?: AgenticRagIgnoreFiltersSummary | null
-  toolbarAligned?: boolean
   collapsed?: boolean
   onToggle?: (next: boolean) => void
 }
@@ -53,7 +52,6 @@ export default function DatasetInspectorSection({
   graphOverride,
   contextComparison,
   ignoreFilters,
-  toolbarAligned = false,
   collapsed,
   onToggle,
 }: DatasetInspectorSectionProps) {
@@ -166,7 +164,6 @@ export default function DatasetInspectorSection({
       ) : (
         titleContent
       )}
-      toolbarAligned={toolbarAligned}
       collapsed={collapsed}
       onToggle={onToggle}
     >

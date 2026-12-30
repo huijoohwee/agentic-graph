@@ -20,6 +20,7 @@ import {
 } from '@/features/panels/ui/mainPanelHelpIconLibrary'
 
 type GeospatialPanelHostProps = {
+  Section: typeof CollapsibleSection
   active?: boolean
   enhancedLayerCatalog?: React.ReactNode
   panelTypography?: unknown
@@ -261,6 +262,7 @@ export const GeoView = React.memo(function GeoView(props: {
                 />
                 <CollapsibleSection title="Map settings" headingAs="h3" defaultCollapsed={false}>
                 <GeospatialPanelHostLazy
+                  Section={CollapsibleSection}
                   active
                   enhancedLayerCatalog={<EnhancedLayerCatalogPanel />}
                   panelTypography={panelTypography}

@@ -100,6 +100,14 @@ function isLoopbackUrl(rawUrl) {
   } catch { return false; }
 }
 
+/** Usage as the provider reported it. A missing count or price is null: a guess would pass the caps and be billed as fact. */
+function reportedUsage(model, { prompt, completion, cacheHits = 0, costUsd = null }) {
+  const count = (value) => (Number.isFinite(value) && value >= 0 ? Math.trunc(value) : null);
+  const prompt_tokens = count(prompt), completion_tokens = count(completion);
+  const cost = typeof costUsd !== "function" ? costUsd : prompt_tokens === null || completion_tokens === null ? null : costUsd(prompt_tokens, completion_tokens);
+  return Object.freeze({ model, prompt_tokens, completion_tokens, cache_hits: count(cacheHits) ?? 0, estimated_cost_usd: Number.isFinite(cost) && cost >= 0 ? cost : null });
+}
+
 export function createWorkloadProviderRuntime({
   fetchImpl = globalThis.fetch, aiBinding = null, verifyProviderCostEvidence, costPolicy = {},
   localLoopbackEndpoint = "http://127.0.0.1:11434/api/generate", cacheMaxEntries = 64, cacheTtlMs = 300_000,
@@ -216,11 +224,7 @@ export function createWorkloadProviderRuntime({
 
       if (customModelHandler) {
         const out = await customModelHandler({ runId, step, agentId, providerId: route.providerId, modelId: route.modelId, input, signal: stepController.signal });
-        const costLog = Object.freeze({
-          model: out.model || route.modelId, prompt_tokens: Math.max(0, Math.trunc(Number(out.prompt_tokens ?? 0))),
-          completion_tokens: Math.max(0, Math.trunc(Number(out.completion_tokens ?? 0))),
-          cache_hits: Math.max(0, Math.trunc(Number(out.cache_hits ?? 0))), estimated_cost_usd: Math.max(0, Number(out.estimated_cost_usd ?? 0)),
-        });
+        const costLog = reportedUsage(out.model || route.modelId, { prompt: out.prompt_tokens, completion: out.completion_tokens, cacheHits: out.cache_hits, costUsd: out.estimated_cost_usd });
         if (!bypassCache && out.cacheable !== false) responseCache.set(cacheKey, { output: out.output, expiresAt: now() + cacheTtlMs });
         return Object.freeze({ ok: true, cacheHit: false, cacheKey, providerId: route.providerId, modelId: route.modelId, degradedRoute: route.degraded, output: out.output, directive: out.directive ?? null, costLog });
       }
@@ -254,10 +258,7 @@ export function createWorkloadProviderRuntime({
         responseCache.set(cacheKey, { output, expiresAt: now() + cacheTtlMs });
         return Object.freeze({
           ok: true, cacheHit: false, cacheKey, providerId: route.providerId, modelId: route.modelId, degradedRoute: false, output,
-          costLog: Object.freeze({
-            model: route.modelId, prompt_tokens: Math.max(0, Math.trunc(Number(body.prompt_eval_count ?? 0))),
-            completion_tokens: Math.max(0, Math.trunc(Number(body.eval_count ?? 0))), cache_hits: 0, estimated_cost_usd: 0,
-          }),
+          costLog: reportedUsage(route.modelId, { prompt: body.prompt_eval_count, completion: body.eval_count, costUsd: 0 }),
         });
       }
 
@@ -274,10 +275,7 @@ export function createWorkloadProviderRuntime({
         responseCache.set(cacheKey, { output, expiresAt: now() + cacheTtlMs });
         return Object.freeze({
           ok: true, cacheHit: false, cacheKey, providerId: route.providerId, modelId: route.modelId, degradedRoute: false, output,
-          costLog: Object.freeze({
-            model: route.modelId, prompt_tokens: Math.max(0, Math.trunc(Number(aiOut?.usage?.prompt_tokens ?? 16))),
-            completion_tokens: Math.max(0, Math.trunc(Number(aiOut?.usage?.completion_tokens ?? 16))), cache_hits: 0, estimated_cost_usd: 0,
-          }),
+          costLog: reportedUsage(route.modelId, { prompt: aiOut?.usage?.prompt_tokens, completion: aiOut?.usage?.completion_tokens, costUsd: 0 }),
         });
       }
 
@@ -290,13 +288,14 @@ export function createWorkloadProviderRuntime({
       cpuTimer?.recordExternalWait(performance.now() - w0);
       if (!res.ok) throw Object.assign(new Error(`BYOK upstream HTTP ${res.status}`), { httpStatus: res.status });
       const body = await res.json();
-      const pTok = Math.max(0, Math.trunc(Number(body?.usageMetadata?.promptTokenCount ?? 24)));
-      const cTok = Math.max(0, Math.trunc(Number(body?.usageMetadata?.candidatesTokenCount ?? 12)));
       const output = { response: body?.candidates?.[0]?.content?.parts?.[0]?.text ?? "ok", byokTransient: true };
       responseCache.set(cacheKey, { output, expiresAt: now() + cacheTtlMs });
       return Object.freeze({
         ok: true, cacheHit: false, cacheKey, providerId: route.providerId, modelId: route.modelId, degradedRoute: false, output,
-        costLog: Object.freeze({ model: route.modelId, prompt_tokens: pTok, completion_tokens: cTok, cache_hits: 0, estimated_cost_usd: Number(((pTok * 0.00000015) + (cTok * 0.0000006)).toFixed(8)) }),
+        costLog: reportedUsage(route.modelId, {
+          prompt: body?.usageMetadata?.promptTokenCount, completion: body?.usageMetadata?.candidatesTokenCount,
+          costUsd: (pTok, cTok) => Number(((pTok * 0.00000015) + (cTok * 0.0000006)).toFixed(8)),
+        }),
       });
     } catch (error) {
       if (error instanceof WorkloadGuardError) throw error;
@@ -307,9 +306,10 @@ export function createWorkloadProviderRuntime({
       const faultKind = (timedOut || error?.reasonCode === "aborted") ? "model_timeout" : status === 429 ? "rate_limited_429" : status >= 500 ? "upstream_5xx" : "network_fault";
       const nonTimeoutFault = faultKind !== "model_timeout";
       const output = Object.freeze({ status: "degraded_fallback", faultKind, retrySafe: !mutatingStepAttempted && !nonTimeoutFault });
-      const costLog = Object.freeze({
-        model: route.modelId, prompt_tokens: Number.isInteger(faultInjection?.incurredPromptTokens) ? faultInjection.incurredPromptTokens : 0,
-        completion_tokens: 0, cache_hits: 0, estimated_cost_usd: 0,
+      // The local stub is free and counts nothing; what a real provider charged for a failed call is unknown.
+      const stub = route.providerId === "stub-s0", paid = route.providerId === "byok-memory";
+      const costLog = reportedUsage(route.modelId, {
+        prompt: faultInjection?.incurredPromptTokens ?? (stub ? 0 : undefined), completion: stub ? 0 : undefined, costUsd: paid ? null : 0,
       });
       const settledAt = performance.now();
       const fallbackElapsedMs = Math.max(0, Math.round((settledAt - detectedAt) * 1000) / 1000);
@@ -349,6 +349,20 @@ export function createWorkloadHarness({
     workingSetBytes = 0, wallTimeoutMs = maxWallMs, perStepTimeoutMs = stepTimeoutMs, cpuTimer = createCpuTimer(),
   }) {
     const spans = [], toolEnvelopes = [];
+    // Usage the runtime cannot log because part of it is unknown. Totals below report null, never a guess.
+    const unlogged = { steps: 0, prompt_tokens: 0, completion_tokens: 0, estimated_cost_usd: 0, model: null };
+    let tokensUnknown = false, costUnknown = false;
+    const usageOf = ({ costLog, status, reasonCode }, fallbackCost) => {
+      // A failed step never reports; any further gap is a step from before a pause.
+      const failedSteps = status === "blocked" && reasonCode !== "step_limit" ? 1 : 0;
+      const earlierGap = (costLog?.unreportedSteps ?? 0) > unlogged.steps + failedSteps;
+      const total = (field, unknown) => (unknown || earlierGap ? null : (costLog?.[field] ?? 0) + unlogged[field] + (fallbackCost?.[field] ?? 0));
+      return {
+        model: unlogged.model || costLog?.model || "stub-s0-v1", cacheHits: costLog?.cache_hits ?? 0,
+        promptTokens: total("prompt_tokens", tokensUnknown), completionTokens: total("completion_tokens", tokensUnknown),
+        estimatedCostUsd: total("estimated_cost_usd", costUnknown),
+      };
+    };
     let cumulativeTokens = 0, consecutiveFailures = 0, mutatingStepAttempted = false, fallbackSummary = null, nativeToolTriggered = null;
     const systemDigestBefore = await sha256JsonDigest(baseSystemInstructions);
 
@@ -435,6 +449,9 @@ export function createWorkloadHarness({
           mutatingStepAttempted, transientApiKey, bypassCache: stepPlan.bypassCache, signal: wallController.signal, cpuTimer,
         });
 
+        const usage = dispatched.costLog, logged = !Object.values(usage).includes(null);
+        tokensUnknown ||= usage.prompt_tokens === null || usage.completion_tokens === null;
+        costUnknown ||= usage.estimated_cost_usd === null;
         if (!dispatched.ok) {
           fallbackSummary = dispatched;
           spans.push({ spanId: `step-${currentStep}-fallback`, kind: "model", operation: "model.fallback", componentId: dispatched.modelId, status: "failed", reasonCode: dispatched.faultKind === "model_timeout" ? "timeout" : "model_failed", startedAtMs: stepStartMs, completedAtMs: now() });
@@ -442,26 +459,33 @@ export function createWorkloadHarness({
         }
 
         consecutiveFailures = 0;
-        const addedPrompt = dispatched.costLog.prompt_tokens + (stepPlan.stepTokens > 0 ? Math.floor(stepPlan.stepTokens / 2) : 0);
-        const addedComp = dispatched.costLog.completion_tokens + (stepPlan.stepTokens > 0 ? Math.ceil(stepPlan.stepTokens / 2) : 0);
-        const effectiveCostLog = { model: dispatched.costLog.model, prompt_tokens: addedPrompt, completion_tokens: addedComp, cache_hits: dispatched.costLog.cache_hits, estimated_cost_usd: dispatched.costLog.estimated_cost_usd };
+        const addedPrompt = (usage.prompt_tokens ?? 0) + (stepPlan.stepTokens > 0 ? Math.floor(stepPlan.stepTokens / 2) : 0);
+        const addedComp = (usage.completion_tokens ?? 0) + (stepPlan.stepTokens > 0 ? Math.ceil(stepPlan.stepTokens / 2) : 0);
+        const stepCost = { ...usage, prompt_tokens: addedPrompt, completion_tokens: addedComp };
+        if (!logged) {
+          unlogged.model = usage.model;
+          for (const field of ["prompt_tokens", "completion_tokens", "estimated_cost_usd"]) unlogged[field] += stepCost[field] ?? 0;
+        }
         cumulativeTokens += addedPrompt + addedComp;
         spans.push({ spanId: `step-${currentStep}-model`, kind: "model", operation: dispatched.cacheHit ? "model.cache_hit" : "model.dispatch", componentId: dispatched.modelId, status: "completed", startedAtMs: stepStartMs, completedAtMs: now() });
 
         if (cumulativeTokens > maxTokens) throw new RunningAgentBlock("token_cap", `Run token usage (${cumulativeTokens}) exceeded ${maxTokens} ceiling.`);
 
-        if (stepPlan.forceInfiniteLoop || currentStep < stepPlan.plannedSteps || dispatched.directive === "continue") {
+        const continues = stepPlan.forceInfiniteLoop || currentStep < stepPlan.plannedSteps || dispatched.directive === "continue";
+        if (continues && usage.estimated_cost_usd === null) throw new RunningAgentBlock("cost_unreported", "The provider reported no cost, so the next paid step is held.");
+        if (!logged) unlogged.steps += 1;
+        if (continues) {
           return {
             status: "continue", transition: "model", nextInput: turnCtx.input,
             history: [...(turnCtx.continuation.history || []), { step: currentStep, digest: dispatched.cacheKey.slice(0, 12) }],
-            costLog: effectiveCostLog,
+            ...(logged ? { costLog: stepCost } : {}),
           };
         }
         return {
           status: "completed",
           output: { result: dispatched.output, cacheHit: dispatched.cacheHit, degradedRoute: dispatched.degradedRoute, toolResultsCount: toolEnvelopes.length, resumedResolution: turnCtx.resume?.resolution ?? null },
           history: [...(turnCtx.continuation.history || []), { step: currentStep, completed: true }],
-          costLog: effectiveCostLog,
+          ...(logged ? { costLog: stepCost } : {}),
         };
       },
     });
@@ -486,18 +510,14 @@ export function createWorkloadHarness({
         }
         return Object.freeze({
           status: "paused", outcome: "paused", resumeToken: turnResult.resumeToken, interruptions: turnResult.interruptions,
-          model: turnResult.costLog?.model || "stub-s0-v1", promptTokens: turnResult.costLog?.prompt_tokens ?? 0,
-          completionTokens: turnResult.costLog?.completion_tokens ?? 0, cacheHits: turnResult.costLog?.cache_hits ?? 0,
-          estimatedCostUsd: turnResult.costLog?.estimated_cost_usd ?? 0, steps: turnResult.evidence?.steps ?? 1,
+          ...usageOf(turnResult), steps: turnResult.evidence?.steps ?? 1,
           spans, toolEnvelopes, output: null, fallback: null, nativeToolTriggered: null, memoryCapTriggered: false,
           mutatingStepAttempted, systemPromptIntegrityVerified,
         });
       }
       if (turnResult.status === "completed") {
         return Object.freeze({
-          status: "completed", outcome: "completed", model: turnResult.costLog?.model || "stub-s0-v1",
-          promptTokens: turnResult.costLog?.prompt_tokens ?? 0, completionTokens: turnResult.costLog?.completion_tokens ?? 0,
-          cacheHits: turnResult.costLog?.cache_hits ?? 0, estimatedCostUsd: turnResult.costLog?.estimated_cost_usd ?? 0,
+          status: "completed", outcome: "completed", ...usageOf(turnResult),
           steps: turnResult.evidence?.steps ?? 1, spans, toolEnvelopes, output: turnResult.output, fallback: null,
           nativeToolTriggered: null, memoryCapTriggered: false, mutatingStepAttempted, systemPromptIntegrityVerified,
         });
@@ -505,9 +525,7 @@ export function createWorkloadHarness({
       const rc = turnResult.reasonCode || "runtime_failed";
       if (rc === "terminal_failure") {
         return Object.freeze({
-          status: "failed", outcome: "failed", haltReason: "terminal_failure", model: turnResult.costLog?.model || "stub-s0-v1",
-          promptTokens: turnResult.costLog?.prompt_tokens ?? 0, completionTokens: turnResult.costLog?.completion_tokens ?? 0,
-          cacheHits: turnResult.costLog?.cache_hits ?? 0, estimatedCostUsd: turnResult.costLog?.estimated_cost_usd ?? 0,
+          status: "failed", outcome: "failed", haltReason: "terminal_failure", ...usageOf(turnResult),
           steps: turnResult.evidence?.steps ?? 1, spans, toolEnvelopes, output: null, fallback: null,
           nativeToolTriggered, memoryCapTriggered: false, mutatingStepAttempted, systemPromptIntegrityVerified,
         });
@@ -515,13 +533,10 @@ export function createWorkloadHarness({
       const mappedReason = rc === "step_limit" ? "max_iter"
         : (rc === "aborted" || rc === "timeout" || rc === "wall_cap" || wallExpired) ? "wall_cap"
           : ["token_cap", "circuit_breaker", "provider_fault", "native_dependency_l0"].includes(rc) ? rc : rc;
-      const fbCost = fallbackSummary?.costLog;
+      const usage = usageOf(turnResult, fallbackSummary?.costLog);
       return Object.freeze({
         status: fallbackSummary ? "degraded" : "halted", outcome: `halted:${mappedReason}`, haltReason: mappedReason,
-        model: fallbackSummary?.modelId || turnResult.costLog?.model || "stub-s0-v1",
-        promptTokens: (turnResult.costLog?.prompt_tokens ?? 0) + (fbCost?.prompt_tokens ?? 0),
-        completionTokens: (turnResult.costLog?.completion_tokens ?? 0) + (fbCost?.completion_tokens ?? 0),
-        cacheHits: turnResult.costLog?.cache_hits ?? 0, estimatedCostUsd: turnResult.costLog?.estimated_cost_usd ?? 0,
+        ...usage, model: fallbackSummary?.modelId || usage.model,
         steps: turnResult.evidence?.steps ?? spans.length, spans, toolEnvelopes, output: fallbackSummary?.output ?? null,
         fallback: fallbackSummary, nativeToolTriggered, memoryCapTriggered: false, mutatingStepAttempted, systemPromptIntegrityVerified,
       });

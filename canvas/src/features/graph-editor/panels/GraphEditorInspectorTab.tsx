@@ -11,6 +11,7 @@ import { readGroupBoundsOverrideSource } from '@/lib/canvas/groupBoundsOverrides
 import { resetGroupBoundsOverrideInStore } from '@/lib/canvas/groupBoundsOverridesStore'
 import { TwoColumnEditorGrid } from '@/features/panels/ui/TwoColumnEditorGrid'
 import { PanelField, PanelReadOnlyField, PanelSelect, PanelTextInput } from '@/lib/ui/panelFormControls'
+import { PanelColorPicker } from '@/lib/ui/PanelColorPicker'
 
 function SketchPartInspector({ node, sketch }: { node: GraphNode; sketch: Sketch }) {
   const [part, setPart] = React.useState(0)
@@ -30,10 +31,10 @@ function SketchPartInspector({ node, sketch }: { node: GraphNode; sketch: Sketch
       {sketch.marks.map((_, i) => <option value={i} key={i}>Stroke {i + 1}</option>)}
     </PanelSelect></PanelField>
     <TwoColumnEditorGrid>
-      <PanelField label="Ink"><input type="color" aria-label="Stroke color" value={mark.stroke === 'none' ? '#243548' : mark.stroke}
-        onChange={event => update({ stroke: event.target.value })} /></PanelField>
-      <PanelField label="Fill"><input type="color" aria-label="Fill color" value={mark.fill === 'none' ? '#ffffff' : mark.fill}
-        onChange={event => update({ fill: event.target.value })} /></PanelField>
+      <PanelField label="Ink"><PanelColorPicker aria-label="Stroke color" value={mark.stroke === 'none' ? '#243548' : mark.stroke}
+        onValueChange={stroke => update({ stroke })} /></PanelField>
+      <PanelField label="Fill"><PanelColorPicker aria-label="Fill color" value={mark.fill === 'none' ? '#ffffff' : mark.fill}
+        onValueChange={fill => update({ fill })} /></PanelField>
       <PanelField label="Width"><input type="number" aria-label="Stroke width" min={0} max={16} step={0.5} value={mark.width}
         onChange={event => { const width = event.target.valueAsNumber; if (Number.isFinite(width) && width >= 0 && width <= 16) update({ width }) }} /></PanelField>
     </TwoColumnEditorGrid>

@@ -18,6 +18,7 @@ import {
   createLocalAgentStateNamespace,
   createSubrequestGuard,
   emitTriggerRecord,
+  readLedgerAuditSnapshot,
   readTriggerRecord,
   verifyWorkloadZeroSpendPreflight,
 } from "../workloads/workload-guard-ledger.mjs";
@@ -27,6 +28,7 @@ import {
   WORKLOAD_FALLBACK_BUDGET_MS,
   WORKLOAD_MAX_ITER,
   WORKLOAD_MAX_TOKENS,
+  createWorkloadHarness,
   createWorkloadProviderRuntime,
   executeIsolatedToolCall,
   wrapUntrustedToolOutput,
@@ -312,4 +314,71 @@ test("C-FLOW & C-ACTOR (VCC-05, VCC-06, VCC-04, TAD-9): hibernation eviction, >=
   const prepOnly = await executeIsolatedToolCall({ toolCall: { name: "db.write", mutating: true, args: { x: 1 } } });
   assert.equal(prepOnly.mode, "prepare-only");
   assert.equal(prepOnly.executed, false);
+});
+
+test("usage a provider leaves out stays unknown, and an unpriced paid step holds the next one", async () => {
+  let paidCalls = 0;
+  const byok = (usageMetadata) => async () => {
+    paidCalls += 1;
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "ok" }] } }], ...(usageMetadata ? { usageMetadata } : {}) }), { status: 200 });
+  };
+  const harnessFor = (options) => createWorkloadHarness({
+    providerRuntime: createWorkloadProviderRuntime({ verifyProviderCostEvidence: createWorkersAiTestVerifier(), ...options }),
+  });
+  const run = (harness, input) => harness.run({ runId: "usage-run", input, transientApiKey: "TRANSIENT" });
+  const totals = ({ promptTokens, completionTokens, estimatedCostUsd }) => [promptTokens, completionTokens, estimatedCostUsd];
+
+  const reported = await run(harnessFor({ fetchImpl: byok({ promptTokenCount: 12, candidatesTokenCount: 6 }) }), { features: ["byok"] });
+  assert.deepEqual(totals(reported), [12, 6, 0.0000054]);
+
+  const silent = await run(harnessFor({ fetchImpl: byok() }), { features: ["byok"] });
+  assert.equal(silent.status, "completed");
+  assert.notEqual(silent.model, "unreported");
+  assert.deepEqual(totals(silent), [null, null, null]);
+
+  paidCalls = 0;
+  const held = await run(harnessFor({ fetchImpl: byok() }), { features: ["byok"], steps: 3, bypassCache: true });
+  assert.equal(paidCalls, 1);
+  assert.equal(held.outcome, "halted:cost_unreported");
+  assert.deepEqual(totals(held), [null, null, null]);
+
+  const free = await run(harnessFor({ aiBinding: { run: async () => ({ response: "ok" }) } }), { features: ["live-free"], steps: 2, bypassCache: true });
+  assert.equal(free.status, "completed");
+  assert.deepEqual(totals(free), [null, null, 0]);
+
+  const failed = await run(harnessFor({ fetchImpl: async () => new Response("", { status: 503 }) }), { features: ["byok"] });
+  assert.equal(failed.status, "degraded");
+  assert.deepEqual(totals(failed), [null, null, null]);
+
+  const priced = harnessFor({ customModelHandler: async () => ({ output: "ok", estimated_cost_usd: 0.25 }) });
+  assert.deepEqual(totals(await run(priced, { features: ["byok"], steps: 2, bypassCache: true })), [null, null, 0.5]);
+});
+
+test("the ledger keeps unknown usage null and counts those runs beside the reported totals", async () => {
+  const ns = createLocalAgentStateNamespace();
+  const known = { promptTokens: 10, completionTokens: 5, estimatedCostUsd: 0.5 };
+  await buildAndCommitWorkloadRun(ns, { runId: "known", ...known });
+  const { receipt } = await buildAndCommitWorkloadRun(ns, { runId: "unknown", promptTokens: null, completionTokens: null, estimatedCostUsd: null });
+  for (const field of ["prompt_tokens", "completion_tokens", "total_tokens", "estimated_cost_usd"]) assert.equal(receipt[field], null, field);
+  assert.equal(receipt.tokens.total_tokens, null);
+  const { totals, rollups, summaries } = await readLedgerAuditSnapshot(ns);
+  assert.equal(summaries.find((row) => row.runId === "unknown").total_tokens, null);
+  for (const sum of [totals, rollups[0]]) {
+    assert.deepEqual([sum.runs, sum.total_tokens, sum.estimated_cost_usd, sum.unreported_usage_runs], [2, 15, 0.5, 1]);
+  }
+});
+
+test("a run whose free model reports no usage can pause and still resume", async () => {
+  const harness = createWorkloadHarness({
+    namespace: createLocalAgentStateNamespace(),
+    providerRuntime: createWorkloadProviderRuntime({
+      verifyProviderCostEvidence: createWorkersAiTestVerifier(), aiBinding: { run: async () => ({ response: "ok" }) },
+    }),
+  });
+  const paused = await harness.run({ runId: "silent-pause", input: { features: ["live-free"], steps: 3, pauseAtStep: 2, bypassCache: true } });
+  assert.equal(paused.status, "paused");
+  assert.equal(paused.promptTokens, null);
+  const resumed = await harness.resume({ runId: "silent-pause", resumeToken: paused.resumeToken });
+  assert.equal(resumed.status, "completed");
+  assert.equal(resumed.promptTokens, null);
 });

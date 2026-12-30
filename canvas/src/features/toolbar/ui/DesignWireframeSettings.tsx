@@ -1,6 +1,6 @@
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { useDesignWireframeSettings } from '@/features/toolbar/hooks/useDesignWireframeSettings'

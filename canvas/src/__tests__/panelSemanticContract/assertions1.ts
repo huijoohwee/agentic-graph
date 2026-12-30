@@ -183,7 +183,7 @@ export function assertPhase1(fixture: SourceFixture) {
     !designLayersPanel.includes('UI_RESPONSIVE_DESIGN_PANEL_REORDER_ROW_CLASSNAME') ||
     designPanelTexts.some(text =>
       [
-        'agentic-panel-section-header',
+        '<SettingsSectionHeader',
         'agentic-panel-section-content',
         'UI_RESPONSIVE_DESIGN_PANEL_SEARCH_FIELD_CLASSNAME',
         'UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME',
@@ -270,7 +270,7 @@ export function assertPhase1(fixture: SourceFixture) {
     throw new Error('View settings must use the shared tab heading and scroll body without a nested settings frame or capped action width')
   }
 
-  if (!dataViewPanel.includes('<ExpandCollapseAllButton') || !dataViewPanel.includes('titleCollapse="Collapse (Default)"') || !dataViewPanel.includes('<CollapsibleSection') || dataViewPanel.includes('kg-data-view-settings-nav') || dataViewPanel.includes('<ToolbarDropdownSelect') || dataViewPanel.includes('uiToolbarResponsiveRowScrollClassName') || dataViewPanel.includes('onMouseEnter={() => setActivePanel(') || dataViewPanel.includes('w-[220px]') || dataViewPanel.includes('border-r')) {
+  if (!dataViewPanel.includes('<ExpandCollapseAllButton') || !dataViewPanel.includes('usePanelDisclosureGroup()') || !dataViewPanel.includes('<CollapsibleSection') || dataViewPanel.includes('kg-data-view-settings-nav') || dataViewPanel.includes('<ToolbarDropdownSelect') || dataViewPanel.includes('uiToolbarResponsiveRowScrollClassName') || dataViewPanel.includes('onMouseEnter={() => setActivePanel(') || dataViewPanel.includes('w-[220px]') || dataViewPanel.includes('border-r')) {
     throw new Error('Expected Data View settings panel to consolidate collapse/expand into the header and remove legacy chooser / side rail wrappers')
   }
 
@@ -375,7 +375,7 @@ export function assertPhase1(fixture: SourceFixture) {
     throw new Error('Expected Kanban cards and lanes to reuse shared drag ghost/emphasis and commit flash visuals instead of local styling branches')
   }
 
-  if (smallIconActionSurfaces.some(text => !text.includes('UI_RESPONSIVE_SMALL_ICON_ACTION_CLASSNAME') && !text.includes("export { ExpandCollapseAllButton as default } from 'agentic-design-system/react/panels'")) || smallIconActionSurfaces.some(text => text.includes('inline-flex items-center justify-center w-7 h-7') || text.includes('h-7 w-7'))) {
+  if (smallIconActionSurfaces.some(text => !text.includes('UI_RESPONSIVE_SMALL_ICON_ACTION_CLASSNAME')) || smallIconActionSurfaces.some(text => text.includes('inline-flex items-center justify-center w-7 h-7') || text.includes('h-7 w-7'))) {
     throw new Error('Expected compact icon action surfaces to use the shared small icon action owner')
   }
 }

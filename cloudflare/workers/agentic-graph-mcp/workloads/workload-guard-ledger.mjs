@@ -282,11 +282,8 @@ export class AgentState extends BaseAgentState {
               bucket.halted += 1;
               if (r.outcome === "halted:quota_slice_exhausted") bucket.refused429 += 1;
             }
-            bucket.prompt_tokens += r.prompt_tokens;
-            bucket.completion_tokens += r.completion_tokens;
-            bucket.total_tokens += r.total_tokens;
+            Object.assign(bucket, addReportedUsage(bucket, r));
             bucket.cache_hits += r.cache_hits;
-            bucket.estimated_cost_usd = Number((bucket.estimated_cost_usd + r.estimated_cost_usd).toFixed(8));
             bucket.cpu_ms_total = Number((bucket.cpu_ms_total + r.cpu_ms).toFixed(4));
             bucket.wall_ms_total = Number((bucket.wall_ms_total + r.wall_ms).toFixed(4));
             bucket.billed_requests_total += r.billed_requests;
@@ -436,6 +433,18 @@ export async function evaluateRuntimeTriggers(namespace, {
   return emitted;
 }
 
+/** Adds what a run reported. A run with unknown usage is counted beside the totals instead of adding zero in silence. */
+function addReportedUsage(sum, run) {
+  const tokensKnown = run.total_tokens !== null, costKnown = run.estimated_cost_usd !== null;
+  return {
+    prompt_tokens: sum.prompt_tokens + (tokensKnown ? run.prompt_tokens : 0),
+    completion_tokens: sum.completion_tokens + (tokensKnown ? run.completion_tokens : 0),
+    total_tokens: sum.total_tokens + (run.total_tokens ?? 0),
+    estimated_cost_usd: Number((sum.estimated_cost_usd + (run.estimated_cost_usd ?? 0)).toFixed(8)),
+    unreported_usage_runs: (sum.unreported_usage_runs ?? 0) + (tokensKnown && costKnown ? 0 : 1),
+  };
+}
+
 export function buildToolkitRunProjection({
   runId, agentId, principalId = "operator-authenticated", spans = [], outcome = "completed",
   model = "stub-s0-v1", promptTokens = 0, completionTokens = 0, cacheHits = 0, estimatedCostUsd = 0,
@@ -472,7 +481,9 @@ export function buildToolkitRunProjection({
     record = completeToolkitRun(record, {
       runId: safeRunId, operationId: `complete-${safeRunId}`, status: terminalStatus,
       ...(terminalStatus !== "completed" ? { reasonCode: "workflow_failed" } : {}),
-      costLog: { model: String(model || "stub-s0-v1"), prompt_tokens: promptTokens, completion_tokens: completionTokens, cache_hits: cacheHits, estimated_cost_usd: estimatedCostUsd },
+      ...([promptTokens, completionTokens, estimatedCostUsd].includes(null) ? {} : {
+        costLog: { model: String(model || "stub-s0-v1"), prompt_tokens: promptTokens, completion_tokens: completionTokens, cache_hits: cacheHits, estimated_cost_usd: estimatedCostUsd },
+      }),
     }, limits, Math.max(admittedAt, completedAt));
   }
   return Object.freeze({ schema: AGENT_TOOLKIT_RUN_SCHEMA, projected: projectToolkitRun(record), profile: profileToolkitRun(record) });
@@ -490,12 +501,14 @@ export async function buildAndCommitWorkloadRun(namespace, {
   const roundMs = (n) => Math.max(0, Math.round(Number(n || 0) * 1000) / 1000);
   const safeCpu = roundMs(cpuMs), safeWall = roundMs(wallMs);
   const overheadMs = roundMs(Math.max(0, safeWall - Math.max(0, Number(externalWaitMs || 0))));
-  const pTok = Math.max(0, Math.trunc(promptTokens)), cTok = Math.max(0, Math.trunc(completionTokens)), cHits = Math.max(0, Math.trunc(cacheHits));
+  const count = (value) => (value === null ? null : Math.max(0, Math.trunc(value)));
+  const pTok = count(promptTokens), cTok = count(completionTokens), cHits = count(cacheHits);
+  const totalTokens = pTok === null || cTok === null ? null : pTok + cTok;
   const draftReceipt = {
     schema: WORKLOAD_RECEIPT_SCHEMA, runId, conversationId, agentId, mode, model,
-    prompt_tokens: pTok, completion_tokens: cTok, total_tokens: pTok + cTok, cache_hits: cHits,
-    tokens: { prompt_tokens: pTok, completion_tokens: cTok, total_tokens: pTok + cTok, cache_hits: cHits },
-    estimated_cost_usd: Number(Math.max(0, Number(estimatedCostUsd || 0)).toFixed(8)), hosting_cost_usd: 0,
+    prompt_tokens: pTok, completion_tokens: cTok, total_tokens: totalTokens, cache_hits: cHits,
+    tokens: { prompt_tokens: pTok, completion_tokens: cTok, total_tokens: totalTokens, cache_hits: cHits },
+    estimated_cost_usd: estimatedCostUsd === null ? null : Number(Math.max(0, Number(estimatedCostUsd)).toFixed(8)), hosting_cost_usd: 0,
     cpu_ms: safeCpu, wall_ms: safeWall, orchestration_overhead_ms: overheadMs, billed_requests: billedRequests,
     subrequests: Math.max(0, Math.trunc(subrequests)), steps: Math.max(0, Math.trunc(steps)), outcome, subjectDigest,
     createdAt: new Date(at).toISOString(), expiresAt: at + SESSION_TTL_MS,
@@ -536,11 +549,9 @@ export async function readLedgerAuditSnapshot(namespace, { indexScope = "global"
   const rollups = Object.values(index.rollups || {}).sort((a, b) => a.month.localeCompare(b.month));
   const rollupsByKey = Object.fromEntries(rollups.map((r) => [`workload-rollup:${r.month}`, r]));
   const totals = summaries.reduce((acc, s) => ({
-    runs: acc.runs + 1, prompt_tokens: acc.prompt_tokens + s.prompt_tokens, completion_tokens: acc.completion_tokens + s.completion_tokens,
-    total_tokens: acc.total_tokens + s.total_tokens, cache_hits: acc.cache_hits + s.cache_hits,
-    estimated_cost_usd: Number((acc.estimated_cost_usd + s.estimated_cost_usd).toFixed(8)), hosting_cost_usd: 0,
+    runs: acc.runs + 1, ...addReportedUsage(acc, s), cache_hits: acc.cache_hits + s.cache_hits, hosting_cost_usd: 0,
     billed_requests: acc.billed_requests + s.billed_requests,
-  }), { runs: 0, prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, cache_hits: 0, estimated_cost_usd: 0, hosting_cost_usd: 0, billed_requests: 0 });
+  }), { runs: 0, prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, cache_hits: 0, estimated_cost_usd: 0, unreported_usage_runs: 0, hosting_cost_usd: 0, billed_requests: 0 });
   return Object.freeze({
     summaries, rollups, rollupsByKey, triggers: Array.isArray(index.triggers) ? index.triggers : [],
     distributions: {

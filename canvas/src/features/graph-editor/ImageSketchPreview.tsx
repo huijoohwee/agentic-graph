@@ -1,4 +1,5 @@
 import React from 'react'
+import { SemanticSelect } from '@/lib/ui/SemanticSelect'
 import { connectAll, projectReview, type Draft, type LinkChoice, type SketchReview } from './imageSketch'
 import { similarRegions } from './imageSketchFigures'
 import type { Region } from './imageSketchTrace'
@@ -135,12 +136,12 @@ export function ImageSketchPreview({ draft, review, update, selected, select, bu
       </svg>
     </div>
     <div className="flex flex-wrap gap-2">
-      <select className={control} aria-label="Region" value={selected} onChange={e => select(Number(e.target.value))}>
+      <SemanticSelect className="basis-48" aria-label="Region" value={selected} onValueChange={value => select(Number(value))}>
         {regionGroups.map(([label, ...kinds]) => {
           const members = [...regions.keys()].filter(i => kinds.includes(regions[i].kind))
           return members.length > 0 && <optgroup key={label} label={label}>{members.map(option)}</optgroup>
         })}
-      </select>
+      </SemanticSelect>
       <input className={control + ' flex-1 basis-40'} aria-label="Editable region label" maxLength={100} placeholder={current.label}
         disabled={busy || excluded.has(selected)} value={labels.get(selected) || ''}
         onChange={e => update({ ...review, labels: new Map(labels).set(selected, e.target.value) })} />
@@ -151,24 +152,22 @@ export function ImageSketchPreview({ draft, review, update, selected, select, bu
     </div>
     {choice && !excluded.has(selected) ? <>
       <div className="flex flex-wrap items-center gap-2">
-        <select className={control} aria-label="Arrow treatment" disabled={busy} value={choice.mode} onChange={e => {
-          const mode = e.target.value as LinkChoice['mode']
-          changeLink({ mode, from: arrow.from, to: arrow.to })
-        }}>
+        <SemanticSelect className="basis-40" aria-label="Arrow treatment" disabled={busy} value={choice.mode}
+          onValueChange={mode => changeLink({ mode: mode as LinkChoice['mode'], from: arrow.from, to: arrow.to })}>
           <option value="linked">Ink with link</option>
           <option value="ink">Ink only</option>
           <option value="live">Live connector</option>
-        </select>
+        </SemanticSelect>
         {choice.mode !== 'ink' && <>
           {(['from', 'to'] as const).map(side => <label key={side} className="flex min-w-0 flex-1 basis-32 items-center gap-1">
             {side === 'from' ? 'From' : 'To'}
-            <select className={control + ' flex-1'} value={choice[side]} disabled={busy} onChange={e =>
-              changeLink({ ...choice, mode: 'live', [side]: Number(e.target.value) })}>
+            <SemanticSelect className="min-w-0 flex-1" aria-label={side === 'from' ? 'From' : 'To'} value={choice[side]} disabled={busy}
+              onValueChange={value => changeLink({ ...choice, mode: 'live', [side]: Number(value) })}>
               {regions.map((r, i) => r.kind !== 'Arrow' && r.kind !== 'Color' && <option key={i} value={i}
                 disabled={excluded.has(i) || choice[side === 'from' ? 'to' : 'from'] === i}>
                 {i + 1} · {name(i)}{excluded.has(i) ? ' (excluded)' : ''}
               </option>)}
-            </select>
+            </SemanticSelect>
           </label>)}
           <button className={sketchButton} disabled={busy || suspended} onClick={() =>
             changeLink({ mode: 'live', from: choice.to, to: choice.from })}>Reverse</button>

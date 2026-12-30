@@ -1,5 +1,5 @@
 import React from 'react'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import type { StatsKeywordTerm, StatsUiClasses } from '@/features/graph-stats/types'
 import {
   GRAPH_KEYWORD_TERM_ACTIVE_CHIP_TONE_CLASS_NAME,

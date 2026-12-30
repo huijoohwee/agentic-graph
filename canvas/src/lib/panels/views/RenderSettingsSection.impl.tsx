@@ -2,7 +2,7 @@ import { usePanelTypography } from '@/lib/ui/panelTypography'
 import type { RendererSectionDisclosure } from '@/features/panels/hooks/useRendererPanelState'
 import React from 'react'
 import { runMarkdownPipelineWithStatus } from '@/features/panels/hooks/markdownPipelineActions'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { KeyTypeValueSectionStack } from 'grph-shared/react/keyTypeValueLayout'
 import { ResponsiveControlInput, ResponsiveControlRow, ResponsiveSelectRow } from '@/lib/ui/responsiveControlRows'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -301,8 +301,6 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
       <CollapsibleSection
         headingAs="h3"
         title={RENDER_PANEL_SECTION_COPY.presetsAndTuning.title}
-        toolbarAligned
-        headerClassName="z-20"
         {...disclosure('presets')}
       >
         <p className="agentic-panel-section-description">{RENDER_PANEL_SECTION_COPY.presetsAndTuning.descriptionShort}</p>
@@ -493,11 +491,10 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
           disclosure={disclosure}
         />}
       </CollapsibleSection>
-      <MediaNodesSection toolbarAligned {...disclosure('mediaNodes')} />
+      <MediaNodesSection {...disclosure('mediaNodes')} />
       <CollapsibleSection
         headingAs="h3"
         title={RENDER_PANEL_SECTION_COPY.codebaseIndexPipeline.title}
-        toolbarAligned
         {...disclosure('codebaseIndex')}
       >
         <p className="agentic-panel-section-description">{RENDER_PANEL_SECTION_COPY.codebaseIndexPipeline.descriptionShort}</p>

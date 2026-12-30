@@ -7,6 +7,9 @@ import {
 } from "../video-remix-runtime.js";
 import { runVideoRemixAsync } from "../video-remix/director-live-run.js";
 
+// These fakes are free and say so; a provider that reports no price is covered by unreported-cost.test.mjs.
+const costLog = { model: "offline", prompt_tokens: 0, completion_tokens: 0, cache_hits: 0, estimated_cost_usd: 0, incomplete: false };
+
 function plannedShot() {
   return {
     shotId: "shot-1",
@@ -31,13 +34,13 @@ test("candidate images generate concurrently and the highest-consistency frame w
         maxActive = Math.max(maxActive, active);
         await Promise.resolve();
         active -= 1;
-        return { assetUrl: `https://assets.example/candidate-${variantIndex}.png` };
+        return { assetUrl: `https://assets.example/candidate-${variantIndex}.png`, costLog };
       },
     },
     reviewClient: {
       async reviewCandidate({ candidateId }) {
         const variant = Number(candidateId.split(":").at(-1));
-        return { identityScore: variant / 4, environmentScore: 0.9, spatialScore: variant / 4, temporalScore: 0.8, technicalScore: 0.9 };
+        return { identityScore: variant / 4, environmentScore: 0.9, spatialScore: variant / 4, temporalScore: 0.8, technicalScore: 0.9, costLog };
       },
     },
   });
@@ -54,8 +57,8 @@ test("stable candidate id breaks equal-score ties deterministically", async () =
   const result = await runImageConsistencyCheck({
     plannedShots: [plannedShot()],
     policy: { candidateCount: 3, consistencyThreshold: 0.5 },
-    imageClient: { async generate({ variantIndex }) { return { assetUrl: `https://assets.example/tie-${variantIndex}.png` }; } },
-    reviewClient: { async reviewCandidate() { return { consistencyScore: 0.8 }; } },
+    imageClient: { async generate({ variantIndex }) { return { assetUrl: `https://assets.example/tie-${variantIndex}.png`, costLog }; } },
+    reviewClient: { async reviewCandidate() { return { consistencyScore: 0.8, costLog }; } },
   });
 
   assert.equal(result.selections[0].selectedCandidate.candidateId, "shot-1:candidate:1");
@@ -70,8 +73,8 @@ test("low-consistency candidates block first-frame specialist approval", async (
   const imageConsistency = await runImageConsistencyCheck({
     plannedShots: [plannedShot()],
     policy: { candidateCount: 2, required: true, consistencyThreshold: 0.9 },
-    imageClient: { async generate({ variantIndex }) { return { assetUrl: `https://assets.example/low-${variantIndex}.png` }; } },
-    reviewClient: { async reviewCandidate() { return { consistencyScore: 0.4 }; } },
+    imageClient: { async generate({ variantIndex }) { return { assetUrl: `https://assets.example/low-${variantIndex}.png`, costLog }; } },
+    reviewClient: { async reviewCandidate() { return { consistencyScore: 0.4, costLog }; } },
   });
   const negotiation = buildVideoAgentNegotiation({ imageConsistency });
 
@@ -94,12 +97,12 @@ test("checkpoint selection is reused and the accepted frame reaches video render
   const imageClient = {
     async generate({ variantIndex }) {
       generationCalls += 1;
-      return { assetUrl: `https://assets.example/selected-${variantIndex}.png` };
+      return { assetUrl: `https://assets.example/selected-${variantIndex}.png`, costLog };
     },
   };
   const reviewClient = {
-    async reviewCandidate({ candidateId }) { return { consistencyScore: candidateId.endsWith(":2") ? 0.95 : 0.8 }; },
-    async review() { return { narrativeScore: 1, visualScore: 1, findings: [] }; },
+    async reviewCandidate({ candidateId }) { return { consistencyScore: candidateId.endsWith(":2") ? 0.95 : 0.8, costLog }; },
+    async review() { return { narrativeScore: 1, visualScore: 1, findings: [], costLog }; },
   };
   const first = await runImageConsistencyCheck({
     plannedShots: [plannedShot()],

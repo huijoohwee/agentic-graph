@@ -21,7 +21,7 @@ import { PanelTextInput, PanelTextarea } from '@/lib/ui/panelFormControls'
 import { MainPanelField, observedFieldHelp } from '../ui/MainPanelField'
 import { MainPanelIconButton } from '../ui/MainPanelIconButton'
 import { MainPanelTypeIcon } from '../ui/mainPanelHelpIconLibrary'
-import CollapsibleSection from '../ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { KeyTypeValueSectionStack } from 'grph-shared/react/keyTypeValueLayout'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 

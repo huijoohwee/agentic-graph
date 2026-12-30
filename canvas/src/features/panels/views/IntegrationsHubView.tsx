@@ -1,5 +1,5 @@
 import React from 'react'
-import { CollapsibleSection, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import SettingsView from '@/features/panels/views/SettingsView'
 import GatewayIntegrationCatalog, { gatewayCatalogEntries } from './GatewayIntegrationCatalog'
 import TradingTickerFixture from './TradingTickerFixture'
@@ -26,16 +26,6 @@ export default function IntegrationsHubView({
     allCollapsed?: boolean
   }) => void
 }) {
-  const sections = usePanelDisclosureGroup()
-  const [settingsActions, setSettingsActions] = React.useState<Parameters<NonNullable<typeof onRegisterActions>>[0] | null>(null)
-  const registerSettingsActions = React.useCallback((next: Parameters<NonNullable<typeof onRegisterActions>>[0]) => {
-    setSettingsActions(previous => previous && Object.keys(next).every(key => previous[key as keyof typeof next] === next[key as keyof typeof next]) ? previous : next)
-  }, [])
-  const collapseAll = React.useCallback(() => { sections.collapseAll(); settingsActions?.collapseAll?.() }, [sections.collapseAll, settingsActions])
-  const expandAll = React.useCallback(() => { sections.expandAll(); settingsActions?.expandAll?.() }, [sections.expandAll, settingsActions])
-  React.useEffect(() => {
-    if (settingsActions) onRegisterActions?.({ ...settingsActions, collapseAll, expandAll, allCollapsed: (!sections.hasSections || sections.allCollapsed) && (settingsActions.allCollapsed ?? true) })
-  }, [onRegisterActions, settingsActions, collapseAll, expandAll, sections.hasSections, sections.allCollapsed])
   const query = searchQuery.trim().toLowerCase()
   const gateway = gatewayCatalogEntries(['api', 'sdk', 'plugins'], query).length > 0
   const audio = 'openai-compatible local audio voice studio transcription speech'.includes(query)
@@ -52,29 +42,31 @@ export default function IntegrationsHubView({
     onOpenWorkspace?.()
   }
   return (
-    <PanelDisclosureGroup group={sections.group}>
-      {gateway && <GatewayIntegrationCatalog facets={['api', 'sdk', 'plugins']} searchQuery={searchQuery} />}
-      {audio && (
-        <CollapsibleSection headingAs="h3" title="OpenAI-compatible audio" defaultCollapsed={false} flushTop>
-          <p className="agentic-panel-section-description">Use a local server in Voice Studio to transcribe a file or generate speech.</p>
-          <div className="agentic-panel-section-content flex flex-wrap gap-[var(--agentic-control-padding-inline)]">
-            <button type="button" className="agentic-toolbar-item" onClick={() => void openAudio('dictate')}>Transcribe audio</button>
-            <button type="button" className="agentic-toolbar-item" onClick={() => void openAudio('create')}>Generate speech</button>
-          </div>
-        </CollapsibleSection>
-      )}
-      {ticker && <TradingTickerFixture />}
-      {providerTicker && <TradingTickerFixture provider />}
-      {calendar && <TradingCalendarFixture />}
-      {coverage && <TradingProviderCoverage />}
-      <SettingsView
-        searchQuery={searchQuery}
-        requestedAnchorId={requestedAnchorId}
-        requestedAnchorSeq={requestedAnchorSeq}
-        mode="integrations"
-        precedingSections={gateway || audio || ticker || providerTicker || calendar || coverage}
-        onRegisterActions={registerSettingsActions}
-      />
-    </PanelDisclosureGroup>
+    <SettingsView
+      searchQuery={searchQuery}
+      requestedAnchorId={requestedAnchorId}
+      requestedAnchorSeq={requestedAnchorSeq}
+      mode="integrations"
+      precedingSections={gateway || audio || ticker || providerTicker || calendar || coverage}
+      onRegisterActions={onRegisterActions}
+    >
+      {settings => <>
+        {gateway && <GatewayIntegrationCatalog facets={['api', 'sdk', 'plugins']} searchQuery={searchQuery} />}
+        {audio && (
+          <CollapsibleSection headingAs="h3" title="OpenAI-compatible audio" defaultCollapsed={false} flushTop>
+            <p className="agentic-panel-section-description">Use a local server in Voice Studio to transcribe a file or generate speech.</p>
+            <div className="agentic-panel-section-content flex flex-wrap gap-[var(--agentic-control-padding-inline)]">
+              <button type="button" className="agentic-toolbar-item" onClick={() => void openAudio('dictate')}>Transcribe audio</button>
+              <button type="button" className="agentic-toolbar-item" onClick={() => void openAudio('create')}>Generate speech</button>
+            </div>
+          </CollapsibleSection>
+        )}
+        {ticker && <TradingTickerFixture />}
+        {providerTicker && <TradingTickerFixture provider />}
+        {calendar && <TradingCalendarFixture />}
+        {coverage && <TradingProviderCoverage />}
+        {settings}
+      </>}
+    </SettingsView>
   )
 }

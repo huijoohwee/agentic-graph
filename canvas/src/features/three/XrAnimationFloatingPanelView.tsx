@@ -1,4 +1,4 @@
-import { CollapsibleSection, PanelDisclosureGroup, SettingsSectionHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
+import { CollapsibleSection, ExpandCollapseAllButton, PanelDisclosureGroup, SettingsSectionHeader, useCollapsibleSectionGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { inspectXrSharedAssetControls, readXrSharedAssetControlRevision, subscribeXrSharedAssetControlRuntime } from './xrSharedAssetControlRuntime'
 import {
@@ -35,8 +35,6 @@ import { useAgenticOsRemoteGrammarCatalog } from '@/features/agentic-os/agenticO
 import { UI_INLINE_CHIP_GROUP_CLASSNAME } from '@/lib/ui/textLayout'
 import { splitInvocationTokenSegments } from '@/lib/markdown/invocationTokens'
 import { cn } from '@/lib/utils'
-import ExpandCollapseAllButton from '@/features/panels/ui/ExpandCollapseAllButton'
-import { useCollapsibleSectionGroup } from '@/features/panels/ui/useCollapsibleSectionGroup'
 import { FlightSimTrainingSurfaceProjection } from '@/features/game-flight-sim/FlightSimTrainingSurfaceProjection'
 import {
   XR_ANIMATION_PRESETS,
@@ -306,7 +304,7 @@ export function XrAnimationFloatingPanelView({ children }: React.PropsWithChildr
             <button type="button" className="App-toolbar__btn" disabled={!sceneReady} onClick={exportPackage} data-kg-animation-export="motion-reference">Export</button>
           </>
         )}
-        trailingActions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} titleExpand="Expand All animation cards" titleCollapse="Collapse All animation cards" /> : undefined}
+        trailingActions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} /> : undefined}
         searchControl={<FloatingPanelCatalogSearchControl id="xr-animation-search" buttonLabel="Search animation presets" panelLabel="Animation preset search" placeholder="Search motions and paths" state={search} />}
       />
       <CinematicControlModeSelect />
