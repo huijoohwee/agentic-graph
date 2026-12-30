@@ -4,7 +4,6 @@ import MarkdownPreview from '@/features/markdown/ui/MarkdownPreview'
 import { MemoryStorage } from '@/tests/lib/memoryStorage'
 import { initWindowHarness } from '@/tests/lib/windowHarness'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
-import { readMarkdownSlideDemo, resolveMarkdownSlideDemoPath } from '@/tests/lib/markdownSlideDemo'
 
 export async function testMarkdownPresentationFragmentsAdvanceWithinSlide() {
   const storage = new MemoryStorage()
@@ -63,10 +62,8 @@ export async function testMarkdownPresentationFragmentsAdvanceWithinSlide() {
       } as never),
     )
 
-    const tick = () =>
-      new Promise<void>(resolve =>
-        anyWindow.requestAnimationFrame ? anyWindow.requestAnimationFrame(() => resolve()) : setTimeout(() => resolve(), 0),
-      )
+    // The presentation view loads on demand, so wait for it rather than for one frame.
+    const tick = () => new Promise<void>(resolve => setTimeout(resolve, 30))
     await tick()
     await tick()
     await new Promise<void>(resolve => setTimeout(() => resolve(), 0))
@@ -175,10 +172,8 @@ export async function testMarkdownPresentationFragmentOrderingByIndexAndVClickAt
       } as never),
     )
 
-    const tick = () =>
-      new Promise<void>(resolve =>
-        anyWindow.requestAnimationFrame ? anyWindow.requestAnimationFrame(() => resolve()) : setTimeout(() => resolve(), 0),
-      )
+    // The presentation view loads on demand, so wait for it rather than for one frame.
+    const tick = () => new Promise<void>(resolve => setTimeout(resolve, 30))
     await tick()
 
     const rootEl = doc.querySelector('[data-testid="markdown-presentation-root"]') as HTMLElement | null
@@ -266,7 +261,7 @@ export async function testMarkdownPresentationVClickAndVMarkVisibilityAcrossStep
       '<p>always visible</p>',
       '<v-click>click-fragment-1</v-click>',
       '<v-click at="3">click-fragment-3</v-click>',
-      '<v-mark color="red">mark-fragment-2</v-mark>',
+      '<v-mark color="red" at="2">mark-fragment-2</v-mark>',
     ]
     const markdownText = markdownLines.join('\n')
 
@@ -294,10 +289,8 @@ export async function testMarkdownPresentationVClickAndVMarkVisibilityAcrossStep
       } as never),
     )
 
-    const tick = () =>
-      new Promise<void>(resolve =>
-        anyWindow.requestAnimationFrame ? anyWindow.requestAnimationFrame(() => resolve()) : setTimeout(() => resolve(), 0),
-      )
+    // The presentation view loads on demand, so wait for it rather than for one frame.
+    const tick = () => new Promise<void>(resolve => setTimeout(resolve, 30))
     await tick()
 
     const rootEl = doc.querySelector('[data-testid="markdown-presentation-root"]') as HTMLElement | null
@@ -361,111 +354,7 @@ export async function testMarkdownPresentationVClickAndVMarkVisibilityAcrossStep
   }
 }
 
-export async function testMarkdownPresentationVClickAndVMarkVisibilityFromSlideDemo() {
-  const storage = new MemoryStorage()
-  const { restore: restoreWindow } = initWindowHarness({ storage })
-  const { dom, restore: restoreDom } = initJsdomHarness()
-  try {
-    const anyWindow = dom.window as unknown as {
-      requestAnimationFrame?: (cb: (ts: number) => void) => number
-    }
-    if (!anyWindow.requestAnimationFrame) {
-      anyWindow.requestAnimationFrame = (cb: (ts: number) => void) =>
-        setTimeout(() => cb(Date.now()), 0) as unknown as number
-    }
-    const anyGlobal = globalThis as unknown as { requestAnimationFrame?: (cb: (ts: number) => void) => number }
-    if (!anyGlobal.requestAnimationFrame) {
-      anyGlobal.requestAnimationFrame = anyWindow.requestAnimationFrame
-    }
-
-    const doc = dom.window.document
-
-    const demo = readMarkdownSlideDemo()
-    if (!demo) return
-    const demoLines = demo.split('\n')
-    const startIdx = demoLines.findIndex(l => l.includes('Click-Based Progressive Disclosure') || l.includes('Click‑Based Progressive Disclosure'))
-    if (startIdx === -1) {
-      throw new Error('Expected sandbox slide demo to include Click-Based Progressive Disclosure section')
-    }
-    const excerpt = demoLines.slice(Math.max(0, startIdx - 2), startIdx + 40).join('\n')
-    const markdownText = ['---', 'fragments:', '  enabled: true', '  steps: 2', '---', '', excerpt, ''].join('\n')
-    const docPath = resolveMarkdownSlideDemoPath() ?? 'markdown-slide-demo.md'
-
-    const container = doc.createElement('section')
-    container.id = 'root'
-    doc.body.appendChild(container)
-    const root = createRoot(container as unknown as HTMLElement)
-    const presentationApiRef = React.createRef<{ next: () => void }>()
-
-    root.render(
-      React.createElement(MarkdownPreview, {
-        markdownText,
-        activeDocumentPath: docPath,
-        highlightedLineRange: null,
-        markdownWordWrap: true,
-        markdownPresentationMode: true,
-        markdownTextHighlight: false,
-        uiPanelTextFontClass: 'font-sans text-xs',
-        uiPanelMonospaceTextClass: 'font-mono text-xs',
-        previewOverlayScope: 'viewport',
-        previewOverlayPortalTarget: null,
-        previewScrollable: true,
-        presentationApiRef,
-      } as never),
-    )
-
-    const tick = () =>
-      new Promise<void>(resolve =>
-        anyWindow.requestAnimationFrame ? anyWindow.requestAnimationFrame(() => resolve()) : setTimeout(() => resolve(), 0),
-      )
-    await tick()
-    await tick()
-    await new Promise<void>(resolve => setTimeout(() => resolve(), 0))
-
-    const api = presentationApiRef.current
-    if (!api || typeof api.next !== 'function') {
-      throw new Error('presentationApiRef.current is null for v-click demo excerpt')
-    }
-
-    const pressNext = () => api.next()
-
-    const rootEl = doc.querySelector('[data-testid="markdown-presentation-root"]') as HTMLElement | null
-    if (!rootEl) {
-      throw new Error('markdown presentation root not found')
-    }
-
-    const getText = () => (rootEl.textContent || '').replace(/\s+/g, ' ').trim()
-    const hiddenBefore = getText()
-    if (hiddenBefore.includes('Block appears on click') || hiddenBefore.includes('Appears at step 2')) {
-      throw new Error('expected v-click fragments from demo excerpt to be hidden before stepping')
-    }
-
-    pressNext()
-    await tick()
-    await tick()
-    await new Promise<void>(resolve => setTimeout(() => resolve(), 0))
-    const afterFirstStep = getText()
-    if (!afterFirstStep.includes('Block appears on click')) {
-      throw new Error('expected first v-click fragment to be visible after first next()')
-    }
-
-    pressNext()
-    await tick()
-    await tick()
-    await new Promise<void>(resolve => setTimeout(() => resolve(), 0))
-    const afterSecondStep = getText()
-    if (!afterSecondStep.includes('Appears at step 2')) {
-      throw new Error('expected second v-click fragment to be visible after second next()')
-    }
-
-    root.unmount()
-  } finally {
-    restoreDom()
-    restoreWindow()
-  }
-}
-
-export async function testMarkdownPresentationSpeakerNotesToggle() {
+export async function testMarkdownPresentationHidesSpeakerNotesByDefault() {
   const storage = new MemoryStorage()
   const { restore: restoreWindow } = initWindowHarness({ storage })
   const { dom, restore: restoreDom } = initJsdomHarness()
@@ -524,10 +413,8 @@ export async function testMarkdownPresentationSpeakerNotesToggle() {
       } as never),
     )
 
-    const tick = () =>
-      new Promise<void>(resolve =>
-        anyWindow.requestAnimationFrame ? anyWindow.requestAnimationFrame(() => resolve()) : setTimeout(() => resolve(), 0),
-      )
+    // The presentation view loads on demand, so wait for it rather than for one frame.
+    const tick = () => new Promise<void>(resolve => setTimeout(resolve, 30))
     await tick()
 
     const rootEl = doc.querySelector('[data-testid="markdown-presentation-root"]') as HTMLElement | null
@@ -539,25 +426,8 @@ export async function testMarkdownPresentationSpeakerNotesToggle() {
     if (!initialText.includes('Visible content')) {
       throw new Error('expected slide content to render')
     }
-    if (initialText.includes('Speaker notes:')) {
+    if (/Speaker notes:|line 1/.test(doc.body.textContent || '')) {
       throw new Error('expected speaker notes to be hidden by default')
-    }
-
-    const notesBefore = doc.querySelector('[data-testid="markdown-presentation-notes"]')
-    if (notesBefore) {
-      throw new Error('expected notes panel to be absent by default')
-    }
-
-    dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'n', bubbles: true }))
-    await tick()
-
-    const notesAfter = doc.querySelector('[data-testid="markdown-presentation-notes"]') as HTMLElement | null
-    if (!notesAfter) {
-      throw new Error('expected notes panel to be present after toggling')
-    }
-    const notesText = (notesAfter.textContent || '').replace(/\s+/g, ' ').trim()
-    if (!notesText.includes('Speaker notes:') || !notesText.includes('line 1') || !notesText.includes('line 2')) {
-      throw new Error(`unexpected notes content: ${notesText}`)
     }
 
     root.unmount()

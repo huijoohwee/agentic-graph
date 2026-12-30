@@ -1,3 +1,4 @@
+import type { ExportMenuActionKey } from '@/lib/toolbar/exportMenuSsot'
 import type { Canvas2dRendererId } from '@/lib/config.render'
 import type { WorkspaceUrlImportDocumentModeId } from '@/features/markdown-workspace/workspaceImport/canvasPresets'
 import type { VideoDownloadOptions, VideoDownloadResult } from '@/lib/video-download/types'
@@ -160,23 +161,7 @@ export type MarkdownWorkspaceActionBridge = {
   ) => Promise<WorkspaceAgentGraphArtifactResult>
   agentGraph?: WorkspaceAgentGraphBridge
 
-  export?: {
-    duplicateInWorkspace?: () => void
-    workspaceFileJsonLd?: () => void
-    markdown?: () => void
-    png?: () => void
-    gltf?: () => void
-    glb?: () => void
-    mp4?: () => void
-    cancelMediaExport?: () => void
-    htmlWorkspace?: () => void
-    htmlViewer?: () => void
-    htmlCanvas?: () => void
-    json?: () => void
-    svg?: () => void
-    pdfPortrait?: () => void
-    pdfLandscape?: () => void
-  }
+  export?: Partial<Record<ExportMenuActionKey, () => void>>
 }
 
 const bridgeById = new Map<string, MarkdownWorkspaceActionBridge>()

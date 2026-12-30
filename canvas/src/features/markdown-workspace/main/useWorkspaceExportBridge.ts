@@ -48,6 +48,7 @@ export function useWorkspaceExportBridge(args: UseWorkspaceExportBridgeArgs) {
     [activeText, viewerTextOverride],
   )
   const exportModelSceneActions = !isStandaloneSpatialCaptureManifestText(activeExportText)
+  const exportsMarkdownDeck = !showWebpageHtml && !/\.(?!md$|markdown$)[a-z0-9]+$/i.test(activeDocumentKey)
   const xrActive = useGraphStore(state => state.canvasRenderMode === '3d' && state.canvas3dMode === 'xr')
   const mp4Controller = React.useRef<AbortController | null>(null)
   const [mp4Running, setMp4Running] = React.useState(false)
@@ -220,6 +221,12 @@ export function useWorkspaceExportBridge(args: UseWorkspaceExportBridgeArgs) {
     await exportGraphCsv({ graphData: gd, exportBaseName, pushUiToast })
   }, [activeDocumentKey, activeText, exportBaseName, flushGraphWritebackForExport, jsonSourceText, pushUiToast, viewerTextOverride])
 
+  const handleExportPptx = React.useCallback(async () => {
+    flushGraphWritebackForExport()
+    const { exportDeckPptx } = await import('./exports/exportPptx')
+    await exportDeckPptx({ exportBaseName, activeDocumentPath: activeDocumentKey, text: exportFallbackMarkdownText, pushUiToast })
+  }, [activeDocumentKey, exportBaseName, exportFallbackMarkdownText, flushGraphWritebackForExport, pushUiToast])
+
   const handleExportPdfPortrait = React.useCallback(async () => {
     flushGraphWritebackForExport()
     const mod = await import('./exports/exportPdf')
@@ -253,6 +260,7 @@ export function useWorkspaceExportBridge(args: UseWorkspaceExportBridgeArgs) {
         json: () => void handleExportJson(),
         csv: () => void handleExportCsv(),
         svg: () => void handleExportSvg(),
+        ...(exportsMarkdownDeck ? { pptx: () => void handleExportPptx() } : {}),
         pdfPortrait: () => void handleExportPdfPortrait(),
         pdfLandscape: () => void handleExportPdfLandscape(),
       },
@@ -271,6 +279,8 @@ export function useWorkspaceExportBridge(args: UseWorkspaceExportBridgeArgs) {
       handleExportPng,
       handleExportPdfLandscape,
       handleExportPdfPortrait,
+      exportsMarkdownDeck,
+      handleExportPptx,
       handleExportSvg,
       handleExportWorkspaceFile,
       onSaveAs,
@@ -297,5 +307,6 @@ export function useWorkspaceExportBridge(args: UseWorkspaceExportBridgeArgs) {
     handleExportCsv,
     handleExportPdfPortrait,
     handleExportPdfLandscape,
+    handleExportPptx,
   }
 }

@@ -14,6 +14,7 @@ export type ExportMenuActionKey =
   | 'json'
   | 'csv'
   | 'svg'
+  | 'pptx'
   | 'pdfPortrait'
   | 'pdfLandscape'
 
@@ -39,6 +40,7 @@ export const WORKSPACE_EXPORT_MENU_ITEMS: readonly ExportMenuItem[] = [
   { id: 'json', menuLabel: 'JSON (.json)', toastLabel: 'JSON' },
   { id: 'csv', menuLabel: 'CSV (.csv)', toastLabel: 'CSV' },
   { id: 'svg', menuLabel: 'SVG (.svg)', toastLabel: 'SVG' },
+  { id: 'pptx', menuLabel: 'PowerPoint (.pptx)', toastLabel: 'PowerPoint' },
   { id: 'pdfPortrait', menuLabel: 'PDF — Portrait 9:16 (Print…)', toastLabel: 'PDF Portrait' },
   { id: 'pdfLandscape', menuLabel: 'PDF — Landscape 16:9 (Print…)', toastLabel: 'PDF Landscape' },
 ]

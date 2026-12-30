@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import test from "node:test";
 
+import { strFromU8, unzipSync } from "fflate";
+
 import * as officeRuntime from "../../grph-shared/dist/office/markdownOfficeArtifacts.js";
 import { publishGoogleArtifact } from "../export-google-adapter.js";
 import { ExportProviderError } from "../export-provider-http.js";
@@ -148,55 +150,86 @@ test("Google Sheets reuses a ledger ID without creating or searching for another
   assert.equal(calls.some((call) => call.url.includes("q=")), false);
 });
 
-test("Google Slides creates and replaces slides in one atomic batch before read-back", async () => {
+const presentationReplies = ({ calls, id, identity, slideCount, existingName }) => async (url, init = {}) => {
+  const call = callRecord(url, init);
+  calls.push(call);
+  const file = (name) => ({
+    id, name, mimeType: PRESENTATION_MIME, webViewLink: `https://docs.google.com/presentation/d/${id}/edit`, trashed: false,
+    appProperties: { agenticGraphIdentity: identityKey(identity) },
+  });
+  const uploaded = calls.some((entry) => entry.url.includes("/upload/"));
+  if (call.url.includes("/upload/drive/v3/files") && ["POST", "PATCH"].includes(call.method)) return jsonResponse(file("Investor Pack — Slide Deck"));
+  if (call.url.includes("/drive/v3/files?") && call.method === "GET") return jsonResponse({ files: [] });
+  if (call.url.includes(`/drive/v3/files/${id}?`) && call.method === "GET") return jsonResponse(file(uploaded ? "Investor Pack — Slide Deck" : existingName));
+  if (call.url.includes(`/drive/v3/files/${id}?`) && call.method === "DELETE") return jsonResponse(null, 204);
+  if (call.url.includes(`/presentations/${id}?`)) return jsonResponse({ slides: Array.from({ length: slideCount }, (_, index) => ({ objectId: `s${index}` })) });
+  throw new Error(`Unexpected request: ${call.method} ${call.url}`);
+};
+
+const readUpload = (call) => {
+  const raw = Buffer.from(call.body);
+  const start = raw.indexOf("\r\n\r\n") + 4;
+  const metadata = JSON.parse(raw.subarray(start, raw.indexOf("\r\n--", start)).toString("utf8"));
+  const file = raw.subarray(raw.indexOf("\r\n\r\n", start) + 4, raw.lastIndexOf("\r\n--"));
+  return { metadata, parts: unzipSync(new Uint8Array(file)) };
+};
+
+test("Google Slides receives the same PowerPoint file, with speaker notes kept off the slide", async () => {
   const calls = [];
   const identity = "stable-google-slides";
-  const fetchImpl = async (url, init = {}) => {
-    const call = callRecord(url, init);
-    calls.push(call);
-    if (call.url.includes("/drive/v3/files?") && call.method === "GET") return jsonResponse({ files: [] });
-    if (call.url.includes("/drive/v3/files?") && call.method === "POST") {
-      return jsonResponse({ id: "slides-1", mimeType: PRESENTATION_MIME });
-    }
-    if (call.url.includes("/presentations/slides-1?")) {
-      return jsonResponse({ slides: [{ objectId: "provider-default-slide" }] });
-    }
-    if (call.url.endsWith("/presentations/slides-1:batchUpdate")) return jsonResponse({ replies: [] });
-    if (call.url.includes("/drive/v3/files/slides-1?") && call.method === "GET") {
-      return jsonResponse({
-        id: "slides-1",
-        name: "Investor Pack — Slide Deck",
-        mimeType: PRESENTATION_MIME,
-        webViewLink: "https://docs.google.com/presentation/d/slides-1/edit",
-        trashed: false,
-        appProperties: { agenticGraphIdentity: identityKey(identity) },
-      });
-    }
-    throw new Error(`Unexpected request: ${call.method} ${call.url}`);
-  };
-
   const result = await publishGoogleArtifact({
-    artifact: artifact({ body: "# Market\n\n- Demand is growing\n\n---\n\n# Economics\n\n- Gross margin expands" }),
+    artifact: {
+      ...artifact({ body: "# Market\n\n- Demand is growing\n\n<!--\nDo not show this\n-->\n\n---\n\n# Economics\n\n| Year | Margin |\n|---|---:|\n| 2026 | 25% |\n\nNotes: nor this" }),
+      frontmatter: { title: "Investor Pack", continuity_id: "SAMPLE", version: "'1.2.0'", internal: "true" },
+    },
     kind: "slides",
     identity,
-    fetchImpl,
-    officeRuntime,
+    env: { AGENTIC_OS_GOOGLE_DRIVE_FOLDER_ID: "folder-1" },
+    fetchImpl: presentationReplies({ calls, id: "slides-1", identity, slideCount: 2 }),
     resolveAccessToken: async () => "google-token",
   });
 
   assert.equal(result.externalId, "slides-1");
-  assert.equal(result.apiCalls, 5);
-  assert.equal(calls.some((call) => call.method === "PATCH"), false);
-  const slideBatches = calls.filter((call) => call.url.endsWith("slides-1:batchUpdate"));
-  assert.equal(slideBatches.length, 1);
-  const requests = slideBatches[0].body.requests;
-  assert.equal(requests.filter((request) => request.createSlide).length, 2);
-  assert.deepEqual(
-    requests.filter((request) => request.deleteObject).map((request) => request.deleteObject.objectId),
-    ["provider-default-slide"],
-  );
-  assert.ok(requests.findIndex((request) => request.deleteObject) > requests.findIndex((request) => request.createSlide));
-  assert.ok(!JSON.stringify(requests).includes("internal: true"));
+  assert.equal(result.created, true);
+  assert.equal(result.apiCalls, 4);
+  assert.deepEqual(result.findings, ['Slide 2: "Notes:" has no effect. Use slide settings for layout, ::right:: for columns and <!-- … --> for notes.']);
+  const upload = calls.find((call) => call.url.includes("/upload/"));
+  assert.equal(upload.method, "POST");
+  assert.match(upload.headers["Content-Type"], /^multipart\/related; boundary=/);
+  const { metadata, parts } = readUpload(upload);
+  assert.deepEqual(metadata, {
+    name: "Investor Pack — Slide Deck", mimeType: PRESENTATION_MIME, appProperties: { agenticGraphIdentity: identityKey(identity) }, parents: ["folder-1"],
+  });
+  const slides = strFromU8(parts["ppt/slides/slide1.xml"]) + strFromU8(parts["ppt/slides/slide2.xml"]);
+  assert.ok(!/Do not show this|nor this|<!--/.test(slides), "speaker notes must never reach a visible slide");
+  assert.ok(strFromU8(parts["ppt/notesSlides/notesSlide1.xml"]).includes("Do not show this"));
+  assert.match(slides, /<a:tbl>/, "a table must be a table, not pipe characters");
+  assert.ok(slides.includes("SAMPLE@1.2.0"));
+  assert.ok(!Object.values(parts).some((bytes) => strFromU8(bytes).includes("internal")));
+});
+
+test("Google deletes a new deck whose read-back does not show the uploaded slides", async () => {
+  const calls = [];
+  await assert.rejects(publishGoogleArtifact({
+    artifact: artifact({ body: "# One\n\n- a\n\n---\n\n# Two\n\n- b" }),
+    kind: "slides",
+    identity: "short-deck",
+    fetchImpl: presentationReplies({ calls, id: "slides-short", identity: "short-deck", slideCount: 1 }),
+    resolveAccessToken: async () => "google-token",
+  }), (error) => error.code === "PROVIDER_VERIFY_FAILED");
+  assert.equal(calls.filter((call) => call.method === "DELETE").length, 1);
+});
+
+test("an unusable deck fails before any provider request", async () => {
+  const calls = [];
+  await assert.rejects(publishGoogleArtifact({
+    artifact: artifact({ body: `# One\n\n${"x".repeat(5000)}` }),
+    kind: "slides",
+    identity: "too-long",
+    fetchImpl: presentationReplies({ calls, id: "never", identity: "too-long", slideCount: 1 }),
+    resolveAccessToken: async () => "google-token",
+  }), (error) => error.code === "ARTIFACT_CONTENT_INVALID" && /line 3 is longer/.test(error.message));
+  assert.deepEqual(calls, []);
 });
 
 test("Google ignores a malicious ledger ID and mutates only the canonical identity match", async () => {
@@ -261,50 +294,26 @@ test("Google ignores a malicious ledger ID and mutates only the canonical identi
   assert.equal(calls.some((call) => call.method === "POST" && call.url.includes("/drive/v3/files?")), false);
 });
 
-test("Google restores a renamed Slides file before replacing its slide content", async () => {
+test("Google replaces a renamed deck in place, in one upload that also restores its name", async () => {
   const calls = [];
   const identity = "renamed-google-slides";
-  let ledgerReads = 0;
-  const fetchImpl = async (url, init = {}) => {
-    const call = callRecord(url, init);
-    calls.push(call);
-    if (call.url.includes("/drive/v3/files/slides-renamed?") && call.method === "GET") {
-      ledgerReads += 1;
-      return jsonResponse({
-        id: "slides-renamed",
-        name: ledgerReads === 1 ? "User Renamed Deck" : "Investor Pack — Slide Deck",
-        mimeType: PRESENTATION_MIME,
-        webViewLink: "https://docs.google.com/presentation/d/slides-renamed/edit",
-        trashed: false,
-        appProperties: { agenticGraphIdentity: identityKey(identity) },
-      });
-    }
-    if (call.url.includes("/drive/v3/files/slides-renamed?") && call.method === "PATCH") {
-      assert.deepEqual(call.body, { name: "Investor Pack — Slide Deck" });
-      return jsonResponse({ id: "slides-renamed", name: "Investor Pack — Slide Deck" });
-    }
-    if (call.url.includes("/presentations/slides-renamed?") && call.method === "GET") {
-      return jsonResponse({ slides: [{ objectId: "old-slide" }] });
-    }
-    if (call.url.endsWith("/presentations/slides-renamed:batchUpdate")) return jsonResponse({ replies: [] });
-    throw new Error(`Unexpected request: ${call.method} ${call.url}`);
-  };
-
   const result = await publishGoogleArtifact({
     artifact: artifact({ body: "# Market\n\n- Demand is growing" }),
     kind: "slides",
     identity,
     existing: { external_id: "slides-renamed" },
-    fetchImpl,
-    officeRuntime,
+    fetchImpl: presentationReplies({ calls, id: "slides-renamed", identity, slideCount: 1, existingName: "User Renamed Deck" }),
     resolveAccessToken: async () => "google-token",
   });
 
   assert.equal(result.externalId, "slides-renamed");
   assert.equal(result.created, false);
-  assert.equal(result.apiCalls, 5);
-  assert.equal(calls.filter((call) => call.method === "PATCH").length, 1);
-  assert.ok(calls.findIndex((call) => call.method === "PATCH") < calls.findIndex((call) => call.url.includes(":batchUpdate")));
+  assert.equal(result.apiCalls, 4);
+  const changes = calls.filter((call) => call.method !== "GET");
+  assert.equal(changes.length, 1);
+  assert.equal(changes[0].method, "PATCH");
+  assert.ok(changes[0].url.includes("/upload/drive/v3/files/slides-renamed?"));
+  assert.deepEqual(readUpload(changes[0]).metadata, { name: "Investor Pack — Slide Deck", mimeType: PRESENTATION_MIME });
 });
 
 test("Google deletes a newly-created artifact when the atomic content write fails", async () => {
