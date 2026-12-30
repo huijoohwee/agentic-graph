@@ -6,7 +6,7 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import { setPipelinePerfEnabled } from '@/lib/pipelinePerf'
 import type { PipelinePerfDetail } from '@/lib/pipelinePerf'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { uiSelectedRowStateClassName } from 'grph-shared/ui/selectedRowClasses'
 
 type PerfStageEntry = { key: string; label: string; durationMs: number }

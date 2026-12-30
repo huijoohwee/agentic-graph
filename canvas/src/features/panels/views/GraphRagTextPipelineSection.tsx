@@ -1,5 +1,5 @@
 import React from 'react'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import Tooltip from 'agentic-design-system/react/hover'
 import { GraphRagCentralityToggleGroup } from '@/features/graphrag/ui/GraphRagCentralityToggleGroup'
 import { useGraphStore } from '@/hooks/useGraphStore'

@@ -1,5 +1,5 @@
 import React from 'react'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { HELP_STEP_COPY } from '@/features/panels/config'
 import { buildMainPanelTabKtvRows, loadMainPanelTabKtvRows, type MainPanelTabKtvRow } from '@/features/panels/mainPanelTabDescriptions'
 import {

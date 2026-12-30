@@ -46,9 +46,7 @@ import {
   buildXrStageMediaDragPayload,
   type XrSceneMediaDropCommittedDetail,
 } from '@/features/three/xrSceneMediaDrag'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
-import ExpandCollapseAllButton from '@/features/panels/ui/ExpandCollapseAllButton'
-import { useCollapsibleSectionGroup } from '@/features/panels/ui/useCollapsibleSectionGroup'
+import { CollapsibleSection, ExpandCollapseAllButton, useCollapsibleSectionGroup } from 'agentic-design-system/react/panels'
 import {
   XR_MEDIA_CATEGORY_ICONS,
   XrAssetRow,

@@ -1,5 +1,5 @@
 import React from 'react'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { shouldFlushKeyTypeValueSectionTop } from 'grph-shared/ui/keyTypeValueRows'
 import Tooltip from 'agentic-design-system/react/hover'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'

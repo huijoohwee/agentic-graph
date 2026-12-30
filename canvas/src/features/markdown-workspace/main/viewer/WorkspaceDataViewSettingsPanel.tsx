@@ -3,7 +3,7 @@ import { WorkspaceDataViewSettingsCalendarSection } from './WorkspaceDataViewSet
 import { WorkspaceDataViewSettingsLifecycle } from './WorkspaceDataViewSettingsLifecycle'
 import { filterRuleCount as countFilterRules } from './workspaceDataViewFilterTree'
 import React from 'react'
-import { PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
+import { CollapsibleSection, ExpandCollapseAllButton, PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import { ArrowLeftRight, ArrowUpDown, CalendarDays, Filter, Globe2, LayoutGrid, RotateCcw, SlidersHorizontal, Table as TableIcon } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { MARKDOWN_DATA_VIEW_COPY } from '@/lib/config-copy/markdownDataViewCopy'
@@ -24,8 +24,6 @@ import {
 } from '@/lib/ui/dataViewDensity'
 import { PanelField, PanelSelect, PanelTextInput, readPanelChoiceSurfaceClassName } from '@/lib/ui/panelFormControls'
 import { MAIN_PANEL_SETTINGS_DROPDOWN_SELECT_CLASSNAME } from '@/features/panels/ui/mainPanelSettingsSelectClass'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
-import ExpandCollapseAllButton from '@/features/panels/ui/ExpandCollapseAllButton'
 import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
 import {
   UI_RESPONSIVE_ELEMENT_ROW_CLASSNAME,
@@ -242,7 +240,6 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
             title={renderSectionTitle('layout')}
             collapsed={collapsedByPanel.layout}
             onToggle={next => togglePanel('layout', next)}
-            toolbarAligned
             stickyHeader={false}
             flushTop
           >
@@ -397,7 +394,6 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
             title={renderSectionTitle('properties')}
             collapsed={collapsedByPanel.properties}
             onToggle={next => togglePanel('properties', next)}
-            toolbarAligned
             stickyHeader={false}
           >
             <WorkspaceDataViewSettingsPropertiesSection
@@ -418,7 +414,6 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
             title={renderSectionTitle('filter')}
             collapsed={collapsedByPanel.filter}
             onToggle={next => togglePanel('filter', next)}
-            toolbarAligned
             stickyHeader={false}
           >
             <WorkspaceDataViewSettingsFilterSection
@@ -433,7 +428,6 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
             title={renderSectionTitle('sort')}
             collapsed={collapsedByPanel.sort}
             onToggle={next => togglePanel('sort', next)}
-            toolbarAligned
             stickyHeader={false}
           >
             <WorkspaceDataViewSettingsSortSection
@@ -449,7 +443,6 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
             title={renderSectionTitle('group')}
             collapsed={collapsedByPanel.group}
             onToggle={next => togglePanel('group', next)}
-            toolbarAligned
             stickyHeader={false}
           >
             <WorkspaceDataViewSettingsGroupSection {...props} />
@@ -460,7 +453,6 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
             title={renderSectionTitle('reset')}
             collapsed={collapsedByPanel.reset}
             onToggle={next => togglePanel('reset', next)}
-            toolbarAligned
             stickyHeader={false}
           >
             <section aria-label="Reset" className="space-y-3">

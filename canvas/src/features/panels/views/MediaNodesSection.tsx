@@ -1,7 +1,7 @@
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import Tooltip from 'agentic-design-system/react/hover'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { buildNodeMediaInventory, type NodeMediaInventoryRow } from '@/components/GraphCanvas/helpers'
 import type { GraphData, GraphNode } from '@/lib/graph/types'
@@ -19,11 +19,9 @@ const mediaToggleShellClassName = `inline-flex rounded border ${UI_THEME_TOKENS.
 export const MEDIA_NODES_STATS_GRID_CLASS_NAME = 'grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5'
 
 export default function MediaNodesSection({
-  toolbarAligned = false,
   collapsed,
   onToggle,
 }: {
-  toolbarAligned?: boolean
   collapsed?: boolean
   onToggle?: (next: boolean) => void
 }) {
@@ -82,7 +80,6 @@ export default function MediaNodesSection({
     <CollapsibleSection
       headingAs="h3"
       title={copy.title}
-      toolbarAligned={toolbarAligned}
       collapsed={collapsed}
       onToggle={onToggle}
     >

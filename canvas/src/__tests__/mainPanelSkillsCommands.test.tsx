@@ -553,9 +553,9 @@ export function testSkillsCommandsMovedFromMainPanelIntoFloatingPanelTab() {
     !skillsCommandsView.includes('renderAgenticOsInvocationKeywordChip') ||
     !skillsCommandsView.includes('resolveInlineInvocationChipClassName') ||
     !skillsCommandsView.includes('data-kg-skill-command-token-chip') ||
-    !skillsCommandsView.includes("from '@/features/panels/ui/CollapsibleSection'") ||
+    !skillsCommandsView.includes("import { CollapsibleSection } from 'agentic-design-system/react/panels'") ||
     !floatingSkillsPanel.includes('.setDisclosure(') ||
-    !floatingSkillsPanel.includes("from '@/features/panels/ui/useCollapsibleSectionGroup'") ||
+    !floatingSkillsPanel.includes("import { useCollapsibleSectionGroup } from 'agentic-design-system/react/panels'") ||
     skillsCommandsView.includes('stickyHeader={false}') ||
     !mediaCatalogListItems.includes('agentic-collection-title') ||
     !mediaCatalogListItems.includes('agentic-collection-meta') ||

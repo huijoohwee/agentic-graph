@@ -1,6 +1,6 @@
 import React from 'react'
 import { selectIntegrationCatalog, type IntegrationFacet } from 'agentic-gateway/integration-catalog'
-import CollapsibleSection from '../ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 
 type Props = {
   facets: readonly IntegrationFacet[]

@@ -1,6 +1,5 @@
 import React from 'react'
-import ExpandCollapseAllButton from '@/features/panels/ui/ExpandCollapseAllButton'
-import { PanelTabHeader } from 'agentic-design-system/react/panels'
+import { ExpandCollapseAllButton, PanelTabHeader } from 'agentic-design-system/react/panels'
 import Tooltip from 'agentic-design-system/react/hover'
 import { HELP_TAB_HEADER_TOOLTIP, UI_LABELS } from '@/lib/config'
 

@@ -5,7 +5,6 @@ export const testSettingsRowsUseEllipsisForLongMobileText = () => {
   const settingsEntryRowPath = path.resolve(root, 'src', 'features', 'panels', 'views', 'SettingsEntryRow.tsx')
   const settingsEntryRowInputPath = path.resolve(root, 'src', 'features', 'panels', 'views', 'settingsEntryRow.input.tsx')
   const detailsTablePath = path.resolve(root, 'src', 'features', 'panels', 'views', 'SettingsEntryDetailsTable.tsx')
-  const collapsibleSectionPath = path.resolve(root, 'src', 'features', 'panels', 'ui', 'CollapsibleSection.tsx')
   const mainPanelSettingsPanelShellPath = path.resolve(root, 'src', 'features', 'panels', 'ui', 'MainPanelSettingsPanelShell.tsx')
   const settingsSectionsPath = path.resolve(root, 'src', 'features', 'panels', 'views', 'SettingsSections.tsx')
   const sourceFileRowsPath = path.resolve(root, 'src', 'features', 'panels', 'views', 'SourceFileManagementSettingsRows.tsx')
@@ -41,10 +40,9 @@ export const testSettingsRowsUseEllipsisForLongMobileText = () => {
     throw new Error('Expected shared truncate utility to create a bounded ellipsis box')
   }
 
-  const collapsibleSection = readUtf8(collapsibleSectionPath)
   const mainPanelSettingsPanelShell = readUtf8(mainPanelSettingsPanelShellPath)
   const centralSectionCss = readUtf8(path.resolve(root, 'src/styles/shared-ui-profile.css'))
-  if (!collapsibleSection.includes('CollapsibleSection as default') || !collapsibleSection.includes("from 'agentic-design-system/react/panels'")) {
+  if (!/import \{ [^}]*CollapsibleSection[^}]* \} from 'agentic-design-system\/react\/panels'/.test(readUtf8(settingsSectionsPath))) {
     throw new Error('Expected collapsible headers to reuse the Design System renderer')
   }
   if (!centralSectionCss.includes('.agentic-panel-section-title') || !centralSectionCss.includes('.agentic-panel-section-actions')) {
