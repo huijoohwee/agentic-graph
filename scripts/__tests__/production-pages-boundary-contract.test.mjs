@@ -16,6 +16,9 @@ test('apex Home has one canonical shell and a real Pages not-found boundary', ()
   assert.doesNotMatch(rootAgentReadyFunction, /rootHtmlResponse|rootNoscriptFallbackMarkup|loadWebMcpScript/)
   assert.doesNotMatch(rootAgentReadyFunction, /data-kg-live-canvas-launch|<iframe class="live-canvas"/)
   assert.match(rootAgentReadyFunction, /throw new Error\("canonical agentic-graph app shell is invalid"\)/)
+  for (const header of ['content-security-policy', 'strict-transport-security', 'x-content-type-options']) {
+    assert.ok(rootAgentReadyFunction.includes(`"${header}"`), `apex Home must carry ${header} from the app shell`)
+  }
   for (const pattern of [
     /missing assets must not resolve through the apex Home app shell/,
     /missingResponse\.status, 404/,

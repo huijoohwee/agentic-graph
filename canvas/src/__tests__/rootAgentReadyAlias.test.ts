@@ -13,7 +13,12 @@ export async function testRootAgentReadyAliasCanonicalizesPublishedAppShellMount
       if (url === 'https://airvio.co/agentic-graph/?agentReadyRootAlias=1') {
         return new Response(PUBLISHED_APP_SHELL, {
           status: 200,
-          headers: { 'content-type': 'text/html; charset=utf-8' },
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'content-security-policy': "default-src 'self'",
+            'strict-transport-security': 'max-age=63072000',
+            'x-content-type-options': 'nosniff',
+          },
         })
       }
       throw new Error(`unexpected root alias fetch: ${url}`)
@@ -31,6 +36,13 @@ export async function testRootAgentReadyAliasCanonicalizesPublishedAppShellMount
 
     if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) {
       throw new Error(`expected root alias HTML response, got ${response.status} ${response.headers.get('content-type')}`)
+    }
+    if (
+      response.headers.get('content-security-policy') !== "default-src 'self'" ||
+      response.headers.get('strict-transport-security') !== 'max-age=63072000' ||
+      response.headers.get('x-content-type-options') !== 'nosniff'
+    ) {
+      throw new Error('expected the root alias to keep the app shell security headers')
     }
     if (fetchUrls.length !== 1 || fetchUrls[0] !== 'https://airvio.co/agentic-graph/?agentReadyRootAlias=1') {
       throw new Error(`expected root alias to load only the published app shell, got ${JSON.stringify(fetchUrls)}`)

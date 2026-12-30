@@ -19,6 +19,19 @@ const rootHtmlHeaders = () => ({
   "link": agentReadyHomepageLinkHeaderValue,
 });
 
+// The root serves the same app as /agentic-graph/, so it carries that page's security headers.
+const APP_SHELL_SECURITY_HEADERS = Object.freeze([
+  "content-security-policy",
+  "cross-origin-opener-policy",
+  "cross-origin-resource-policy",
+  "permissions-policy",
+  "referrer-policy",
+  "strict-transport-security",
+  "x-content-type-options",
+  "x-dns-prefetch-control",
+  "x-permitted-cross-domain-policies",
+]);
+
 const injectIntoHead = (html, markup) =>
   String(html || "").includes("</head>")
     ? String(html || "").replace("</head>", `${markup}</head>`)
@@ -56,7 +69,12 @@ const loadAgenticGraphAppShell = async (request) => {
   if (!html.includes(ROOT_MOUNT_MARKUP) || !html.includes(`${APP_BASE_PATH}/assets/`)) {
     throw new Error("canonical agentic-graph app shell is invalid");
   }
-  return new Response(html, { status: 200, headers: rootHtmlHeaders() });
+  const headers = new Headers(rootHtmlHeaders());
+  for (const name of APP_SHELL_SECURITY_HEADERS) {
+    const value = response.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  return new Response(html, { status: 200, headers });
 };
 
 export async function onRequest(context) {
