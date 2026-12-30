@@ -160,6 +160,36 @@ test("apply returns typed contention while another writer owns a changing store"
   assert.equal((await native(root, ["rev-parse", "refs/heads/project"])).stdout.trim(), base.version);
 });
 
+test("a file that vanishes while another writer works is contention, not a storage failure", async t => {
+  const { root, runtime } = await fixture(t);
+  const base = await write(runtime, root, [{ path: "draft.md", content: "base\n" }]);
+  const request = { operation: "project-checkpoint", workspaceRoot: root, path: "demo",
+    expectedVersion: base.version, files: [{ path: "draft.md", content: "keep this draft\n" }] };
+  const planned = await runtime.plan(request);
+  const store = path.join(root, ".workspace-project"), stage = path.join(store, ".stage-other");
+  await fs.mkdir(path.join(store, ".writer.lock"));
+  const listed = fs.readdir;
+  // The other writer removes its staged object, or the whole stage, right after this process has listed it.
+  for (const vanishing of [path.join(stage, "object"), stage]) {
+    let hit = 0;
+    const mock = t.mock.method(fs, "readdir", async (target, ...rest) => {
+      const names = await listed.call(fs, target, ...rest);
+      if (target === path.dirname(vanishing) && names.includes(path.basename(vanishing))) {
+        hit += 1;
+        await fs.rm(vanishing, { recursive: true });
+      }
+      return names;
+    });
+    const stageAgain = async () => { await fs.mkdir(stage, { recursive: true }); await fs.writeFile(path.join(stage, "object"), "staged"); };
+    await stageAgain();
+    await assert.rejects(runtime.apply({ ...planned.request, planDigest: planned.planDigest, operatorAuthorized: true }), { code: "RESOURCE_BUSY" });
+    await stageAgain();
+    assert.equal((await read(runtime, root)).data.version, base.version);
+    assert.ok(hit >= 2);
+    mock.mock.restore();
+  }
+});
+
 test("file, project and retained-store quotas fail before a ref can advance", async t => {
   const { root, runtime } = await fixture(t);
   const request = { operation: "project-checkpoint", workspaceRoot: root, path: "demo", expectedVersion: "" };
