@@ -1,6 +1,7 @@
 import { cleanString } from "./helpers.js";
 import { runWithBoundedRetry } from "./retry.js";
-import { validateCostLog } from "../../contracts/cost-log.schema.js";
+import { createCostLog, validateCostLog } from "../../contracts/cost-log.schema.js";
+import { reportedCostUsd } from "./cost-log.js";
 
 export const DEFAULT_IMAGE_CANDIDATE_COUNT = 4;
 export const DEFAULT_IMAGE_CANDIDATE_CONCURRENCY = 4;
@@ -81,7 +82,7 @@ function normalizeCandidate(shotId, variantIndex, result) {
     assetUrl,
     durableR2Url: cleanString(result?.durableR2Url, assetUrl),
     provider: cleanString(result?.provider),
-    costLog: result?.costLog || null,
+    costLog: result?.costLog || createCostLog(),
   };
 }
 
@@ -106,7 +107,7 @@ function normalizeReview(candidate, result, weights) {
     consistencyScore: score(result?.consistencyScore, weightedScore),
     metrics,
     findings: Array.isArray(result?.findings) ? result.findings.map((finding) => cleanString(finding)).filter(Boolean) : [],
-    costLog: result?.costLog || null,
+    costLog: result?.costLog || createCostLog(),
   };
 }
 
@@ -168,6 +169,8 @@ export async function runImageConsistencyCheck({
   let candidateProviderCalls = 0;
   let reviewProviderCalls = 0;
   const selections = [];
+  // An unknown price cannot be shown to fit the budget, so the next paid call waits for the owner.
+  const costIsUnreported = () => reportedCostUsd({ costLogs }) === null;
 
   for (const shot of source) {
     const shotId = cleanString(shot.shotId);
@@ -195,6 +198,10 @@ export async function runImageConsistencyCheck({
       return candidate;
     });
     const candidates = generated.filter(Boolean);
+    if (costIsUnreported()) {
+      issues.push({ severity: "error", code: "cost_unreported", shotId });
+      break;
+    }
     if (candidates.length < policy.minimumSuccessfulCandidates) {
       issues.push({ severity: "error", code: "insufficient_image_candidates", shotId, successfulCount: candidates.length, requiredCount: policy.minimumSuccessfulCandidates });
       selections.push({ shotId, inputKey, candidates, reviews: [], selectedCandidate: null, accepted: false, reused: false });
@@ -220,6 +227,10 @@ export async function runImageConsistencyCheck({
       if (normalized.costLog) costLogs.push(normalized.costLog);
       return normalized;
     });
+    if (costIsUnreported()) {
+      issues.push({ severity: "error", code: "cost_unreported", shotId });
+      break;
+    }
     const ranked = reviews.filter(Boolean).sort((left, right) =>
       right.consistencyScore - left.consistencyScore || left.candidateId.localeCompare(right.candidateId),
     );
