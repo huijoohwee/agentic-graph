@@ -36,9 +36,21 @@ const relative = file => path.relative(root, path.resolve(root, file)).split(pat
   .replace(/^canvas\/node_modules\/@agentic-base\//, 'node_modules/@agentic-base/')
   .replace(/^canvas\/node_modules\/agentic-design-system\//, 'node_modules/agentic-design-system/')
 const browserExports = ['mountDataView', 'mountSequenceGuide', 'mountSequenceGuideContent']
-const args = process.argv.slice(2)
-assert(args.length === 2 && args[0] === '--out-dir' && path.isAbsolute(args[1]), 'Expected --out-dir <absolute external directory>')
-const output = path.resolve(args[1])
+const [outOption, outDir, baseOption, ...extra] = process.argv.slice(2)
+assert(outOption === '--out-dir' && path.isAbsolute(outDir ?? '') && !extra.length, 'Expected --out-dir <absolute external directory> [--base-module=./<file>.js]')
+const output = path.resolve(outDir)
+// A page that also ships Base's own artifact can let this one import React and Base's view from it, instead of carrying
+// second copies. Without the option the artifact stands alone.
+const baseModule = baseOption === undefined ? null : /^--base-module=(\.\/[a-z][a-z0-9-]*\.js)$/.exec(baseOption)?.[1]
+assert(baseModule !== undefined, 'Expected the Base artifact as --base-module=./<file>.js')
+const useBaseModule = { name: 'base-module', setup(plugin) {
+  const namespace = 'base-module'
+  plugin.onResolve({ filter: /^@agentic-base\/views-react\/browser$/ }, () => ({ path: baseModule, external: true }))
+  plugin.onResolve({ filter: /^(?:react|react-dom|react-dom\/client|react\/jsx-runtime|base:react)$/ }, ({ path }) => ({ path, namespace }))
+  plugin.onResolve({ filter: /^\./, namespace }, ({ path }) => ({ path, external: true }))
+  plugin.onLoad({ filter: /.*/, namespace }, ({ path }) => ({ contents: path === 'base:react'
+    ? `export { reactRuntime } from ${JSON.stringify(baseModule)}` : `module.exports = require('base:react').reactRuntime[${JSON.stringify(path)}]` }))
+} }
 const outputRelative = path.relative(root, output)
 assert(outputRelative.startsWith('..' + path.sep) || path.isAbsolute(outputRelative), 'Build output must be outside the source checkout')
 
@@ -51,17 +63,18 @@ const options = { absWorkingDir: root, bundle: true, write: false, metafile: tru
 const collect = result => {
   const retained = new Set(Object.values(result.metafile.outputs).flatMap(output =>
     Object.entries(output.inputs).filter(([, details]) => details.bytesInOutput > 0).map(([file]) => file)))
-  for (const file of retained) if (!file.startsWith('<')) {
+  for (const file of retained) if (!file.startsWith('<') && !file.startsWith('base-module:')) {
     const label = relative(file)
     assert(!label.startsWith('../') && !path.isAbsolute(label), `Build input escapes checkout: ${label}`)
     inputs.add(label)
   }
 }
-const javascript = await esbuild.build({ ...options, entryPoints: [entry], format: 'esm', platform: 'browser',
+const javascript = await esbuild.build({ ...options, ...(baseModule ? { plugins: [useBaseModule] } : {}), entryPoints: [entry], format: 'esm', platform: 'browser',
   target: 'es2022', minify: true, legalComments: 'inline', define: { 'process.env.NODE_ENV': '"production"' } })
 collect(javascript)
-assert.equal(javascript.outputFiles.length, 1, 'Adapter must emit one self-contained JavaScript file')
-assert(Object.values(javascript.metafile.outputs).every(output => output.imports.length === 0), 'Adapter must not retain external runtime imports')
+assert.equal(javascript.outputFiles.length, 1, 'Adapter must emit one JavaScript file')
+assert(Object.values(javascript.metafile.outputs).every(output => output.imports.every(row => row.kind === 'import-statement' && row.path === baseModule)),
+  'Adapter must not import anything except the selected Base artifact')
 assert(browserExports.every(name => Object.values(javascript.metafile.outputs).some(output => output.exports.includes(name))), 'Native browser export missing')
 const forbidden = [...inputs].filter(file => file.startsWith('canvas/src/') && /(?:\/hooks\/|useGraphStore|useSequenceDocument|\/(?:stores?|storage|three|mermaid|rich-media)\/)/.test(file))
 assert.equal(forbidden.length, 0, `Portable views imported application runtime: ${forbidden.join(', ')}`)
@@ -200,8 +213,8 @@ assert([...requiredTokens].every(token => declaredTokens.has(token)), `Adapter C
 
 // Include complete installed license notices in the artifacts instead of references to absent files.
 const schedulerInput = [...inputs].find(file => /node_modules\/scheduler\/index\.js$/.test(file))
-assert(schedulerInput, 'Expected the bundled React DOM scheduler')
-const runtimePackages = { react: 'node_modules/react', 'react-dom': 'node_modules/react-dom', scheduler: path.posix.dirname(schedulerInput),
+assert.equal(Boolean(schedulerInput), !baseModule, 'React DOM belongs in this artifact only when it stands alone')
+const runtimePackages = { ...(baseModule ? {} : { react: 'node_modules/react', 'react-dom': 'node_modules/react-dom', scheduler: path.posix.dirname(schedulerInput) }),
   'lucide-react': 'node_modules/lucide-react' }
 const licenses = []
 let runtimeNotices = ''
@@ -217,7 +230,7 @@ for (const [name, bytes] of Object.entries(files)) assert(bytes.length > 0 && by
 const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
 const sourceDirty = Boolean(execFileSync('git', ['status', '--porcelain', '--untracked-files=normal'], { cwd: root, encoding: 'utf8' }).trim())
 const dependencies = {}
-for (const name of ['esbuild', 'tailwindcss', '@tailwindcss/node', '@tailwindcss/oxide', 'postcss', 'react', 'react-dom', 'scheduler', 'lucide-react', '@agentic-base/views-react', 'agentic-design-system']) {
+for (const name of ['esbuild', 'tailwindcss', '@tailwindcss/node', '@tailwindcss/oxide', 'postcss', 'react', 'react-dom', ...(baseModule ? [] : ['scheduler']), 'lucide-react', '@agentic-base/views-react', 'agentic-design-system']) {
   const directory = runtimePackages[name] || (name === '@agentic-base/views-react' ? 'node_modules/@agentic-base/views-react' : 'node_modules/' + name)
   dependencies[name] = JSON.parse(await read(directory + '/package.json')).version
 }
@@ -233,7 +246,7 @@ const totalInputBytes = records.reduce((total, row) => total + row.bytes, 0)
 assert(records.length <= MAX_INPUTS && totalInputBytes <= MAX_TOTAL_INPUT_BYTES,
   `Native input inventory exceeds its bound: ${records.length}/${MAX_INPUTS} files, ${totalInputBytes}/${MAX_TOTAL_INPUT_BYTES} bytes`)
 const manifest = { schema: 'agentic-graph/data-view-artifact/v1', sourceRevision, sourceDirty, entry,
-  browserExport: 'mountDataView', browserExports, cssScope: 'shadow-root', hostTokens: 'graph-ui-tokens.css', dependencies, licenses,
+  browserExport: 'mountDataView', browserExports, ...(baseModule ? { baseModule } : {}), cssScope: 'shadow-root', hostTokens: 'graph-ui-tokens.css', dependencies, licenses,
   inputDigest: sha256(JSON.stringify(records)), inputs: records,
   outputs: Object.entries(files).map(([file, bytes]) => ({ path: file, bytes: bytes.length, sha256: sha256(bytes) })),
 }

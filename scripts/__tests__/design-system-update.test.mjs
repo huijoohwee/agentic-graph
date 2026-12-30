@@ -33,8 +33,26 @@ test('the runtime token data and its hash follow the copied Design System profil
   assert.deepEqual(JSON.parse(read('graph-profile.pin.json')), pin)
 })
 
-// Agentic Commerce rebuilds this view from Graph main, so versions that cannot build it must not get there.
-test('the embedded data view builds from the installed Design System and Base versions', t => {
-  const { outputs } = JSON.parse(run(root, 'canvas/scripts/build-data-view-adapter.mjs', '--out-dir', path.join(temporary(t), 'view')))
-  assert.deepEqual(outputs.map(output => output.path).sort(), ['graph-data-view.css', 'graph-data-view.js', 'graph-ui-tokens.css'])
+// Agentic Commerce rebuilds this view from Graph main, so versions that cannot build it must not get there. It ships
+// Base's own artifact as well and takes React and Base's view from that one.
+test('the embedded data view builds alone and against Base\'s own artifact', t => {
+  const directory = temporary(t), module = './agentic-base-data-view.js'
+  const build = (name, ...options) => {
+    run(root, 'canvas/scripts/build-data-view-adapter.mjs', '--out-dir', path.join(directory, name), ...options)
+    const read = file => readFileSync(path.join(directory, name, file), 'utf8')
+    return { manifest: JSON.parse(read('graph-data-view.manifest.json')), script: read('graph-data-view.js') }
+  }
+  const imports = script => [...script.matchAll(/\b(?:import|export)\s*\{[^}]*\}\s*from\s*"([^"]+)"|\bimport\s*(?:\(|"|\*)/g)].map(match => match[1])
+  const alone = build('alone'), shared = build('shared', `--base-module=${module}`)
+  for (const { manifest } of [alone, shared]) {
+    assert.deepEqual(manifest.outputs.map(output => output.path).sort(), ['graph-data-view.css', 'graph-data-view.js', 'graph-ui-tokens.css'])
+  }
+  assert.equal(alone.manifest.baseModule, undefined)
+  assert.deepEqual(imports(alone.script), [])
+  assert.equal(shared.manifest.baseModule, module)
+  assert.deepEqual([...new Set(imports(shared.script))], [module], 'only the selected artifact is imported')
+  const react = '@license React\n * react-dom.production.min.js'
+  assert(alone.script.includes(react) && !shared.script.includes(react), 'only the build that stands alone carries React')
+  assert(!shared.manifest.inputs.some(input => /node_modules\/react(?:-dom)?\/.*\.js$|views-react\/src\/table\//.test(input.path)))
+  assert.throws(() => build('refused', '--base-module=https://example.invalid/base.js'), /Expected the Base artifact/)
 })
