@@ -2,7 +2,7 @@ import { printElementToPdf } from '@/lib/print/printElementToPdf'
 import type { PrintOrientation } from '@/lib/print/printElementToPdf'
 import type { UiToastInput } from '@/hooks/store/types'
 import { getMarkdownIt } from '@/features/markdown/markdownIt'
-import { splitSlides } from '@/features/markdown/ui/markdownPreviewSlides'
+import { getSlideTokens, splitSlides } from '@/features/markdown/ui/markdownPreviewSlides'
 import {
   buildBackgroundStyle,
   buildSlideBody,
@@ -11,8 +11,6 @@ import {
 } from '@/features/markdown/ui/markdownPresentationSlides'
 import { resolvePresentationFrameModel } from '@/features/markdown/ui/markdownPresentationFrame'
 import { parseMermaidConfigFromFrontmatter } from '@/features/panels/views/preview-panel/ui/mermaidConfig'
-import { lexMarkdownContent } from '@/features/markdown/ui/markdownPreviewLex'
-import { selectTokensInLineRange } from '@/features/markdown/ui/markdownPreviewLexUtils'
 import { UI_COPY } from '@/lib/config-copy/uiCopy'
 import { resolveEffectivePrintInsetsMm } from '@/lib/print/printLayoutTokens'
 import { PRESENTATION_BASE_SLIDE_SIZE_PX } from '@/lib/print/printLayoutTokens'
@@ -343,7 +341,6 @@ async function buildPresentationFidelityDeckTarget(markdownText: string): Promis
   try {
     const { headMeta, slides } = splitSlides(text)
     if (!slides.length) return null
-    const fullDocTokens = lexMarkdownContent(text, 0).tokens
     const mermaidFrontmatterConfig = parseMermaidConfigFromFrontmatter(headMeta as Record<string, unknown>)
     const rootThemeMode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
     root.render(
@@ -354,9 +351,8 @@ async function buildPresentationFidelityDeckTarget(markdownText: string): Promis
           const twoColumnTokens = buildTwoColumnTokens({
             slide,
             headMeta: headMeta as Record<string, unknown>,
-            fullDocTokens,
           })
-          const slideTokens = selectTokensInLineRange(fullDocTokens, slide.startLine, slide.endLine)
+          const slideTokens = getSlideTokens(slide)
           const slideBody = buildSlideBody({
             hasSlides: true,
             slides,

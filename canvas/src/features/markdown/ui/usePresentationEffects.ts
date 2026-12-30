@@ -1,6 +1,11 @@
 import React from 'react'
 import { lsBool, lsSetBool } from '@/lib/persistence'
 import { LS_KEYS } from '@/lib/config'
+import { isEditableTarget } from '@/lib/canvas/arrangeShortcuts'
+import { resolveSlideTransition } from 'grph-shared/presentation/slideSettings'
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 type UsePresentationEffectsProps = {
   slides: Array<{ meta?: Record<string, unknown> }>
@@ -57,8 +62,7 @@ export function usePresentationEffects(props: UsePresentationEffectsProps) {
     if (!currentSlide) return ''
     const slideMeta = (currentSlide.meta || {}) as Record<string, unknown>
     const headMetaRecord = headMeta as Record<string, unknown>
-    const raw = String(slideMeta.transition || headMetaRecord.transition || '').trim().toLowerCase()
-    return raw
+    return prefersReducedMotion() ? 'none' : resolveSlideTransition(slideMeta.transition || headMetaRecord.transition)
   }, [activeSlideId, headMeta, slides])
 
   React.useEffect(() => {
@@ -87,7 +91,7 @@ export function usePresentationEffects(props: UsePresentationEffectsProps) {
         window.cancelAnimationFrame(frame)
       }
     }
-  }, [activeTransitionKey, isSlidesFullscreenOpen])
+  }, [activeSlideId, activeTransitionKey, isSlidesFullscreenOpen])
 
   React.useEffect(() => {
     if (!onRegisterFullscreenHandler) return
@@ -142,6 +146,7 @@ export function usePresentationEffects(props: UsePresentationEffectsProps) {
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) return
       if (e.key === 'n' || e.key === 'N') {
         e.preventDefault()
         setShowSpeakerNotes(prev => !prev)

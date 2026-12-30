@@ -23,27 +23,8 @@ const NON_PDF_EXPORT_ITEMS = WORKSPACE_EXPORT_MENU_ITEMS.filter(
   item => item.id !== 'pdfPortrait' && item.id !== 'pdfLandscape',
 )
 
-const EXPORT_ACTION_KEYS: readonly ExportMenuActionKey[] = [
-  'duplicateInWorkspace',
-  'workspaceFileJsonLd',
-  'markdown',
-  'png',
-  'gltf',
-  'glb',
-  'mp4',
-  'cancelMediaExport',
-  'htmlWorkspace',
-  'htmlViewer',
-  'htmlCanvas',
-  'json',
-  'csv',
-  'svg',
-  'pdfPortrait',
-  'pdfLandscape',
-]
-
 export const hasLaunchDropdownExportActions = (actions: LaunchDropdownExportActions): boolean =>
-  EXPORT_ACTION_KEYS.some(key => typeof actions[key] === 'function')
+  WORKSPACE_EXPORT_MENU_ITEMS.some(item => typeof actions[item.id] === 'function')
 
 export const resolveLaunchDropdownVisibleExportItems = (actions: LaunchDropdownExportActions) =>
   NON_PDF_EXPORT_ITEMS.filter(item => typeof actions[item.id] === 'function')

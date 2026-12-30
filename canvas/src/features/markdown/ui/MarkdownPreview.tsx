@@ -1,4 +1,5 @@
 import React from 'react'
+import { findSlideHeading } from 'grph-shared/presentation/slideSource'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import type { GraphData } from '@/lib/graph/types'
 import { LS_KEYS } from '@/lib/config'
@@ -66,7 +67,6 @@ type MarkdownPreviewProps = {
   previewOverlayPortalTarget?: HTMLElement | null
   previewScrollable?: boolean
   onScroll?: (event: React.UIEvent<HTMLElement>) => void
-  onSlidesReordered?: (nextOrder: number[]) => void
   onPreviewClick?: (line: number) => void
   tokens?: TokenWithLines[]
   showSidebar?: boolean
@@ -134,7 +134,6 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
     previewOverlayPortalTarget,
     previewScrollable = true,
     onScroll,
-    onSlidesReordered,
     onPreviewClick,
     tokens: providedTokens,
     showSidebar,
@@ -275,7 +274,6 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
     highlightedLineRange,
     presentationApiRef,
     onPresentationSlideStateChange,
-    onSlidesReordered,
     setShowSlideThumbnails: setShowSlidesSidebar,
   })
 
@@ -366,19 +364,8 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
   }, [canShowOnCanvas, currentView, handleShowOnCanvas, onShowInEditor, onShowInGraphDataTable, onShowInPresentation, onShowInGallery, onShowInViewer])
 
   const activeSlideHeading = React.useMemo(() => {
-    const slide = slides[activeSlideId]
-    if (!slide || !slide.text) return ''
-    const lines = splitMarkdownLines(slide.text)
-    for (let i = 0; i < lines.length; i += 1) {
-      const raw = lines[i] || ''
-      const trimmed = raw.trim()
-      if (!trimmed.startsWith('#')) continue
-      const heading = trimmed.replace(/^#+\s*/, '').trim()
-      if (!heading) continue
-      if (heading.length <= 60) return heading
-      return `${heading.slice(0, 57)}...`
-    }
-    return ''
+    const heading = findSlideHeading(slides[activeSlideId]?.text || '')
+    return heading.length <= 60 ? heading : `${heading.slice(0, 57)}...`
   }, [activeSlideId, slides])
 
   const renderSlidePreview = React.useCallback(
@@ -394,7 +381,6 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
         rootThemeMode,
         previewOverlayScope,
         previewOverlayPortalTarget: previewOverlayPortalTarget || null,
-        fullDocTokens: tokens,
         previewDensity: viewMode === 'gallery' ? 'gallery-card' : 'presentation',
       }),
     [
@@ -407,7 +393,6 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
       rootThemeMode,
       previewOverlayScope,
       previewOverlayPortalTarget,
-      tokens,
       viewMode,
     ],
   )
@@ -467,7 +452,6 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
             effectiveHighlightUnderlineColor={effectiveHighlightUnderlineColor}
             onPreviewClick={onPreviewClick}
             onShowInEditor={onShowInEditor}
-            fullDocTokens={tokens}
             showSidebar={showSidebar || false}
             showSlidesSidebar={showSlidesSidebar}
             setShowSlidesSidebar={setShowSlidesSidebar}

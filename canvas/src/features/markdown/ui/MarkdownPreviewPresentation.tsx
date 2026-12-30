@@ -4,9 +4,9 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import { LS_KEYS } from '@/lib/config'
 import PreviewOverlay from '@/features/panels/views/preview-panel/ui/PreviewOverlay'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import { splitMarkdownLines } from '@/lib/markdown'
+import { findSlideHeading } from 'grph-shared/presentation/slideSource'
 import { lexMarkdownContent, type TokenWithLines } from './markdownPreviewLex'
-import { selectTokensInLineRange } from './markdownPreviewLexUtils'
+import { getSlideTokens, type Slide } from './markdownPreviewSlides'
 import type { HighlightedLineRange, MarkdownGeoDatasetIntegration } from './MarkdownRendererTypes'
 import type { MarkdownFragmentConfig } from './markdownPreviewFragments'
 import {
@@ -15,7 +15,6 @@ import {
   buildSlidePreview,
   buildSlideTransitionStyle,
   buildTwoColumnTokens,
-  getSlideTextBodyAndNotes,
   getSlideVisualMeta,
 } from './markdownPresentationSlides'
 import { findLineRangeFromTarget } from '@/features/markdown/ui/markdownPreviewContextMenuUtils'
@@ -35,14 +34,7 @@ type MarkdownPreviewPresentationProps = {
   onContextMenu?: (e: React.MouseEvent<HTMLElement>) => void
   onRegisterFullscreenHandler?: (fn: (() => void) | null) => void
   headMeta: Record<string, unknown>
-  slides: Array<{
-    index: number
-    text: string
-    startLine: number
-    endLine: number
-    notes: string | null
-    meta?: Record<string, unknown>
-  }>
+  slides: Slide[]
   activeSlideId: number
   orderedSlideIndices: number[]
   setActiveSlideIndex: (index: number) => void
@@ -66,7 +58,6 @@ type MarkdownPreviewPresentationProps = {
   onPreviewClick?: (line: number) => void
   onShowInEditor?: (line: number) => void
   onSlideContextMenu?: (slideIdx: number, e: React.MouseEvent) => void
-  fullDocTokens?: TokenWithLines[]
   showSidebar: boolean
   showSlidesSidebar: boolean
   setShowSlidesSidebar: (show: boolean) => void
@@ -171,47 +162,17 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
     return 0
   }, [activeSlideId, hasSlides, slides.length])
 
-  const slideTokens = React.useMemo(() => {
-    if (!hasSlides) return null
-    const currentSlide = slides[safeActiveSlideId]
-    if (!currentSlide) return null
-
-    // Optimization: Use shared tokens if available
-    if (props.fullDocTokens) {
-      const start = currentSlide.startLine
-      const end = currentSlide.endLine
-      const filtered = selectTokensInLineRange(props.fullDocTokens, start, end)
-      // If we have tokens, return them.
-      // If filtered is empty but the slide has text, it means line numbers might be misaligned or tokens are missing.
-      // In that case, fall back to on-the-fly lexing.
-      if (filtered.length > 0) return filtered
-      
-      // Fallback: If filtering returned nothing, check if we have content to lex.
-      const { body } = getSlideTextBodyAndNotes(currentSlide)
-      if (!body) return []
-      // Fallthrough to lexing below
-    }
-
-    const { text, body } = getSlideTextBodyAndNotes(currentSlide)
-    if (!body) return null
-    // Ensure we pass a valid offset (0-based)
-    const out = lexMarkdownContent(
-      text,
-      Math.max(0, (currentSlide.startLine || 1) - 1),
-    )
-    return out.tokens
-  }, [hasSlides, safeActiveSlideId, slides, props.fullDocTokens])
-
-  const twoColumnTokens = React.useMemo(() => {
-    if (!hasSlides) return null
-    const currentSlide = slides[safeActiveSlideId]
-    if (!currentSlide) return null
-    return buildTwoColumnTokens({
-      slide: currentSlide as never,
-      headMeta,
-      fullDocTokens: props.fullDocTokens,
-    }) as { left: TokenWithLines[]; right: TokenWithLines[] } | null
-  }, [hasSlides, headMeta, safeActiveSlideId, slides, props.fullDocTokens])
+  const currentSlide = hasSlides ? slides[safeActiveSlideId] : undefined
+  const slideTokens = React.useMemo(
+    () => (currentSlide?.text.trim() ? getSlideTokens(currentSlide) : null),
+    [currentSlide],
+  )
+  /** The outline lists slide headings, so it must not read settings blocks as headings. */
+  const outlineTokens = React.useMemo(() => slides.flatMap(getSlideTokens), [slides])
+  const twoColumnTokens = React.useMemo(
+    () => (currentSlide ? buildTwoColumnTokens({ slide: currentSlide, headMeta }) : null),
+    [currentSlide, headMeta],
+  )
 
   const slideBody = React.useMemo(
     () =>
@@ -310,30 +271,13 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
   const focusSlideId = sidebarFocusSlideId ?? activeSlideId
 
   const notesTokens = React.useMemo(() => {
-    if (!showSpeakerNotes) return null
-    const slide = slides[safeActiveSlideId]
-    if (!slide || !slide.notes) return null
-    const raw = String(slide.notes || '').trim()
-    if (!raw) return null
-    const cleaned = raw.replace(/<!--/g, '').replace(/-->/g, '').trim()
-    if (!cleaned) return null
-    return lexMarkdownContent(cleaned, 0).tokens
+    const notes = showSpeakerNotes ? slides[safeActiveSlideId]?.notes : null
+    return notes ? lexMarkdownContent(notes, 0).tokens : null
   }, [safeActiveSlideId, showSpeakerNotes, slides])
 
   const activeSlideHeading = React.useMemo(() => {
-    const slide = slides[focusSlideId]
-    if (!slide || !slide.text) return ''
-    const lines = splitMarkdownLines(slide.text)
-    for (let i = 0; i < lines.length; i += 1) {
-      const raw = lines[i] || ''
-      const trimmed = raw.trim()
-      if (!trimmed.startsWith('#')) continue
-      const heading = trimmed.replace(/^#+\s*/, '').trim()
-      if (!heading) continue
-      if (heading.length <= 60) return heading
-      return `${heading.slice(0, 57)}...`
-    }
-    return ''
+    const heading = findSlideHeading(slides[focusSlideId]?.text || '')
+    return heading.length <= 60 ? heading : `${heading.slice(0, 57)}...`
   }, [focusSlideId, slides])
 
   const renderSlidePreview = React.useCallback(
@@ -350,7 +294,6 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
         rootThemeMode,
         previewOverlayScope,
         previewOverlayPortalTarget,
-        fullDocTokens: props.fullDocTokens,
       }),
     [
       slides,
@@ -363,7 +306,6 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
       rootThemeMode,
       previewOverlayScope,
       previewOverlayPortalTarget,
-      props.fullDocTokens,
     ],
   )
 
@@ -405,7 +347,7 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
         showSidebar={showSidebar}
         uiPanelTextFontClass={uiPanelTextFontClass}
         uiPanelMicroLabelTextSizeClass={uiPanelMicroLabelTextSizeClass}
-        tokens={props.fullDocTokens}
+        tokens={outlineTokens}
         sidebarPosition={sidebarPosition}
         onTocSelect={onTocSelect}
         onTocDoubleClick={onTocDoubleClick}

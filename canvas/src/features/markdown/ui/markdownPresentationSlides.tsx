@@ -2,9 +2,9 @@ import React from 'react'
 import { LayoutPanelTop } from 'lucide-react'
 import { UI_COPY } from '@/lib/config'
 import MarkdownTokenRenderer from '@/features/markdown/ui/MarkdownTokenRenderer'
-import { splitMarkdownLines } from '@/lib/markdown'
-import { lexMarkdownContent, type TokenWithLines } from './markdownPreviewLex'
-import { selectTokensInLineRange } from './markdownPreviewLexUtils'
+import { findSlideHeading } from 'grph-shared/presentation/slideSource'
+import type { TokenWithLines } from './markdownPreviewLex'
+import { getSlideColumnTokens, getSlideTokens, type Slide } from './markdownPreviewSlides'
 import type { HighlightedLineRange, MarkdownGeoDatasetIntegration } from './MarkdownRendererTypes'
 import type { MarkdownFragmentConfig } from './markdownPreviewFragments'
 import { parseMermaidConfigFromFrontmatter } from '@/features/panels/views/preview-panel/ui/mermaidConfig'
@@ -27,15 +27,7 @@ export const MARKDOWN_PRESENTATION_TWO_COLUMN_GRID_CLASS_NAME = 'w-full h-full g
 export const MARKDOWN_PRESENTATION_PREVIEW_TWO_COLUMN_GRID_CLASS_NAME = 'w-full h-full grid min-w-0 grid-cols-2 gap-2'
 type MarkdownSlidePreviewDensity = 'presentation' | 'gallery-card'
 
-const getSlidePrimaryHeading = (slideText: string): string => {
-  const lines = splitMarkdownLines(slideText)
-  for (const line of lines) {
-    if (line.trim().startsWith('# ')) {
-      return line.trim().replace(/^#\s+/, '')
-    }
-  }
-  return ''
-}
+const getSlidePrimaryHeading = (slideText: string): string => findSlideHeading(slideText, 1)
 
 const buildTokenRendererProps = (
   tokens: TokenWithLines[],
@@ -68,15 +60,6 @@ const buildTokenRendererProps = (
   stickyHeadingTopClass,
   stickyHeadingTopPx,
 })
-
-export const getSlideTextBodyAndNotes = (
-  slide: { text: string; notes: string | null },
-): { text: string; body: string; notes: string } => {
-  const text = String(slide.text || '')
-  const notes = String(slide.notes || '').trim()
-  const body = text.trim()
-  return { text, body, notes }
-}
 
 export const buildSlideTransitionStyle = (
   activeTransitionKey: string,
@@ -139,15 +122,6 @@ export const buildSlideTransitionStyle = (
   }
 }
 
-type Slide = {
-  index: number
-  text: string
-  startLine: number
-  endLine: number
-  notes: string | null
-  meta?: Record<string, unknown>
-}
-
 type TwoColumnTokens = {
   left: TokenWithLines[]
   right: TokenWithLines[]
@@ -156,53 +130,9 @@ type TwoColumnTokens = {
 export const buildTwoColumnTokens = (args: {
   slide: Slide
   headMeta: Record<string, unknown>
-  fullDocTokens?: TokenWithLines[]
 }): TwoColumnTokens => {
-  const { slide, headMeta, fullDocTokens } = args
-  const slideMeta = (slide.meta || {}) as Record<string, unknown>
-  const headMetaRecord = headMeta as Record<string, unknown>
-  const layoutRaw = String(slideMeta.layout || headMetaRecord.layout || '').trim().toLowerCase()
-  if (layoutRaw !== 'two-cols') return null
-  const { text, body } = getSlideTextBodyAndNotes(slide)
-  if (!body) return null
-  const lines = splitMarkdownLines(text)
-  let splitIndex = -1
-  for (let i = 0; i < lines.length; i += 1) {
-    if ((lines[i] || '').trim() === '::right::') {
-      splitIndex = i
-      break
-    }
-  }
-  const baseOffset = Math.max(0, (slide.startLine || 1) - 1)
-  
-  if (fullDocTokens) {
-    if (splitIndex < 0) {
-      const start = slide.startLine
-      const end = slide.endLine
-      const left = selectTokensInLineRange(fullDocTokens, start, end)
-      return { left, right: [] }
-    }
-    const absSplitLine = baseOffset + 1 + splitIndex
-    const start = slide.startLine
-    const end = slide.endLine
-    const left = selectTokensInLineRange(fullDocTokens, start, absSplitLine - 1)
-    const right = selectTokensInLineRange(fullDocTokens, absSplitLine + 1, end)
-    return { left, right }
-  }
-
-  if (splitIndex < 0) {
-    const { tokens: leftTokens } = lexMarkdownContent(text, baseOffset)
-    return { left: leftTokens, right: [] as TokenWithLines[] }
-  }
-  const leftLines = lines.slice(0, splitIndex)
-  const rightLines = lines.slice(splitIndex + 1)
-  const leftText = leftLines.join('\n')
-  const rightText = rightLines.join('\n')
-  const leftOffset = baseOffset
-  const rightOffset = baseOffset + splitIndex + 1
-  const { tokens: leftTokens } = lexMarkdownContent(leftText, leftOffset)
-  const { tokens: rightTokens } = lexMarkdownContent(rightText, rightOffset)
-  return { left: leftTokens, right: rightTokens }
+  const layout = String((args.slide.meta as Record<string, unknown>).layout || args.headMeta.layout || '').trim().toLowerCase()
+  return layout === 'two-cols' && args.slide.text.trim() ? getSlideColumnTokens(args.slide) : null
 }
 
 type BuildSlideBodyArgs = {
@@ -416,7 +346,6 @@ type BuildSlidePreviewArgs = {
   rootThemeMode: 'light' | 'dark'
   previewOverlayScope: 'viewport' | 'container'
   previewOverlayPortalTarget: HTMLElement | null
-  fullDocTokens?: TokenWithLines[]
   previewDensity?: MarkdownSlidePreviewDensity
 }
 
@@ -450,7 +379,6 @@ export const buildSlidePreview = (args: BuildSlidePreviewArgs): React.ReactNode 
     rootThemeMode,
     previewOverlayScope,
     previewOverlayPortalTarget,
-    fullDocTokens,
     previewDensity = 'presentation',
   } = args
   const uiPanelMicroLabelTextSizeClass = uiPanelMicroLabelTextSizeClassRaw || 'text-xs'
@@ -476,8 +404,7 @@ export const buildSlidePreview = (args: BuildSlidePreviewArgs): React.ReactNode 
     backgroundPositionPreview,
   )
   const slideClassPreview = slideClass
-  const { text, body } = getSlideTextBodyAndNotes(slide)
-  if (!body) return null
+  if (!slide.text.trim()) return null
   const commonProps = {
     activeDocumentPath,
     highlightedLineRange: null,
@@ -500,7 +427,7 @@ export const buildSlidePreview = (args: BuildSlidePreviewArgs): React.ReactNode 
   }
 
   if (layoutPreview === 'two-cols') {
-    const twoColumnTokens = buildTwoColumnTokens({ slide, headMeta, fullDocTokens })
+    const twoColumnTokens = buildTwoColumnTokens({ slide, headMeta })
     if (!twoColumnTokens) return null
     const leftTokens = removeLeadingGalleryPreviewHeading(twoColumnTokens.left, compactCardPreview)
     const rightTokens = twoColumnTokens.right
@@ -547,10 +474,7 @@ export const buildSlidePreview = (args: BuildSlidePreviewArgs): React.ReactNode 
       : layoutPreview === 'center'
       ? 'max-w-full max-h-full px-4 py-3 overflow-hidden mx-auto flex items-center justify-center pb-8'
       : 'w-full h-full px-4 py-3 overflow-hidden pb-8'
-  const sourceTokens = fullDocTokens
-    ? selectTokensInLineRange(fullDocTokens, slide.startLine, slide.endLine)
-    : lexMarkdownContent(text, Math.max(0, (slide.startLine || 1) - 1)).tokens
-  const tokens = removeLeadingGalleryPreviewHeading(sourceTokens, compactCardPreview)
+  const tokens = removeLeadingGalleryPreviewHeading(getSlideTokens(slide), compactCardPreview)
   if (!tokens || !tokens.length) return null
   return (
     <section

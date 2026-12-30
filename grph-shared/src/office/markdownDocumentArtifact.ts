@@ -1,5 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 
+import { inlineText, parseInlineRuns, type InlineRun } from '../markdown/inlineRuns.js'
+import { interpolateVariables, readFencedBlock, splitFrontmatter, splitLines } from '../markdown/markdownLines.js'
 import {
   escapeOfficeXml,
   FIXED_OFFICE_TIMESTAMP,
@@ -8,6 +10,7 @@ import {
   type MarkdownPipeTableAlignment,
   type ParsedMarkdownPipeTable,
 } from './markdownOfficeModel.js'
+import { OFFICE_CODE_FONT, OFFICE_FONT, OFFICE_THEME_COLORS } from './officeTheme.js'
 
 export const MARKDOWN_DOCUMENT_MIME_TYPE =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document' as const
@@ -36,8 +39,6 @@ export type ExtractedDocumentPreview = {
   tables: string[][][]
 }
 
-type InlineStyle = { bold?: boolean; italic?: boolean; code?: boolean; strike?: boolean }
-type InlineRun = { text: string; style: InlineStyle }
 type DocumentBlock =
   | { kind: 'heading'; level: number; runs: InlineRun[]; plainText: string }
   | { kind: 'paragraph' | 'blockquote'; runs: InlineRun[]; plainText: string }
@@ -53,123 +54,17 @@ const MAX_DOCX_ARCHIVE_BYTES = 16 * 1024 * 1024
 const MAX_DOCX_UNCOMPRESSED_BYTES = 32 * 1024 * 1024
 const MAX_DOCX_ENTRIES = 128
 
-const isFence = (line: string): '`' | '~' | null => {
-  const marker = line.trim().match(/^(`{3,}|~{3,})/)?.[1]
-  return marker ? (marker.startsWith('~') ? '~' : '`') : null
-}
-
-const stripFrontmatter = (lines: string[]): string[] => {
-  if (lines[0]?.trim() !== '---') return lines
-  const closingIndex = lines.slice(1, 101).findIndex(line => line.trim() === '---')
-  if (closingIndex < 0) return lines
-  const candidate = lines.slice(1, closingIndex + 1)
-  const valid = candidate.length > 0
-    && candidate.some(line => /^\s*[A-Za-z_][\w.-]*\s*:/.test(line))
-    && candidate.every(line => !/^\s*#{1,6}\s+/.test(line))
-  return valid ? lines.slice(closingIndex + 2) : lines
-}
-
-const interpolateMarkdownVariables = (
-  markdown: string,
-  variables?: Record<string, string | number>,
-): string => {
-  if (!variables || Object.keys(variables).length === 0) return markdown
-  let fence: '`' | '~' | null = null
-  return markdown.replace(/\r\n?/g, '\n').split('\n').map(line => {
-    const marker = isFence(line)
-    if (marker) {
-      fence = fence === marker ? null : (fence || marker)
-      return line
-    }
-    if (fence) return line
-    return line.replace(/\{\{\s*([^{}\r\n]+?)\s*\}\}/g, (full, rawKey: string) => {
-      const key = rawKey.trim()
-      if (!Object.prototype.hasOwnProperty.call(variables, key)) return full
-      const resolved = variables[key]
-      return resolved === undefined ? full : String(resolved)
-    })
-  }).join('\n')
-}
-
-const sameStyle = (a: InlineStyle, b: InlineStyle): boolean =>
-  Boolean(a.bold) === Boolean(b.bold)
-  && Boolean(a.italic) === Boolean(b.italic)
-  && Boolean(a.code) === Boolean(b.code)
-  && Boolean(a.strike) === Boolean(b.strike)
-
-const appendRuns = (target: InlineRun[], incoming: readonly InlineRun[]): void => {
-  for (const run of incoming) {
-    if (!run.text) continue
-    const prev = target[target.length - 1]
-    if (prev && sameStyle(prev.style, run.style)) prev.text += run.text
-    else target.push({ text: run.text, style: { ...run.style } })
-  }
-}
-
-const INLINE_RULES: ReadonlyArray<{
-  pattern: RegExp
-  apply: (match: RegExpMatchArray, style: InlineStyle, depth: number) => InlineRun[]
-}> = [
-  { pattern: /^`([^`]+)`/, apply: (m, s) => [{ text: m[1] || '', style: { ...s, code: true } }] },
-  { pattern: /^!\[([^\]]*)\]\([^)]*\)/, apply: (m, s, d) => parseInlineRuns(m[1] || '', s, d + 1) },
-  { pattern: /^\[([^\]]+)\]\([^)]*\)/, apply: (m, s, d) => parseInlineRuns(m[1] || '', s, d + 1) },
-  { pattern: /^\*\*\*(?=\S)(.+?\S|\S)\*\*\*/, apply: (m, s, d) => parseInlineRuns(m[1] || '', { ...s, bold: true, italic: true }, d + 1) },
-  { pattern: /^(?:\*\*(?=\S)(.+?\S|\S)\*\*|__(?=\S)(.+?\S|\S)__)/, apply: (m, s, d) => parseInlineRuns(m[1] || m[2] || '', { ...s, bold: true }, d + 1) },
-  { pattern: /^~~(?=\S)(.+?\S|\S)~~/, apply: (m, s, d) => parseInlineRuns(m[1] || '', { ...s, strike: true }, d + 1) },
-  { pattern: /^\*(?=\S)([^*]+?\S|\S)\*/, apply: (m, s, d) => parseInlineRuns(m[1] || '', { ...s, italic: true }, d + 1) },
-]
-
-function parseInlineRuns(text: string, style: InlineStyle = {}, depth = 0): InlineRun[] {
-  if (!text) return []
-  if (depth > 8) return [{ text, style }]
-  const runs: InlineRun[] = []
-  let index = 0
-  let buffer = ''
-  const flush = (): void => {
-    if (buffer) appendRuns(runs, [{ text: buffer, style }])
-    buffer = ''
-  }
-  while (index < text.length) {
-    const rest = text.slice(index)
-    if (rest.startsWith('\\') && rest.length >= 2 && /^[\\`*_~[\]()#+\-.!|]/.test(rest[1] || '')) {
-      buffer += rest[1]
-      index += 2
-      continue
-    }
-    let matched = false
-    for (const rule of INLINE_RULES) {
-      const m = rest.match(rule.pattern)
-      if (m) {
-        flush()
-        appendRuns(runs, rule.apply(m, style, depth))
-        index += m[0].length
-        matched = true
-        break
-      }
-    }
-    if (!matched) {
-      buffer += text[index]
-      index += 1
-    }
-  }
-  flush()
-  return runs
-}
-
-const runsToPlainText = (runs: readonly InlineRun[]): string => runs.map(run => run.text).join('')
 const isPipeLine = (line: string): boolean => line.trim().startsWith('|') && line.trim().endsWith('|')
 
 const parseDocumentBlocks = (markdown: string): DocumentBlock[] => {
-  const normalized = markdown.replace(/\r\n?/g, '\n')
-  if (normalized.length > MAX_MARKDOWN_CHARACTERS) {
+  if (markdown.length > MAX_MARKDOWN_CHARACTERS) {
     throw new Error('Document Markdown exceeds maximum bounded character limit.')
   }
-  const lines = stripFrontmatter(normalized.split('\n'))
+  const source = splitLines(markdown)
+  const lines = source.slice(splitFrontmatter(source).bodyStart)
   const blocks: DocumentBlock[] = []
   let paragraphLines: string[] = []
   let quoteLines: string[] = []
-  let codeLines: string[] = []
-  let fence: '`' | '~' | null = null
 
   const flushProse = (kind: 'paragraph' | 'blockquote', bucket: string[]): void => {
     if (bucket.length === 0) return
@@ -177,27 +72,17 @@ const parseDocumentBlocks = (markdown: string): DocumentBlock[] => {
     bucket.length = 0
     if (!joined) return
     const runs = parseInlineRuns(joined)
-    blocks.push({ kind, runs, plainText: runsToPlainText(runs) })
+    blocks.push({ kind, runs, plainText: inlineText(runs) })
   }
 
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] || ''
-    const marker = isFence(line)
-    if (marker) {
+    const fence = readFencedBlock(lines, index)
+    if (fence) {
       flushProse('paragraph', paragraphLines)
       flushProse('blockquote', quoteLines)
-      if (fence === marker) {
-        if (codeLines.length > 0) blocks.push({ kind: 'code', text: codeLines.join('\n') })
-        codeLines = []
-        fence = null
-      } else if (!fence) {
-        fence = marker
-        codeLines = []
-      } else codeLines.push(line)
-      continue
-    }
-    if (fence) {
-      codeLines.push(line)
+      if (fence.code.length > 0) blocks.push({ kind: 'code', text: fence.code.join('\n') })
+      index = fence.end
       continue
     }
     if (!line.trim()) {
@@ -207,7 +92,7 @@ const parseDocumentBlocks = (markdown: string): DocumentBlock[] => {
     }
     if (isPipeLine(line) && isPipeLine(lines[index + 1] || '')) {
       let endIndex = index + 2
-      while (endIndex < lines.length && isPipeLine(lines[endIndex] || '') && !isFence(lines[endIndex] || '')) endIndex += 1
+      while (endIndex < lines.length && isPipeLine(lines[endIndex] || '')) endIndex += 1
       const parsedTable = parseBoundedMarkdownPipeTable(lines.slice(index, endIndex).join('\n'))
       if (parsedTable) {
         flushProse('paragraph', paragraphLines)
@@ -228,7 +113,7 @@ const parseDocumentBlocks = (markdown: string): DocumentBlock[] => {
       flushProse('blockquote', quoteLines)
       const level = Math.min(6, Math.max(1, (headingMatch[1] || '#').length))
       const runs = parseInlineRuns((headingMatch[2] || '').trim())
-      blocks.push({ kind: 'heading', level, runs, plainText: runsToPlainText(runs) })
+      blocks.push({ kind: 'heading', level, runs, plainText: inlineText(runs) })
       continue
     }
     const quoteMatch = line.match(/^\s*>\s?(.*)$/)
@@ -246,13 +131,12 @@ const parseDocumentBlocks = (markdown: string): DocumentBlock[] => {
       const level = Math.min(8, Math.floor((listMatch[1] || '').length / 2))
       const kind = /^\d/.test(listMatch[2] || '') ? 'numbered' : 'bullet'
       const runs = parseInlineRuns((listMatch[3] || '').trim())
-      blocks.push({ kind, level, runs, plainText: runsToPlainText(runs) })
+      blocks.push({ kind, level, runs, plainText: inlineText(runs) })
       continue
     }
     paragraphLines.push(line.trim())
   }
 
-  if (codeLines.length > 0) blocks.push({ kind: 'code', text: codeLines.join('\n') })
   flushProse('paragraph', paragraphLines)
   flushProse('blockquote', quoteLines)
   return blocks
@@ -260,10 +144,11 @@ const parseDocumentBlocks = (markdown: string): DocumentBlock[] => {
 
 const renderRunXml = (run: InlineRun): string => {
   const tags: string[] = []
-  if (run.style.bold) tags.push('<w:b/>')
-  if (run.style.italic) tags.push('<w:i/>')
-  if (run.style.strike) tags.push('<w:strike/>')
-  if (run.style.code) tags.push('<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:shd w:val="clear" w:color="auto" w:fill="F1F5F9"/>')
+  if (run.bold) tags.push('<w:b/>')
+  if (run.italic) tags.push('<w:i/>')
+  if (run.strike) tags.push('<w:strike/>')
+  if (run.script) tags.push(`<w:vertAlign w:val="${run.script === 'sub' ? 'subscript' : 'superscript'}"/>`)
+  if (run.code) tags.push(`<w:rFonts w:ascii="${OFFICE_CODE_FONT}" w:hAnsi="${OFFICE_CODE_FONT}"/><w:shd w:val="clear" w:color="auto" w:fill="${OFFICE_THEME_COLORS.lt2.hex}"/>`)
   const rPr = tags.length > 0 ? `<w:rPr>${tags.join('')}</w:rPr>` : ''
   return `<w:r>${rPr}<w:t xml:space="preserve">${escapeOfficeXml(run.text)}</w:t></w:r>`
 }
@@ -282,16 +167,16 @@ const renderTableXml = (table: ParsedMarkdownPipeTable): string => {
   const colWidth = Math.max(1200, Math.floor(9360 / Math.max(1, table.columns.length)))
   const gridCols = table.columns.map(() => `<w:gridCol w:w="${colWidth}"/>`).join('')
   const renderCell = (text: string, colIdx: number, header: boolean): string => {
-    const runs = parseInlineRuns(text, header ? { bold: true } : {}).map(renderRunXml).join('')
-    const shd = header ? '<w:shd w:val="clear" w:color="auto" w:fill="17365D"/>' : ''
+    const runs = parseInlineRuns(text, {}, header ? { bold: true } : {}).map(renderRunXml).join('')
+    const shd = header ? `<w:shd w:val="clear" w:color="auto" w:fill="${OFFICE_THEME_COLORS.accent1.hex}"/>` : ''
     return `<w:tc><w:tcPr><w:tcW w:w="${colWidth}" w:type="dxa"/>${shd}</w:tcPr><w:p><w:pPr>${alignmentXml(table.alignments[colIdx] ?? null)}</w:pPr>${runs}</w:p></w:tc>`
   }
   const headerRow = `<w:tr><w:trPr><w:tblHeader/></w:trPr>${table.columns.map((c, i) => renderCell(c, i, true)).join('')}</w:tr>`
   const bodyRows = table.rows.map(row => `<w:tr>${table.columns.map((_, i) => renderCell(row[i] ?? '', i, false)).join('')}</w:tr>`).join('')
-  return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="B4C7E7"/><w:left w:val="single" w:sz="4" w:space="0" w:color="B4C7E7"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="B4C7E7"/><w:right w:val="single" w:sz="4" w:space="0" w:color="B4C7E7"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="B4C7E7"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="B4C7E7"/></w:tblBorders></w:tblPr><w:tblGrid>${gridCols}</w:tblGrid>${headerRow}${bodyRows}</w:tbl>`
+  return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="${OFFICE_THEME_COLORS.dk2.hex}"/><w:left w:val="single" w:sz="4" w:space="0" w:color="${OFFICE_THEME_COLORS.dk2.hex}"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${OFFICE_THEME_COLORS.dk2.hex}"/><w:right w:val="single" w:sz="4" w:space="0" w:color="${OFFICE_THEME_COLORS.dk2.hex}"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="${OFFICE_THEME_COLORS.dk2.hex}"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="${OFFICE_THEME_COLORS.dk2.hex}"/></w:tblBorders></w:tblPr><w:tblGrid>${gridCols}</w:tblGrid>${headerRow}${bodyRows}</w:tbl>`
 }
 
-const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Aptos" w:hAnsi="Aptos"/><w:sz w:val="22"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:spacing w:before="200" w:after="100"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:spacing w:before="160" w:after="80"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading4"><w:name w:val="heading 4"/><w:pPr><w:outlineLvl w:val="3"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading5"><w:name w:val="heading 5"/><w:pPr><w:outlineLvl w:val="4"/></w:pPr><w:rPr><w:b/><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading6"><w:name w:val="heading 6"/><w:pPr><w:outlineLvl w:val="5"/></w:pPr><w:rPr><w:b/><w:i/><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:ind w:left="720"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:pPr><w:ind w:left="720"/></w:pPr><w:rPr><w:i/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="CodeBlock"><w:name w:val="Code Block"/><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr></w:style></w:styles>`
+const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${OFFICE_FONT}" w:hAnsi="${OFFICE_FONT}"/><w:sz w:val="22"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:spacing w:before="200" w:after="100"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:pPr><w:spacing w:before="160" w:after="80"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading4"><w:name w:val="heading 4"/><w:pPr><w:outlineLvl w:val="3"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading5"><w:name w:val="heading 5"/><w:pPr><w:outlineLvl w:val="4"/></w:pPr><w:rPr><w:b/><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading6"><w:name w:val="heading 6"/><w:pPr><w:outlineLvl w:val="5"/></w:pPr><w:rPr><w:b/><w:i/><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:pPr><w:ind w:left="720"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:pPr><w:ind w:left="720"/></w:pPr><w:rPr><w:i/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="CodeBlock"><w:name w:val="Code Block"/><w:rPr><w:rFonts w:ascii="${OFFICE_CODE_FONT}" w:hAnsi="${OFFICE_CODE_FONT}"/><w:sz w:val="20"/></w:rPr></w:style></w:styles>`
 
 const numberingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${[0, 1].map(abstractId => {
   const bullet = abstractId === 0
@@ -312,7 +197,7 @@ const buildCommentsXml = (comments: readonly MarkdownDocumentComment[]): string 
 export const buildDocumentArtifactFromMarkdown = (
   input: MarkdownDocumentArtifactInput,
 ): MarkdownDocumentArtifact => {
-  const blocks = parseDocumentBlocks(interpolateMarkdownVariables(String(input.markdown ?? ''), input.variables))
+  const blocks = parseDocumentBlocks(interpolateVariables(String(input.markdown ?? ''), input.variables))
   if (blocks.length === 0) throw new Error('Document Markdown must contain one or more bounded blocks.')
   const comments = (input.comments ?? []).slice(0, MAX_COMMENTS)
   const commentIds = comments.map((_, idx) => idx)
@@ -332,7 +217,7 @@ export const buildDocumentArtifactFromMarkdown = (
     anchoredComments = anchoredComments || attachIds.length > 0
     paragraphCount += 1
     if (block.kind === 'code') {
-      return wrapParagraphXml('<w:pStyle w:val="CodeBlock"/>', renderRunXml({ text: block.text, style: { code: true } }), attachIds)
+      return wrapParagraphXml('<w:pStyle w:val="CodeBlock"/>', renderRunXml({ text: block.text, code: true }), attachIds)
     }
     if (!inferredTitle && block.plainText) inferredTitle = block.plainText
     const runsXml = block.runs.map(renderRunXml).join('')

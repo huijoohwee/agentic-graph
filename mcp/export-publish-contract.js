@@ -52,6 +52,12 @@ export const EXPORT_PUBLISH_RESULT_SCHEMA = Object.freeze({
     url_or_file_id: Object.freeze({ type: "string", minLength: 1, maxLength: 2048 }),
     fallback_used: Object.freeze({ type: "boolean" }),
     source_sha256: Object.freeze({ type: "string", pattern: "^[0-9a-f]{64}$" }),
+    findings: Object.freeze({
+      type: "array",
+      description: "Slides only: layout estimates and anything the file could not carry. Absent when nothing was found.",
+      maxItems: 50,
+      items: Object.freeze({ type: "string", minLength: 1, maxLength: 300 }),
+    }),
   }),
 });
 
@@ -166,6 +172,7 @@ export function validateExportPublishResult(input) {
     "url_or_file_id",
     "fallback_used",
     "source_sha256",
+    "findings",
   ], invalidResult);
   if (input.schema !== EXPORT_PUBLISH_CONTRACT_VERSION) {
     invalidResult(`schema must be ${EXPORT_PUBLISH_CONTRACT_VERSION}.`);
@@ -182,6 +189,10 @@ export function validateExportPublishResult(input) {
   if (!/^[0-9a-f]{64}$/.test(String(input.source_sha256 || ""))) {
     invalidResult("source_sha256 must be a lowercase SHA-256 digest.");
   }
+  if (input.findings !== undefined && (!Array.isArray(input.findings) || input.findings.length < 1 || input.findings.length > 50
+    || input.findings.some((finding) => !nonEmptyText(finding) || finding.length > 300))) {
+    invalidResult("findings must hold 1 to 50 texts of at most 300 characters.");
+  }
   const url = validatedHttpsUrl(input.url);
   const urlOrFileId = nonEmptyText(input.url_or_file_id) ? input.url_or_file_id.trim() : "";
   if (!urlOrFileId || urlOrFileId.length > 2048) {
@@ -197,6 +208,7 @@ export function validateExportPublishResult(input) {
     url_or_file_id: urlOrFileId,
     fallback_used: input.fallback_used,
     source_sha256: input.source_sha256,
+    ...(input.findings ? { findings: Object.freeze([...input.findings]) } : {}),
   });
 }
 

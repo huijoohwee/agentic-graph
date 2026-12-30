@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { buildDeckFile } from "./export-deck.js";
 import { describeGoogleAuth, resolveGoogleAccessToken } from "./export-provider-auth.js";
 import {
   deleteProviderResource,
@@ -7,13 +8,15 @@ import {
 } from "./export-provider-http.js";
 
 const DRIVE_API = "https://www.googleapis.com/drive/v3";
+const DRIVE_UPLOAD_API = "https://www.googleapis.com/upload/drive/v3";
 const SHEETS_API = "https://sheets.googleapis.com/v4";
 const SLIDES_API = "https://slides.googleapis.com/v1";
 const GOOGLE_MIME_TYPES = Object.freeze({
   spreadsheet: "application/vnd.google-apps.spreadsheet",
   slides: "application/vnd.google-apps.presentation",
 });
-const EMU_PER_INCH = 914400;
+/** Drive accepts file data and metadata in one request only up to this size. */
+const MAX_DECK_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 const loadOfficeRuntime = () => import("../grph-shared/dist/office/markdownOfficeArtifacts.js");
 
@@ -250,112 +253,51 @@ const updateSpreadsheet = async ({ fileId, title, markdown, accessToken, fetchIm
   return 2;
 };
 
-const slideObjectId = (prefix, index, suffix) => `${prefix}_${index}_${suffix}`.slice(0, 50);
-
-const buildSlideRequests = ({ slides, prefix, oldSlideIds }) => {
-  const requests = [];
-  slides.forEach((slide, index) => {
-    const slideId = slideObjectId(prefix, index, "slide");
-    const titleId = slideObjectId(prefix, index, "title");
-    const bodyId = slideObjectId(prefix, index, "body");
-    requests.push(
-      { createSlide: { objectId: slideId, slideLayoutReference: { predefinedLayout: "BLANK" } } },
-      {
-        createShape: {
-          objectId: titleId,
-          shapeType: "TEXT_BOX",
-          elementProperties: {
-            pageObjectId: slideId,
-            size: {
-              width: { magnitude: 8.6 * EMU_PER_INCH, unit: "EMU" },
-              height: { magnitude: 0.8 * EMU_PER_INCH, unit: "EMU" },
-            },
-            transform: {
-              scaleX: 1,
-              scaleY: 1,
-              translateX: 0.7 * EMU_PER_INCH,
-              translateY: 0.45 * EMU_PER_INCH,
-              unit: "EMU",
-            },
-          },
-        },
-      },
-      { insertText: { objectId: titleId, text: slide.title || `Slide ${index + 1}`, insertionIndex: 0 } },
-      {
-        updateTextStyle: {
-          objectId: titleId,
-          style: { bold: true, fontSize: { magnitude: 28, unit: "PT" } },
-          textRange: { type: "ALL" },
-          fields: "bold,fontSize",
-        },
-      },
-    );
-    const body = slide.bodyLines.join("\n").trim();
-    if (body) {
-      requests.push(
-        {
-          createShape: {
-            objectId: bodyId,
-            shapeType: "TEXT_BOX",
-            elementProperties: {
-              pageObjectId: slideId,
-              size: {
-                width: { magnitude: 8.6 * EMU_PER_INCH, unit: "EMU" },
-                height: { magnitude: 3.8 * EMU_PER_INCH, unit: "EMU" },
-              },
-              transform: {
-                scaleX: 1,
-                scaleY: 1,
-                translateX: 0.7 * EMU_PER_INCH,
-                translateY: 1.45 * EMU_PER_INCH,
-                unit: "EMU",
-              },
-            },
-          },
-        },
-        { insertText: { objectId: bodyId, text: body, insertionIndex: 0 } },
-        {
-          updateTextStyle: {
-            objectId: bodyId,
-            style: { fontSize: { magnitude: 16, unit: "PT" } },
-            textRange: { type: "ALL" },
-            fields: "fontSize",
-          },
-        },
-      );
-    }
-  });
-  oldSlideIds.forEach((objectId) => requests.push({ deleteObject: { objectId } }));
-  return requests;
+const buildDeckUpload = ({ metadata, deck }) => {
+  const boundary = `agentic-graph-${crypto.randomUUID()}`;
+  const encoder = new TextEncoder();
+  const head = encoder.encode(
+    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${deck.mimeType}\r\n\r\n`,
+  );
+  const tail = encoder.encode(`\r\n--${boundary}--`);
+  const body = new Uint8Array(head.length + deck.bytes.length + tail.length);
+  body.set(head, 0);
+  body.set(deck.bytes, head.length);
+  body.set(tail, head.length + deck.bytes.length);
+  return { body, headers: { "Content-Type": `multipart/related; boundary=${boundary}` } };
 };
 
-const updatePresentation = async ({ fileId, markdown, accessToken, fetchImpl, officeRuntime }) => {
-  const slides = officeRuntime.parseBoundedMarkdownSlides(markdown);
-  if (!slides?.length) {
-    throw new ExportProviderError("Slides export requires at least one Markdown slide", {
-      code: "ARTIFACT_CONTENT_INVALID",
-      provider: "google",
-    });
-  }
+/** Upload the PowerPoint file and let Drive convert it, so both providers show the same deck. */
+const uploadPresentation = async ({ fileId, title, identityKey, folderId, deck, accessToken, fetchImpl }) => {
+  const metadata = {
+    name: title,
+    mimeType: GOOGLE_MIME_TYPES.slides,
+    ...(fileId ? {} : { appProperties: { agenticGraphIdentity: identityKey }, ...(folderId ? { parents: [folderId] } : {}) }),
+  };
+  return requestProviderJson({
+    fetchImpl,
+    provider: "google",
+    url: `${DRIVE_UPLOAD_API}/files${fileId ? `/${encodeURIComponent(fileId)}` : ""}?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType,webViewLink,trashed,appProperties`,
+    method: fileId ? "PATCH" : "POST",
+    accessToken,
+    ...buildDeckUpload({ metadata, deck }),
+  });
+};
+
+/** A conversion that quietly kept the old content must not be reported as a success. */
+const verifyPresentation = async ({ fileId, slideCount, accessToken, fetchImpl }) => {
   const presentation = await requestProviderJson({
     fetchImpl,
     provider: "google",
     url: `${SLIDES_API}/presentations/${encodeURIComponent(fileId)}?fields=slides(objectId)`,
     accessToken,
   });
-  const prefix = `kgrph_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
-  const oldSlideIds = Array.isArray(presentation.slides)
-    ? presentation.slides.map((slide) => String(slide.objectId || "")).filter(Boolean)
-    : [];
-  await requestProviderJson({
-    fetchImpl,
-    provider: "google",
-    url: `${SLIDES_API}/presentations/${encodeURIComponent(fileId)}:batchUpdate`,
-    method: "POST",
-    accessToken,
-    body: { requests: buildSlideRequests({ slides, prefix, oldSlideIds }) },
-  });
-  return 2;
+  if (!Array.isArray(presentation.slides) || presentation.slides.length !== slideCount) {
+    throw new ExportProviderError("Google Slides read-back did not show the uploaded slides", {
+      code: "PROVIDER_VERIFY_FAILED",
+      provider: "google",
+    });
+  }
 };
 
 export const isGoogleExportConfigured = (env = process.env) => describeGoogleAuth(env).configured;
@@ -368,10 +310,10 @@ export const publishGoogleArtifact = async ({
   env = process.env,
   fetchImpl = globalThis.fetch,
   officeRuntime: suppliedOfficeRuntime,
+  presentationRuntime,
   resolveAccessToken = resolveGoogleAccessToken,
 }) => {
   const accessToken = await resolveAccessToken({ env, fetchImpl });
-  const officeRuntime = suppliedOfficeRuntime || await loadOfficeRuntime();
   const folderId = String(
     env.AGENTIC_OS_GOOGLE_SHARED_DRIVE_FOLDER_ID
     || env.AGENTIC_OS_GOOGLE_DRIVE_FOLDER_ID
@@ -380,7 +322,15 @@ export const publishGoogleArtifact = async ({
   const mimeType = GOOGLE_MIME_TYPES[kind];
   const identityKey = buildDriveIdentity(identity);
   const title = normalizeTitle(artifact, kind);
-  const markdownBody = String(artifact.body || artifact.markdown || "");
+  const deck = kind === "slides"
+    ? await buildDeckFile({ artifact, title: String(artifact.title || "").trim(), provider: "google", runtime: presentationRuntime })
+    : null;
+  if (deck && deck.bytes.byteLength > MAX_DECK_UPLOAD_BYTES) {
+    throw new ExportProviderError("The deck is larger than the 5 MB Google upload limit. Use smaller media, or export it as a file", {
+      code: "ARTIFACT_CONTENT_INVALID",
+      provider: "google",
+    });
+  }
   const resolved = await resolveExistingDriveFile({
     existing,
     identityKey,
@@ -389,48 +339,42 @@ export const publishGoogleArtifact = async ({
     accessToken,
     fetchImpl,
   });
+  const created = !resolved.file;
   let file = resolved.file;
   let apiCalls = resolved.apiCalls;
-  let created = false;
-  if (!file) {
-    file = await createDriveFile({
-      title,
-      identityKey,
-      mimeType,
-      folderId,
-      accessToken,
-      fetchImpl,
-    });
-    apiCalls += 1;
-    created = true;
-  }
 
   try {
-    if (!created && file.name !== title) {
-      await updateDriveFileName({
-        fileId: file.id,
-        title,
-        accessToken,
-        fetchImpl,
+    if (deck) {
+      const uploaded = await uploadPresentation({
+        fileId: file?.id, title, identityKey, folderId, deck, accessToken, fetchImpl,
       });
       apiCalls += 1;
-    }
-    apiCalls += kind === "spreadsheet"
-      ? await updateSpreadsheet({
+      if (!uploaded?.id || (file && uploaded.id !== file.id)) {
+        throw new ExportProviderError("Google Drive upload did not return the expected file", {
+          code: "PROVIDER_INVALID_RESPONSE",
+          provider: "google",
+        });
+      }
+      file = uploaded;
+      await verifyPresentation({ fileId: file.id, slideCount: deck.slideCount, accessToken, fetchImpl });
+      apiCalls += 1;
+    } else {
+      if (!file) {
+        file = await createDriveFile({ title, identityKey, mimeType, folderId, accessToken, fetchImpl });
+        apiCalls += 1;
+      } else if (file.name !== title) {
+        await updateDriveFileName({ fileId: file.id, title, accessToken, fetchImpl });
+        apiCalls += 1;
+      }
+      apiCalls += await updateSpreadsheet({
         fileId: file.id,
         title,
-        markdown: markdownBody,
+        markdown: String(artifact.body || artifact.markdown || ""),
         accessToken,
         fetchImpl,
-        officeRuntime,
-      })
-      : await updatePresentation({
-        fileId: file.id,
-        markdown: markdownBody,
-        accessToken,
-        fetchImpl,
-        officeRuntime,
+        officeRuntime: suppliedOfficeRuntime || await loadOfficeRuntime(),
       });
+    }
     const verified = await getDriveFile({ fileId: file.id, accessToken, fetchImpl });
     apiCalls += 1;
     if (
@@ -451,6 +395,7 @@ export const publishGoogleArtifact = async ({
       mimeType,
       created,
       apiCalls,
+      findings: deck?.findings ?? [],
       cleanup: created
         ? () => deleteProviderResource({
           fetchImpl,

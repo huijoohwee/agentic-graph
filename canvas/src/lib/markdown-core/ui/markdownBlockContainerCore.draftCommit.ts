@@ -1,7 +1,7 @@
 import React from 'react'
 import { getMarkdownItFastHtml } from '@/features/markdown/markdownIt'
 import { convertHtmlToMarkdownUnified } from '@/lib/markdown/htmlToMarkdownUnified'
-import { parseMarkdownCommentMarker } from '@/lib/markdown/markdownCommentMarker'
+import { parseMarkdownCommentMarker } from 'grph-shared/markdown/markdownCommentMarker'
 import { areReplacementLinesNoop } from '@/features/markdown/ui/markdownEditParitySsot'
 import { rewriteInlineCodeSigilsToStyledSpansHtml, rewriteSigilSpansToInlineCodeHtml } from '@/features/markdown/ui/markdownSigil'
 import { replaceMarkdownLineRange } from 'grph-shared/markdown/lineEditing'

@@ -206,6 +206,7 @@ export const runExportPublish = async (input, options = {}) => {
             url_or_file_id: published.url,
             fallback_used: fallbackUsed,
             source_sha256: artifact.source_sha256,
+            ...(Array.isArray(published.findings) && published.findings.length > 0 ? { findings: published.findings } : {}),
           }),
         };
       } catch (error) {

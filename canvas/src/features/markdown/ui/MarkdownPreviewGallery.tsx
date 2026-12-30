@@ -14,6 +14,8 @@ import {
   type KanbanCardDropProps,
   useKanbanDragAndDrop,
 } from '@/features/markdown/ui/kanban/useKanbanDragAndDrop'
+import { createFenceTracker } from 'grph-shared/markdown/markdownLines'
+import { findSlideHeading } from 'grph-shared/presentation/slideSource'
 import { splitMarkdownLines } from '@/lib/markdown'
 import { CardInlineTextEditor } from '@/lib/cards/CardInlineTextEditor'
 import {
@@ -76,13 +78,9 @@ type GallerySlideCard = {
 const normalizeGalleryText = (value: string): string => String(value || '').trim()
 
 const readSlideHeading = (slide: Slide, fallback: string): string => {
+  const heading = findSlideHeading(slide.text)
+  if (heading) return heading
   const lines = splitMarkdownLines(slide.text || '')
-  for (const line of lines) {
-    const trimmed = String(line || '').trim()
-    if (!trimmed.startsWith('#')) continue
-    const heading = trimmed.replace(/^#+\s*/, '').trim()
-    if (heading) return heading
-  }
   for (const line of lines) {
     const trimmed = String(line || '').trim()
     if (!trimmed || trimmed.startsWith('---')) continue
@@ -94,23 +92,10 @@ const readSlideHeading = (slide: Slide, fallback: string): string => {
 const readSlideSummary = (slide: Slide): string => {
   const lines = splitMarkdownLines(slide.text || '')
   const out: string[] = []
-  let inFence = false
-  let fenceMarker = ''
+  const inFence = createFenceTracker()
   for (const line of lines) {
     const trimmed = String(line || '').trim()
-    const fenceMatch = trimmed.match(/^(```+|~~~+)/)
-    if (fenceMatch) {
-      const marker = fenceMatch[1] || ''
-      if (!inFence) {
-        inFence = true
-        fenceMarker = marker
-      } else if (marker === fenceMarker) {
-        inFence = false
-        fenceMarker = ''
-      }
-      continue
-    }
-    if (inFence || !isGallerySummaryCandidateLine(trimmed)) continue
+    if (inFence(line) || !isGallerySummaryCandidateLine(trimmed)) continue
     out.push(trimmed)
     if (out.length >= 2) break
   }

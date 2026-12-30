@@ -32,7 +32,7 @@ import {
 } from 'grph-shared/markdown/mermaidInput'
 import { extractHtmlAttr, looksLikeSingleTagBlock } from 'grph-shared/markdown/mediaHtml'
 import { sanitizeIframeSrcdoc } from '@/lib/render/sanitizeIframeSrcdoc'
-import { extractMarkdownAppendixMetadataEntries } from '@/lib/markdown/markdownCommentMarker'
+import { extractMarkdownAppendixMetadataEntries } from 'grph-shared/markdown/markdownCommentMarker'
 import { serializeMarkdownPipeTable } from '@/features/markdown/ui/markdownDataViewSerialize'
 
 export { slugify } from '@/features/parsers/markdownJsonLdUtils'
