@@ -37,10 +37,8 @@ console.log('PASS direct Design System hover ownership; no local panel, title de
 assert(read('node_modules/agentic-design-system/site/key-type-value.js').includes('export function createKeyTypeValueRows'))
 assert(read('node_modules/agentic-design-system/packages/react-ktv/src/index.tsx').includes('key={row.id}'))
 
-for (const [file, symbol] of [['CollapsibleSection.tsx', 'CollapsibleSection as default'], ['ExpandCollapseAllButton.tsx', 'ExpandCollapseAllButton as default'], ['useCollapsibleSectionGroup.ts', 'useCollapsibleSectionGroup']]) {
-  const source = read(`canvas/src/features/panels/ui/${file}`)
-  assert(source.includes(symbol) && source.includes("from 'agentic-design-system/react/panels'"))
-  assert(!/function |useState|onKeyDown|onClick|position:|overflow-/.test(source), 'Graph section contracts cannot retain an implementation')
+for (const file of ['CollapsibleSection.tsx', 'CollapsibleSubsection.tsx', 'ExpandCollapseAllButton.tsx', 'useCollapsibleSectionGroup.ts']) {
+  assert(!fs.existsSync(path.join(root, 'canvas/src/features/panels/ui', file)), `Import ${file} from agentic-design-system/react/panels; Graph keeps no section alias`)
 }
 for (const file of [
   'canvas/src/features/panels/ui/MainPanelBody.tsx',

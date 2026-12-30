@@ -1,5 +1,5 @@
 import React from 'react'
-import CollapsibleSubsection from '@/features/panels/ui/CollapsibleSubsection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import usePersistedBoolean from '@/features/hooks/usePersistedBoolean'
 import { getSchemaSubsectionStorageKey } from '@/lib/config'
 
@@ -18,6 +18,6 @@ export default function Subsection({
     defaultCollapsed,
   )
   return (
-    <CollapsibleSubsection title={title} collapsed={collapsed} onToggle={setCollapsed}>{children}</CollapsibleSubsection>
+    <CollapsibleSection title={title} collapsed={collapsed} onToggle={setCollapsed}>{children}</CollapsibleSection>
   )
 }

@@ -107,7 +107,7 @@ export function testPanelFieldsForbidPresentationVariants() {
   const contract = read('../grph-shared/src/ui/keyTypeValueRows.ts')
   for (const legacy of ['KTV_KEY_VALUE_GRID_CLASS_NAME', 'KTV_KEY_ICON_VALUE_GRID_CLASS_NAME', 'KTV_KEY_ICON_SLIDER_INPUT_GRID_CLASS_NAME']) assert(!contract.includes(legacy))
   assert.equal(panelFieldDecorationClassName('grid-cols-2 sm:grid-cols-4 gap-8 text-xs font-mono py-8 rounded border text-red-500'), 'rounded border text-red-500')
-  for (const alias of ['PanelInlineLabeledRangeRow.tsx', 'PanelLabeledRangeCard.tsx', 'CollapsibleSubsection.tsx']) {
+  for (const alias of ['PanelInlineLabeledRangeRow.tsx', 'PanelLabeledRangeCard.tsx']) {
     const source = read(`src/features/panels/ui/${alias}`)
     assert(!/grid-cols-|gap-|text-(?:xs|sm|\[)|mt-|pt-/.test(source), `${alias} must remain a contract-only adapter`)
   }

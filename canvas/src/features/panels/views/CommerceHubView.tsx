@@ -1,6 +1,6 @@
 import React from 'react'
 import { MainPanelField, observedFieldHelp } from '../ui/MainPanelField'
-import CollapsibleSection from '../ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { KeyTypeValueSectionStack } from 'grph-shared/react/keyTypeValueLayout'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import SettingsView from '@/features/panels/views/SettingsView'

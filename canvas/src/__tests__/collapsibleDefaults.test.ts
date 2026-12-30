@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import React, { act, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 
 export async function testCollapsibleDefaultsCompactAndAnchoredToLsKeys() {

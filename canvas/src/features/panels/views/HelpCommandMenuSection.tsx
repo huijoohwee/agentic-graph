@@ -1,6 +1,6 @@
 import React from 'react'
 import { CommandMenuReferenceCatalog } from '@/features/command-menu/CommandMenuCatalogPanel'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { HELP_STEP_COPY } from '@/features/panels/config'
 
 interface HelpCommandMenuSectionProps {

@@ -28,7 +28,7 @@ import {
 } from '@/lib/config.copy'
 import { computeFilteredLists } from '@/features/schema-editor/utils'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import FieldSchemaSection from '@/features/panels/views/graph-fields/FieldSchemaSection'
 import FieldStylesSection from '@/features/panels/views/graph-fields/FieldStylesSection'

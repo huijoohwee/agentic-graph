@@ -1,5 +1,5 @@
 import React from 'react'
-import CollapsibleSubsection from '@/features/panels/ui/CollapsibleSubsection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME } from 'grph-shared/ui/keyTypeValueRows'
 import { RightAlignedTooltipInput } from '@/features/panels/ui/RightAlignedTooltipInput'
 import { SimpleKeyValueRow } from 'grph-shared/react/keyTypeValueRow'
@@ -39,7 +39,7 @@ export function WorkspaceActionsPanel(props: { examples: ExampleConfig[]; onAppl
 
   return (
     <section className="px-2 py-1" aria-label="Workspace actions">
-      <CollapsibleSubsection title="Sample Dataset" defaultCollapsed={true}>
+      <CollapsibleSection title="Sample Dataset" defaultCollapsed={true}>
         <section className="px-1">
           <PanelSelect
             className={`w-full ${UI_RESPONSIVE_TOOLBAR_FIELD_CLASSNAME} px-2 rounded border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} ${uiPanelTextFontClass} ${uiPanelKeyValueTextSizeClass}`}
@@ -58,9 +58,9 @@ export function WorkspaceActionsPanel(props: { examples: ExampleConfig[]; onAppl
             ))}
           </PanelSelect>
         </section>
-      </CollapsibleSubsection>
+      </CollapsibleSection>
 
-      <CollapsibleSubsection title="Dataset fetch limits">
+      <CollapsibleSection title="Dataset fetch limits">
         <section className="space-y-1">
           <SimpleKeyValueRow
             label="Timeout (ms)"
@@ -99,9 +99,9 @@ export function WorkspaceActionsPanel(props: { examples: ExampleConfig[]; onAppl
             />
           </SimpleKeyValueRow>
         </section>
-      </CollapsibleSubsection>
+      </CollapsibleSection>
 
-      <CollapsibleSubsection title="Source Files">
+      <CollapsibleSection title="Source Files">
         <section className="px-1" aria-label="Source Files">
           <p className={`${uiPanelTextFontClass} ${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.text.secondary}`}>
             Source Files are managed in the Editor workspace.
@@ -116,7 +116,7 @@ export function WorkspaceActionsPanel(props: { examples: ExampleConfig[]; onAppl
             Open Markdown
           </button>
         </section>
-      </CollapsibleSubsection>
+      </CollapsibleSection>
     </section>
   )
 }

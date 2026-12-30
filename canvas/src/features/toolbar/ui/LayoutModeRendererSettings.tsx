@@ -1,5 +1,5 @@
 import React from 'react'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import {
   FLOW_FRONTMATTER_INITIAL_FIT_FILL_RATIO,
   FLOW_FRONTMATTER_INITIAL_FIT_FILL_RATIO_MAX,

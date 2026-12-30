@@ -1,5 +1,5 @@
 import React from 'react'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { AutoHeightMiniBarChart } from '@/features/panels/views/DatasetInspectorMiniViz'
 import IconButton from '@/components/IconButton'
 import { SlidersHorizontal } from 'lucide-react'

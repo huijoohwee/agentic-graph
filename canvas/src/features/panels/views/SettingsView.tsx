@@ -1,6 +1,5 @@
 import React from 'react'
-import { PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import {
   KeyTypeValueSectionStack,
 } from 'grph-shared/react/keyTypeValueLayout'

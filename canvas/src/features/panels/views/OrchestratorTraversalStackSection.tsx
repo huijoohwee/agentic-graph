@@ -1,5 +1,5 @@
 import { usePanelTypography } from '@/lib/ui/panelTypography'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import Tooltip from 'agentic-design-system/react/hover'
 import {
   UI_COPY,

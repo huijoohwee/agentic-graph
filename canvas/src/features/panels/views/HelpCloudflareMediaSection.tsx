@@ -1,7 +1,7 @@
 import React from 'react'
 import { Cloud, Database, KeyRound, Waypoints, type LucideIcon } from 'lucide-react'
 import { useCanvasKeyTypeValueStaticRowProps } from '@/features/panels/ui/canvasKeyTypeValueRuntime'
-import CollapsibleSection from '@/features/panels/ui/CollapsibleSection'
+import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { HELP_STEP_COPY } from '@/features/panels/config'
 import {
   CLOUDFLARE_MEDIA_ASSET_SYNC_SERVICES,
