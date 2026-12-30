@@ -31,6 +31,7 @@
 // the Node tests and the Cloudflare Worker bundle, and unit-testable with a
 // fake `fetch` (ZERO live calls).
 
+import { createCostLog } from "../../contracts/cost-log.schema.js";
 import { cleanString } from "./helpers.js";
 import { CINEMATOGRAPHY_GRAMMAR, resolveShotRenderPrompt } from "./expressive-storyboard.js";
 
@@ -72,6 +73,13 @@ export class CommerceClientError extends Error {
 }
 
 /** Resolve a fetch implementation or throw a typed error for the given ErrorCtor. */
+/** One reader for the gateway's usage block: whatever the provider left out stays unknown, never 0. */
+function gatewayCostLog(model, completion) {
+  const usage = completion?.usage || {};
+  const price = usage.estimated_cost_usd ?? completion?.estimated_cost_usd ?? "";
+  return createCostLog({ ...usage, model, estimated_cost_usd: price === "" ? null : Number(price) });
+}
+
 function resolveFetch(fetchImpl, ErrorCtor) {
   const impl = typeof fetchImpl === "function" ? fetchImpl : globalThis.fetch;
   if (typeof impl !== "function") {
@@ -276,22 +284,12 @@ export function createAiGatewayVisualReviewClient(opts = {}) {
       if (!result || typeof result !== "object") {
         throw new StoryboardClientError("visual review returned invalid JSON", "visual_review_invalid");
       }
-      const usage = completion?.usage || {};
-      const promptTokens = Number.isInteger(usage.prompt_tokens) ? usage.prompt_tokens : "unknown";
-      const completionTokens = Number.isInteger(usage.completion_tokens) ? usage.completion_tokens : "unknown";
       return {
         narrativeScore: Number(result.narrativeScore),
         visualScore: Number(result.visualScore),
         findings: Array.isArray(result.findings) ? result.findings : [],
         proposedPrompt: cleanString(result.proposedPrompt),
-        costLog: {
-          model,
-          prompt_tokens: promptTokens,
-          completion_tokens: completionTokens,
-          cache_hits: Number.isInteger(usage.cache_hits) ? usage.cache_hits : 0,
-          estimated_cost_usd: Number(usage.estimated_cost_usd || completion?.estimated_cost_usd) || 0,
-          incomplete: promptTokens === "unknown" || completionTokens === "unknown",
-        },
+        costLog: gatewayCostLog(model, completion),
       };
     },
     async reviewCandidate(packet = {}) {
@@ -323,7 +321,6 @@ export function createAiGatewayVisualReviewClient(opts = {}) {
       if (!result || typeof result !== "object") {
         throw new StoryboardClientError("image consistency review returned invalid JSON", "image_consistency_review_invalid");
       }
-      const usage = completion?.usage || {};
       return {
         identityScore: Number(result.identityScore),
         environmentScore: Number(result.environmentScore),
@@ -331,14 +328,7 @@ export function createAiGatewayVisualReviewClient(opts = {}) {
         temporalScore: Number(result.temporalScore),
         technicalScore: Number(result.technicalScore),
         findings: Array.isArray(result.findings) ? result.findings : [],
-        costLog: {
-          model,
-          prompt_tokens: Number.isInteger(usage.prompt_tokens) ? usage.prompt_tokens : "unknown",
-          completion_tokens: Number.isInteger(usage.completion_tokens) ? usage.completion_tokens : "unknown",
-          cache_hits: Number.isInteger(usage.cache_hits) ? usage.cache_hits : 0,
-          estimated_cost_usd: Number(usage.estimated_cost_usd || completion?.estimated_cost_usd) || 0,
-          incomplete: !Number.isInteger(usage.prompt_tokens) || !Number.isInteger(usage.completion_tokens),
-        },
+        costLog: gatewayCostLog(model, completion),
       };
     },
   };
@@ -369,19 +359,11 @@ export function createAiGatewayImageGenerationClient(opts = {}) {
       const output = Array.isArray(completion?.data) ? completion.data[0] : Array.isArray(completion?.output) ? completion.output[0] : completion;
       const assetUrl = cleanString(output?.url || output?.assetUrl || output?.durableR2Url);
       if (!assetUrl) throw new ImageGenerationClientError("image generation returned no durable asset URL", "image_generation_no_asset");
-      const usage = completion?.usage || {};
       return {
         assetUrl,
         durableR2Url: cleanString(output?.durableR2Url, assetUrl),
         provider: cleanString(completion?.provider || output?.provider),
-        costLog: {
-          model,
-          prompt_tokens: Number.isInteger(usage.prompt_tokens) ? usage.prompt_tokens : "unknown",
-          completion_tokens: Number.isInteger(usage.completion_tokens) ? usage.completion_tokens : "unknown",
-          cache_hits: Number.isInteger(usage.cache_hits) ? usage.cache_hits : 0,
-          estimated_cost_usd: Number(usage.estimated_cost_usd || completion?.estimated_cost_usd) || 0,
-          incomplete: !Number.isInteger(usage.prompt_tokens) || !Number.isInteger(usage.completion_tokens),
-        },
+        costLog: gatewayCostLog(model, completion),
       };
     },
   };

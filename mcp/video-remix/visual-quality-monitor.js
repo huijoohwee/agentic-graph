@@ -1,4 +1,5 @@
-import { validateCostLog } from "../../contracts/cost-log.schema.js";
+import { createCostLog, validateCostLog } from "../../contracts/cost-log.schema.js";
+import { reportedCostUsd } from "./cost-log.js";
 import { cleanString } from "./helpers.js";
 import { runWithBoundedRetry } from "./retry.js";
 
@@ -43,7 +44,7 @@ function normalizeReview(packet, result, policy) {
     accepted,
     findings: Array.isArray(result?.findings) ? result.findings.map((finding) => cleanString(finding)).filter(Boolean) : [],
     proposedPrompt: accepted ? "" : cleanString(result?.proposedPrompt),
-    costLog: result?.costLog || null,
+    costLog: result?.costLog || createCostLog(),
   };
 }
 
@@ -51,7 +52,6 @@ function validateReviewCostLogs(reviews) {
   const costLogs = [];
   const failures = [];
   for (const review of reviews) {
-    if (!review.costLog) continue;
     const validation = validateCostLog(review.costLog);
     if (validation.valid) costLogs.push(review.costLog);
     else failures.push({ shotId: review.shotId, costLog: review.costLog, validation });
@@ -87,20 +87,22 @@ export async function runVisualQualityMonitor({ packets, reviewClient, policy = 
       onRetry: (entry) => retryTrace.push({ shotId: packet.shotId, ...entry }),
     });
     retryTrace.push(...result.attempts.filter((entry) => entry.status === "complete").map((entry) => ({ shotId: packet.shotId, ...entry })));
-    if (!result.ok) {
-      const accounting = validateReviewCostLogs(reviews);
+    if (result.ok) reviews.push(normalizeReview(packet, result.value, resolvedPolicy));
+    const accounting = validateReviewCostLogs(reviews);
+    // An unknown price cannot be shown to fit the budget, so the next paid call waits for the owner.
+    const code = !result.ok ? "vlm_review_exhausted" : reportedCostUsd(accounting) === null ? "cost_unreported" : "";
+    if (code) {
       return {
         status: "failed",
         policy: resolvedPolicy,
         reviews,
-        findings: [{ code: "vlm_review_exhausted", shotId: packet.shotId }],
+        findings: [{ code, shotId: packet.shotId }],
         proposedRevisions: {},
         paidProviderCalls: reviews.length,
         ...accounting,
         retryTrace,
       };
     }
-    reviews.push(normalizeReview(packet, result.value, resolvedPolicy));
   }
   const proposedRevisions = Object.fromEntries(reviews.filter((review) => !review.accepted && review.proposedPrompt).map((review) => [review.shotId, review.proposedPrompt]));
   const findings = reviews.flatMap((review) => review.findings.map((finding) => ({ shotId: review.shotId, finding })));

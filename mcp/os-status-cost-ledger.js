@@ -63,7 +63,7 @@ function normalizeRawCostLog(entry, fallbackModel) {
     prompt_tokens: COST_LOG_UNKNOWN,
     completion_tokens: COST_LOG_UNKNOWN,
     cache_hits: 0,
-    estimated_cost_usd: numericValue(entry?.estimatedCostUsd ?? entry?.estimated_cost_usd),
+    estimated_cost_usd: entry?.estimatedCostUsd == null ? null : numericValue(entry.estimatedCostUsd, null),
     incomplete: true,
   };
 }
@@ -210,8 +210,12 @@ export async function summarizeCostLedger({ rootDir = process.cwd() } = {}) {
   const { records, validationFailures } = await collectCostLogRecords({ rootDir, unavailableSources });
   const totalsByHarness = {};
   for (const record of records) {
+    const prior = totalsByHarness[record.harness];
+    // The total covers reported spend; entries without a price are counted beside it, not as free.
+    const unpriced = (prior?.unreported_cost_entries ?? 0) + (record.costLog.estimated_cost_usd === null ? 1 : 0);
     totalsByHarness[record.harness] = {
-      estimated_cost_usd: sumMoney([totalsByHarness[record.harness]?.estimated_cost_usd || 0, record.costLog.estimated_cost_usd]),
+      estimated_cost_usd: sumMoney([prior?.estimated_cost_usd, record.costLog.estimated_cost_usd]),
+      ...(unpriced ? { unreported_cost_entries: unpriced } : {}),
     };
   }
   const readableHarnesses = await listReadableProcessHarnesses({ rootDir, unavailableSources: [] });

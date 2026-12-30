@@ -140,11 +140,11 @@ export function isTokenCountInDomain(value) {
  *   * `cache_hits`         — integer ≥ 0 (no unknown indicator permitted; the
  *                            gateway always knows its own cache outcome).
  *                            REQUIRED.
- *   * `estimated_cost_usd` — number ≥ 0.00. REQUIRED.
+ *   * `estimated_cost_usd` — number ≥ 0.00, or null when the provider reported no
+ *                            price (0 means free, never unknown). REQUIRED.
  *   * `incomplete`         — boolean. REQUIRED. Cross-field rule (R10.2): MUST
- *                            be `true` when any token field is unknown, and MUST
- *                            be `false` when both token counts are concrete
- *                            integers. This is what makes an unknown-token entry
+ *                            be `true` when any token field or the price is
+ *                            unknown, and MUST be `false` when all are known. This is what makes an unknown-token entry
  *                            "marked incomplete and retained rather than
  *                            discarded".
  *
@@ -203,15 +203,14 @@ function validateCacheHits(c, add) {
 function validateEstimatedCost(c, add) {
   const field = COST_LOG_FIELDS.ESTIMATED_COST_USD;
   if (!(field in c)) return add(field, "required field is missing");
-  if (!isNonNegativeNumber(c[field])) {
-    add(field, "must be a number >= 0.00");
+  if (c[field] !== null && !isNonNegativeNumber(c[field])) {
+    add(field, "must be a number >= 0.00, or null when unknown");
   }
 }
 
 /**
- * `incomplete` is a required boolean AND must agree with the token fields
- * (R10.2): true when any token field is unknown, false when both are concrete
- * non-negative integers. The consistency rule is only enforced once the token
+ * `incomplete` is a required boolean AND must agree with the token fields and the
+ * price (R10.2): true when any of them is unknown, false when all are known. The consistency rule is only enforced once the token
  * fields are themselves in-domain, so a single malformed token field is not
  * double-reported as an `incomplete` mismatch.
  */
@@ -225,11 +224,12 @@ function validateIncomplete(c, add) {
   const tokensInDomain = COST_LOG_TOKEN_FIELDS.every((f) => isTokenCountInDomain(c[f]));
   if (!tokensInDomain) return; // token-field error already reported; skip cross-check
 
-  const anyUnknown = COST_LOG_TOKEN_FIELDS.some((f) => isUnknownIndicator(c[f]));
+  const anyUnknown = c[COST_LOG_FIELDS.ESTIMATED_COST_USD] === null
+    || COST_LOG_TOKEN_FIELDS.some((f) => isUnknownIndicator(c[f]));
   if (anyUnknown && c[field] !== true) {
-    add(field, "must be true when any token count is the unknown indicator (R10.2)");
+    add(field, "must be true when a token count or the price is unknown (R10.2)");
   } else if (!anyUnknown && c[field] !== false) {
-    add(field, "must be false when all token counts are concrete integers (R10.2)");
+    add(field, "must be false when token counts and price are known (R10.2)");
   }
 }
 
@@ -241,10 +241,10 @@ function validateIncomplete(c, add) {
 
 /**
  * Build a canonical, schema-valid RAW Ai_Gateway Cost_Log. Any token count that
- * is not a non-negative integer is normalized to the unknown indicator, and
- * `incomplete` is derived to satisfy the R10.2 consistency rule.
+ * is not a non-negative integer is normalized to the unknown indicator, a price
+ * that is not a non-negative number becomes null, and `incomplete` is derived to satisfy the R10.2 consistency rule.
  *
- * @param {{ model?: string, prompt_tokens?: number|string, completion_tokens?: number|string, cache_hits?: number, estimated_cost_usd?: number }} [init]
+ * @param {{ model?: string, prompt_tokens?: number|string, completion_tokens?: number|string, cache_hits?: number, estimated_cost_usd?: number|null }} [init]
  * @returns {object} a Cost_Log that passes validateCostLog
  */
 export function createCostLog(init = {}) {
@@ -253,17 +253,16 @@ export function createCostLog(init = {}) {
 
   const prompt_tokens = normalizeToken(init.prompt_tokens);
   const completion_tokens = normalizeToken(init.completion_tokens);
-  const incomplete =
-    isUnknownIndicator(prompt_tokens) || isUnknownIndicator(completion_tokens);
+  const estimated_cost_usd = isNonNegativeNumber(init.estimated_cost_usd) ? init.estimated_cost_usd : null;
+  const incomplete = estimated_cost_usd === null
+    || isUnknownIndicator(prompt_tokens) || isUnknownIndicator(completion_tokens);
 
   return {
     model: isNonEmptyString(init.model) ? init.model : COST_LOG_UNKNOWN,
     prompt_tokens,
     completion_tokens,
     cache_hits: isNonNegativeInteger(init.cache_hits) ? init.cache_hits : 0,
-    estimated_cost_usd: isNonNegativeNumber(init.estimated_cost_usd)
-      ? init.estimated_cost_usd
-      : 0,
+    estimated_cost_usd,
     incomplete,
   };
 }
