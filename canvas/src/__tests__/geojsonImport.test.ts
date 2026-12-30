@@ -5,8 +5,20 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 
+const readGeo = (file: string) => readFileSync(createRequire(import.meta.url).resolve(`agentic-geo/data/${file}`), 'utf8')
+
+// The licence requires the map to credit its boundaries, so Geo's description must carry the credit and both links.
+const assertSingaporeAreaCredit = () => {
+  const file = 'manifests/sg-planning-areas.json'
+  const map = readFileSync(resolve(process.cwd(), '..', 'gympgrph', 'src', 'features', 'geospatial', 'sceneDirectory.ts'), 'utf8')
+  assert.ok(map.includes(`import('agentic-geo/data/${file}?raw')`))
+  const { attribution } = JSON.parse(readGeo(file))
+  assert.match(attribution.credit, /Urban Redevelopment Authority.*Singapore Open Data Licence/)
+  for (const link of [attribution.sourceUrl, attribution.licenceUrl]) assert.match(link, /^https:\/\/data\.gov\.sg\//)
+}
+
 const assertSingaporeRailImports = () => {
-  const text = readFileSync(createRequire(import.meta.url).resolve('agentic-geo/data/sg/rail.geojson'), 'utf8')
+  const text = readGeo('sg/rail.geojson')
   const { data } = parseGraph('stations.geojson', text)
   assert.equal(data.nodes.length, 184)
   assert.equal(data.edges.length, 213)
@@ -67,6 +79,7 @@ export const testGeoJsonImport = () => {
   packet.features.length = 0
   assert.throws(load, InvalidTransitCollection, 'Empty transit collection accepted')
   assertSingaporeRailImports()
+  assertSingaporeAreaCredit()
 }
 
 export const testGeoJsonImportWithForeignMembers = () => {
