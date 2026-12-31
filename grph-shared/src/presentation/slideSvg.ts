@@ -1,5 +1,4 @@
 import { escapeOfficeXml } from '../office/markdownOfficeModel.js'
-import { UI_FONT_SANS } from '../ui/fontStacks.js'
 import type { SlideChart } from './slideChart.js'
 import type { SlideDeckSpec, SlideElementSpec } from './slideDeck.js'
 import { lineHeightOf, tableColumnWidths, tableRowHeights, wrapText } from './slideText.js'
@@ -8,7 +7,7 @@ import { lineHeightOf, tableColumnWidths, tableRowHeights, wrapText } from './sl
 const INK = 'var(--agentic-panel-foreground, CanvasText)'
 const MUTED = 'var(--agentic-intent-neutral-bg, ButtonFace)'
 const LINE = 'var(--agentic-intent-neutral-border, GrayText)'
-const FONT = `font-family="${UI_FONT_SANS.replace(/"/g, "'")}"`
+const FONT = 'font-family="var(--agentic-font-sans, system-ui, sans-serif)"'
 const SERIES = ['primary', 'secondary', 'success', 'orange', 'pink', 'warning'].map(name => `var(--agentic-dashboard-${name}, CanvasText)`)
 
 const text = (x: number, y: number, size: number, value: string, extra = ''): string => `<text x="${Math.round(x)}" y="${Math.round(y)}" fill="${INK}" ${FONT} font-size="${size}"${extra}>${escapeOfficeXml(value)}</text>`
