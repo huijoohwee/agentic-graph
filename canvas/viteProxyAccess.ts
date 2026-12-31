@@ -56,7 +56,7 @@ const DEV_ROUTE = /^\/(__|agentic-os\/)/i
 const OPEN_TO_OTHER_PAGES = /^\/(__fetch_remote|__webpage_proxy|__webpage_asset_proxy|__webpage_asset_path|__agentic_graph_mcp_[a-z_]+|__agentic_graph_external_mcp)(?![\w-])/
 // A sandboxed preview may still display a stored file: a page cannot read back what it shows this way.
 const STORED_FILE_ROUTE = /^\/(__codebase_asset|__pdf_assets|__video_download_file)(?![\w-])/
-const DISPLAY_ONLY = new Set(['image', 'video', 'audio', 'track', 'font'])
+const DISPLAY_ONLY = new Set(['image', 'video', 'audio', 'track', 'font', 'style'])
 
 const refuseOtherPages: Connect.NextHandleFunction = (req, res, next) => {
   const route = req.url ?? ''

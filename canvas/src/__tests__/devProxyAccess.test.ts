@@ -218,6 +218,6 @@ test('the app and programs outside a browser still reach those routes', async ()
 test('a sandboxed frame may display a stored file, but not load it as a page or a script', async () => {
   const route = `/__codebase_asset?path=${encodeURIComponent(`${path.basename(REPOSITORY)}/mcp/LICENSE`)}`
   const from = (destination: string) => ({ 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': destination })
-  for (const destination of ['image', 'video', 'audio']) assert.equal((await get(route, from(destination))).status, 200, destination)
+  for (const destination of ['image', 'video', 'audio', 'style']) assert.equal((await get(route, from(destination))).status, 200, destination)
   for (const destination of ['script', 'document', 'iframe', 'empty']) assert.equal((await get(route, from(destination))).status, 403, destination)
 })
