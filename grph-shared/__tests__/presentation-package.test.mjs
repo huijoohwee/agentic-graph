@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { posix } from 'node:path'
 import test from 'node:test'
 
-import { OFFICE_THEME_COLORS } from '../dist/office/officeTheme.js'
+import { OFFICE_THEME_COLORS, tokenColorToHex } from '../dist/office/officeTheme.js'
 import { buildPresentationArtifactFromDeck, buildPresentationArtifactFromMarkdown, buildSlideDeckSpec, readSlideParagraphs } from '../dist/presentation/index.js'
 import { buildPortableModule, PORTABLE_EXPORTS, portableModuleUrl } from '../src/presentation/portable/build.mjs'
 import { build, mp4, png, shownText, TABLE, tableRows as rows, unpack } from './fixtures/presentation.mjs'
@@ -130,6 +130,24 @@ test('the portable module is current, stands alone and writes the same file', as
   assert.deepEqual(actual.bytes, expected.bytes)
   assert.deepEqual(portable.lintSlideDeck(actual.deck).findings, expected.findings)
   assert.match(portable.renderSlideDeckSvg(actual.deck, 1), /^<svg /)
+})
+
+test('a design token update reaches the theme without touching the portable module unless a slide colour changed', async () => {
+  const profile = JSON.parse(readFileSync(new URL('../src/ui/design-runtime-profile.json', import.meta.url), 'utf8')), committed = readFileSync(portableModuleUrl, 'utf8')
+  profile.values['--agentic-test-added'] = ['3px']
+  profile.values['--agentic-font-sans'] = ['Example Sans']
+  assert.ok(committed === await buildPortableModule(profile), 'other tokens must not be bundled')
+  profile.values['--agentic-dashboard-primary'] = ['var(--agentic-test-colour)']
+  profile.values['--agentic-test-colour'] = ['#123abc']
+  assert.ok((await buildPortableModule(profile)).includes('#123abc'))
+})
+
+test('token colours convert to the plain hex that Office files need', () => {
+  assert.equal(tokenColorToHex('light-dark(oklch(48% 0.12 237), oklch(77% 0.14 237))'), '006598')
+  assert.equal(tokenColorToHex('light-dark(#d8dee8, #334155)'), 'D8DEE8')
+  assert.equal(tokenColorToHex('oklch(100% 0 0)'), 'FFFFFF')
+  assert.equal(tokenColorToHex('oklch(0% 0 0)'), '000000')
+  for (const value of ['', 'var(--agentic-missing)', 'oklch(50% 0.1 20 / 0.5)', '3px']) assert.throws(() => tokenColorToHex(value), /theme colour/)
 })
 
 test('speaker notes go to the notes page and never onto the slide', () => {
