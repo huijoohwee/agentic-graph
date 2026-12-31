@@ -1,6 +1,7 @@
+import { WIDGET_CARD_CLASSES } from 'agentic-design-system/widget-card'
 import { CardMediaPreview } from '@/lib/cards/CardMediaPreview'
 import '@/lib/cards/CardMediaAlbum.css'
-import { CardMediaDropZoneFrame, CARD_MEDIA_DROP_ZONE_EMPTY_PLACEHOLDER_CLASS_NAME } from '@/lib/cards/CardMediaDropZone'
+import { CardMediaDropZoneFrame } from '@/lib/cards/CardMediaDropZone'
 import { readStoryboardMediaFileLabel, toStoryboardInlineMediaKind } from '@/components/StoryboardCanvas/storyboardCardMediaProjection'
 import { InlineMediaCommandThumbnail } from '@/lib/command-menu/InlineMediaCommandThumbnail'
 import {
@@ -32,8 +33,9 @@ export function StoryboardCardMediaDropSlot2d({ card, displayMedia, displayMedia
   return (
     <CardMediaDropZoneFrame
       ariaLabel={`Media drop zone for ${card.title || card.id}`}
-      className="group h-full w-full"
+      className={`${WIDGET_CARD_CLASSES.slot} group h-full w-full`}
       dataAttributes={{
+        'data-slot': 'media',
         'data-kg-storyboard-card-media-drop': '1',
         'data-kg-storyboard-card-id': card.id,
       }}
@@ -81,7 +83,7 @@ export function StoryboardCardMediaDropSlot2d({ card, displayMedia, displayMedia
         </section>
       ) : null}
       {!mediaUrl ? (
-        <span className={CARD_MEDIA_DROP_ZONE_EMPTY_PLACEHOLDER_CLASS_NAME}>+</span>
+        <span className={WIDGET_CARD_CLASSES.placeholder}>+</span>
       ) : null}
     </CardMediaDropZoneFrame>
   )

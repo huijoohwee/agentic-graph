@@ -1,4 +1,5 @@
 import type React from 'react'
+import { WIDGET_CARD_CLASSES } from 'agentic-design-system/widget-card'
 import { STORYBOARD_WIDGET_PANEL_TITLE_CLASS_NAME, StoryboardWidgetPanelChromeHeader } from '@/components/StoryboardWidget/StoryboardWidgetPanelChrome'
 import { RichMediaOutputVersionSelector } from './RichMediaOutputVersionSelector'
 import { RichMediaPanelResizeHandle } from './RichMediaPanelResizeHandle'
@@ -54,7 +55,6 @@ export function RichMediaPanelShell(args: {
             showPinToggle={typeof props.onHeaderTogglePinned === 'function'}
             showMinimizeToggle={typeof props.onHeaderToggleMinimized === 'function'}
             pinned={props.headerPinned === true}
-            richMediaHeader={true}
             dragHandle={Boolean(props.onHeaderDragStart || props.onHeaderDrag || props.onHeaderDragEnd)}
             onHeaderPointerDown={model.handleRootPointerDownCapture}
             onHeaderMouseDown={model.handleRootMouseDownCapture}
@@ -63,10 +63,9 @@ export function RichMediaPanelShell(args: {
             onToggleMinimized={props.onHeaderToggleMinimized}
           />
           <section
-            className="kg-mediaCardBody relative min-h-0 overflow-hidden"
+            className={`${WIDGET_CARD_CLASSES.body} relative overflow-hidden`}
             data-kg-widget-body="1"
             data-kg-rich-media-storyboard-widget-body="1"
-            style={model.chromeBodySurfaceStyle}
           >
             {children}
           </section>

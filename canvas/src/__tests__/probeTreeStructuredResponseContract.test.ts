@@ -1,4 +1,4 @@
-import { buildProbeTreeCardFromGraphNode } from '@/components/StoryboardCanvas/storyboardProbeTreeInvocationAction'
+import { buildStoryboardBoardModel } from '@/components/StoryboardCanvas/storyboardModel'
 import { materializeStoryboardWidgetProbeTreeStructuredResponse } from '@/components/StoryboardWidgetCanvas/runtime/storyboardWidgetProbeTreeStructuredResponse'
 import {
   buildProbeTreeStructuredResponse,
@@ -88,7 +88,7 @@ export function testProbeTreeLlmResponseContractProjectsEditableBranches() {
   const expectedProperties = {
     'chat:structuredRole': 'card',
     cardTypeLabel: 'Probe-Tree Card',
-    lane: 'PROBE',
+    lane: 'Probe-Tree',
     summary: question,
     output: '',
     responseContractVersion: PROBE_TREE_LLM_RESPONSE_CONTRACT_VERSION,
@@ -122,15 +122,12 @@ export function testProbeTreeLlmResponseContractProjectsEditableBranches() {
     throw new Error(`expected the provider card to leave lineage edge ownership to the runtime projector, got ${JSON.stringify(surface?.edges || [])}`)
   }
 
-  const card = buildProbeTreeCardFromGraphNode({
-    id: node.id,
-    label: node.label,
-    type: node.nodeTypeId,
-    properties: node.properties,
-  } as GraphNode)
+  const boardNode = { id: node.id, label: node.label, type: node.nodeTypeId, properties: node.properties } as GraphNode
+  const card = buildStoryboardBoardModel({ graphData: { type: 'Graph', nodes: [boardNode], edges: [] }, graphRevision: 0 })
+    .lanes.flatMap(lane => lane.cards)[0]
   if (
-    card.typeLabel !== 'Probe-Tree Card'
-    || card.lane !== 'PROBE'
+    card?.typeLabel !== 'Probe-Tree Card'
+    || card.lane !== 'Probe-Tree'
     || card.summary !== question
     || card.output !== ''
     || !card.action.includes('User selection')

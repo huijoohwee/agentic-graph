@@ -29,9 +29,12 @@ export {
   resolveProbeTreeContextAnchors,
 } from "./probeTreeUserInputRelevance.mjs";
 
-export const PROBE_TREE_CARD_VARIANTS = Object.freeze({
-  openAnswer: "probe-tree-type-1",
-  boundedMultiSelect: "probe-tree-type-2",
+/** The one name, lane and type table for probe cards. The palette, chat, runs and MCP all read it. */
+export const PROBE_TREE_CARD_LABEL = "Probe-Tree Card";
+export const PROBE_TREE_CARD_LANE = "Probe-Tree";
+export const PROBE_TREE_CARD_TYPES = Object.freeze({
+  openAnswer: Object.freeze({ id: "probe-tree-type-1", label: "Probe-Tree Type 1", selectionMode: "freeform" }),
+  boundedMultiSelect: Object.freeze({ id: "probe-tree-type-2", label: "Probe-Tree Type 2", selectionMode: "multiple" }),
 });
 
 export const AGENTIC_OS_PROBE_TREE_TOOL_NAMES = Object.freeze({
@@ -85,8 +88,8 @@ const buildStructuredResponseOptions = ({ options, optionCount, degraded, contex
       candidateOptionId,
       question,
       output: "",
-      probeTreeCardVariant: PROBE_TREE_CARD_VARIANTS.boundedMultiSelect,
-      selectionMode: "multiple",
+      probeTreeCardVariant: PROBE_TREE_CARD_TYPES.boundedMultiSelect.id,
+      selectionMode: PROBE_TREE_CARD_TYPES.boundedMultiSelect.selectionMode,
       selectionOptions,
       contextAnchors,
       allowOther: true,

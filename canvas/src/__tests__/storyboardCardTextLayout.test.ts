@@ -476,7 +476,7 @@ export function testStoryboardCardOverlayTextLayoutUsesReadableCardChrome() {
     'scale: box.scale',
     'emitStoryboardWidgetGeometryCommitted()',
     'STORYBOARD_WIDGET_PANEL_TITLE_CLASS_NAME',
-    'grid-cols-[minmax(0,1fr)_minmax(6.25rem,36%)]',
+    'className={WIDGET_CARD_CLASSES.body} data-columns="split"',
     'data-kg-storyboard-card-body-layout="brief-media"',
     'CARD_TEXT_SURFACE_COLUMN_CLASS_NAME',
     'CARD_TEXT_SURFACE_SCROLL_CLASS_NAME',
@@ -558,11 +558,11 @@ export function testStoryboardCardOverlayTextLayoutUsesReadableCardChrome() {
   assert(inlineDisplaySurface.includes('inlineChipDensity={props.inlineChipDensity}'), 'expected CardInlineTextDisplaySurface to thread compact density into CardMarkdownPreview')
   assert(cardMarkdownPreview.includes("inlineChipDensity?: 'regular' | 'compact'") && cardMarkdownPreview.includes("[font-size:inherit] [line-height:inherit]") && cardMarkdownPreview.includes('data-kg-card-inline-chip-density'), 'expected CardMarkdownPreview compact mode to inherit card typography instead of hardcoding text-xs leading-5')
   assert(inlineEditingSurface.includes("inlineChipDensity === 'compact' ? editorClassName"), 'expected compact Viewer card editor to avoid appending DataView control padding and text sizing')
-  assert(cardTextSurfaceFrame.includes("export const CARD_TEXT_SURFACE_COLUMN_CLASS_NAME") && cardTextSurfaceFrame.includes('rounded border bg-[color:var(--kg-panel-bg)]/70 p-1.5'), 'expected shared Card text frame to own the readable bordered surface chrome')
-  assert(cardTextSurfaceFrame.includes("export const CARD_TEXT_SURFACE_TEXT_CLASS_NAME") && cardTextSurfaceFrame.includes('text-[10px] font-medium leading-4 text-[color:var(--kg-text-secondary)]'), 'expected shared Card text frame to own summary typography')
+  assert(cardTextSurfaceFrame.includes("export const CARD_TEXT_SURFACE_COLUMN_CLASS_NAME") && cardTextSurfaceFrame.includes('WIDGET_CARD_CLASSES.slot'), 'expected Card text to sit in the shared card slot')
+  assert(cardTextSurfaceFrame.includes("export const CARD_TEXT_SURFACE_TEXT_CLASS_NAME") && cardTextSurfaceFrame.includes('text-xs font-medium leading-4 text-[color:var(--kg-text-secondary)]'), 'expected shared Card text frame to own summary typography')
   assert(cardTextSurfaceFrame.includes('UI_VIEW_EDIT_SURFACE_AREA_CLASS_NAME') && !cardTextSurfaceFrame.includes("'min-h-full min-h-[3rem]'"), 'expected shared Card edit surface to fill the read frame through the neutral area owner without competing minimum heights')
   const sharedPanelChromeClassName = getStoryboardWidgetPanelChromeClassName()
-  assert(sharedPanelChromeClassName.split(/\s+/).includes('border') && !sharedPanelChromeClassName.includes('shadow'), 'expected the shared Storyboard Widget chrome owner to align Card and Rich Media frame styling without ghost shadows')
+  assert(sharedPanelChromeClassName.split(/\s+/).includes('agentic-widget-card') && !sharedPanelChromeClassName.includes('shadow'), 'expected the shared Storyboard Widget chrome owner to align Card and Rich Media frame styling without ghost shadows')
   assert(!source.includes('overflow-visible rounded-md shadow-md'), 'expected Storyboard Card to avoid a downstream frame-style override')
   assert(source.includes("from '@/lib/cards/cardTextSurfaceFrame'"), 'expected Storyboard Card summary to consume the shared Card text frame owner')
   assert(!source.includes('editorClassName="h-full min-h-[3rem] overflow-auto text-[10px] font-medium leading-4 text-[color:var(--kg-text-primary)]'), 'expected Storyboard summary edit mode not to mutate text tone from the read surface')
@@ -615,7 +615,7 @@ export function testStoryboardCardInvocationChipsReuseSharedInvocationRenderer()
     'resolveInlineInvocationChipClassName',
     'renderAgenticOsInvocationKeywordChip',
     'sourceLink: false',
-    'UI_INLINE_CHIP_LABEL_15CH_CLASSNAME',
+    'DESIGN_SYSTEM_INLINE_CHIP_LABEL_CLASS',
     'data-kg-storyboard-card-invocation-chips="1"',
     'overflow-x-auto overflow-y-hidden',
     'overscroll-contain',

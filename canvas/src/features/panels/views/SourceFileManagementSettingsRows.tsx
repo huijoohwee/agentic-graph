@@ -163,12 +163,6 @@ export function SourceFileManagementSettingsRows({
     }
   }, [sourceFiles])
   const staticRowProps = useCanvasKeyTypeValueStaticRowProps('default')
-  const KeyTypeValueRow = (
-    props: Omit<
-      React.ComponentProps<typeof KeyTypeValueStaticRow>,
-      'textSizeClassName' | 'fontClassName' | 'densityClassName' | 'activeClassName'
-    >,
-  ) => <KeyTypeValueStaticRow {...staticRowProps} {...props} />
 
   const openSourceFiles = React.useCallback(() => {
     requestMarkdownExplorerSourceFilesOpen()
@@ -329,7 +323,7 @@ export function SourceFileManagementSettingsRows({
   return (
     <>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.actions}
           dataKgAnchor={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.actions}
           keyNode={<span className="font-semibold">Source File Management</span>}
@@ -354,7 +348,7 @@ export function SourceFileManagementSettingsRows({
         />
       </li>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.contract}
           dataKgAnchor={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.contract}
           keyNode="Docs mirror contract"
@@ -368,7 +362,7 @@ export function SourceFileManagementSettingsRows({
         />
       </li>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.selection}
           dataKgAnchor={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.selection}
           keyNode="Folder / file selection"
@@ -404,7 +398,7 @@ export function SourceFileManagementSettingsRows({
         />
       </li>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.sync}
           dataKgAnchor={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.sync}
           keyNode="Local refresh mode"
@@ -425,7 +419,7 @@ export function SourceFileManagementSettingsRows({
         />
       </li>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.counts}
           dataKgAnchor={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.counts}
           keyNode="Source Files"
@@ -442,7 +436,7 @@ export function SourceFileManagementSettingsRows({
         />
       </li>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.storage}
           dataKgAnchor={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.storage}
           keyNode="Storage defaults"
@@ -460,7 +454,7 @@ export function SourceFileManagementSettingsRows({
         />
       </li>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.sources}
           dataKgAnchor={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.sources}
           keyNode="Source mix"

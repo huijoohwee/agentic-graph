@@ -6,6 +6,10 @@ import type { WidgetRegistryEntry } from '@/features/storyboard-widget-manager/w
 
 import { defaultSchema } from '@/lib/graph/schema'
 import { WidgetEditorForm } from '@/components/StoryboardWidget/WidgetEditorForm'
+import { WidgetEditorPanel } from '@/components/StoryboardWidget/WidgetEditorPanel'
+import { useRichMediaWidgetPreview } from '@/components/StoryboardWidget/useRichMediaWidgetPreview'
+import type { FlowConnectedValuesBySchemaPath } from '@/lib/storyboardWidget/flowDataflow'
+import type { GraphNode } from '@/lib/graph/types'
 import {
   FRONTMATTER_FLOW_HANDLES_VALUE_KEY,
   FRONTMATTER_FLOW_WIDGET_FIELDS_KEY,
@@ -25,6 +29,21 @@ import {
   FLOW_VIDEO_GENERATION_NODE_TYPE_ID,
 } from '@/lib/config.storyboard-widget'
 import { buildRichMediaPanelRegistryDraft } from '@/features/storyboard-widget-manager/richMediaPanelRegistryDraft'
+
+const noop = () => void 0
+
+/** A Rich Media Panel widget as the editor mounts it: the widget draws the frame, the preview hook supplies the content. */
+function RichMediaWidget({ node, registryEntry, connectedValuesBySchemaPath }: { node: GraphNode; registryEntry: WidgetRegistryEntry; connectedValuesBySchemaPath?: FlowConnectedValuesBySchemaPath }) {
+  const labelInputRef = React.useRef<HTMLInputElement | null>(null)
+  const richMediaWidgetPreview = useRichMediaWidgetPreview({ enabled: true, node, onPatchProperties: noop, connectedValuesBySchemaPath })
+  return React.createElement(WidgetEditorPanel, {
+    active: true, node, registryEntry, registryEntries: [registryEntry], schema: defaultSchema, portHandleEdges: [],
+    minimized: false, hideFields: false, pinned: false, uiPanelOpacity: 1, panelTextClass: '', monospaceTextClass: '',
+    labelInputRef, connectedValuesBySchemaPath, richMediaWidgetPreview,
+    onHeaderPointerDown: noop, onToggleHideFields: noop, onToggleMinimized: noop, onSetLabel: noop, onSetType: noop,
+    onPatchProperties: noop, onSetProperties: noop, onValidate: noop,
+  })
+}
 
 type DomGlobalSnapshot = Partial<Pick<
   typeof globalThis,
@@ -813,24 +832,14 @@ export const testRichMediaPanelDefaultViewReusesSharedViewerSsot = async () => {
   const root = createRoot(host)
 
   root.render(
-    React.createElement(WidgetEditorForm, {
-      active: true,
+    React.createElement(RichMediaWidget, {
       node: {
         id: 'rich-media:viewer-default',
         label: 'Rich Media Panel',
         type: FLOW_RICH_MEDIA_PANEL_NODE_TYPE_ID,
         properties: {},
       },
-      schema: defaultSchema,
-      hideFields: false,
-      labelInputRef: { current: null },
-      onSetLabel: () => void 0,
-      onSetType: () => void 0,
-      onPatchProperties: () => void 0,
-      onSetProperties: () => void 0,
-      onValidate: () => void 0,
       registryEntry: registryEntry as any,
-      registryEntries: [registryEntry as any],
       connectedValuesBySchemaPath: {
         'properties.output': {
           value: '# Hello from Rich Media Panel',
@@ -937,8 +946,7 @@ export const testRichMediaPanelPoiViewReusesSharedIframeSurface = async () => {
   const root = createRoot(host)
 
   root.render(
-    React.createElement(WidgetEditorForm, {
-      active: true,
+    React.createElement(RichMediaWidget, {
       node: {
         id: 'rich-media:poi-view',
         label: 'Rich Media Panel',
@@ -949,16 +957,7 @@ export const testRichMediaPanelPoiViewReusesSharedIframeSurface = async () => {
           outputSrcDoc: '<!doctype html><html><body><main>GrabMaps POI selection rendered on the Rich Media Panel surface.</main></body></html>',
         },
       },
-      schema: defaultSchema,
-      hideFields: false,
-      labelInputRef: { current: null },
-      onSetLabel: () => void 0,
-      onSetType: () => void 0,
-      onPatchProperties: () => void 0,
-      onSetProperties: () => void 0,
-      onValidate: () => void 0,
       registryEntry: registryEntry as any,
-      registryEntries: [registryEntry as any],
     }),
   )
 

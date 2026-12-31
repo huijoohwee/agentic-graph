@@ -4,7 +4,7 @@ import { MainPanelIconButton } from '../ui/MainPanelIconButton'
 import { collaborationFieldHelp } from './collaborationFieldHelp'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { RightAlignedValueCell } from '@/features/panels/ui/canvasKeyTypeValueValueCell'
-import { CanvasEditableKeyTypeValueRow as KeyTypeValueRow } from '@/features/panels/ui/CanvasEditableKeyTypeValueRow'
+import { CanvasKeyTypeValueStaticRow as KeyTypeValueRow } from '@/features/panels/ui/canvasKeyTypeValueStaticRow'
 import { RightAlignedTooltipInput } from '@/features/panels/ui/RightAlignedTooltipInput'
 import {
   KTV_STATUS_TEXT_CLASS_NAME,

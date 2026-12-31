@@ -6,7 +6,7 @@ import {
   buildAgenticGraphProbeTreePromptPreset,
 } from '@/features/agentic-os/probeTreePromptPreset'
 import {
-  PROBE_TREE_CARD_VARIANTS,
+  PROBE_TREE_CARD_TYPES,
   PROBE_TREE_LLM_RESPONSE_CONTRACT_VERSION,
   normalizeProbeTreeContextAnchors,
   normalizeProbeTreeSelectionOptions,
@@ -51,7 +51,7 @@ export function buildProbeTreeCardMaterializationPrompt(userQuery: string): stri
     '- Give every card a different request-specific decision variable; reject reused choice labels, repeated selection sets, and subset or superset variants of another card.',
     '- Make every selectionOptions item a context-relevant suggested clarification answer to its exact card question; never split, copy, or relabel the selected focus. Reject the complete card if any answer is only a number, range, unit, named entity, or similarly mechanical label. Every answer must express a semantic preference, tradeoff, or consequence, and number-bearing answers must explain what the quantity means for the decision.',
     '- For a provider-authored response, include one fenced JSON block rooted at `response.structuredContent` with `contractVersion` and only 2-4 records in `response.structuredContent.cards`; the runtime owns the source Widget, Rich Media ledger, edges, lineage ids, depth, selection mode, Other, and empty user Output.',
-    '- Each provider card must include only id, question, rationale, evidenceNeeded, probeTreeCardVariant: probe-tree-type-2, and 2-4 concise string selectionOptions. The runtime derives source-verbatim contextAnchors from semantic overlap between each accepted question and the selected user input.',
+    `- Each provider card must include only id, question, rationale, evidenceNeeded, probeTreeCardVariant: ${PROBE_TREE_CARD_TYPES.boundedMultiSelect.id}, and 2-4 concise string selectionOptions. The runtime derives source-verbatim contextAnchors from semantic overlap between each accepted question and the selected user input.`,
     '- Mention the request subject plus at least one named entity or distinctive request term in every question. Do not emit contextAnchors. Do not emit widgets, panels, edges, parentNodeId, candidateOptionId, probeTreeDepth, selectionMode, allowOther, nextAction, or output.',
     '- A literal MCP result retains its complete source Widget, cards, Rich Media ledger, and edge envelope; the runtime validates that envelope but never asks the configured provider to reproduce it.',
     `- Put the model-generated probe question in question so the card renders it as Summary; the runtime derives bounded depth at or below ${AGENTIC_OS_PROBE_TREE_MAX_DEPTH}, leaves output empty for the user-owned selection, and makes every numbered choice a concise answer to that card's question.`,
@@ -67,7 +67,7 @@ export function isProbeTreeStructuredResponseCard(
 ): boolean {
   if (role !== 'card') return false
   if (!readFirstString(record, ['question'])) return false
-  if (readFirstString(record, ['probeTreeCardVariant']) !== PROBE_TREE_CARD_VARIANTS.boundedMultiSelect) return false
+  if (readFirstString(record, ['probeTreeCardVariant']) !== PROBE_TREE_CARD_TYPES.boundedMultiSelect.id) return false
   if (normalizeProbeTreeSelectionOptions(readFieldValue(record, 'selectionOptions')).length < 2) return false
   if (!readFirstString(record, ['rationale'])) return false
   if (!readFirstString(record, ['evidenceNeeded', 'evidence_needed'])) return false
@@ -115,7 +115,6 @@ export function buildProbeTreeStructuredResponseProperties(args: {
     selectionOptions,
     contextAnchors,
     probeTreeUserInputAnchors: contextAnchors,
-    lane: 'PROBE',
     index: `P${args.index + 1}`,
     summary: question,
     action,
@@ -123,17 +122,12 @@ export function buildProbeTreeStructuredResponseProperties(args: {
     invocationTokens: [...AGENTIC_OS_PROBE_TREE_INVOCATION_TOKENS],
     invocation: AGENTIC_OS_PROBE_TREE_GENERATE_TOOL_NAME,
     responseContractVersion: PROBE_TREE_LLM_RESPONSE_CONTRACT_VERSION,
-    responseStructuredContentKind: 'cards',
-    responseMaterialization: 'response.structuredContent.cards',
     probeTreeResponseMode: 'llm-contract',
     probeTreeCandidateKey: candidateOptionId,
-    probeTreeTool: nextAction,
     nextAction,
     probeTreeDepth: readProbeTreeDepth(args.record),
     parentGraphNodeId: parentNodeId,
     parentNodeId,
-    candidateStatus: 'selectable',
-    branchStatus: 'candidate',
     rationale,
     evidenceNeeded,
     confidence,

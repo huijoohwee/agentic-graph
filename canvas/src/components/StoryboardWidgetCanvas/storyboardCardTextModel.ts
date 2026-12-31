@@ -1,3 +1,4 @@
+import { PROBE_TREE_CARD_LABEL } from '@/features/agent-ready/probeTreeContract.mjs'
 import { readStoryboardCardSummaryText } from '@/components/StoryboardWidgetCanvas/storyboardCardSummaryText'
 import type { StoryboardCardModel } from '@/components/StoryboardCanvas/storyboardModel'
 import {
@@ -29,7 +30,7 @@ const readStoryboardCardTextFieldSpec = (id: GraphNodeCardTextFieldId): GraphNod
 }
 
 export const buildStoryboardCardTextModel = (card: StoryboardCardTextSource): StoryboardCardTextModel => {
-  if (card.typeLabel === 'Probe-Tree Card' || card.probeTreeMultiSelect) {
+  if (card.typeLabel === PROBE_TREE_CARD_LABEL || card.probeTreeMultiSelect) {
     const primaryField = readStoryboardCardTextFieldSpec('summary')
     const secondaryField = readStoryboardCardTextFieldSpec('output')
     const primaryRaw = card.summary || ''

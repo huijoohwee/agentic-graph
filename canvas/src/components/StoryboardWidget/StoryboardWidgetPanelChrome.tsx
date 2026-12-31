@@ -1,19 +1,18 @@
-import { UI_ICON_DEFAULTS } from '@/lib/ui/theme-tokens'
 import React from 'react'
+import { CheckCircle, ChevronDown, ChevronUp, Maximize2, Minimize2 } from 'lucide-react'
+import { WIDGET_CARD_CLASSES, WidgetCardHeader } from 'agentic-design-system/react/widget-card'
 
 import IconButton from '@/components/IconButton'
 import { PinToggleIconButton } from '@/components/PinToggleIconButton'
-import { UI_COPY, UI_LABELS } from '@/lib/config'
-import { getIconSizeClass } from '@/lib/ui'
-import { UI_RESPONSIVE_PANEL_HEADER_ROW_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import { cn } from '@/lib/utils'
 import { shouldStoryboardWidgetHeaderYieldToInteractiveTarget } from '@/components/StoryboardWidget/storyboardWidgetHeaderInteractiveTarget'
-import { CheckCircle, ChevronDown, ChevronUp, Maximize2, Minimize2 } from 'lucide-react'
+import { useToolbarIconClass } from '@/hooks/useToolbarIconClass'
+import { UI_COPY, UI_LABELS } from '@/lib/config'
+import { UI_ICON_DEFAULTS, UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
+import { cn } from '@/lib/utils'
 
-export const STORYBOARD_WIDGET_PANEL_TITLE_CLASS_NAME =
-  'min-w-0 flex-1 truncate text-xs font-semibold leading-4 text-[color:var(--kg-text-primary)]'
+export const STORYBOARD_WIDGET_PANEL_TITLE_CLASS_NAME = WIDGET_CARD_CLASSES.title
 
+/** The app's buttons, labels and drag rules for the shared card header. The Design System draws the header. */
 export function StoryboardWidgetPanelChromeHeader(props: {
   active: boolean
   title: React.ReactNode
@@ -26,11 +25,6 @@ export function StoryboardWidgetPanelChromeHeader(props: {
   showMinimizeToggle?: boolean
   actionsAriaLabel?: string
   pinned?: boolean
-  headerClassName?: string
-  microLabelClass?: string
-  uiIconScale?: 'compact' | 'default'
-  uiIconStrokeWidth?: number
-  richMediaHeader?: boolean
   dragHandle?: boolean
   onHeaderPointerDown?: (event: React.PointerEvent<HTMLElement>) => void
   onHeaderMouseDown?: (event: React.MouseEvent<HTMLElement>) => void
@@ -52,11 +46,6 @@ export function StoryboardWidgetPanelChromeHeader(props: {
     showMinimizeToggle = true,
     actionsAriaLabel,
     pinned = false,
-    headerClassName = '',
-    microLabelClass = '',
-    uiIconScale,
-    uiIconStrokeWidth = UI_ICON_DEFAULTS.strokeWidth,
-    richMediaHeader = false,
     dragHandle = true,
     onHeaderPointerDown,
     onHeaderMouseDown,
@@ -66,40 +55,7 @@ export function StoryboardWidgetPanelChromeHeader(props: {
     onTogglePinned,
     onPinnedPointerDown,
   } = props
-  const iconSizeClass = getIconSizeClass(uiIconScale)
-  const richMediaHeaderStyle: React.CSSProperties | undefined = richMediaHeader ? {
-    height: 'var(--kg-toolbar-compact-surface-height)',
-    minHeight: 'var(--kg-toolbar-compact-surface-height)',
-    maxHeight: 'var(--kg-toolbar-compact-surface-height)',
-    flex: '0 0 var(--kg-toolbar-compact-surface-height)',
-    boxSizing: 'border-box',
-    display: 'flex',
-    alignItems: 'center',
-    padding: '0 var(--kg-media-panel-padding, 6px)',
-    background: 'var(--kg-media-panel-header-bg, var(--kg-media-panel-bg, var(--kg-panel-bg, rgba(255,255,255,0.96))))',
-    overflow: 'hidden',
-  } : undefined
-  const richMediaHeaderInnerStyle: React.CSSProperties | undefined = richMediaHeader ? {
-    width: '100%',
-    minWidth: 0,
-    height: '100%',
-  } : undefined
-  const richMediaNavStyle: React.CSSProperties | undefined = richMediaHeader ? {
-    flex: '0 0 auto',
-    gap: 'max(1px, calc(var(--kg-media-panel-padding, 6px) * 0.35))',
-  } : undefined
-  const richMediaActionStyle: React.CSSProperties | undefined = richMediaHeader ? {
-    width: 'max(12px, calc(var(--kg-toolbar-compact-surface-height) - 4px))',
-    minWidth: 'max(12px, calc(var(--kg-toolbar-compact-surface-height) - 4px))',
-    height: 'max(12px, calc(var(--kg-toolbar-compact-surface-height) - 4px))',
-    minHeight: 'max(12px, calc(var(--kg-toolbar-compact-surface-height) - 4px))',
-    padding: 0,
-    borderRadius: 'calc(var(--kg-media-panel-radius, 10px) * 0.42)',
-  } : undefined
-  const richMediaIconStyle: React.CSSProperties | undefined = richMediaHeader ? {
-    width: 'max(8px, calc(var(--kg-toolbar-compact-surface-height) * 0.46))',
-    height: 'max(8px, calc(var(--kg-toolbar-compact-surface-height) * 0.46))',
-  } : undefined
+  const iconClassName = useToolbarIconClass()
   const hasValidateAction = showValidate && typeof onValidate === 'function'
   const hasFieldToggleAction = showFieldToggle && typeof onToggleHideFields === 'function'
   const hasMinimizeAction = showMinimizeToggle && typeof onToggleMinimized === 'function'
@@ -122,38 +78,17 @@ export function StoryboardWidgetPanelChromeHeader(props: {
   }, [onHeaderMouseDown])
 
   return (
-    <header
-      className={cn(
-        'relative z-10 flex-none',
-        'border-b',
-        UI_THEME_TOKENS.panel.border,
-        dragHandle ? 'cursor-move' : 'cursor-default',
-        'select-none',
-        minimized ? `px-2 py-0 ${UI_RESPONSIVE_PANEL_HEADER_ROW_CLASSNAME}` : 'px-3 py-2',
-        headerClassName,
-      )}
-      style={minimized
-        ? { ...richMediaHeaderStyle, pointerEvents: 'auto' }
-        : richMediaHeaderStyle}
+    <WidgetCardHeader
+      title={titleContent || (typeof title === 'string' ? title : <h3 className={STORYBOARD_WIDGET_PANEL_TITLE_CLASS_NAME}>{title}</h3>)}
+      dragHandle={dragHandle}
       data-kg-flow-node-drag-handle={dragHandle ? 'true' : undefined}
       data-kg-canvas-overlay-drag-handle={dragHandle ? 'true' : undefined}
-      data-kg-rich-media-storyboard-widget-header={richMediaHeader ? '1' : undefined}
+      data-kg-rich-media-storyboard-widget-header="1"
       onPointerDown={handleHeaderPointerDown}
       onMouseDown={handleHeaderMouseDown}
-    >
-      <section
-        className={cn('flex items-center justify-between gap-2', minimized ? 'h-full' : '')}
-        style={richMediaHeaderInnerStyle}
-        aria-label="Node editor header"
-      >
-        <section className="min-w-0 flex-1" aria-label="Node title">
-          {titleContent || <h3
-              className={cn(STORYBOARD_WIDGET_PANEL_TITLE_CLASS_NAME, minimized ? microLabelClass : '')}
-            >{title}</h3>}
-        </section>
-
-        {hasHeaderActions ? (
-        <nav className="flex items-center gap-1" style={richMediaNavStyle} aria-label={actionsAriaLabel || UI_LABELS.flowWidget}>
+      actionsLabel={actionsAriaLabel || UI_LABELS.flowWidget}
+      actions={hasHeaderActions ? (
+        <>
           {hasValidateAction ? <IconButton
             title={UI_LABELS.flowWidgetValidate}
             tooltipContent={UI_LABELS.flowWidgetValidate}
@@ -162,9 +97,8 @@ export function StoryboardWidgetPanelChromeHeader(props: {
             onPointerDown={stopHeaderControlPointerDown}
             onClick={onValidate}
             className="App-toolbar__btn"
-            style={richMediaActionStyle}
           >
-            <CheckCircle className={iconSizeClass} style={richMediaIconStyle} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
+            <CheckCircle className={iconClassName} aria-hidden={true} />
           </IconButton> : null}
 
           {hasFieldToggleAction ? (
@@ -176,13 +110,8 @@ export function StoryboardWidgetPanelChromeHeader(props: {
               onPointerDown={stopHeaderControlPointerDown}
               onClick={onToggleHideFields}
               className={cn('App-toolbar__btn', hideFields ? UI_THEME_TOKENS.icon.active : '')}
-              style={richMediaActionStyle}
             >
-              {hideFields ? (
-                <ChevronDown className={iconSizeClass} style={richMediaIconStyle} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-              ) : (
-                <ChevronUp className={iconSizeClass} style={richMediaIconStyle} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-              )}
+              {hideFields ? <ChevronDown className={iconClassName} aria-hidden={true} /> : <ChevronUp className={iconClassName} aria-hidden={true} />}
             </IconButton>
           ) : null}
 
@@ -194,13 +123,8 @@ export function StoryboardWidgetPanelChromeHeader(props: {
             onPointerDown={stopHeaderControlPointerDown}
             onClick={onToggleMinimized}
             className="App-toolbar__btn"
-            style={richMediaActionStyle}
           >
-            {minimized ? (
-              <Maximize2 className={iconSizeClass} style={richMediaIconStyle} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-            ) : (
-              <Minimize2 className={iconSizeClass} style={richMediaIconStyle} strokeWidth={uiIconStrokeWidth} aria-hidden={true} />
-            )}
+            {minimized ? <Maximize2 className={iconClassName} aria-hidden={true} /> : <Minimize2 className={iconClassName} aria-hidden={true} />}
           </IconButton> : null}
 
           {hasPinAction ? (
@@ -212,16 +136,13 @@ export function StoryboardWidgetPanelChromeHeader(props: {
               disabled={!active}
               onPointerDown={onPinnedPointerDown}
               onClick={onTogglePinned}
-              style={richMediaActionStyle}
-              iconClassName={iconSizeClass}
+              iconClassName={iconClassName}
               activeIconClassName={UI_THEME_TOKENS.icon.active}
-              iconStyle={richMediaIconStyle}
-              strokeWidth={uiIconStrokeWidth}
+              strokeWidth={UI_ICON_DEFAULTS.strokeWidth}
             />
           ) : null}
-        </nav>
-        ) : null}
-      </section>
-    </header>
+        </>
+      ) : null}
+    />
   )
 }

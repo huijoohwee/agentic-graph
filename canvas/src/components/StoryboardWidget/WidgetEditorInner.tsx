@@ -69,7 +69,7 @@ const FlowWidgetOverlayInner = React.memo(function FlowWidgetOverlayInner({
   onPinnedInCanvasChange,
   onRenameSchemaFieldId,
 }: FlowWidgetOverlayProps) {
-  const { panelTextClass, microLabelClass, monospaceTextClass } = usePanelTypography()
+  const { panelTextClass, monospaceTextClass } = usePanelTypography()
   const {
     uiIconScale,
     uiIconStrokeWidth,
@@ -309,7 +309,6 @@ const FlowWidgetOverlayInner = React.memo(function FlowWidgetOverlayInner({
       onPatchProperties={onPatchProperties}
       uiPanelOpacity={uiPanelOpacity}
       panelTextClass={panelTextClass}
-      microLabelClass={microLabelClass}
       monospaceTextClass={monospaceTextClass}
       labelInputRef={uiState.labelInputRef}
       headerDragEnabled={headerDragAllowedByPin}

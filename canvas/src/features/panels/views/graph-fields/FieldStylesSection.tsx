@@ -64,24 +64,18 @@ export default function FieldStylesSection({
   const colorInputClassName = `${uiPanelKeyValueInputClass} min-w-0 flex-1 ${uiPanelMonospaceTextClass} disabled:opacity-50`
   const sectionHeadingClassName = `${uiPanelKeyValueTextSizeClass} font-semibold ${UI_THEME_TOKENS.text.primary}`
   const staticRowProps = useCanvasKeyTypeValueStaticRowProps('default')
-  const KeyTypeValueRow = (
-    props: Omit<
-      React.ComponentProps<typeof KeyTypeValueStaticRow>,
-      'textSizeClassName' | 'fontClassName' | 'densityClassName' | 'activeClassName'
-    >,
-  ) => <KeyTypeValueStaticRow {...staticRowProps} {...props} />
 
   return (
     <section className={panelClassName}>
       {scope === 'node' ? (
         <section className="space-y-2">
-          <KeyTypeValueRow
+          <KeyTypeValueStaticRow {...staticRowProps}
             layout="keyValue"
             align="start"
             keyNode={<span className={keyLabelClassName}>Node type</span>}
             valueNode={<span className={ownerValueClassName}>{ownerKey || '—'}</span>}
           />
-          <KeyTypeValueRow
+          <KeyTypeValueStaticRow {...staticRowProps}
             layout="keyValue"
             align="start"
             keyNode={<span className={keyLabelClassName}>Fill</span>}
@@ -103,7 +97,7 @@ export default function FieldStylesSection({
               </RightAlignedValueCell>
             )}
           />
-          <KeyTypeValueRow
+          <KeyTypeValueStaticRow {...staticRowProps}
             layout="keyValue"
             align="start"
             keyNode={<span className={keyLabelClassName}>Radius</span>}
@@ -122,7 +116,7 @@ export default function FieldStylesSection({
               </RightAlignedValueCell>
             )}
           />
-          <KeyTypeValueRow
+          <KeyTypeValueStaticRow {...staticRowProps}
             layout="keyValue"
             align="start"
             keyNode={<span className={keyLabelClassName}>Stroke</span>}
@@ -144,7 +138,7 @@ export default function FieldStylesSection({
               </RightAlignedValueCell>
             )}
           />
-          <KeyTypeValueRow
+          <KeyTypeValueStaticRow {...staticRowProps}
             layout="keyValue"
             align="start"
             keyNode={<span className={keyLabelClassName}>Stroke width</span>}
@@ -166,13 +160,13 @@ export default function FieldStylesSection({
         </section>
       ) : (
         <section className="space-y-2">
-          <KeyTypeValueRow
+          <KeyTypeValueStaticRow {...staticRowProps}
             layout="keyValue"
             align="start"
             keyNode={<span className={keyLabelClassName}>Edge label</span>}
             valueNode={<span className={ownerValueClassName}>{ownerKey || '—'}</span>}
           />
-          <KeyTypeValueRow
+          <KeyTypeValueStaticRow {...staticRowProps}
             layout="keyValue"
             align="start"
             keyNode={<span className={keyLabelClassName}>Color</span>}
@@ -194,7 +188,7 @@ export default function FieldStylesSection({
               </RightAlignedValueCell>
             )}
           />
-          <KeyTypeValueRow
+          <KeyTypeValueStaticRow {...staticRowProps}
             layout="keyValue"
             align="start"
             keyNode={<span className={keyLabelClassName}>Width</span>}
@@ -213,7 +207,7 @@ export default function FieldStylesSection({
               </RightAlignedValueCell>
             )}
           />
-          <KeyTypeValueRow
+          <KeyTypeValueStaticRow {...staticRowProps}
             layout="keyValue"
             align="start"
             keyNode={<span className={keyLabelClassName}>Start marker</span>}
@@ -236,7 +230,7 @@ export default function FieldStylesSection({
               </RightAlignedValueCell>
             )}
           />
-          <KeyTypeValueRow
+          <KeyTypeValueStaticRow {...staticRowProps}
             layout="keyValue"
             align="start"
             keyNode={<span className={keyLabelClassName}>End marker</span>}
@@ -262,7 +256,7 @@ export default function FieldStylesSection({
               </RightAlignedValueCell>
             )}
           />
-          <KeyTypeValueRow
+          <KeyTypeValueStaticRow {...staticRowProps}
             layout="keyValue"
             align="start"
             keyNode={<span className={keyLabelClassName}>Marker size</span>}
@@ -289,7 +283,7 @@ export default function FieldStylesSection({
 
       <section className="space-y-2">
         <section className={sectionHeadingClassName}>Labels</section>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           layout="keyValue"
           align="start"
           keyNode={<span className={keyLabelClassName}>Font size</span>}
@@ -307,7 +301,7 @@ export default function FieldStylesSection({
             </RightAlignedValueCell>
           )}
         />
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           layout="keyValue"
           align="start"
           keyNode={<span className={keyLabelClassName}>Color</span>}
@@ -327,7 +321,7 @@ export default function FieldStylesSection({
             </RightAlignedValueCell>
           )}
         />
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           layout="keyValue"
           align="start"
           keyNode={<span className={keyLabelClassName}>Offset dx</span>}
@@ -343,7 +337,7 @@ export default function FieldStylesSection({
             </RightAlignedValueCell>
           )}
         />
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           layout="keyValue"
           align="start"
           keyNode={<span className={keyLabelClassName}>Offset dy</span>}

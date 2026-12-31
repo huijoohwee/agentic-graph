@@ -554,7 +554,7 @@ export function testRichMediaPanelAndStoryboardReuseSharedCardMediaSurface() {
   ) {
     throw new Error('expected RichMediaPanel text mode inline edits to reuse the shared Storyboard Card inline editor')
   }
-  if (!sharedCardTextSurfaceFrameText.includes('CARD_TEXT_SURFACE_COLUMN_CLASS_NAME') || !sharedCardTextSurfaceFrameText.includes('rounded border bg-[color:var(--kg-panel-bg)]/70 p-1.5') || !sharedCardTextSurfaceFrameText.includes('CARD_TEXT_SURFACE_SCROLL_CLASS_NAME') || !sharedCardTextSurfaceFrameText.includes('overflow-y-auto overflow-x-hidden') || !sharedCardTextSurfaceFrameText.includes('CARD_TEXT_SURFACE_VIEW_CLASS_NAME') || !sharedCardTextSurfaceFrameText.includes('CARD_TEXT_SURFACE_EDIT_CLASS_NAME') || !sharedCardTextSurfaceFrameText.includes('CARD_TEXT_SURFACE_TEXT_CLASS_NAME') || !sharedCardTextSurfaceFrameText.includes('text-xs font-medium leading-4 text-[color:var(--kg-text-secondary)]')) {
+  if (!sharedCardTextSurfaceFrameText.includes('CARD_TEXT_SURFACE_COLUMN_CLASS_NAME') || !sharedCardTextSurfaceFrameText.includes('WIDGET_CARD_CLASSES.slot') || !sharedCardTextSurfaceFrameText.includes('CARD_TEXT_SURFACE_SCROLL_CLASS_NAME') || !sharedCardTextSurfaceFrameText.includes('overflow-y-auto overflow-x-hidden') || !sharedCardTextSurfaceFrameText.includes('CARD_TEXT_SURFACE_VIEW_CLASS_NAME') || !sharedCardTextSurfaceFrameText.includes('CARD_TEXT_SURFACE_EDIT_CLASS_NAME') || !sharedCardTextSurfaceFrameText.includes('CARD_TEXT_SURFACE_TEXT_CLASS_NAME') || !sharedCardTextSurfaceFrameText.includes('text-xs font-medium leading-4 text-[color:var(--kg-text-secondary)]')) {
     throw new Error('expected shared Card text surface frame owner to align Rich Media text panel and Storyboard Card text chrome')
   }
   if (
@@ -574,7 +574,7 @@ export function testRichMediaPanelAndStoryboardReuseSharedCardMediaSurface() {
   if (
     !storyboardWidgetPanelChromeText.includes('export function StoryboardWidgetPanelChromeHeader')
     || !storyboardWidgetPanelChromeClassNameText.includes('export const getStoryboardWidgetPanelChromeClassName')
-    || !storyboardWidgetPanelChromeClassName.split(/\s+/).includes('border')
+    || !storyboardWidgetPanelChromeClassName.split(/\s+/).includes('agentic-widget-card')
     || storyboardWidgetPanelChromeClassName.includes('shadow')
     || !storyboardWidgetPanelChromeText.includes('data-kg-rich-media-storyboard-widget-header')
     || !storyboardWidgetPanelText.includes("from '@/components/StoryboardWidget/StoryboardWidgetPanelChrome'")

@@ -9,7 +9,7 @@ import {
   RENDER_TRAVERSAL_BUTTON_LABEL_GRAPH_RAG,
 } from '@/lib/config'
 import { buildCleanSchema } from '@/features/schema-editor/utils'
-import { CanvasEditableKeyTypeValueRow as KeyTypeValueRow } from '@/features/panels/ui/CanvasEditableKeyTypeValueRow'
+import { CanvasKeyTypeValueStaticRow as KeyTypeValueRow } from '@/features/panels/ui/canvasKeyTypeValueStaticRow'
 import { RightAlignedTooltipInput } from '@/features/panels/ui/RightAlignedTooltipInput'
 import { buildNumericTooltip } from 'agentic-design-system/hover/text'
 import {

@@ -9,7 +9,7 @@ import {
   RICH_MEDIA_TIMELINE_TRANSPORT_PARENT_FRAME_KEY,
   RICH_MEDIA_TIMELINE_TRANSPORT_READY_MESSAGE,
 } from '@/lib/render/richMediaTimelineSync'
-import { resolveCssVarWithKgFallback } from '@/lib/ui/tokens-ssot'
+import { getKgTokenFallback } from '@/lib/ui/tokens-ssot'
 import { enhanceLegacyWebsiteCrawlTablePanelSrcDoc } from '@/lib/websites/websiteCrawlTablePanel'
 
 export const RICH_MEDIA_PANEL_SRCDOC_ATTR = 'data-kg-rich-media-panel-srcdoc'
@@ -47,8 +47,13 @@ function escapeHtmlText(raw: unknown): string {
 
 export type RichMediaPanelSrcDocScrollOwner = 'media' | 'panel'
 
+/** Both theme colors in one value, so a built document follows the panel's theme message without a rebuild. */
+export const richMediaPanelDocumentColor = (cssVar: `--kg-${string}`): string => (
+  `light-dark(${getKgTokenFallback(cssVar, 'light')}, ${getKgTokenFallback(cssVar, 'dark')})`
+)
+
 function buildRichMediaPanelSrcDocResetStyle(scrollOwner: RichMediaPanelSrcDocScrollOwner): string {
-  const text = resolveCssVarWithKgFallback('--kg-text-primary')
+  const text = richMediaPanelDocumentColor('--kg-text-primary')
   const topLevelFrameSelector = 'body>:is(main,section,article):first-child'
   const nestedRootFrameSelector = 'body>:is(main,section,article):first-child>:is(main,section,article):first-child'
   const flattenFrameStyle = 'display:block!important;width:100%!important;max-width:none!important;min-width:0!important;min-height:100%!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important'
@@ -67,6 +72,7 @@ function buildRichMediaPanelSrcDocResetStyle(scrollOwner: RichMediaPanelSrcDocSc
     `${topLevelFrameSelector},${nestedRootFrameSelector}{${flattenFrameStyle}}`,
     mediaOwnedViewportStyle,
     'img,svg,video,canvas{max-width:100%}',
+    'body:has([data-kg-rich-media-markdown-srcdoc="1"]){padding:6px}',
     '[data-kg-rich-media-markdown-srcdoc="1"] img{display:block;width:100%;height:auto;object-fit:contain}',
     '</style>',
   ].join('')

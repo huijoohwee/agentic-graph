@@ -9,7 +9,7 @@ import React, { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import { CanvasEditableKeyTypeValueRow } from '@/features/panels/ui/CanvasEditableKeyTypeValueRow'
+import { CanvasKeyTypeValueStaticRow } from '@/features/panels/ui/canvasKeyTypeValueStaticRow'
 import { PanelLabeledRangeField } from '@/features/panels/ui/PanelLabeledRangeField'
 import { PanelInlineLabeledRangeRow } from '@/features/panels/ui/PanelInlineLabeledRangeRow'
 import { PanelLabeledRangeCard } from '@/features/panels/ui/PanelLabeledRangeCard'
@@ -33,7 +33,7 @@ export async function testPanelFieldsShareOnePresentationAndKeepInteractions() {
       <HelpKtvMutedText className="text-lg">Supporting help</HelpKtvMutedText>
       <SchemaCaption />
       {(['keyTypeValue', 'keyValue', 'keyIconValue', 'keyIconSliderInput'] as const).map(layout =>
-        <CanvasEditableKeyTypeValueRow key={layout} layout={layout} keyNode={layout}
+        <CanvasKeyTypeValueStaticRow key={layout} layout={layout} keyNode={layout}
           className="grid-cols-2 gap-8 text-[9px] font-mono py-9" typeNode={<span>Type</span>} valueNode={<input aria-label={layout} defaultValue="value" />} />)}
       <PanelField label="Name" layout="compact" variant="micro" className="text-xs gap-4">
         <PanelTextInput className="text-[10px] font-mono" defaultValue="Local" />
@@ -116,7 +116,7 @@ export function testPanelFieldsForbidPresentationVariants() {
     assert(shell.includes('<SharedPanelTypographyContext.Provider value>'), file)
     assert(!/uiPanel(?:TextFont|KeyValueTextSize)Class/.test(shell), file)
   }
-  assert(read('src/features/graph-inspector/ui/GraphRecordInspector.tsx').includes('<CanvasEditableKeyTypeValueRow'))
+  assert(read('src/features/graph-inspector/ui/GraphRecordInspector.tsx').includes('<CanvasKeyTypeValueStaticRow'))
   const controls = read('src/lib/ui/panelFormControls.tsx')
   assert(!controls.includes("layout === 'compact'"), 'old form variants cannot select a different layout')
   assert(controls.includes('<KeyTypeValueStaticRow')); assert(!controls.includes('KTV_FIELD_GRID_CLASS_NAME'))

@@ -1,3 +1,4 @@
+import { unwrapGraphCellValue } from '@/lib/graph/nodeProperties'
 import type { GraphNode } from '@/lib/graph/types'
 import type { WidgetRegistryEntry } from '@/features/storyboard-widget-manager/widgetRegistryTypes'
 import { parseMarkdownSigil } from '@/features/markdown/ui/markdownSigil'
@@ -19,7 +20,7 @@ import {
 } from '@/features/storyboard-widget-manager/resolveWidgetRegistry'
 
 const normalizeWidgetLabelText = (raw: unknown): string => {
-  const source = String(raw || '').trim()
+  const source = String(unwrapGraphCellValue(raw) || '').trim()
   if (!source) return ''
   const sigil = parseMarkdownSigil(source)
   if (sigil && String(sigil.text || '').trim()) return String(sigil.text || '').trim()

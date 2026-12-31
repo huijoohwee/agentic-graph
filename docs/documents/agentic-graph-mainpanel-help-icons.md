@@ -51,7 +51,7 @@ Keep `Key` aligned to the Help icon text key in source. Keep `Type` aligned to t
 | mainPanel.settings | mainPanel.settings | Shared settings | MainPanel tab for all settings rows and settings-derived hub views. |
 | mainPanel.history | mainPanel.history | Event review | MainPanel tab for history and log review. |
 | mainPanel.help | mainPanel.help | Operator reference | MainPanel tab for shortcuts, Command Menu catalog, workflow links, panel tour, and icon library. |
-| floatingPanel.propsPanel | floatingPanel.propsPanel | Selection properties | FloatingPanel view for node, edge, widget, and media properties. |
+| floatingPanel.propsPanel | floatingPanel.propsPanel | Widget palette | FloatingPanel view for dragging cards, media panels, and group panels onto the canvas. |
 | floatingPanel.skillsCommands | floatingPanel.skillsCommands | Skills and commands | FloatingPanel view for skill discovery, command references, and guided operator actions. |
 | floatingPanel.promptPresets | floatingPanel.promptPresets | Prompt presets | Marks reusable prompt selection and configuration. |
 | floatingPanel.gameMode | floatingPanel.gameMode | Game Mode | Marks gameplay controls and selected actor state. |

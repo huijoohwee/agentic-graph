@@ -1,4 +1,5 @@
 import { UI_FONT_SANS } from 'grph-shared/ui/typography'
+import { runFlowComputeSource } from '@/lib/storyboardWidget/flowComputeInline'
 import { analyzeAgenticOsRequest, sanitizeRequestIntent } from './chatAgenticOsRequestProfile'
 import {
   COMPUTING_FLOW_COMPUTE_NODE_ID,
@@ -22,14 +23,6 @@ const typedInlineEnvelope = (field: string, type: string, value: unknown): strin
   return `{key: ${field}, type: ${type}, value: ${JSON.stringify(value)}}`
 }
 
-const escapeHtml = (value: unknown): string => String(value || '').replace(/[&<>"']/g, ch => {
-  if (ch === '&') return '&amp;'
-  if (ch === '<') return '&lt;'
-  if (ch === '>') return '&gt;'
-  if (ch === '"') return '&quot;'
-  return '&#39;'
-})
-
 const plainTextFromMarkdown = (markdown: string): string => String(markdown || '')
   .replace(/\r\n/g, '\n')
   .replace(/```[\s\S]*?```/g, ' ')
@@ -37,38 +30,17 @@ const plainTextFromMarkdown = (markdown: string): string => String(markdown || '
   .replace(/\s+/g, ' ')
   .trim()
 
+/** Runs the node's own source, so the first chart and every later Run come from one template. */
 const buildSeededOutputAssets = (markdown: string, fallbackTitle: string): {
   imageUrl: string
   outputSrcDoc: string
 } => {
-  const plain = plainTextFromMarkdown(markdown)
-  const title = (plain || fallbackTitle || 'Compute output').slice(0, 96)
-  const words = plain ? plain.split(/\s+/).filter(Boolean).length : 0
-  const target = 500
-  const pct = Math.max(0, Math.min(100, Math.round((words / target) * 100)))
-  const preview = (plain || title).slice(0, 260)
-  const titleHtml = escapeHtml(title)
-  const previewHtml = escapeHtml(preview)
-  const svg = [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200">',
-    '<rect width="640" height="200" fill="#f8fafc"/>',
-    `<text x="320" y="82" font-family="${UI_FONT_SANS}" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">${titleHtml}</text>`,
-    `<text x="320" y="116" font-family="${UI_FONT_SANS}" font-size="12" fill="#475569" text-anchor="middle">${words} words - ${pct}% of ${target} target</text>`,
-    '</svg>',
-  ].join('')
-  const outputSrcDoc = [
-    '<!doctype html><html><head><meta charset=utf-8><style>',
-    `body{margin:0;padding:16px;font-family:${UI_FONT_SANS};background:#f8fafc;color:#0f172a}`,
-    'h2{font-size:14px;font-weight:600;margin:0 0 10px}.track{height:16px;background:#e2e8f0;border-radius:8px;overflow:hidden}',
-    `.bar{height:100%;background:#22c55e;border-radius:8px;width:${pct}%}.note{margin-top:8px;font-size:12px;color:#64748b}`,
-    'p{font-size:12px;line-height:1.45;margin:10px 0 0;color:#334155}',
-    `</style></head><body><h2>${titleHtml}</h2><div class=track><div class=bar></div></div>`,
-    `<p class="note">${words} words - ${pct}% of ${target} target</p><p>${previewHtml}</p></body></html>`,
-  ].join('')
-  return {
-    imageUrl: `data:image/svg+xml,${encodeURIComponent(svg)}`,
-    outputSrcDoc,
-  }
+  const outputs = runFlowComputeSource(buildComputingFlowComputeSource().join('\n'), {
+    input_query: plainTextFromMarkdown(markdown) || fallbackTitle || 'Compute output',
+    input_metric_label: 'words',
+    input_metric_target: 500,
+  })
+  return { imageUrl: String(outputs?.imageUrl || ''), outputSrcDoc: String(outputs?.outputSrcDoc || '') }
 }
 
 const buildComputingFlowComputeSource = (): string[] => [

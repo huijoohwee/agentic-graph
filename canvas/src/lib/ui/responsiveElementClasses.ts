@@ -570,12 +570,6 @@ export const UI_RESPONSIVE_FLOW_MANAGER_TABLE_FIELD_CLASSNAME = 'kg-flow-manager
 
 export const UI_RESPONSIVE_FLOW_MANAGER_FORM_FIELD_CLASSNAME = 'kg-flow-manager-form-field rounded border'
 
-export const UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_CLASSNAME = 'kg-flow-manager-registry-item rounded border'
-
-export const UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_HEADER_CLASSNAME = 'kg-flow-manager-registry-item-header flex items-center justify-between'
-
-export const UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_GRID_CLASSNAME = 'kg-flow-manager-registry-item-grid grid grid-cols-1'
-
 export const UI_RESPONSIVE_FLOW_MANAGER_SPEC_EDITOR_CLASSNAME = 'kg-flow-manager-spec-editor'
 
 export const UI_RESPONSIVE_HISTORY_RECENT_FILE_LOCATION_CLASSNAME = 'kg-history-recent-file-location'
