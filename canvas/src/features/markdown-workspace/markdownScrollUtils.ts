@@ -28,6 +28,30 @@ export function scrollToLineInEditor(
   }
 }
 
+/** Top of an element where it belongs. A sticky heading reports where it is pinned, so it is measured unpinned. */
+function readFlowTopPx(viewer: HTMLElement, element: HTMLElement): number {
+  const view = element.ownerDocument.defaultView
+  let sticky: HTMLElement | null = element
+  while (sticky && sticky !== viewer && view?.getComputedStyle(sticky).position !== 'sticky') sticky = sticky.parentElement
+  if (!sticky || sticky === viewer) return element.getBoundingClientRect().top
+  const position = sticky.style.position
+  sticky.style.position = 'static'
+  const top = element.getBoundingClientRect().top
+  sticky.style.position = position
+  return top
+}
+
+export function scrollViewerToElement(viewer: HTMLElement, element: HTMLElement): void {
+  const top = computeViewerScrollTopForElement({
+    viewerTopPx: viewer.getBoundingClientRect().top,
+    viewerScrollTopPx: viewer.scrollTop,
+    elementTopPx: readFlowTopPx(viewer, element),
+    scrollPaddingTopPx: readViewerScrollPaddingTopPx(viewer),
+  })
+  if (typeof viewer.scrollTo === 'function') viewer.scrollTo({ top, behavior: 'smooth' })
+  else viewer.scrollTop = top
+}
+
 export function scrollToLineInViewer(
   viewer: HTMLElement | null,
   line: number
@@ -64,19 +88,7 @@ export function scrollToLineInViewer(
       el = bestEl
     }
 
-    if (el) {
-      const target = computeViewerScrollTopForElement({
-        viewerTopPx: viewer.getBoundingClientRect().top,
-        viewerScrollTopPx: viewer.scrollTop,
-        elementTopPx: (el as HTMLElement).getBoundingClientRect().top,
-        scrollPaddingTopPx: readViewerScrollPaddingTopPx(viewer),
-      })
-      try {
-        viewer.scrollTo({ top: target, behavior: 'smooth' })
-      } catch {
-        viewer.scrollTop = target
-      }
-    }
+    if (el) scrollViewerToElement(viewer, el as HTMLElement)
   }
 
   if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
@@ -88,7 +100,7 @@ export function scrollToLineInViewer(
   }
 }
 
-export function readViewerScrollPaddingTopPx(viewer: HTMLElement): number {
+function readViewerScrollPaddingTopPx(viewer: HTMLElement): number {
   const parsePx = (raw: string): number => {
     const v = Number.parseFloat(String(raw || '').trim())
     if (!Number.isFinite(v)) return 0

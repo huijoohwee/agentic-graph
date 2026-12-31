@@ -234,4 +234,8 @@ export const TEST_CASES_POST_PARSER_3_TAIL: TestCaseTuple[] = [
   ["workspace.documentLinks.revealWaitsForText","@/__tests__/workspaceDocumentLinks.test","testLinkedDocumentRevealWaitsForItsOwnText"],
   ["workspace.documentLinks.keepsPanesAndHistory","@/__tests__/workspaceDocumentLinks.test","testLinkedDocumentsKeepReaderPanesAndHistory"],
   ["workspace.documentLinks.switchKeepsEdit","@/__tests__/workspaceDocumentLinks.test","testDocumentSwitchRereadKeepsAnEditMadeMeanwhile"],
+  ["markdown.headingAnchors.everyScript","@/__tests__/headingAnchorIds.test","testHeadingAnchorIdKeepsEveryScriptAndEveryAsciiId"],
+  ["markdown.headingAnchors.surfacesAgree","@/__tests__/headingAnchorIds.test","testNonLatinHeadingsAgreeAcrossViewerOutlineAndLinks"],
+  ["markdown.headingAnchors.sourceAndGraph","@/__tests__/headingAnchorIds.test","testNonLatinSectionLinksKeepTheirSourceAndGraphTarget"],
+  ["markdown.scroll.pinnedHeadingMeasuredInFlow","@/__tests__/markdownScrollUtils.test","testMarkdownScrollUtilsMeasuresPinnedHeadingsWhereTheyBelong"],
 ]

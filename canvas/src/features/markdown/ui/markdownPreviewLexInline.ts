@@ -18,8 +18,8 @@ import {
   getAttr,
   splitTextIntoTextAndMath,
 } from './markdownPreviewLexUtils'
-import { slugify } from 'grph-shared/markdown/slugify'
 import {
+  buildMarkdownSectionHref,
   buildMarkdownWikiHref,
   parseWikiLinkInner,
 } from 'grph-shared/markdown/wikiLinks'
@@ -50,7 +50,7 @@ const splitTextTokenIntoWikilinks = (raw: string): Token[] => {
         tokens: [{ type: 'text', raw: parsed.label, text: parsed.label }],
       })
     } else if (parsed.anchorId) {
-      const href = parsed.anchorId.startsWith('^') ? `#${parsed.anchorId}` : `#${slugify(parsed.anchorId)}`
+      const href = buildMarkdownSectionHref(parsed.anchorId)
       out.push({
         type: 'link',
         raw: m[0],

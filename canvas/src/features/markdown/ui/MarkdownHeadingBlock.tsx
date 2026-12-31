@@ -6,7 +6,7 @@ import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import type { RenderOpts } from './MarkdownRendererTypes'
 import { MarkdownBlockContainer } from './MarkdownBlockContainer'
 import { HeadingActions } from 'agentic-design-system/react/panels'
-import { slugify } from 'grph-shared/markdown/slugify'
+import { headingAnchorId } from 'grph-shared/markdown/slugify'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { getIconSizeClass } from '@/lib/ui'
 import { UI_COPY } from '@/lib/config'
@@ -48,7 +48,7 @@ export const MarkdownHeadingBlock = React.memo(function MarkdownHeadingBlock({
   const uiIconStrokeWidth = useGraphStore(s => s.uiIconStrokeWidth)
   const iconSizeClass = getIconSizeClass(uiIconScale)
   const h = t as unknown as TokensHeading
-  const id = h.id || slugify(h.text || '')
+  const id = h.id || headingAnchorId(h.text || '')
   const depth = Math.min(6, Math.max(1, h.depth || 1))
   const startLine = t.startLine
   const endLine = t.endLine || t.startLine

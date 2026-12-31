@@ -1,4 +1,4 @@
-import { slugify } from 'grph-shared/markdown/slugify'
+import { headingAnchorId } from 'grph-shared/markdown/slugify'
 import { splitMarkdownLines } from '@/lib/markdown'
 import type { TokenWithLines } from './markdownPreviewLex'
 import {
@@ -84,7 +84,7 @@ export function buildTocTree(tokens: TokenWithLines[]): TocItem[] {
     const h = t as any
     const text = h.text || ''
     if (!text) return
-    const id = h.id || slugify(text)
+    const id = h.id || headingAnchorId(text)
     if (!id) return
     headings.push({
       id,
@@ -140,7 +140,7 @@ export function filterVisibleMarkdownTokensByCollapsedHeadings(args: {
   for (const token of args.tokens) {
     if (token.type === 'heading') {
       const depth = token.depth || 1
-      const id = token.id || slugify(token.text || '')
+      const id = token.id || headingAnchorId(token.text || '')
 
       if (skipUntilDepth !== null && depth <= skipUntilDepth) {
         skipUntilDepth = null

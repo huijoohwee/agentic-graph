@@ -99,7 +99,7 @@ Code blocks now feature a structured layout matching GitHub's design system:
 
 ### In-Doc Navigation (Anchors, Callouts, Wikilinks)
 - **HTML anchors are preserved**: Empty anchor targets like `<a id="phase-1-input"></a>` remain in the rendered DOM so `#phase-1-input` hash navigation works (including Mermaid `click ... "#phase-*"` directives).
-- **Heading anchors are generated**: Headings receive deterministic ids using the shared `slugify` implementation from `grph-shared` so UI and parser agree on targets.
+- **Heading anchors are generated**: Headings receive deterministic ids using the shared `headingAnchorId` implementation from `grph-shared` so UI and parser agree on targets. It keeps letters and digits of any script.
 - **Block-id anchors are supported**: A trailing `^block-id` at end-of-line emits a DOM anchor with id `^block-id`, enabling links like `[[#^block-id]]`.
 - **Callouts (subset)**: Blockquotes whose first line is `[!type]` render as semantic callouts. `+` / `-` after the type enables foldable callouts.
 - **Wikilinks + Backlinks**: In-doc `[[#Heading]]` / `[[#^block-id]]` render as safe hash links; file-level `[[Note]]` / `[[Note#Heading]]` resolve against Source Files (loose name normalization) and navigate in-app. The Contents sidebar also includes a computed Backlinks view (linked + heuristic unlinked mentions).

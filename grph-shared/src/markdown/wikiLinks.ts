@@ -1,4 +1,4 @@
-import { slugify } from './slugify.js'
+import { headingAnchorId } from './slugify.js'
 
 export const MARKDOWN_WIKI_HREF_PREFIX = '#md-wiki:'
 
@@ -22,6 +22,24 @@ export const buildMarkdownWikiHref = (docKey: string, anchorId?: string | null):
   const encodedDoc = encodeURIComponent(doc)
   const encodedAnchor = anchor ? encodeURIComponent(anchor) : ''
   return `${MARKDOWN_WIKI_HREF_PREFIX}${encodedDoc}${encodedAnchor ? `~${encodedAnchor}` : ''}`
+}
+
+/** Percent-encodes other scripts as a Markdown parser does. Malformed text passes through. */
+export const encodeMarkdownHref = (href: string): string =>
+  href.replace(/[^\x00-\x7F\p{Cs}]+/gu, encodeURIComponent)
+
+/** Same-page href as a Markdown parser emits it. */
+export const buildMarkdownSectionHref = (anchorId: string): string =>
+  `#${encodeMarkdownHref(anchorId)}`
+
+/** Anchor id named by a `#…` href, whether or not a parser has percent-encoded it. */
+export const parseMarkdownSectionHref = (href: string): string => {
+  const anchorId = String(href || '').replace(/^#/, '')
+  try {
+    return decodeURIComponent(anchorId)
+  } catch {
+    return anchorId
+  }
 }
 
 export const parseMarkdownWikiHref = (
@@ -65,7 +83,7 @@ export const parseWikiLinkInner = (inner: string): ParsedWikiLink => {
 
   if (target.startsWith('#')) {
     const heading = target.slice(1).trim()
-    const anchorId = heading ? slugify(heading) : null
+    const anchorId = heading ? headingAnchorId(heading) : null
     return {
       raw: rawInner,
       docKey: null,
@@ -84,7 +102,7 @@ export const parseWikiLinkInner = (inner: string): ParsedWikiLink => {
       const id = frag.slice(1).trim()
       anchorId = id ? `^${id}` : null
     } else {
-      anchorId = slugify(frag)
+      anchorId = headingAnchorId(frag)
     }
   }
 
@@ -200,7 +218,7 @@ export const replaceWikiLinksInMarkdown = (markdownText: string): string => {
           return buildMarkdownWikiHref(parsed.docKey, parsed.anchorId)
         }
         if (parsed.anchorId) {
-          return `#${parsed.anchorId}`
+          return buildMarkdownSectionHref(parsed.anchorId)
         }
         const docKey = String(inner || '').trim()
         if (!docKey) return '#'
@@ -220,22 +238,28 @@ export const replaceWikiLinksInMarkdown = (markdownText: string): string => {
 
 const RENDERED_WIKI_LINK_RE = /\[((?:[^[\]\\]|\\.)*)\]\((#md-wiki:[^)\s]+)\)/g
 
+const AUTHORED_LINK_TARGET_RE = /\]\([^)\r\n]*[^\x00-\x7F][^)\r\n]*\)/g
+
 /**
- * Inverse of `replaceWikiLinksInMarkdown` for text serialized from a rendered surface.
- * Links still present in `sourceText` return byte for byte; relabelled ones keep their target.
+ * Undoes what rendering does to links, for text serialized from a rendered surface: wikilinks
+ * become Markdown links and other scripts are percent-encoded. Links still present in
+ * `sourceText` return byte for byte; relabelled wikilinks keep their target.
  */
-export const restoreWikiLinkSource = (markdownText: string, sourceText: string): string => {
+export const restoreMarkdownLinkSource = (markdownText: string, sourceText: string): string => {
   let out = String(markdownText || '')
-  if (!out.includes('](#')) return out
+  if (!out.includes('](')) return out
   for (const { raw } of extractWikiLinksFromMarkdown(sourceText)) {
     const rendered = replaceWikiLinksInMarkdown(raw)
     if (!sourceText.includes(rendered)) out = out.split(rendered).join(raw)
+  }
+  for (const target of sourceText.match(AUTHORED_LINK_TARGET_RE) || []) {
+    out = out.split(encodeMarkdownHref(target)).join(target)
   }
   return out.replace(RENDERED_WIKI_LINK_RE, (rendered: string, label: string, href: string) => {
     const target = parseMarkdownWikiHref(href)
     if (!target) return rendered
     if (!target.anchorId) return label === target.docKey ? `[[${label}]]` : `[[${target.docKey}|${label}]]`
-    if (label === target.anchorId || slugify(label) === target.anchorId) return `[[${target.docKey}#${label}]]`
+    if (label === target.anchorId || headingAnchorId(label) === target.anchorId) return `[[${target.docKey}#${label}]]`
     return `[[${target.docKey}#${target.anchorId}|${label}]]`
   })
 }
