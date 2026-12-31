@@ -283,7 +283,7 @@ export function testRichMediaSsotConsistencyRegression() {
   const markdownWorkspaceInteractionsText = readFileSync(resolve(process.cwd(), 'src', 'lib', 'markdown-workspace-runtime', 'useMarkdownWorkspaceInteractions.ts'), 'utf8')
   const markdownWorkspaceExplorerStateText = readFileSync(resolve(process.cwd(), 'src', 'lib', 'markdown-workspace-runtime', 'useMarkdownWorkspaceExplorerState.tsx'), 'utf8')
   const markdownWorkspaceViewShellText = readFileSync(resolve(process.cwd(), 'src', 'lib', 'markdown-workspace-runtime', 'useMarkdownWorkspaceViewShell.tsx'), 'utf8')
-  const workspaceUrlContentText = readFileSync(resolve(process.cwd(), 'src', 'features', 'markdown-workspace', 'workspaceImport', 'urlContent.ts'), 'utf8')
+  const workspaceUrlContentText = ['urlContent.ts', 'urlContentWebpage.ts'].map(file => readFileSync(resolve(process.cwd(), 'src', 'features', 'markdown-workspace', 'workspaceImport', file), 'utf8')).join('\n')
   const markdownWorkspaceWebpageSurfaceText = readFileSync(resolve(process.cwd(), 'src', 'features', 'markdown-workspace', 'main', 'presentation', 'MarkdownWorkspaceWebpageSurface.tsx'), 'utf8')
   const richMediaPanelContentSurfaceText = readFileSync(resolve(process.cwd(), 'src', 'components', 'RichMediaPanelContentSurface.tsx'), 'utf8')
   const richMediaPanelSurfaceVariantText = readFileSync(resolve(process.cwd(), 'src', 'components', 'richMediaPanelSurfaceVariant.ts'), 'utf8')

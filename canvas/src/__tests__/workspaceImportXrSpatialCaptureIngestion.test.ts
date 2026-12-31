@@ -290,8 +290,8 @@ export function testWorkspaceImportXrStandalonePlyUsesSpatialRendererInsteadOfGr
     'spatialRuntimeFidelity={spatialRuntimeFidelity}',
     'const spatialCaptureRenderKey = useMemo',
     'handleSpatialCaptureFitChange',
-    'modelAssetRenderKey={spatialCaptureRenderKey || glbAssetRenderKey}',
-    'modelAssetFit={spatialCaptureRenderKey ? spatialCaptureFit : glbAssetFit}',
+    'modelAssetRenderKey={learningScene ? undefined : spatialCaptureRenderKey || glbAssetRenderKey',
+    'modelAssetFit={learningScene ? null : spatialCaptureRenderKey ? spatialCaptureFit : glbAssetFit',
   ]) {
     if (!threeGraph.includes(marker)) throw new Error(`expected ThreeGraph to route standalone PLY manifests through spatial stage marker ${marker}`)
   }

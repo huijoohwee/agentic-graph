@@ -1,6 +1,6 @@
 import React from 'react'
 import { Simulate } from 'react-dom/test-utils'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
 import { MarkdownDataViewTableView } from '@/features/markdown/ui/MarkdownDataViewTableView'
@@ -218,7 +218,9 @@ export async function testMarkdownDataViewSourceLineNestedTablesRenderInRowsAndC
     if (nestedToggle.className !== 'agentic-base-row-expand') {
       throw new Error('expected rows-as-records parent toggle to use the shared Base chevron')
     }
-    const treeGuideCss = readFileSync(resolve(process.cwd(), 'src/styles/markdown-data-view-table.css'), 'utf8')
+    const sourceRoot = resolve(process.cwd(), 'src')
+    const treeGuideCss = readdirSync(sourceRoot, { recursive: true, encoding: 'utf8' })
+      .filter(file => file.endsWith('.css')).map(file => readFileSync(resolve(sourceRoot, file), 'utf8')).join('\n')
     if (treeGuideCss.includes('.kg-data-view-tree-control') || treeGuideCss.includes('.kg-data-view-tree-cell-guide') || treeGuideCss.includes('--kg-data-view-tree-depth-step')) {
       throw new Error('expected Graph to reuse Base hierarchy styling without a duplicate indentation or guide system')
     }

@@ -6,7 +6,7 @@ const readUtf8 = (filePath: string): string => readFileSync(filePath, 'utf8')
 
 export function testResizeTransitionPolishKeepsSharedShapeAndLabelTransitions() {
   const groupsText = readUtf8(resolve(process.cwd(), 'src/components/GraphCanvas/layers/groups.ts'))
-  const cssText = readUtf8(resolve(process.cwd(), 'src/index.css'))
+  const cssText = ['src/index.css', 'src/styles/kgTokens.generated.css'].map(file => readUtf8(resolve(process.cwd(), file))).join('\n')
   if (!cssText.includes('--kg-motion-duration-fast: 140ms;') || !cssText.includes('--kg-motion-fast: var(--kg-motion-duration-fast);')) {
     throw new Error('expected root CSS to define a shared fast motion token')
   }
@@ -47,7 +47,7 @@ export function testResizeTransitionPolishKeepsSharedShapeAndLabelTransitions() 
 
 export function testResizeTransitionPolishKeepsChevronAndHandleDotTransitions() {
   const groupsText = readUtf8(resolve(process.cwd(), 'src/components/GraphCanvas/layers/groups.ts'))
-  const cssText = readUtf8(resolve(process.cwd(), 'src/index.css'))
+  const cssText = ['src/index.css', 'src/styles/kgTokens.generated.css'].map(file => readUtf8(resolve(process.cwd(), file))).join('\n')
   const htmlViewerText = readUtf8(resolve(process.cwd(), 'src/lib/graph/htmlViewer/buildGraphHtmlViewerMarkup.ts'))
   const htmlViewerRuntimeText = readUtf8(resolve(process.cwd(), 'src/lib/graph/htmlViewer/runtimeScript.ts'))
   const htmlViewerLiveExportText = readUtf8(resolve(process.cwd(), 'src/lib/graph/htmlViewer/liveOverlayExport.ts'))

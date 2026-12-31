@@ -397,7 +397,7 @@ export function testStoryboardRichMediaDropCentersPanelOnPointer() {
   const graphActions = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/runtime/useStoryboardWidgetGraphActions.ts'), 'utf8')
   const runtime = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas.runtime.tsx'), 'utf8')
   const pendingOverlayGraph = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/runtime/storyboardWidgetPendingOverlayGraph.ts'), 'utf8')
-  const runtimeScene = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/runtime/useStoryboardWidgetRuntimeScene.ts'), 'utf8')
+  const runtimeScene = ['src/components/StoryboardWidgetCanvas/runtime/useStoryboardWidgetRuntimeScene.ts', 'src/components/StoryboardWidgetCanvas/runtime/useStoryboardWidgetCollectiveSeed.ts'].map(file => readFileSync(resolve(process.cwd(), file), 'utf8')).join('\n')
   const surface = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/runtime/StoryboardWidgetCanvasSurface.tsx'), 'utf8')
   const cardOverlay = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/StoryboardCardOverlayLayer2d.tsx'), 'utf8')
   const cardOwnership = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/storyboardCardOwnership2d.ts'), 'utf8')
@@ -418,8 +418,8 @@ export function testStoryboardRichMediaDropCentersPanelOnPointer() {
     'const hasFixedXY = Number.isFinite(node.fx) && Number.isFinite(node.fy)',
     'if (forceSceneEmptyReseed) return !hasAuthoritativeGraphWorldAnchor(id)',
     'return !hasAuthoritativeGraphWorldAnchor(id)',
-    '|| (initialCollectiveCenteringPass && !hasAuthoritativeWorldAnchor)',
-    'const unanchoredPinnedOpenIds = pinnedOpenIds.filter(id => !hasAuthoritativeGraphWorldAnchor(id))',
+    'if (w && Number.isFinite(w.x) && Number.isFinite(w.y)) return false',
+    'if (hasFixedGraphWorldAnchor) return false',
   ]) {
     if (!runtimeScene.includes(snippet)) {
       throw new Error(`expected dropped Rich Media Panels with authored graph coordinates to stay out of collective reseed authority: ${snippet}`)
@@ -507,7 +507,7 @@ export function testStoryboardRichMediaDropCentersPanelOnPointer() {
     || !overlayPlacementRuntime.includes('&& !hasAuthoritativeNodeWorldPos')
     || !overlayPlacementRuntime.includes('hasAuthoritativeNodeWorldPos')
     || !readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidget/richMediaOverlayFrameSize.ts'), 'utf8').includes('return RICH_MEDIA_PANEL_DEFAULT_VIEW_SIZE')
-    || !overlayPlacementRuntime.includes('const richMediaAuthoritativeScreenBase = effectiveRichMediaFrameSize && hasAuthoritativeNodeWorldPos')
+    || !overlayPlacementRuntime.includes('const richMediaAuthoritativeScreenBase = (effectiveRichMediaFrameSize || mapPreviewViewport) && hasAuthoritativeNodeWorldPos')
     || !overlayPlacementRuntime.includes('screenY + frameHeight * (1 - panelScale) / 2')) {
     throw new Error('expected dropped Rich Media frontmatter panels to honor graph coordinates instead of balanced viewport fallback')
   }

@@ -302,8 +302,8 @@ export function testLiveCanvasHeroUsesInteractiveWorkspaceCanvas(): void {
   const flowGraphStateSource = readFileSync(resolve(process.cwd(), 'src', 'components', 'FlowCanvas', 'useFlowCanvasGraphState.ts'), 'utf8')
   const flowZoomSource = readFileSync(resolve(process.cwd(), 'src', 'components', 'FlowCanvas', 'applyZoomRequestNative.ts'), 'utf8')
   for (const contract of [
-    'data-kg-live-canvas-hero-background={backgroundUrl ? \'shared-embed\' : \'prompt-preset\'}',
-    "aria-label={backgroundUrl ? 'Shared interactive canvas background' : 'Prompt preset demo'}",
+    'data-kg-live-canvas-hero-background={backgroundUrl ? \'shared-embed\' : droneBackground ? \'python-drone\' : \'prompt-preset\'}',
+    "aria-label={backgroundUrl || droneBackground ? 'Shared interactive canvas background' : 'Prompt preset demo'}",
     'data-kg-live-canvas-hero-selected-embed="true"',
     'src={backgroundUrl}',
     'deriveLiveCanvasHeroCommandRouteGraph(safeGraphData) || safeGraphData',
@@ -335,7 +335,7 @@ export function testLiveCanvasHeroUsesInteractiveWorkspaceCanvas(): void {
   for (const shellIsolationContract of [
     'isRouterRootAliasRuntime(import.meta.env.BASE_URL)',
     'onLiveCanvasHeroVisibilityChange={setLiveCanvasHeroOwnsWorkspace}',
-    'workspaceCanvasPaneVisible && !liveCanvasHeroOwnsWorkspace',
+    '(workspaceCanvasPaneVisible || workspaceEditorOverlayOpen) && !liveCanvasHeroOwnsWorkspace',
     '!workspaceEditorOverlayOpen && !liveCanvasHeroOwnsWorkspace',
     'workspaceEditorOverlayOpen && !liveCanvasHeroOwnsWorkspace',
   ]) {

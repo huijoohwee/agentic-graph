@@ -80,7 +80,7 @@ export const testHashChangeHelpersTolerateClosedJsdomWindow = () => {
 export const testHashChangeCallsitesUseSharedContract = () => {
   const helperText = readUtf8('src/lib/browser/hashChangeEvents.ts')
   const mermaidText = readUtf8('src/lib/panels/views/preview-panel/ui/MermaidDiagram.impl.tsx')
-  const previewText = readUtf8('src/lib/markdown-core/ui/MarkdownPreviewViewer.impl.tsx')
+  const previewText = readUtf8('src/lib/markdown-core/ui/MarkdownPreviewViewer.impl.tsx') + readUtf8('src/lib/markdown-core/ui/MarkdownPreviewScrollSurface.tsx')
 
   if (!helperText.includes('export const HASH_CHANGE_EVENT')) {
     throw new Error('expected hashchange event constant to live in the shared browser helper')
@@ -106,8 +106,9 @@ export const testHashChangeCallsitesUseSharedContract = () => {
   if (!previewText.includes('subscribeHashChange')) {
     throw new Error('expected MarkdownPreviewViewer to subscribe through the shared hashchange helper')
   }
-  if (!previewText.includes('readBrowserLocationHash()') || !previewText.includes('writeBrowserLocationHash(')) {
-    throw new Error('expected MarkdownPreviewViewer to avoid direct window.location hash reads and writes')
+  // Following a link now opens the target at the heading's line, so the Viewer no longer writes the hash.
+  if (!previewText.includes('readBrowserLocationHash()')) {
+    throw new Error('expected MarkdownPreviewViewer to read hashes through the shared helper')
   }
   if (previewText.includes('window.location.hash')) {
     throw new Error('expected MarkdownPreviewViewer not to touch window.location.hash directly during jsdom teardown')

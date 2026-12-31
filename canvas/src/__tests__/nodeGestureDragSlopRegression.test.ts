@@ -12,7 +12,7 @@ export function testNodeDragBehaviorKeepsTouchIntentThresholdsCentralized() {
   if (!helperText.includes('export const CANVAS_PEN_DRAG_SLOP_PX = 4')) {
     throw new Error('expected canvas drag intent helper to keep a shared pen drag slop threshold')
   }
-  if (!dragText.includes("import { readCanvasDragIntentThresholdPx } from '@/lib/canvas/dragIntent'")) {
+  if (!/import \{[^}]*\breadCanvasDragIntentThresholdPx\b[^}]*\} from '@\/lib\/canvas\/dragIntent'/.test(dragText)) {
     throw new Error('expected node drag behavior to reuse the shared canvas drag intent helper')
   }
   if (!dragText.includes('const activateDrag =')) {

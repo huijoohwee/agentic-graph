@@ -164,7 +164,7 @@ export async function testLiveXrSurfaceSurvivesTropicalStageAnd3dHostReplay() {
       || !frontmatter.includes('preserveLiveSharedXrSurface')
       || !frontmatter.includes('retainLiveSharedXrSurface')
       || !frontmatter.includes('incomingLeavesSharedXrSurface')
-      || !frontmatter.includes('if (!retainPassiveGeospatialSurface)')
+      || !frontmatter.includes('if (!retainPassiveGeospatialSurface && !preserveLiveXrWorkspace)')
       || !frontmatter.includes('? () => false : beginCanvasFrontmatterSurfaceRequest()')
       || !composedImport.includes('preserveLiveSharedXrSurface')
       || !documentActions.includes('preserveLiveSharedXrSurface')

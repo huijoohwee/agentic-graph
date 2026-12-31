@@ -76,7 +76,7 @@ export function testTimelineTransportRateSelectUsesSharedResponsiveCssOwner() {
   ) {
     throw new Error('expected shared transport timeline bars to avoid legacy solid fills and visible resize handles')
   }
-  const transportUtilsText = readUtf8('src/components/timeline/timelineTransport.ts')
+  const transportUtilsText = readUtf8('src/components/timeline/timelineTransport.ts') + readUtf8('src/components/timeline/timelineTransportMath.ts')
   if (!transportUtilsText.includes('splitTimelineTransportCurrentTotalLabel')) {
     throw new Error('expected current/total label splitting to live in the shared timeline transport helper')
   }
