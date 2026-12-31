@@ -112,7 +112,9 @@ export function testApplicationTypographyForbidsLegacyVariants() {
     if (/<dt\b[^>]*(?:font-(?:bold|semibold|medium|normal)|microLabelClass|text-(?:xs|sm|base)\b|leading-|tracking-|uppercase)/u.test(content)) violations.push(`${file}: use shared fact label typography`)
     if (/text-\[\d+(?:\.\d+)?(?:px|rem)\]/.test(content)) violations.push(`${file}: use the shared text scale`)
     if (/tracking-(?:wide|wider|widest|tight|tighter)\b|tracking-\[[^\]]+\]/.test(content)) violations.push(`${file}: use normal letter spacing`)
-    if (/(?:-apple-system|SFMono-Regular|BlinkMacSystemFont|system-ui|sans-serif)/.test(content)) violations.push(`${file}: import the shared font stack`)
+    // A fallback inside the shared font token only applies where the token is absent, as in an exported standalone SVG.
+    const local = content.replace(/var\(--agentic-font-(?:sans|mono),[^)]*\)/g, 'var(--token)')
+    if (/(?:-apple-system|SFMono-Regular|BlinkMacSystemFont|system-ui|sans-serif)/.test(local)) violations.push(`${file}: import the shared font stack`)
     if (/letter-spacing\s*:\s*[.\d]+(?:px|em)/.test(content)) violations.push(`${file}: use normal letter spacing in exports`)
     const sizes = Object.values(UI_TEXT_SCALE).map(role => Number(role.size))
     for (const pattern of [/font-size\s*:\s*(\d+(?:\.\d+)?)px/g, /font-size=["'](\d+(?:\.\d+)?)["']/g,
