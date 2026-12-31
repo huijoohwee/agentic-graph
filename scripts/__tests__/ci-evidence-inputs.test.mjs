@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { load } from 'js-yaml'
 import { ownerInputs, toolVersion, xrRuntimeGateRequired, xrRuntimeGateExecutionRequired } from '../ci-evidence-inputs.mjs'
 import { readContract } from '../collaboration-contract.mjs'
+import { partitionAffectedCommands, runsInSiblingJob } from '../run-affected-ci.mjs'
 import { captureCiInputs, validateCiEvidencePolicy } from '../../node_modules/agentic-os/bin/agentic-os-ci-evidence.mjs'
 
 const read = relative => readFileSync(new URL(`../../${relative}`, import.meta.url), 'utf8')
@@ -260,4 +261,45 @@ test('main reuse is verified by the lookup step, and the test step gets no token
   assert.match(integration.find(s => s.id === 'validation_observation').run,
     /--input="\$\(git rev-parse --git-path agentic-os-tests\/validation-last\.json\)"/,
     'export the aggregate native result so a passing final partition cannot hide an earlier failure')
+})
+
+test('the agent mission check may run in its own job, and the gate passes only when that job passed', () => {
+  const { jobs } = load(read('.github/workflows/integration.yml')), sibling = jobs['agent-mission']
+  const gate = integration.find(s => s.id === 'integration'), selector = /'(extended-[a-f0-9]{12})'/u.exec(gate.env.AGENTIC_GRAPH_SIBLING_PARTITION)[1]
+  const declared = Object.keys(partitionAffectedCommands([], contract))
+  assert.ok(declared.includes(selector))
+  assert.deepEqual(partitionAffectedCommands([['node', 'canvas/scripts/run_agent_mission_browser_smoke.mjs']], contract)[selector].length, 1)
+  assert.match(gate.env.AGENTIC_GRAPH_SIBLING_PARTITION, /^\$\{\{ github\.event_name == 'pull_request' && /u)
+  assert.equal(sibling.if, "github.event_name == 'pull_request'")
+  assert.ok(sibling.steps.at(-1).run.endsWith(`npm run ci:affected:source -- --partition=${selector}`))
+  assert.equal(sibling.steps.at(-1).env, undefined, 'the sibling itself never delegates')
+  assert.deepEqual(sibling.env, jobs['integration-gate'].env)
+  assert.equal(sibling.steps.some(s => s['continue-on-error']), false); assert.equal(sibling['continue-on-error'], undefined)
+
+  const required = integration.findIndex(s => s.name === 'Require the agent mission browser check'), step = integration[required]
+  assert.equal(step.if, sibling.if); assert.equal(step['continue-on-error'], undefined)
+  assert.ok(required > integration.indexOf(gate))
+  assert.ok(required < integration.findIndex(s => s.name === 'Seal PR source-plan evidence'), 'no evidence before the pass')
+  assert.equal(step.run, `bash agentic-graph/scripts/require-job-pass.sh '${sibling.name}'`)
+  const root = mkdtempSync(join(tmpdir(), 'graph-sibling-'))
+  try {
+    // Answer each read in turn, repeat the last one, and never really wait.
+    writeFileSync(join(root, 'gh'), '#!/bin/bash\nn=$(cat "$0.n" 2>/dev/null || echo 1); echo $((n + 1)) > "$0.n"\nline=$(sed -n "${n}p" "$0.txt"); [ -n "$line" ] || line=$(tail -1 "$0.txt")\n[ "$line" = fail ] && exit 1; [ "$line" = none ] || echo "$line"\n', { mode: 0o755 })
+    writeFileSync(join(root, 'sleep'), '#!/bin/bash\n', { mode: 0o755 })
+    for (const [answers, code] of [[['queued null', 'fail', 'in_progress null', 'completed success'], 0], [['in_progress null', 'completed failure'], 1],
+      [['completed cancelled'], 1], [['completed skipped'], 1], [['completed success,completed success'], 1], [['none'], 1], [['fail'], 1]]) {
+      rmSync(join(root, 'gh.n'), { force: true }); writeFileSync(join(root, 'gh.txt'), answers.join('\n') + '\n')
+      const result = spawnSync('bash', [new URL('../require-job-pass.sh', import.meta.url).pathname, sibling.name], { encoding: 'utf8',
+        env: { ...process.env, GITHUB_REPOSITORY: 'owner/repo', GITHUB_RUN_ID: '1', PATH: `${root}:${process.env.PATH}` } })
+      assert.equal(result.status, code, `${answers.at(-1)}: ${result.stdout}${result.stderr}`)
+    }
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('only the named partition of a pull request run on GitHub is left to its own job', () => {
+  const partition = 'extended-123456789abc', on = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'pull_request', AGENTIC_GRAPH_SIBLING_PARTITION: partition }
+  assert.equal(runsInSiblingJob(partition, on), true)
+  for (const change of [{ GITHUB_ACTIONS: undefined }, { GITHUB_EVENT_NAME: 'push' }, { GITHUB_EVENT_NAME: 'merge_group' },
+    { AGENTIC_GRAPH_SIBLING_PARTITION: '' }, { AGENTIC_GRAPH_SIBLING_PARTITION: 'extended-abcdef123456' }]) assert.equal(runsInSiblingJob(partition, { ...on, ...change }), false)
+  for (const name of ['standard', 'all']) assert.equal(runsInSiblingJob(name, { ...on, AGENTIC_GRAPH_SIBLING_PARTITION: name }), false)
 })

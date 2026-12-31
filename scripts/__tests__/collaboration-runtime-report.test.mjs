@@ -378,11 +378,11 @@ test('integration validates local collaboration proof before retaining one artif
     workflowSource,
     /AGENTIC_OS_SOURCE_REVISION: \$\{\{ github\.event\.pull_request\.head\.sha \|\| (?:inputs\.expected_head_sha \|\| )?github\.sha \}\}/,
   )
-  const browserInstallIndex = workflowSource.indexOf('- name: Install Playwright Chromium')
-  assert.ok(browserInstallIndex > workflowSource.indexOf('- name: Install dependencies'))
+  const browserInstallIndex = workflowSource.indexOf(' name: Install Playwright Chromium\n')
+  assert.ok(browserInstallIndex > workflowSource.indexOf(' name: Install dependencies\n'))
   assert.ok(browserInstallIndex < workflowSource.indexOf('- name: Resolve Agentic Canvas OS docs dependency'))
   const browserInstallStep = workflowSource.match(
-    /- name: Install Playwright Chromium(?<step>[\s\S]*?)(?=\n      - name: )/,
+    / name: Install Playwright Chromium\n(?<step>[\s\S]*?)(?=\n      - name: )/,
   )?.groups?.step
   assert.ok(browserInstallStep, 'Playwright install step must remain present')
   assert.match(
