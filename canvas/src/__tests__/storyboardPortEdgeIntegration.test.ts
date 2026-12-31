@@ -397,8 +397,7 @@ export function testStoryboardRichMediaDropCentersPanelOnPointer() {
   const graphActions = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/runtime/useStoryboardWidgetGraphActions.ts'), 'utf8')
   const runtime = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas.runtime.tsx'), 'utf8')
   const pendingOverlayGraph = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/runtime/storyboardWidgetPendingOverlayGraph.ts'), 'utf8')
-  const runtimeScene = ['src/components/StoryboardWidgetCanvas/runtime/useStoryboardWidgetRuntimeScene.ts', 'src/components/StoryboardWidgetCanvas/runtime/useStoryboardWidgetCollectiveSeed.ts']
-    .map(file => readFileSync(resolve(process.cwd(), file), 'utf8')).join('\n')
+  const runtimeScene = ['src/components/StoryboardWidgetCanvas/runtime/useStoryboardWidgetRuntimeScene.ts', 'src/components/StoryboardWidgetCanvas/runtime/useStoryboardWidgetCollectiveSeed.ts'].map(file => readFileSync(resolve(process.cwd(), file), 'utf8')).join('\n')
   const surface = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/runtime/StoryboardWidgetCanvasSurface.tsx'), 'utf8')
   const cardOverlay = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/StoryboardCardOverlayLayer2d.tsx'), 'utf8')
   const cardOwnership = readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/storyboardCardOwnership2d.ts'), 'utf8')
