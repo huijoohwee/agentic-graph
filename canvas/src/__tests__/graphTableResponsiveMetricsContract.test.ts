@@ -45,7 +45,7 @@ export function testGraphDataTableResponsiveMetricsOwnFixedChromeSizes() {
   if (!dateCellEditorText.includes('GRAPH_DATA_TABLE_DATE_PICKER_STYLE') || !fastGridText.includes('GRAPH_DATA_TABLE_GRID_SPACER_STYLE') || !fastGridText.includes('UI_RESPONSIVE_PASSIVE_BASE_LAYER_SURFACE_CLASSNAME')) {
     throw new Error('expected graph-table editor, spacer chrome, and passive base layer to consume shared responsive owners')
   }
-  if (!inspectorText.includes('GRAPH_RECORD_INSPECTOR_ROOT_CLASS_NAME') || !inspectorText.includes('<CanvasEditableKeyTypeValueRow') || inspectorText.includes('grid-cols-[minmax(0,120px)_minmax(0,1fr)]')) {
+  if (!inspectorText.includes('GRAPH_RECORD_INSPECTOR_ROOT_CLASS_NAME') || !inspectorText.includes('<CanvasKeyTypeValueStaticRow') || inspectorText.includes('grid-cols-[minmax(0,120px)_minmax(0,1fr)]')) {
     throw new Error('expected graph-record inspector properties to consume the shared panel field owner')
   }
   if (indexCssText.includes("@import './styles/graph-inspector-responsive.css';") || graphInspectorMetricsText.includes('GRAPH_RECORD_INSPECTOR_DETAIL_GRID_CLASS_NAME')) {

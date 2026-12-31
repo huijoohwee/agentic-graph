@@ -58,3 +58,44 @@ for (const [file, entry] of [['canvas/src/lib/ui/colorValue.ts','agentic-design-
 assert(read('canvas/src/lib/markdown-core/ui/MarkdownPreviewViewer.impl.tsx').includes("from 'agentic-design-system/react/viewer'"))
 assert(read('canvas/src/lib/markdown-core/ui/MarkdownBlockContainerCore.impl.engine.runtime.tsx').includes('<ViewerSurface as={Tag}'))
 assert(!/innerHTML\s*=|textContent\s*=|getMarkdownIt/.test(read('canvas/src/lib/markdown-core/ui/markdownBlockContainerCore.editInitialization.ts')),'activation must not rebuild rendered content')
+
+// Cards and property rows: the Design System draws them once; the app supplies content, state and actions.
+const { widgetCardStyleConflicts } = await import('agentic-design-system/widget-card')
+const listSources = directory => fs.readdirSync(path.join(root, directory), { withFileTypes: true }).flatMap(entry => {
+  const file = `${directory}/${entry.name}`
+  if (entry.isDirectory()) return ['__tests__', 'node_modules'].includes(entry.name) ? [] : listSources(file)
+  return /\.(?:css|js|mjs|ts|tsx)$/u.test(entry.name) ? [[file, read(file)]] : []
+})
+const sources = ['canvas/src', 'grph-shared/src', 'gympgrph/src', 'mcp'].flatMap(listSources)
+const forbid = (what, reason, only = () => true) => {
+  const matches = typeof what === 'function' ? what : source => what.test(source)
+  const found = sources.filter(([file, source]) => only(file) && matches(source)).map(([file]) => file)
+  assert.deepEqual(found, [], reason)
+}
+const isCode = file => !file.endsWith('.css')
+const PROBE_CONTRACT = 'canvas/src/features/agent-ready/probeTreeContract.mjs'
+const CARD_HEADER = 'canvas/src/components/StoryboardWidget/StoryboardWidgetPanelChrome.tsx'
+const CARD_SURFACE = /^canvas\/src\/(?:components\/(?:StoryboardWidget(?:Canvas)?\/|RichMediaPanel|DashboardCanvas\/DashboardWidgetPalette)|features\/toolbar\/(?:WidgetPalette|FloatingPropsPanel)|lib\/cards\/)/u
+
+forbid(source => widgetCardStyleConflicts(source).length > 0, 'Style cards in agentic-design-system/site/widget-card.css; an app stylesheet may set only --agentic-widget-card-padding', file => !isCode(file))
+forbid(/agentic-widget-card/u, 'Use WIDGET_CARD_CLASSES or the parts in agentic-design-system/react/widget-card, not a typed class name', isCode)
+forbid(/(?<!\[)data-kg-rich-media-storyboard-widget-header=/u, `Render StoryboardWidgetPanelChromeHeader; ${CARD_HEADER} is the one header for cards, widgets, media panels and groups`, file => isCode(file) && file !== CARD_HEADER)
+assert(read(CARD_HEADER).includes('<WidgetCardHeader'), 'The app header supplies buttons to the shared WidgetCardHeader')
+assert(read('canvas/src/features/toolbar/WidgetPaletteCardLayoutPreview.tsx').includes('<WidgetCardPreview'), 'The palette shows the shared card drawings')
+forbid(/\b(?:amber|cyan|emerald|fuchsia|indigo|lime|orange|pink|rose|sky|teal|violet)-\d{2,3}\b/u, 'Cards take their colors from Design System tokens', file => CARD_SURFACE.test(file))
+forbid(/--kg-(?:foreground|input-bg|muted-foreground)\b/u, 'Nothing defines this color name; use a --kg-text-* or --agentic-* token')
+forbid(/(['"`])Probe-Tree Card\1|probe-tree-type-[12]/u, `Read probe card names and types from ${PROBE_CONTRACT}`, file => file !== PROBE_CONTRACT)
+forbid(/const \w*KeyTypeValueRow = \(/u, 'Render KeyTypeValueStaticRow directly; a row component created while rendering drops the focus of its input', isCode)
+forbid(/DashboardPrimitive\b[^;\n]*from '@agentic-base/u, 'Import DashboardPrimitive from agentic-design-system/react/dashboard', isCode)
+for (const retired of [
+  'components/StoryboardWidget/widgetSelectionChrome.css',
+  'features/panels/ui/CanvasEditableKeyTypeValueRow.tsx',
+  'features/panels/ui/canvasKeyTypeValueCompatibility.ts',
+  'features/panels/ui/canvasKeyTypeValueRowAdapter.tsx',
+  'features/storyboard-widget-manager/FlowManagerRegistryEditorPrimitives.tsx',
+  'features/storyboard-widget-manager/WidgetRegistryFieldsEditor.tsx',
+  'features/storyboard-widget-manager/WidgetRegistryPortsEditor.tsx',
+  'features/storyboard-widget-manager/WidgetRegistrySchemaMappingsEditor.tsx',
+  'lib/ui/StaticRichMediaPanelTextAnchorOverlay.tsx',
+]) assert(!fs.existsSync(path.join(root, 'canvas/src', retired)), `${retired} was a duplicate; keep its replacement as the one owner`)
+console.log('PASS direct Design System card ownership; one header, slot, palette drawing, probe table and property row')

@@ -426,10 +426,8 @@ export function testRichMediaPanelStoryboardWidgetReusesSharedFloatingToolbarVar
   }
   if (!overlayEditorPanelText.includes('storyboardWidgetSurfaceId={storyboardWidgetSurfaceId}')
     || !overlayEditorPanelText.includes('headerPinned={pinned}')
-    || !overlayEditorPanelText.includes('pinnedInCanvas={pinned}')
     || !overlayEditorText.includes('storyboardWidgetSurfaceId={storyboardWidgetSurfaceId}')
-    || !overlayEditorFormText.includes('storyboardWidgetSurfaceId={storyboardWidgetSurfaceId}')
-    || !overlayEditorFormText.includes('headerPinned={pinnedInCanvas === true}')) {
+    || overlayEditorFormText.includes('<RichMediaPanel')) {
     throw new Error('expected Storyboard Widget RichMediaPanel widget preview to propagate surface id into the shared Rich Media root')
   }
   if (overlayEditorPanelText.includes("richMediaPreview?.kind === 'image' && richMediaPreview.url ? (")) {

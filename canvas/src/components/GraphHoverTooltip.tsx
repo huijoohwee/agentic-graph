@@ -11,6 +11,7 @@ import type { GraphGroup } from '@/components/GraphCanvas/layout/graphGroupsType
 import { deriveGraphGroups } from '@/components/GraphCanvas/layout/graphGroups'
 import { PanelControlButton } from 'agentic-design-system/react/panels'
 import { startPointerDrag } from 'grph-shared/dom/pointerDrag'
+import { RichMediaPanelResizeHandle } from '@/components/RichMediaPanelResizeHandle'
 import { computePanelFrameResizeFromDrag16x9, readRichMediaPanelFrameMetrics } from '@/lib/render/mediaPanelLayout'
 import { buildGraphHoverSemanticKey, buildNodeContent, buildEdgeContent, buildGroupContent } from './GraphHoverTooltip.data'
 
@@ -388,39 +389,7 @@ export function GraphHoverTooltip({ hoverInfo, containerRef, nodes, edges, schem
             </section>
           </section>
           {tooltipPinned ? (
-            <button
-              type="button"
-              aria-label="Resize"
-              data-kg-resize-handle="se"
-              style={{
-                position: 'absolute',
-                right: 0,
-                bottom: 0,
-                width: 22,
-                height: 22,
-                background: 'transparent',
-                cursor: 'nwse-resize',
-                pointerEvents: 'auto',
-                zIndex: 20,
-              }}
-              onPointerDown={handleHoverPanelResizePointerDown}
-            >
-              <span
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  right: 0,
-                  bottom: 0,
-                  width: 10,
-                  height: 10,
-                  borderRadius: 999,
-                  background: 'transparent',
-                  border: '2px solid var(--kg-canvas-accent)',
-                  boxShadow: 'var(--kg-shadow-overlay)',
-                  transition: 'var(--kg-transition-group-resize-dot)',
-                }}
-              />
-            </button>
+            <RichMediaPanelResizeHandle placement="panel" onPointerDown={handleHoverPanelResizePointerDown} />
           ) : null}
         </section>
       )}

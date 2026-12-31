@@ -1,4 +1,5 @@
 import React from 'react'
+import { WIDGET_CARD_CLASSES } from 'agentic-design-system/widget-card'
 import { buildFlowCanvasHeaderPinProps, type FlowCanvasHeaderPinProps } from '@/components/FlowCanvas/flowCanvasRichMediaPanelHeaderToolbar'
 import { WidgetEditorActionsToolbar } from '@/components/StoryboardWidget/WidgetEditorActionsToolbar'
 import { STORYBOARD_WIDGET_PANEL_TITLE_CLASS_NAME, StoryboardWidgetPanelChromeHeader } from '@/components/StoryboardWidget/StoryboardWidgetPanelChrome'
@@ -198,7 +199,6 @@ function StoryboardCardOverlayItem(props: {
               editorClassName={STORYBOARD_WIDGET_PANEL_TITLE_CLASS_NAME}
             />
           </section>}
-          richMediaHeader
           dragHandle={cardMoveEnabled}
           onHeaderPointerDown={cardMoveEnabled ? event => onHeaderPointerDown(event, node) : undefined}
           showFieldToggle={false}
@@ -210,7 +210,7 @@ function StoryboardCardOverlayItem(props: {
           showMinimizeToggle={false}
         />
         <section
-          className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(6.25rem,36%)] gap-2 p-[var(--kg-media-panel-padding,6px)]"
+          className={WIDGET_CARD_CLASSES.body} data-columns="split"
           aria-label={`${card.title} storyboard card body`}
           data-kg-rich-media-storyboard-widget-body="1"
           data-kg-widget-body="1"

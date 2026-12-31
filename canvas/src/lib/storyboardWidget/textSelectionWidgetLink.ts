@@ -95,7 +95,7 @@ function resolveTextSelectionWidgetTargetFieldId(
     || properties.typeLabel
     || '',
   ).trim().toLowerCase()
-  return cardType.includes('probe-tree') || properties.probeTreeMultiSelect === true
+  return cardType.includes('probe-tree')
     ? 'summary'
     : 'prompt'
 }

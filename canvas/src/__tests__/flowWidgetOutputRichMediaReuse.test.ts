@@ -302,41 +302,6 @@ export function testWidgetEditorUsesMergedDataflowRegistry() {
   }
 }
 
-export function testFloatingPropsPanelUsesMergedDataflowRegistry() {
-  const floatingPropsPanelPath = resolve(process.cwd(), 'src', 'features', 'toolbar', 'FloatingPropsPanel.tsx')
-  const text = readFileSync(floatingPropsPanelPath, 'utf8')
-
-  if (!text.includes('effectiveWidgetRegistry')) {
-    throw new Error('expected FloatingPropsPanel widget palette to reuse the store effective widget registry SSOT')
-  }
-  if (text.includes('buildDataflowWidgetRegistry')) {
-    throw new Error('expected FloatingPropsPanel to avoid rebuilding a duplicate merged widget registry locally')
-  }
-  if (!text.includes('filter(isPropsPanelWidgetPaletteEntry)')) {
-    throw new Error('expected FloatingPropsPanel widget palette to filter entries through the shared neutral palette helper')
-  }
-  if (!text.includes('<WidgetPalette entries={widgetPaletteEntries} dragEnabled={widgetDragEnabled} />')
-    || !text.includes('data-kg-props-panel-surface="widget-palette"')) {
-    throw new Error('expected FloatingPropsPanel to stay a shared WidgetPalette host instead of re-owning local controls')
-  }
-  for (const staleSnippet of [
-    'useFloatingPropsPanelModel',
-    'NODE_MEDIA_KINDS',
-    'CollapsibleSection',
-    'PanelRangeInput',
-    'PanelSelect',
-    'PanelTextInput',
-    'Add Media Node',
-    'Update Media',
-    'Anti-line strength',
-    'Strong spread preset',
-  ]) {
-    if (text.includes(staleSnippet)) {
-      throw new Error(`expected FloatingPropsPanel palette-only surface to omit stale local-control snippet: ${staleSnippet}`)
-    }
-  }
-}
-
 export function testRichMediaPanelMarkdownPreviewDisablesGlobalTokenStoreSync() {
   const richMediaPanelPaths = ['RichMediaPanelTextSurface.tsx', 'RichMediaPanelWorkspaceViewerSurface.tsx', 'useRichMediaPanelSurfaceState.ts', 'useRichMediaPanelMediaState.ts'].map(fileName => resolve(process.cwd(), 'src', 'components', fileName))
   const markdownPreviewPath = resolve(process.cwd(), 'src', 'features', 'markdown', 'ui', 'MarkdownPreview.tsx')

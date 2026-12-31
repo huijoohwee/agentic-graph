@@ -1,3 +1,4 @@
+import { PROBE_TREE_CARD_LABEL } from '@/features/agent-ready/probeTreeContract.mjs'
 import { readGraphNodeProperties } from '@/lib/cards/graphNodeCardFields'
 import { readGraphEdgeEndpoints } from '@/lib/graph/edgeEndpoints'
 import { unwrapGraphCellValue } from '@/lib/graph/nodeProperties'
@@ -6,9 +7,9 @@ import { bumpStoryboardWidgetDraftGraphDataRevision } from '@/lib/storyboardWidg
 
 const readString = (value: unknown): string => String(unwrapGraphCellValue(value) ?? '').trim()
 
-const isProbeTreeBranchNode = (node: GraphNode): boolean => {
+export const isProbeTreeBranchNode = (node: GraphNode): boolean => {
   const properties = readGraphNodeProperties(node)
-  return readString(properties.cardTypeLabel) === 'Probe-Tree Card'
+  return readString(properties.cardTypeLabel) === PROBE_TREE_CARD_LABEL
     || readString(properties.probeTreeCandidateKey).length > 0
     || readString(properties.probeTreeResponseMode).length > 0
 }

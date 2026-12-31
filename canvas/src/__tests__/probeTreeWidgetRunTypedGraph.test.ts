@@ -1,5 +1,5 @@
-import { buildProbeTreeCardFromGraphNode } from '@/components/StoryboardCanvas/storyboardProbeTreeInvocationAction'
-import { runStoryboardWidgetProbeTreeInvocation } from '@/components/StoryboardWidgetCanvas/runtime/storyboardWidgetWorkflowProbeTreeRun'
+import { buildStoryboardBoardModel } from '@/components/StoryboardCanvas/storyboardModel'
+import { normalizeStoryboardWidgetProbeTreeOutputLayout } from '@/components/StoryboardWidgetCanvas/runtime/storyboardWidgetProbeTreeLayout'
 import { createStoryboardWidgetWorkflowNodeRunner } from '@/components/StoryboardWidgetCanvas/runtime/storyboardWidgetWorkflowRunAction'
 import { syncActiveMarkdownDocumentTextFromParsedGraph } from '@/hooks/store/graph-data-slice/graphDataFrontmatterFlowSync'
 import { tryParseMarkdownFrontmatterFlowGraph } from '@/features/parsers/markdownFrontmatterFlowGraph'
@@ -205,41 +205,23 @@ export async function testProbeTreeWidgetRunResolvesTypedFrontmatterNodeIdentity
     throw new Error(`expected the shared Run dispatcher to resolve typed frontmatter identity n1, got ${JSON.stringify(resolvedRunTarget)}`)
   }
 
-  const projectedCard = buildProbeTreeCardFromGraphNode(typedNode)
-  if (projectedCard.id !== 'n1' || projectedCard.title !== 'Widget Card') {
-    throw new Error(`expected typed frontmatter identity to normalize before Probe-Tree materialization, got ${JSON.stringify(projectedCard)}`)
+  const projectedCard = buildStoryboardBoardModel({ graphData: resolvedRunTarget.graphForRun, graphRevision: 0 })
+    .lanes.flatMap(lane => lane.cards).find(card => card.id === 'n1')
+  if (projectedCard?.title !== 'Widget Card') {
+    throw new Error(`expected typed frontmatter identity to reach the board before a Probe-Tree run, got ${JSON.stringify(projectedCard)}`)
   }
 
-  let committedGraph: GraphData | null = null
-  let publishedBaseGraph: GraphData | null | undefined
-  let publishedLedgerConnection = false
-  const result = runStoryboardWidgetProbeTreeInvocation({
-    graphForRun: resolvedRunTarget.graphForRun,
-    nodeIds: ['n1'],
-    fallbackNode: resolvedRunTarget.node,
-    onMaterialized: () => undefined,
-    publishOutput: output => {
-      committedGraph = output.baseGraphData || null
-      publishedBaseGraph = output.baseGraphData
-      publishedLedgerConnection = output.connectCreatedOutputToAnchor === true
-      return committedGraph
-    },
-  })
-  const resultGraph = result?.graphData || null
-  const branchNodes = (resultGraph?.nodes || []).filter(node => node.properties.cardTypeLabel === 'Probe-Tree Card')
-  const candidateEdges = (resultGraph?.edges || []).filter(edge => edge.source === 'n1' && edge.label === 'candidateOption')
+  const resultGraph = normalizeStoryboardWidgetProbeTreeOutputLayout({ graphData: resolvedRunTarget.graphForRun, threadRootId: 'n1' })!
+  const branchNodes = resultGraph.nodes.filter(node => node.properties.cardTypeLabel === 'Probe-Tree Card')
+  const candidateEdges = resultGraph.edges.filter(edge => edge.source === 'n1' && edge.label === 'candidateOption')
   if (
-    result?.changed
-    || !committedGraph
-    || publishedBaseGraph !== resultGraph
-    || !publishedLedgerConnection
-    || branchNodes.length !== 3
+    branchNodes.length !== 3
     || candidateEdges.length !== 3
     || branchNodes.some(node => node.properties.parentNodeId !== 'n1')
   ) {
-    throw new Error(`expected typed frontmatter Widget Card Run to publish one visible Probe-Tree branch set and connected ledger, got ${JSON.stringify({ result, committedGraph, publishedBaseGraph, publishedLedgerConnection, branchNodes, candidateEdges })}`)
+    throw new Error(`expected a typed frontmatter Widget Card to keep one visible Probe-Tree branch set, got ${JSON.stringify(resultGraph)}`)
   }
-  if (!isStoryboardWidgetProbeTreeLineageOnlyRootNode(resultGraph!, typedNode) || branchNodes.some(node => isStoryboardWidgetProbeTreeLineageOnlyRootNode(resultGraph!, node))) {
+  if (!isStoryboardWidgetProbeTreeLineageOnlyRootNode(resultGraph, typedNode) || branchNodes.some(node => isStoryboardWidgetProbeTreeLineageOnlyRootNode(resultGraph, node))) {
     throw new Error('expected Run All to treat only the superseded Probe-Tree root as lineage while each selected child owns its continuation')
   }
   // Mirror the live rerun: toolbar materialization already created the branch

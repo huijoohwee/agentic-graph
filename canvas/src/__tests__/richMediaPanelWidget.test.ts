@@ -491,7 +491,7 @@ export function testRichMediaPanelInlineSrcDocUsesUnframedSharedSurface() {
     || !mediaSurfaceSelectionText.includes('const claimSurfaceEvent = (event: MediaPreviewSurfaceSelectionEvent) => {')
     || !mediaSurfaceSelectionText.includes('claimPointerDown?: boolean') || !mediaSurfaceSelectionText.includes('const claimPointerDown = args.claimPointerDown !== false')
     || !mediaSurfaceSelectionText.includes('selectableSurface?: boolean') || !mediaSurfaceSelectionText.includes('const selectableSurface = args.selectableSurface !== false')
-    || !mediaSurfaceSelectionText.includes('const claimPointerSurfaceEvent = (event: MediaPreviewSurfaceSelectionEvent) => {') || !mediaSurfaceSelectionText.includes('onPointerDownCapture: claimPointerSurfaceEvent') || !mediaSurfaceSelectionText.includes('onMouseDownCapture: claimPointerSurfaceEvent')
+    || !mediaSurfaceSelectionText.includes('const claimPointerSurfaceEvent = (event: MediaPreviewSurfaceSelectionEvent) => {') || !mediaSurfaceSelectionText.includes("onPointerDownCapture: args.selectionPhase === 'click' ? undefined : claimPointerSurfaceEvent") || !mediaSurfaceSelectionText.includes("onMouseDownCapture: args.selectionPhase === 'click' ? undefined : claimPointerSurfaceEvent")
     || !mediaSurfaceSelectionText.includes('onClickCapture: claimSurfaceClick')
     || !mediaSurfaceSelectionText.includes('event.preventDefault()')
     || !mediaSurfaceSelectionText.includes('event.stopPropagation()')
@@ -606,13 +606,16 @@ export function testRichMediaPanelInlineSrcDocUsesUnframedSharedSurface() {
   if (!componentText.includes("'data-kg-rich-media-frame-mode': useSurfaceFrame ? 'surface' : undefined")) {
     throw new Error('expected RichMediaPanel unframed surface mode to be observable on the shared root')
   }
-  if (!widgetPanelText.includes('frameMode="surface"') || !widgetFormText.includes('frameMode="surface"')) {
+  if (!widgetPanelText.includes('frameMode="surface"')) {
     throw new Error('expected FloatingEditor Rich Media Panel bodies to reuse the shared unframed surface mode')
   }
-  if (!widgetPanelText.includes('storyboardWidgetInteractionMode={true}') || !widgetFormText.includes('storyboardWidgetInteractionMode={true}')) {
+  if (widgetFormText.includes('<RichMediaPanel')) {
+    throw new Error('expected the widget panel to be the only place the editor mounts a Rich Media Panel')
+  }
+  if (!widgetPanelText.includes('storyboardWidgetInteractionMode={true}')) {
     throw new Error('expected FloatingEditor Rich Media Panel bodies to enter Storyboard Widget layout mode from the first render')
   }
-  if (!widgetPanelText.includes('storyboardWidgetFrontmatterDocumentMode={isFrontmatterFlow}') || !widgetFormText.includes('storyboardWidgetFrontmatterDocumentMode={isFrontmatterFlow}')) {
+  if (!widgetPanelText.includes('storyboardWidgetFrontmatterDocumentMode={isFrontmatterFlow}')) {
     throw new Error('expected FloatingEditor Rich Media Panel bodies to receive frontmatter document mode from the Storyboard Widget owner instead of store hydration')
   }
   if (!widgetPanelText.includes('resizeHandlePlacement="external"') || !widgetPanelText.includes('<RichMediaPanelResizeHandle placement="panel"')) {
@@ -632,21 +635,6 @@ export function testRichMediaPanelInlineSrcDocUsesUnframedSharedSurface() {
   }
   if (!widgetPanelText.includes('onInlineContentSize={handleRichMediaContentSize}')) {
     throw new Error('expected FloatingEditor Chart Panel to auto-fit measured inline rich media content at the panel chrome')
-  }
-  if (!widgetFormText.includes('data-kg-rich-media-scroll-owner="panel"') || !widgetFormText.includes('scrollOwner="panel"')) {
-    throw new Error('expected Rich Media Panel form preview to reuse the shared panel-owned scroll surface')
-  }
-  if (!widgetFormText.includes('data-kg-media-scroll-surface="1"') || !widgetFormText.includes('overflow-y-auto overflow-x-hidden')) {
-    throw new Error('expected Rich Media Panel form preview scroll chrome to allow vertical scrolling only')
-  }
-  if (!widgetFormText.includes("pointerEvents: 'auto'")) {
-    throw new Error('expected Rich Media Panel form preview scroll chrome to stay pointer-targetable while the widget shell passes canvas input through')
-  }
-  if (!widgetFormText.includes('RICH_MEDIA_PANEL_DEFAULT_VIEW_SIZE') || widgetFormText.includes('{ width: 280, height: 180 }')) {
-    throw new Error('expected Rich Media Panel form preview fallback sizing to reuse the shared default size')
-  }
-  if (!widgetFormText.includes('onInlineContentSize={handleRichMediaContentSize}')) {
-    throw new Error('expected Rich Media Panel form preview to auto-fit measured inline rich media content at the panel chrome')
   }
   if (!srcDocText.includes('body>:is(main,section,article):first-child') || !srcDocText.includes('[data-kg-rich-media-markdown-srcdoc="1"] img{display:block;width:100%;height:auto;object-fit:contain}')) {
     throw new Error('expected shared Rich Media Panel srcdoc reset to flatten semantic frames and scale Markdown images with the responsive viewport')

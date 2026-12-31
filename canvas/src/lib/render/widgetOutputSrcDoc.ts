@@ -7,6 +7,7 @@ import {
   RICH_MEDIA_PANEL_SRCDOC_SCROLL_OWNER_ATTR,
   RICH_MEDIA_PANEL_SRCDOC_SIZE_MODE_ATTR,
   RICH_MEDIA_PANEL_SRCDOC_SIZE_MODE_VIEWPORT,
+  richMediaPanelDocumentColor,
 } from '@/lib/render/richMediaPanelSrcDoc'
 import {
   enhanceWebsiteCrawlTableRenderedMarkdownHtml,
@@ -48,6 +49,7 @@ export function buildTextWidgetOutputSrcDoc(args: {
     : ''
   const html = buildMarkdownHtmlViewerDocument({
     title,
+    color: richMediaPanelDocumentColor,
     bodyHtml: `<section data-kg-rich-media-markdown-srcdoc="1"${websiteCrawlTable ? ' data-kg-website-crawl-table-panel="1"' : ''}${scrollOwnerAttrs}>${markdownHtml}</section>`,
   })
   textWidgetOutputSrcDocCache.set(cacheKey, html)

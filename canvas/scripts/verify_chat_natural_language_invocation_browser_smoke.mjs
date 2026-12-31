@@ -467,9 +467,9 @@ async function main() {
       `[data-node-id="${PROJECTED_NODE_ID}"] [data-kg-probe-tree-type="2"]`,
     ).first()
     await projectedTypeTwo.waitFor({ state: 'visible', timeout: 60_000 })
-    const firstOption = page.getByRole('checkbox', { name: `Select option 1 for ${PROJECTED_NODE_ID}` })
-    const secondOption = page.getByRole('checkbox', { name: `Select option 2 for ${PROJECTED_NODE_ID}` })
-    const otherOption = page.getByRole('checkbox', { name: `Select Other for ${PROJECTED_NODE_ID}` })
+    const firstOption = projectedTypeTwo.getByRole('checkbox', { name: /^1\. / })
+    const secondOption = projectedTypeTwo.getByRole('checkbox', { name: /^2\. / })
+    const otherOption = projectedTypeTwo.getByRole('checkbox', { name: 'Other', exact: true })
     await firstOption.waitFor({ state: 'visible', timeout: 30_000 })
     assert.equal(await firstOption.isChecked(), false)
     assert.equal(await secondOption.isChecked(), false)

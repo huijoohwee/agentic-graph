@@ -332,12 +332,6 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-margin-block-start') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-padding-inline') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-padding-block') ||
-    !responsiveToolbarCssText.includes('.kg-flow-manager-registry-item') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-item-padding') ||
-    !responsiveToolbarCssText.includes('.kg-flow-manager-registry-item-header') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-item-header-gap') ||
-    !responsiveToolbarCssText.includes('.kg-flow-manager-registry-item-grid') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-item-grid-gap') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-spec-editor') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-spec-editor-margin-block-start') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-spec-editor-padding-inline')
@@ -438,15 +432,11 @@ export function assertPhase2(fixture: SourceFixture) {
 
   if (
     ![
-      floatingPropsPanelText,
-      designTokensPanelText,
       designDomTreePanelText,
       designLayersPanelText,
       designDomInspectPanelText,
     ].every(text => text.includes('UI_RESPONSIVE_FLOATING_PANEL_SUBPANEL_CLASSNAME')) ||
     [
-      floatingPropsPanelText,
-      designTokensPanelText,
       designDomTreePanelText,
       designLayersPanelText,
       designDomInspectPanelText,

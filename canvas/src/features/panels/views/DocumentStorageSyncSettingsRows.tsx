@@ -211,9 +211,6 @@ export function DocumentStorageSyncSettingsRows() {
     }
   }, [checkConnection, durablePersistence, pushUiToast, syncing])
 
-  const KeyTypeValueRow = (
-    props: Omit<React.ComponentProps<typeof KeyTypeValueStaticRow>, 'textSizeClassName' | 'fontClassName' | 'densityClassName' | 'activeClassName'>,
-  ) => <KeyTypeValueStaticRow {...staticRowProps} {...props} />
   const actionClassName = getUiSectionActionClassName('primary')
   const activeActionClassName = `App-toolbar__btn text-xs ${uiToolbarToggleActiveClassName}`
   const modeStatus = !cloudEnabled
@@ -234,7 +231,7 @@ export function DocumentStorageSyncSettingsRows() {
   return (
     <>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={ROW_ANCHORS.mode}
           dataKgAnchor={ROW_ANCHORS.mode}
           keyNode="Storage mode"
@@ -254,7 +251,7 @@ export function DocumentStorageSyncSettingsRows() {
         />
       </li>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={ROW_ANCHORS.status}
           dataKgAnchor={ROW_ANCHORS.status}
           keyNode="Cloud connection"
@@ -276,7 +273,7 @@ export function DocumentStorageSyncSettingsRows() {
         />
       </li>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={ROW_ANCHORS.fallback}
           dataKgAnchor={ROW_ANCHORS.fallback}
           keyNode="Offline fallback"
@@ -295,7 +292,7 @@ export function DocumentStorageSyncSettingsRows() {
         />
       </li>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={ROW_ANCHORS.actions}
           dataKgAnchor={ROW_ANCHORS.actions}
           keyNode="Sync actions"
@@ -315,7 +312,7 @@ export function DocumentStorageSyncSettingsRows() {
         />
       </li>
       <li>
-        <KeyTypeValueRow
+        <KeyTypeValueStaticRow {...staticRowProps}
           id={buildSettingsRowAnchorId('document-storage-sync-row', 'transfers')}
           keyNode="Transfer files / folders"
           typeNode={<FolderOpen className="h-4 w-4" aria-hidden="true" />}

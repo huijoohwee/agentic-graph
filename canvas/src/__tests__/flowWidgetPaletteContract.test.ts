@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { ensureDefaultWidgetRegistryEntries } from '@/hooks/store/storyboardWidgetManagerSlice'
 import { buildStoryboardBoardModel } from '@/components/StoryboardCanvas/storyboardModel'
 import { isStoryboardFixedCardOwnedNode } from '@/components/StoryboardWidgetCanvas/storyboardCardOwnership2d'
+import { buildStoryboardCardTextModel } from '@/components/StoryboardWidgetCanvas/storyboardCardTextModel'
 import {
   getWidgetRegistryEntryLabel,
   isPropsPanelWidgetPaletteEntry,
@@ -18,6 +19,7 @@ import {
 import { listWidgetPaletteLayoutVariants } from '@/features/toolbar/widgetPaletteLayoutVariants'
 import { readResolvedStoryboardWidgetDropTransform } from '@/components/StoryboardWidgetCanvas/storyboardWidgetCanvasShared'
 import { useGraphStore } from '@/hooks/useGraphStore'
+import type { GraphNode } from '@/lib/graph/types'
 
 export function testFlowWidgetPaletteConsolidatesMediaWidgetsIntoRichMediaPanel() {
   const paletteText = readFileSync(resolve(process.cwd(), 'src/features/toolbar/WidgetPalette.tsx'), 'utf8')
@@ -87,16 +89,11 @@ export function testFlowWidgetPaletteConsolidatesMediaWidgetsIntoRichMediaPanel(
     throw new Error('expected widget palette entries to render card layouts instead of registry metadata descriptions')
   }
   for (const snippet of [
-    "from 'agentic-design-system/react/panels'",
-    '<CollectionCardPreview',
+    "from 'agentic-design-system/react/widget-card'",
+    '<WidgetCardPreview',
+    'layout={variant.layout}',
     "'data-kg-widget-palette-layout': variant.id",
     "'data-kg-widget-palette-aspect-ratio': variant.aspectRatio",
-    "data-kg-widget-palette-layout-slot={props.output ? 'output' : 'media'}",
-    "props.output ? 'Add output'",
-    '<RichMediaLayout />',
-    '<VideoLayout />',
-    '<FlowEditorLayout />',
-    '<MultiSelectCardLayout />',
   ]) {
     if (!palettePreviewText.includes(snippet)) throw new Error(`expected widget palette layout preview snippet: ${snippet}`)
   }
@@ -171,9 +168,9 @@ export function testFlowWidgetPaletteConsolidatesMediaWidgetsIntoRichMediaPanel(
     throw new Error(`expected stable Type 0/Type 1/Type 2/Deliverables layout identities, got ${layoutVariants.map(variant => variant.id).join(', ')}`)
   }
   const sharedCardLayouts = layoutVariants.slice(0, WIDGET_CARD_LAYOUT_VARIANT_DESCRIPTORS.length)
-    .map(variant => ({ id: variant.id, label: variant.label, layoutKind: variant.layoutKind }))
+    .map(variant => ({ id: variant.id, label: variant.label, layout: variant.layout }))
   const sharedCardDescriptors = WIDGET_CARD_LAYOUT_VARIANT_DESCRIPTORS
-    .map(descriptor => ({ id: descriptor.id, label: descriptor.label, layoutKind: descriptor.layoutKind }))
+    .map(descriptor => ({ id: descriptor.id, label: descriptor.label, layout: descriptor.layout }))
   if (JSON.stringify(sharedCardLayouts) !== JSON.stringify(sharedCardDescriptors)) {
     throw new Error(`expected Props Panel palette to reuse shared Widget Card descriptors, got ${JSON.stringify(sharedCardLayouts)}`)
   }
@@ -196,7 +193,7 @@ export function testFlowWidgetPaletteConsolidatesMediaWidgetsIntoRichMediaPanel(
   }
   const customFlowVariant = listWidgetPaletteLayoutVariants([...seededPalette, customFlowEntry], '16:9')
     .find(variant => variant.entry.id === customFlowEntry.id)
-  if (customFlowVariant?.label !== 'CustomFlowEditor' || customFlowVariant.layoutKind !== 'flow-editor') {
+  if (customFlowVariant?.label !== 'CustomFlowEditor' || customFlowVariant.layout !== 'flow') {
     throw new Error(`expected the palette traversal to retain custom enabled flow editors, got ${JSON.stringify(customFlowVariant)}`)
   }
   const legacyWidgetAlias: typeof seededPalette[number] = {
@@ -241,6 +238,18 @@ export function testFlowWidgetPaletteConsolidatesMediaWidgetsIntoRichMediaPanel(
     || !String(deliverablesSeed.properties.prompt || '').includes('/investment-research-agent')
     || !String(deliverablesSeed.properties.prompt || '').includes('XLSX companion workbook')) {
     throw new Error(`expected Deliverables Widget Card to seed the typed MCP-backed two-output route, got ${JSON.stringify(deliverablesSeed)}`)
+  }
+  // The palette picture is a promise: a dropped card must show the slots its picture shows.
+  for (const descriptor of WIDGET_CARD_LAYOUT_VARIANT_DESCRIPTORS) {
+    const seed = buildWidgetCardLayoutSeed(descriptor.id)
+    const node: GraphNode = { id: 'dropped', type: textWidgetEntry.nodeTypeId, label: seed?.label || descriptor.label, properties: (seed?.properties || { output: '' }) as GraphNode['properties'] }
+    const card = buildStoryboardBoardModel({ graphData: { type: 'Graph', nodes: [node], edges: [] }, graphRevision: 0, widgetRegistry: seededPalette })
+      .lanes.flatMap(lane => lane.cards)[0]
+    const model = buildStoryboardCardTextModel(card)
+    const slots = card.probeTreeMultiSelect ? 'choices' : model.secondaryEditable ? 'probe' : 'card'
+    if (slots !== descriptor.layout) {
+      throw new Error(`expected ${descriptor.label} to be drawn as ${slots}, the layout its dropped card shows, got ${descriptor.layout}`)
+    }
   }
   const droppedTextWidgetNode = {
     id: 'dropped-text-widget',

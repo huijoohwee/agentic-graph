@@ -37,10 +37,10 @@ function readRichMediaPanelSourceBundle(): string {
 export function testRichMediaPanelUsesSectionBodyResizeHandleSsot() {
   const p = resolve(process.cwd(), 'src', 'components', 'StoryboardWidget', 'WidgetEditorPanel.tsx')
   const text = readFileSync(p, 'utf8')
-  if (text.includes('<article\n          data-kg-widget-body="1"')) {
+  if (/<article\s+data-kg-widget-body="1"/.test(text)) {
     throw new Error('expected Rich Media Panel widget body SSOT to forbid article render surfaces')
   }
-  if (!text.includes('<section\n          data-kg-widget-body="1"')) {
+  if (!/<section\s+data-kg-widget-body="1"/.test(text)) {
     throw new Error('expected Rich Media Panel widget body SSOT to use a semantic section render surface')
   }
   if (!text.includes('data-kg-rich-media-render-surface="1"')) {
@@ -92,15 +92,8 @@ export function testSharedRichMediaPanelUsesRootFrameAsResizeSurfaceSsot() {
     || !surfaceStateText.includes('selected: props.selected === true')) {
     throw new Error('expected shared Rich Media Panel root to reuse Storyboard Widget panel shell classes for optional chrome')
   }
-  for (const snippet of [
-    "flex: '1 1 0%'",
-    'minHeight: 0',
-    "overflow: 'hidden'",
-    "padding: 'var(--kg-media-panel-padding, 6px)'",
-  ]) {
-    if (!surfaceStateText.includes(snippet)) {
-      throw new Error(`expected shared Rich Media Panel chrome body to stay responsive inside the 16:9 frame: ${snippet}`)
-    }
+  if (!shellText.includes('${WIDGET_CARD_CLASSES.body} relative overflow-hidden') || surfaceStateText.includes('chromeBodySurfaceStyle')) {
+    throw new Error('expected shared Rich Media Panel chrome body to take its size and inset from the shared card')
   }
 }
 
@@ -143,17 +136,12 @@ export function testRichMediaPanelStoryboardWidgetChromeMaintainsContentAspectAc
 
   const chromePath = resolve(process.cwd(), 'src', 'components', 'StoryboardWidget', 'StoryboardWidgetPanelChrome.tsx')
   const chromeText = readFileSync(chromePath, 'utf8')
-  for (const snippet of [
-    "height: 'var(--kg-media-panel-header-h, 28px)'",
-    "flex: '0 0 var(--kg-media-panel-header-h, 28px)'",
-    'STORYBOARD_WIDGET_PANEL_TITLE_CLASS_NAME',
-    'text-[12px] font-semibold leading-4',
-    'richMediaActionStyle',
-    'richMediaIconStyle',
-  ]) {
-    if (!chromeText.includes(snippet)) {
-      throw new Error(`expected Storyboard Widget rich-media chrome header to bind layout to shared media-panel sizing variable: ${snippet}`)
-    }
+  for (const snippet of ['<WidgetCardHeader', 'STORYBOARD_WIDGET_PANEL_TITLE_CLASS_NAME = WIDGET_CARD_CLASSES.title']) {
+    if (!chromeText.includes(snippet)) throw new Error(`expected every Storyboard card header to be the shared card header: ${snippet}`)
+  }
+  const cardCss = readFileSync(resolve(process.cwd(), '../node_modules/agentic-design-system/site/widget-card.css'), 'utf8')
+  if (!/\.agentic-widget-card-header \{[^}]*block-size: var\(--agentic-row-height\)/.test(cardCss)) {
+    throw new Error('expected the card header to draw the height that the panel layout measures')
   }
 
   const flowCanvasOverlayPath = resolve(process.cwd(), 'src', 'components', 'FlowCanvas', 'FlowCanvasMediaOverlays.tsx')
@@ -171,7 +159,7 @@ export function testRichMediaPanelStoryboardWidgetChromeMaintainsContentAspectAc
   }
   for (const snippet of [
     'readRichMediaPanelFrameMetrics',
-    '--kg-media-panel-header-h',
+    '--agentic-row-height',
     '--kg-media-panel-padding',
     '--kg-media-panel-border-w',
   ]) {
@@ -291,10 +279,11 @@ export function testRichMediaPanelResizeDragMaintainsContentAspectFromSharedMath
   const storyboardWidgetPanelText = readFileSync(storyboardWidgetPanelPath, 'utf8')
   for (const snippet of [
     'width: showRichMediaPanelBody ? `${richMediaPanelViewSize.width}px` : undefined',
-    'height: minimized ? undefined : (showRichMediaPanelBody ? `${richMediaPanelViewSize.height}px` : WIDGET_BASE_SIZE.height)',
+    'height: minimized || constrainRichMedia ? undefined : (showRichMediaPanelBody ? `${richMediaPanelViewSize.height}px` : WIDGET_BASE_SIZE.height)',
     'opacity: showRichMediaPanelBody ? 1 : (Number.isFinite(uiPanelOpacity) ? uiPanelOpacity : 1)',
     "width: '100%'",
-    "flex: '1 1 0%'",
+    '<section className={WIDGET_CARD_CLASSES.body}>',
+    '<section className={WIDGET_CARD_CLASSES.slot} data-slot="media">',
     "pointerEvents: 'auto'",
     'srcDoc={richMediaPreview?.srcDoc}',
     'style={PANEL_FRAME_EMBEDDED_SURFACE_STYLE}',
@@ -358,8 +347,8 @@ export function testRichMediaPanelResizeDragMaintainsContentAspectFromSharedMath
     || !mediaSurfaceSelectionText.includes('const claimSurfaceEvent = (event: MediaPreviewSurfaceSelectionEvent) => {')
     || !mediaSurfaceSelectionText.includes('const claimPointerSurfaceEvent = (event: MediaPreviewSurfaceSelectionEvent) => {')
     || !mediaSurfaceSelectionText.includes('if (claimPointerDown) claimSurfaceEvent(event)')
-    || !mediaSurfaceSelectionText.includes('onPointerDownCapture: claimPointerSurfaceEvent')
-    || !mediaSurfaceSelectionText.includes('onMouseDownCapture: claimPointerSurfaceEvent')
+    || !mediaSurfaceSelectionText.includes("onPointerDownCapture: args.selectionPhase === 'click' ? undefined : claimPointerSurfaceEvent")
+    || !mediaSurfaceSelectionText.includes("onMouseDownCapture: args.selectionPhase === 'click' ? undefined : claimPointerSurfaceEvent")
     || !mediaSurfaceSelectionText.includes('onClickCapture: claimSurfaceClick')
     || !mediaSurfaceSelectionText.includes('event.preventDefault()')
     || !mediaSurfaceSelectionText.includes('event.stopPropagation()')) {
@@ -429,13 +418,14 @@ export function testMarkdownDesignRichMediaPanelsReuseSharedAspectFrameSizing() 
   }
 
   const markdownOverlayPath = resolve(process.cwd(), 'src', 'lib', 'markdown-edgeless', 'MarkdownDesignOverlay.impl.tsx')
-  const markdownOverlayText = readFileSync(markdownOverlayPath, 'utf8')
+  const markdownProjectionPath = resolve(process.cwd(), 'src', 'features', 'markdown-edgeless', 'markdownPanelProjection.ts')
+  const markdownOverlayText = [markdownOverlayPath, markdownProjectionPath].map(file => readFileSync(file, 'utf8')).join('\n')
   for (const snippet of [
     'computePanelFrameSizeFromDensityWidth16x9',
     'resolveMarkdownPanelBlockAspectSize',
-    'const panelSize = resolveMarkdownPanelBlockAspectSize(b, getDensity())',
-    'b.x + panelSize.w / 2',
-    'b.y + panelSize.h / 2',
+    'const size = resolveMarkdownPanelBlockAspectSize(block, args.density)',
+    'block.x + size.w / 2',
+    'block.y + size.h / 2',
   ]) {
     if (!markdownOverlayText.includes(snippet)) {
       throw new Error(`expected Markdown Design rich-media panels to reuse shared 16:9 aspect frame sizing: ${snippet}`)

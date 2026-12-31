@@ -1,4 +1,3 @@
-import { materializeProbeTreeBranchCardsFromGraphNode, type ProbeTreeBranchCardMaterializationResult } from '@/components/StoryboardCanvas/storyboardProbeTreeInvocationAction'
 import {
   STORYBOARD_ACTION_PROPERTY_KEYS,
   STORYBOARD_OUTPUT_PROPERTY_KEYS,
@@ -26,10 +25,8 @@ import {
 } from '@/features/agent-ready/probeTreeContract.mjs'
 import { invokeProbeTreeMcpBridge } from '@/features/agent-ready/probeTreeMcpClient'
 import type { ProbeTreeMcpBridgeSuccess } from '@/features/agent-ready/probeTreeMcpBridgeContract'
-import { buildRichMediaTextMarkdownDocument } from '@/features/rich-media/richMediaTextMarkdownContract.mjs'
 import {
   readGraphNodeCanonicalTextProperty,
-  readGraphNodeCardTitle,
   readGraphNodeProperties,
 } from '@/lib/cards/graphNodeCardFields'
 import { unwrapGraphCellValue } from '@/lib/graph/nodeProperties'
@@ -61,7 +58,6 @@ const PROBE_TREE_INVOCATION_TOKENS = new Set<string>(
   AGENTIC_OS_PROBE_TREE_INVOCATION_TOKENS.map(token => token.toLowerCase()),
 )
 const PROBE_TREE_RICH_MEDIA_PANEL_LABEL = 'Probe-Tree Branches'
-const PROBE_TREE_GRAPH_PROJECTION_MODEL = 'agentic-graph-probe-tree-graph-projection'
 const PROBE_TREE_PROVIDER_MAX_ATTEMPTS = 3
 
 const readGraphIdentity = (value: unknown): string => String(unwrapGraphCellValue(value) ?? '').trim()
@@ -70,10 +66,6 @@ const readProbeTreeDepth = (properties: Record<string, unknown>): number => {
   const value = Number(unwrapGraphCellValue(properties.probeTreeDepth))
   if (!Number.isFinite(value)) return 0
   return Math.max(0, Math.min(PROBE_TREE_DEFAULTS.maxDepth, Math.floor(value)))
-}
-
-export type StoryboardWidgetProbeTreeMaterializationResult = ProbeTreeBranchCardMaterializationResult & {
-  invocationToken: string
 }
 
 export function resolveStoryboardWidgetProbeTreeInvocationToken(prompt: string): string {
@@ -121,95 +113,6 @@ export function readStoryboardWidgetProbeTreeInvocationText(node: GraphNode): st
     ? [output, summary, prompt, action]
     : [prompt, summary, output, action]
   ).filter(Boolean).join('\n')
-}
-
-export function buildStoryboardWidgetProbeTreeRichMediaMarkdown(
-  materialized: StoryboardWidgetProbeTreeMaterializationResult,
-): string {
-  const graphNodes = materialized.graphData?.nodes || []
-  const branches = materialized.materializedNodeIds
-    .map(nodeId => graphNodes.find(node => String(node?.id || '') === nodeId))
-    .filter((node): node is GraphNode => Boolean(node))
-  const branchLines = branches.map((node, index) => {
-    const properties = readGraphNodeProperties(node)
-    const summary = readGraphNodeCanonicalTextProperty(properties, ['summary', 'action'])
-    return `${index + 1}. **${readGraphNodeCardTitle(node)}**${summary ? ` — ${summary}` : ''}`
-  })
-  const body = [
-    '# Probe-Tree Branches',
-    '',
-    `Invocation: ${AGENTIC_OS_PROBE_TREE_INVOCATION_TOKENS.join(' ')}`,
-    `Source: ${AGENTIC_GRAPH_PROBE_TREE_DOC_INVOCATION.sourcePath}`,
-    'Mode: deterministic local fallback; select or edit a branch card before the next bounded turn.',
-    'Cost: 0 prompt tokens, 0 completion tokens, $0 estimated cost.',
-    '',
-    ...(branchLines.length > 0 ? branchLines : [`- ${materialized.message}`]),
-  ].join('\n')
-  return buildRichMediaTextMarkdownDocument({
-    body,
-    title: PROBE_TREE_RICH_MEDIA_PANEL_LABEL,
-    sourceContract: AGENTIC_OS_PROBE_TREE_CONTRACT_VERSION,
-  })
-}
-
-export function materializeStoryboardWidgetProbeTreeInvocation(args: {
-  prompt: string
-  graphData: GraphData | null | undefined
-  node?: GraphNode | null
-}): StoryboardWidgetProbeTreeMaterializationResult | null {
-  const invocationToken = resolveStoryboardWidgetProbeTreeInvocationToken(args.prompt)
-  if (!invocationToken) return null
-  return {
-    ...materializeProbeTreeBranchCardsFromGraphNode({
-      graphData: args.graphData,
-      node: args.node,
-    }),
-    invocationToken,
-  }
-}
-
-export function runStoryboardWidgetProbeTreeInvocation(args: {
-  graphForRun: GraphData | null | undefined
-  nodeIds: readonly string[]
-  fallbackNode: GraphNode
-  onMaterialized: (nodeIds: readonly string[]) => void
-  publishOutput: StoryboardWidgetTextRunOutputPublisher
-}): StoryboardWidgetProbeTreeMaterializationResult | null {
-  const current = args.graphForRun
-  if (!current) return null
-  const nodeIds = new Set(args.nodeIds.map(id => String(id || '')).filter(Boolean))
-  const node = current.nodes.find(candidate => nodeIds.has(String(candidate?.id || ''))) || args.fallbackNode
-  const prompt = readStoryboardWidgetProbeTreeInvocationText(args.fallbackNode)
-  const materialized = materializeStoryboardWidgetProbeTreeInvocation({ prompt, graphData: current, node })
-  if (!materialized) return null
-  if (materialized.materializedNodeIds.length === 0) return materialized
-  const threadRootId = resolveStoryboardWidgetProbeTreeThreadRootId(current, node)
-  const outputGroupId = buildStoryboardWidgetProbeTreeOutputGroupId(threadRootId)
-  const panelOutput = buildStoryboardWidgetProbeTreeRichMediaMarkdown(materialized)
-  const graphData = normalizeStoryboardWidgetProbeTreeOutputLayout({ graphData: materialized.graphData, threadRootId })
-  const publishedGraphData = args.publishOutput({
-    anchorNode: node,
-    baseGraphData: graphData || current,
-    outputText: panelOutput,
-    title: PROBE_TREE_RICH_MEDIA_PANEL_LABEL,
-    model: PROBE_TREE_GRAPH_PROJECTION_MODEL,
-    loading: false,
-    outputKey: PROBE_TREE_OUTPUT_KEY,
-    outputGroupId,
-    outputThreadRootId: threadRootId,
-    outputIndex: 1,
-    panelLabel: PROBE_TREE_RICH_MEDIA_PANEL_LABEL,
-    panelProperties: {
-      probeTreeThreadLedger: true,
-      probeTreeOutputLayoutVersion: PROBE_TREE_OUTPUT_LAYOUT_VERSION,
-      markdownWorkspaceViewerSurface: true,
-    },
-    materializationChildNodeIds: materialized.materializedNodeIds,
-    connectCreatedOutputToAnchor: true,
-  })
-  if (!publishedGraphData) throw new Error('Probe-Tree could not publish its Rich Media ledger.')
-  if (materialized.materializedNodeIds.length > 0) args.onMaterialized(materialized.materializedNodeIds)
-  return { ...materialized, graphData: publishedGraphData }
 }
 
 const collectInvocationTokens = (value: string): string[] => {

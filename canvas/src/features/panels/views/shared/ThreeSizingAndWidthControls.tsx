@@ -36,23 +36,11 @@ export default function ThreeSizingAndWidthControls({
   const keyLabelClassName = `${UI_THEME_TOKENS.text.secondary} break-words`
   const defaultStaticRowProps = useCanvasKeyTypeValueStaticRowProps('default')
   const compactStaticRowProps = useCanvasKeyTypeValueStaticRowProps('compact')
-  const DefaultKeyTypeValueRow = (
-    props: Omit<
-      React.ComponentProps<typeof KeyTypeValueStaticRow>,
-      'textSizeClassName' | 'fontClassName' | 'densityClassName' | 'activeClassName'
-    >,
-  ) => <KeyTypeValueStaticRow {...defaultStaticRowProps} {...props} />
-  const CompactKeyTypeValueRow = (
-    props: Omit<
-      React.ComponentProps<typeof KeyTypeValueStaticRow>,
-      'textSizeClassName' | 'fontClassName' | 'densityClassName' | 'activeClassName'
-    >,
-  ) => <KeyTypeValueStaticRow {...compactStaticRowProps} {...props} />
 
   if (variant === 'simple') {
     return (
       <>
-        <DefaultKeyTypeValueRow
+        <KeyTypeValueStaticRow {...defaultStaticRowProps}
           layout="keyValue"
           keyNode={<span className={keyLabelClassName}>Node Sizing</span>}
           valueNode={(
@@ -69,7 +57,7 @@ export default function ThreeSizingAndWidthControls({
             </PanelSelect>
           )}
         />
-        <DefaultKeyTypeValueRow
+        <KeyTypeValueStaticRow {...defaultStaticRowProps}
           layout="keyValue"
           keyNode={<span className={keyLabelClassName}>Edge Width</span>}
           valueNode={(
@@ -86,7 +74,7 @@ export default function ThreeSizingAndWidthControls({
             </PanelSelect>
           )}
         />
-        <DefaultKeyTypeValueRow
+        <KeyTypeValueStaticRow {...defaultStaticRowProps}
           layout="keyValue"
           keyNode={<span className={keyLabelClassName}>Keyword Node Scale</span>}
           valueNode={(
@@ -104,7 +92,7 @@ export default function ThreeSizingAndWidthControls({
             />
           )}
         />
-        <DefaultKeyTypeValueRow
+        <KeyTypeValueStaticRow {...defaultStaticRowProps}
           layout="keyValue"
           keyNode={<span className={keyLabelClassName}>Keyword Edge Scale</span>}
           valueNode={(
@@ -128,7 +116,7 @@ export default function ThreeSizingAndWidthControls({
 
   return (
     <>
-      <CompactKeyTypeValueRow
+      <KeyTypeValueStaticRow {...compactStaticRowProps}
         layout="keyIconValue"
         keyNode={(
           <Tooltip
@@ -166,7 +154,7 @@ export default function ThreeSizingAndWidthControls({
           </RightAlignedValueCell>
         )}
       />
-      <CompactKeyTypeValueRow
+      <KeyTypeValueStaticRow {...compactStaticRowProps}
         layout="keyIconValue"
         keyNode={(
           <Tooltip
@@ -204,7 +192,7 @@ export default function ThreeSizingAndWidthControls({
           </RightAlignedValueCell>
         )}
       />
-      <CompactKeyTypeValueRow
+      <KeyTypeValueStaticRow {...compactStaticRowProps}
         layout="keyIconValue"
         keyNode={(
           <Tooltip
@@ -235,7 +223,7 @@ export default function ThreeSizingAndWidthControls({
           </RightAlignedValueCell>
         )}
       />
-      <CompactKeyTypeValueRow
+      <KeyTypeValueStaticRow {...compactStaticRowProps}
         layout="keyIconValue"
         keyNode={(
           <Tooltip

@@ -55,7 +55,6 @@ export function WidgetEditorView(args: {
   onPatchProperties: (patch: Record<string, unknown>) => void
   uiPanelOpacity: number
   panelTextClass: string
-  microLabelClass: string
   monospaceTextClass: string
   labelInputRef: React.RefObject<HTMLInputElement | null>
   headerDragEnabled: boolean
@@ -118,7 +117,6 @@ export function WidgetEditorView(args: {
     onPatchProperties,
     uiPanelOpacity,
     panelTextClass,
-    microLabelClass,
     monospaceTextClass,
     labelInputRef,
     headerDragEnabled,
@@ -282,10 +280,7 @@ export function WidgetEditorView(args: {
             pinned={pinnedInCanvas}
             uiPanelOpacity={uiPanelOpacity}
             panelTextClass={panelTextClass}
-            microLabelClass={microLabelClass}
             monospaceTextClass={monospaceTextClass}
-            uiIconScale={uiIconScale}
-            uiIconStrokeWidth={uiIconStrokeWidth}
             labelInputRef={labelInputRef}
             headerDragEnabled={headerDragEnabled}
             onHeaderPointerDown={onHeaderPointerDown}

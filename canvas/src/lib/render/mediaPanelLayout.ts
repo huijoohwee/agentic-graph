@@ -12,47 +12,27 @@ export type MediaPanelCssMetrics = {
 
 export type MediaPanelCssVars = Record<string, string>
 
+/** Height of the shared card header, the desktop value of `--agentic-row-height`. It does not scale with the panel. */
+export const MEDIA_PANEL_HEADER_HEIGHT_PX = 38
+
 const VARS_CACHE = new WeakMap<HTMLElement, string>()
 const BOX_POS_CACHE = new WeakMap<HTMLElement, string>()
 const BOX_SIZE_CACHE = new WeakMap<HTMLElement, string>()
 
-export function computeMediaPanelCssVars2d(args: {
-  zoomK: number
-  dimsWorld: { headerHeight: number; padding: number; corner: number; borderWidth: number }
-}): { metrics: MediaPanelCssMetrics; vars: MediaPanelCssVars } {
-  const k = Number.isFinite(args.zoomK) ? Math.max(0.001, Number(args.zoomK)) : 1
-  const headerH = Math.max(10, Number(args.dimsWorld.headerHeight) * k)
-  const borderW = Math.max(0.5, Number(args.dimsWorld.borderWidth) * k)
-  const radius = Math.max(2, Number(args.dimsWorld.corner) * k)
-  const padding = Math.max(1, Number(args.dimsWorld.padding) * k)
-  const titleSize = Math.max(10, Math.min(40, 10 * k))
-  const metrics: MediaPanelCssMetrics = { headerH, borderW, radius, padding, titleSize }
-  const vars: MediaPanelCssVars = {
-    '--kg-media-panel-header-h': `${headerH}px`,
-    '--kg-media-panel-border-w': `${borderW}px`,
-    '--kg-media-panel-radius': `${radius}px`,
-    '--kg-media-panel-padding': `${padding}px`,
-    '--kg-media-panel-title-size': `${titleSize}px`,
-  }
-  return { metrics, vars }
-}
-
 export function computeMediaPanelCssVars3d(args: { density: MediaPanelDensity; sizeScale: number }): { metrics: MediaPanelCssMetrics; vars: MediaPanelCssVars } {
   const s = Number.isFinite(args.sizeScale) ? Math.max(0.001, Number(args.sizeScale)) : 1
   const density = args.density === 'compact' ? 'compact' : 'default'
-  const headerBase = density === 'compact' ? 22 : 28
   const paddingBase = density === 'compact' ? 6 : 8
   const radiusBase = density === 'compact' ? 9 : 10
   const borderBase = 1
   const titleBase = density === 'compact' ? 11 : 12
-  const headerH = Math.max(14, Math.round(headerBase * s))
+  const headerH = MEDIA_PANEL_HEADER_HEIGHT_PX
   const padding = Math.max(2, Math.round(paddingBase * s))
   const radius = Math.max(3, Math.round(radiusBase * s))
   const borderW = Math.max(1, Math.round(borderBase * s))
   const titleSize = Math.max(10, Math.round(titleBase * s))
   const metrics: MediaPanelCssMetrics = { headerH, borderW, radius, padding, titleSize }
   const vars: MediaPanelCssVars = {
-    '--kg-media-panel-header-h': `${headerH}px`,
     '--kg-media-panel-border-w': `${borderW}px`,
     '--kg-media-panel-radius': `${radius}px`,
     '--kg-media-panel-padding': `${padding}px`,
@@ -174,7 +154,7 @@ export function readPanelCssMetricPx(el: HTMLElement | null | undefined, name: s
 
 export function readRichMediaPanelFrameMetrics(el: HTMLElement | null | undefined): Pick<MediaPanelCssMetrics, 'headerH' | 'padding' | 'borderW'> {
   return {
-    headerH: readPanelCssMetricPx(el, '--kg-media-panel-header-h', 28),
+    headerH: readPanelCssMetricPx(el, '--agentic-row-height', MEDIA_PANEL_HEADER_HEIGHT_PX),
     padding: readPanelCssMetricPx(el, '--kg-media-panel-padding', 8),
     borderW: readPanelCssMetricPx(el, '--kg-media-panel-border-w', 1),
   }
@@ -230,16 +210,6 @@ export function readStableRichMediaPanelSize(props: Record<string, unknown> | nu
     w: Math.max(24, Math.round(width)),
     h: Math.max(24, Math.round(height)),
   }
-}
-
-export function computeMediaPanelPixelSize2d(args: { zoomK: number; dimsWorld: { panelWidth: number; panelHeight: number } }): {
-  panelW: number
-  panelH: number
-} {
-  const k = Number.isFinite(args.zoomK) ? Math.max(0.001, Number(args.zoomK)) : 1
-  const panelW = Math.max(2, Number(args.dimsWorld.panelWidth) * k)
-  const panelH = Math.max(2, Number(args.dimsWorld.panelHeight) * k)
-  return { panelW, panelH }
 }
 
 export function computePanelRect(args: {

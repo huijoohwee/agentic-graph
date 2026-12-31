@@ -8,6 +8,7 @@ import { zipSync, strToU8 } from 'fflate'
 import { downloadBlob } from '@/lib/graph/save'
 import { retainAgentGraphWorkspaceProjection, reopenAgentGraphWorkspaceProjection } from './agentGraphWorkspaceArtifact'
 import { RICH_MEDIA_OUTPUT_DRAFT_VERSION_ID, resolveRichMediaTextOutputVersionSelection } from '@/lib/render/richMediaOutputVersions'
+import { PROBE_TREE_CARD_LABEL } from '@/features/agent-ready/probeTreeContract.mjs'
 import { normalizeProbeTreeSourceBinding, type ProbeTreeMcpBridgeSuccess } from '@/features/agent-ready/probeTreeMcpBridgeContract'
 
 export type LaunchRecord = {
@@ -43,7 +44,7 @@ function retainedLaunchProbes(record: LaunchRecord) {
     for (const node of nodes) {
       const p = node.properties
       const parentDepth = nodes.find(parent => parent.id === p.parentNodeId)?.properties.probeTreeDepth || 0
-      if (!node.id.startsWith(`${prefix}probe:`) || p.cardTypeLabel !== 'Probe-Tree Card' || JSON.stringify(normalizeProbeTreeSourceBinding(p.launchSourceBinding)) !== binding
+      if (!node.id.startsWith(`${prefix}probe:`) || p.cardTypeLabel !== PROBE_TREE_CARD_LABEL || JSON.stringify(normalizeProbeTreeSourceBinding(p.launchSourceBinding)) !== binding
         || !ids.has(String(p.parentNodeId)) || !Number.isInteger(p.probeTreeDepth) || Number(p.probeTreeDepth) < 1 || Number(p.probeTreeDepth) > 5
         || Number(p.probeTreeDepth) !== Number(parentDepth) + 1 || typeof p.output !== 'string' || p.output.length > 2000) throw new Error('Invalid retained Probe-Tree source or answer binding')
     }
@@ -186,7 +187,7 @@ export async function retainLaunchProbeResponse(record: LaunchRecord, response: 
   const ids = new Map(materialized.materializedNodeIds.map(id => [id, `${prefix}${crypto.randomUUID()}`]))
   next.overlay = materialized.graphData
   next.overlay.nodes = next.overlay.nodes.map(node => ids.has(node.id) ? { ...node, id: ids.get(node.id)!, properties: { ...node.properties,
-    launchProbe: true, launchSourceBinding: binding, probeTreeCurrentNodeId: ids.get(node.id)!, parentNodeId: anchorId, parentGraphNodeId: anchorId,
+    launchProbe: true, launchSourceBinding: binding, parentNodeId: anchorId, parentGraphNodeId: anchorId,
   } } as GraphNode : node)
   next.digest = ''; next.overlay = buildLaunchOverlay(next)
   await persist(next); assertLaunchSource(next); reveal(next)

@@ -1,4 +1,5 @@
 import React from 'react'
+import { WidgetCardChoices } from 'agentic-design-system/react/widget-card'
 
 import type { StoryboardCardModel } from '@/components/StoryboardCanvas/storyboardModel'
 import type { StoryboardCardSourceReference } from '@/components/StoryboardCanvas/storyboardCardConnectedSources'
@@ -74,15 +75,18 @@ function StoryboardProbeTreeMultiSelectSummary(props: {
     readProbeTreeMultiSelectState(props.textModel.secondaryRaw, selectionOptions)
   ))
   const stateRef = React.useRef(state)
+  const savedRef = React.useRef(state)
   React.useEffect(() => {
     const next = readProbeTreeMultiSelectState(props.textModel.secondaryRaw, selectionOptions)
     stateRef.current = next
+    savedRef.current = next
     setState(next)
   }, [props.card.id, props.textModel.secondaryRaw, selectionOptionsKey])
   if (!selection || !outputField) return null
 
   const commitState = (next: ProbeTreeMultiSelectState) => {
     stateRef.current = next
+    savedRef.current = next
     setState(next)
     props.onCommitText(props.card, outputField, formatProbeTreeMultiSelectOutput(next, selection.options))
   }
@@ -116,53 +120,29 @@ function StoryboardProbeTreeMultiSelectSummary(props: {
         displayClassName={cn(CARD_TEXT_SURFACE_VIEW_CLASS_NAME, CARD_TEXT_SURFACE_TEXT_CLASS_NAME)}
         editorClassName={cn(CARD_TEXT_SURFACE_EDIT_CLASS_NAME, CARD_TEXT_SURFACE_TEXT_CLASS_NAME)}
       />
-      <fieldset className="grid gap-1.5 text-[length:var(--kg-panel-text-size,12px)]" data-kg-probe-tree-multi-select-control="1">
-        <legend className="sr-only">Select one or more answers</legend>
-        {selection.options.map((option, index) => (
-          <label key={option.id} className="flex cursor-pointer items-start gap-1.5 leading-tight">
-            <input
-              type="checkbox"
-              checked={state.selectedOptionIds.has(option.id)}
-              aria-label={`Select option ${index + 1} for ${props.card.id}`}
-              onChange={() => {
-                const current = stateRef.current
-                const selectedOptionIds = new Set(current.selectedOptionIds)
-                if (selectedOptionIds.has(option.id)) selectedOptionIds.delete(option.id)
-                else selectedOptionIds.add(option.id)
-                commitState({ ...current, selectedOptionIds })
-              }}
-            />
-            <span>{index + 1}. {option.label}</span>
-          </label>
-        ))}
-        <label className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-1.5 leading-tight">
-          <input
-            type="checkbox"
-            checked={state.otherSelected}
-            aria-label={`Select Other for ${props.card.id}`}
-            onChange={() => commitState({ ...stateRef.current, otherSelected: !stateRef.current.otherSelected })}
-          />
-          <span>Other</span>
-          <input
-            type="text"
-            value={state.otherText}
-            aria-label={`Other response for ${props.card.id}`}
-            className="min-w-0 rounded border border-[color:var(--kg-border)] bg-transparent px-1.5 py-1 outline-none focus:border-sky-400"
-            placeholder="Add another answer"
-            onChange={event => {
-              const next = { ...stateRef.current, otherSelected: true, otherText: event.target.value }
-              stateRef.current = next
-              setState(next)
-            }}
-            onBlur={() => commitState({ ...stateRef.current, otherSelected: true })}
-            onKeyDown={event => {
-              if (event.key !== 'Enter') return
-              event.preventDefault()
-              commitState({ ...stateRef.current, otherSelected: true })
-            }}
-          />
-        </label>
-      </fieldset>
+      <WidgetCardChoices
+        data-kg-probe-tree-multi-select-control="1"
+        options={selection.options}
+        selected={state.selectedOptionIds}
+        onToggle={id => {
+          const selectedOptionIds = new Set(stateRef.current.selectedOptionIds)
+          if (!selectedOptionIds.delete(id)) selectedOptionIds.add(id)
+          commitState({ ...stateRef.current, selectedOptionIds })
+        }}
+        other={{
+          selected: state.otherSelected,
+          text: state.otherText,
+          onToggle: () => commitState({ ...stateRef.current, otherSelected: !stateRef.current.otherSelected }),
+          onInput: otherText => {
+            stateRef.current = { ...stateRef.current, otherSelected: true, otherText }
+            setState(stateRef.current)
+          },
+          // Passing through the field without typing is not an answer.
+          onCommit: () => {
+            if (stateRef.current !== savedRef.current) commitState(stateRef.current)
+          },
+        }}
+      />
     </section>
   )
 }
@@ -204,10 +184,10 @@ export function StoryboardCardTextEditSurface(props: {
   return (
     <section
       className={CARD_TEXT_SURFACE_COLUMN_CLASS_NAME}
+      data-slot="content"
       data-kg-storyboard-card-text-column="1"
       onPointerDownCapture={requestPrimaryEdit}
       onMouseDownCapture={requestPrimaryEdit}
-      style={{ borderColor: 'var(--kg-border)' }}
     >
       <StoryboardCardMetaScrollRail card={card} onCommitLane={onCommitLane} onCommitType={onCommitType} onSourceReferenceActivate={onSourceReferenceActivate} />
       <section
@@ -277,10 +257,10 @@ export function StoryboardCardOutputEditSurface(props: {
     <section
       aria-label={`Output input for ${card.id}`}
       className={CARD_TEXT_SURFACE_COLUMN_CLASS_NAME}
+      data-slot="output"
       data-kg-canvas-pointer-ignore="true"
       data-kg-storyboard-card-output-pane="1"
       onPointerDownCapture={requestOutputEdit}
-      style={{ borderColor: 'var(--kg-border)' }}
     >
       <section
         className={CARD_TEXT_SURFACE_SCROLL_CLASS_NAME}

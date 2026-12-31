@@ -24,7 +24,7 @@ export function RichMediaOutputVersionSelector(props: {
       data-kg-rich-media-output-version-placement={placement}
       style={{
         ...(inHeader ? {} : { borderColor: 'var(--kg-border)' }),
-        color: 'var(--kg-muted-foreground)',
+        color: 'var(--kg-text-tertiary)',
       }}
       onPointerDown={event => event.stopPropagation()}
       onMouseDown={event => event.stopPropagation()}
@@ -38,7 +38,7 @@ export function RichMediaOutputVersionSelector(props: {
         className={inHeader || inToolbar
           ? 'max-w-24 rounded border bg-transparent px-1 py-0 text-xs leading-4'
           : 'max-w-40 rounded border bg-transparent px-1 py-0.5 text-xs'}
-        style={{ borderColor: 'var(--kg-border)', color: 'var(--kg-foreground)' }}
+        style={{ borderColor: 'var(--kg-border)', color: 'var(--kg-text-primary)' }}
         onValueChange={selectedValueInput => onPanelChange?.({
           activeTab: 'text',
           freezeConnectedOutput: panel?.freezeConnectedOutput === true,

@@ -205,7 +205,7 @@ const renderSourceLineNestedTableCell = (cell: SourceLineNestedTableCell): React
     return (
       <span
         aria-label={`Nested table continuation row ${cell.rowNumber} of ${cell.lineCount}`}
-        className="block max-w-max rounded border border-dashed border-[color:var(--kg-border)] px-2 py-0.5 text-xs text-[color:var(--kg-muted-foreground)]"
+        className="block max-w-max rounded border border-dashed border-[color:var(--kg-border)] px-2 py-0.5 text-xs text-[color:var(--kg-text-tertiary)]"
         data-kg-markdown-data-view-nested-table-continuation="1"
         data-kg-markdown-data-view-nested-source-lines={cell.sourceLineRange}
         data-kg-markdown-data-view-nested-level-depth={String(cell.levelDepth)}
@@ -233,7 +233,7 @@ const renderSourceLineNestedTableCell = (cell: SourceLineNestedTableCell): React
       data-kg-markdown-data-view-nested-level-depth={String(cell.levelDepth)}
       style={offsetStyle}
     >
-      <figcaption className="px-1 pb-1 text-xs font-medium text-[color:var(--kg-muted-foreground)]">
+      <figcaption className="px-1 pb-1 text-xs font-medium text-[color:var(--kg-text-tertiary)]">
         {caption}
       </figcaption>
       {renderNestedTableCell(cell.table)}

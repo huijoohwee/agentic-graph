@@ -21,7 +21,6 @@ export type RichMediaPanelProps = {
   videoControls?: boolean
   videoPoster?: string
   hideUntilReady?: boolean
-  headerPassthrough?: boolean
   resizable?: boolean
   resizeHandleVisible?: boolean
   forwardWheelTo?: () => Element | null

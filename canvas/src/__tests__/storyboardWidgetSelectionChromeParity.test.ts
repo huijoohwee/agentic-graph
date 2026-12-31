@@ -34,7 +34,8 @@ export function testStoryboardWidgetSelectionChromeParity() {
   if (panelChrome.includes('shadow')) {
     throw new Error('expected shared Card, Widget, and Rich Media chrome to remain shadowless')
   }
-  if (!panelChrome.includes('bg-[var(--kg-media-panel-bg)]') || panelChrome.includes('bg-[var(--kg-panel-bg)]')) {
+  const cardCss = readFileSync(resolve(process.cwd(), '../node_modules/agentic-design-system/site/widget-card.css'), 'utf8')
+  if (!panelChrome.split(' ').includes('agentic-widget-card') || panelChrome.includes('bg-[') || !cardCss.includes('background: var(--kg-media-panel-bg,')) {
     throw new Error('expected shared Card, Widget, and Rich Media chrome to consume the opaque media surface token')
   }
   if (!selectedChrome || getStoryboardWidgetPanelSelectionChromeClassName(false)) {

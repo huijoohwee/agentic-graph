@@ -1,11 +1,13 @@
+import type { WidgetCardLayout } from 'agentic-design-system/widget-card'
+import { PROBE_TREE_CARD_LABEL, PROBE_TREE_CARD_LANE, PROBE_TREE_CARD_TYPES } from '@/features/agent-ready/probeTreeContract.mjs'
 import {
   FLOW_TEXT_GENERATION_NODE_LABEL,
   FLOW_TEXT_GENERATION_NODE_TYPE_ID,
 } from '@/lib/config.storyboard-widget'
 
 export const WIDGET_CARD_TYPE_ZERO_LAYOUT_ID = 'widget-card-type-0' as const
-export const PROBE_TREE_TYPE_ONE_LAYOUT_ID = 'probe-tree-type-1' as const
-export const PROBE_TREE_TYPE_TWO_LAYOUT_ID = 'probe-tree-type-2' as const
+export const PROBE_TREE_TYPE_ONE_LAYOUT_ID = PROBE_TREE_CARD_TYPES.openAnswer.id
+export const PROBE_TREE_TYPE_TWO_LAYOUT_ID = PROBE_TREE_CARD_TYPES.boundedMultiSelect.id
 export const RICH_MEDIA_DELIVERABLES_LAYOUT_ID = 'rich-media-deliverables' as const
 
 export type WidgetCardLayoutVariantId =
@@ -17,7 +19,8 @@ export type WidgetCardLayoutVariantId =
 export type WidgetCardLayoutVariantDescriptor = {
   id: WidgetCardLayoutVariantId
   label: string
-  layoutKind: 'card-media' | 'card-output' | 'card-multi-select'
+  /** How the Design System draws the card. A preset with its own prompt is still an ordinary card. */
+  layout: WidgetCardLayout
   nodeTypeId: typeof FLOW_TEXT_GENERATION_NODE_TYPE_ID
   widgetTypeId: 'default'
   formId: 'textGeneration'
@@ -27,23 +30,23 @@ export const WIDGET_CARD_LAYOUT_VARIANT_DESCRIPTORS: readonly WidgetCardLayoutVa
   {
     id: WIDGET_CARD_TYPE_ZERO_LAYOUT_ID,
     label: 'Widget Card Type 0',
-    layoutKind: 'card-media',
+    layout: 'card',
     nodeTypeId: FLOW_TEXT_GENERATION_NODE_TYPE_ID,
     widgetTypeId: 'default',
     formId: 'textGeneration',
   },
   {
     id: PROBE_TREE_TYPE_ONE_LAYOUT_ID,
-    label: 'Probe-Tree Type 1',
-    layoutKind: 'card-output',
+    label: PROBE_TREE_CARD_TYPES.openAnswer.label,
+    layout: 'probe',
     nodeTypeId: FLOW_TEXT_GENERATION_NODE_TYPE_ID,
     widgetTypeId: 'default',
     formId: 'textGeneration',
   },
   {
     id: PROBE_TREE_TYPE_TWO_LAYOUT_ID,
-    label: 'Probe-Tree Type 2',
-    layoutKind: 'card-multi-select',
+    label: PROBE_TREE_CARD_TYPES.boundedMultiSelect.label,
+    layout: 'choices',
     nodeTypeId: FLOW_TEXT_GENERATION_NODE_TYPE_ID,
     widgetTypeId: 'default',
     formId: 'textGeneration',
@@ -51,7 +54,7 @@ export const WIDGET_CARD_LAYOUT_VARIANT_DESCRIPTORS: readonly WidgetCardLayoutVa
   {
     id: RICH_MEDIA_DELIVERABLES_LAYOUT_ID,
     label: 'Deliverables Widget Card',
-    layoutKind: 'card-output',
+    layout: 'card',
     nodeTypeId: FLOW_TEXT_GENERATION_NODE_TYPE_ID,
     widgetTypeId: 'default',
     formId: 'textGeneration',
@@ -99,19 +102,19 @@ export function buildWidgetCardLayoutSeed(variantId: unknown): {
   }
   if (id === PROBE_TREE_TYPE_TWO_LAYOUT_ID) {
     return {
-      label: 'Probe-Tree Card',
+      label: PROBE_TREE_CARD_LABEL,
       properties: {
-        title: 'Probe-Tree Card',
-        cardTypeLabel: 'Probe-Tree Card',
-        probeTreeTypeLabel: 'Probe-Tree Type 2',
+        title: PROBE_TREE_CARD_LABEL,
+        cardTypeLabel: PROBE_TREE_CARD_LABEL,
+        probeTreeTypeLabel: PROBE_TREE_CARD_TYPES.boundedMultiSelect.label,
         probeTreeCardVariant: PROBE_TREE_TYPE_TWO_LAYOUT_ID,
-        selectionMode: 'multiple',
+        selectionMode: PROBE_TREE_CARD_TYPES.boundedMultiSelect.selectionMode,
         selectionOptions: [
           { id: 'option-1', label: 'Option 1' },
           { id: 'option-2', label: 'Option 2' },
         ],
         allowOther: true,
-        lane: 'Probe-Tree',
+        lane: PROBE_TREE_CARD_LANE,
         prompt: '/agentic-graph.probe-tree',
         summary: 'Select one or more bounded options.',
         output: '',
@@ -121,15 +124,14 @@ export function buildWidgetCardLayoutSeed(variantId: unknown): {
   }
   if (id === PROBE_TREE_TYPE_ONE_LAYOUT_ID) {
     return {
-      label: 'Probe-Tree Card',
+      label: PROBE_TREE_CARD_LABEL,
       properties: {
-        title: 'Probe-Tree Card',
-        cardTypeLabel: 'Probe-Tree Card',
-        probeTreeTypeLabel: 'Probe-Tree Type 1',
+        title: PROBE_TREE_CARD_LABEL,
+        cardTypeLabel: PROBE_TREE_CARD_LABEL,
+        probeTreeTypeLabel: PROBE_TREE_CARD_TYPES.openAnswer.label,
         probeTreeCardVariant: PROBE_TREE_TYPE_ONE_LAYOUT_ID,
-        selectionMode: 'freeform',
-        typeLabel: 'Probe-Tree Card',
-        lane: 'Probe-Tree',
+        selectionMode: PROBE_TREE_CARD_TYPES.openAnswer.selectionMode,
+        lane: PROBE_TREE_CARD_LANE,
         prompt: '/agentic-graph.probe-tree',
         summary: '',
         output: '',

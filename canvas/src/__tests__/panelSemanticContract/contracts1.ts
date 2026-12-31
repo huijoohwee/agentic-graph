@@ -287,7 +287,7 @@ export const testResponsiveWorkspaceAndTableSurfacesStayBounded = () => {
   const graphTableInspector = readUtf8(graphTableInspectorPath)
   if (
     !graphTableInspector.includes('GRAPH_RECORD_INSPECTOR_ROOT_CLASS_NAME') ||
-    !graphTableInspector.includes('<CanvasEditableKeyTypeValueRow') || graphTableInspector.includes('grid-cols-[minmax(0,120px)_minmax(0,1fr)]') ||
+    !graphTableInspector.includes('<CanvasKeyTypeValueStaticRow') || graphTableInspector.includes('grid-cols-[minmax(0,120px)_minmax(0,1fr)]') ||
     !graphTableInspector.includes('UI_RESPONSIVE_GRAPH_DATA_TABLE_CODE_EDITOR_CLASSNAME') ||
     graphTableInspector.includes('h-[220px]') ||
     !responsiveCss.includes('.kg-graph-data-table-code-editor')
@@ -477,7 +477,7 @@ export const testResponsiveWorkspaceAndTableSurfacesStayBounded = () => {
   }
 
   const workspaceTableModeControl = readUtf8(workspaceTableModeControlPath)
-  if (!workspaceTableModeControl.includes('<MainPanelField') || !readUtf8(path.resolve(root, 'src/features/panels/ui/MainPanelField.tsx')).includes('<CanvasEditableKeyTypeValueRow')) {
+  if (!workspaceTableModeControl.includes('<MainPanelField') || !readUtf8(path.resolve(root, 'src/features/panels/ui/MainPanelField.tsx')).includes('<CanvasKeyTypeValueStaticRow')) {
     throw new Error('WorkspaceTableModeControl should inherit bounded rows from the shared editable Key / Type / Value control')
   }
 }

@@ -47,8 +47,8 @@ export async function testMarkdownPanelOverlayUsesWorldSizeAndScaleForCardLayout
     const initialPosition = readVectorPaintedOverlayPosition(el)
     if (initialPosition?.left !== 0 || initialPosition.top !== 0) throw new Error('expected scaled panel at its projected center')
     if (itemReads !== 1) throw new Error('expected one item snapshot for sizing and placement per frame')
-    if (el.style.getPropertyValue('--kg-media-panel-header-h') !== '28px') {
-      throw new Error(`expected zoom-scaled world panel to avoid double-scaling shared chrome vars, got ${el.style.getPropertyValue('--kg-media-panel-header-h')}`)
+    if (el.style.getPropertyValue('--kg-media-panel-padding') !== '8px') {
+      throw new Error(`expected zoom-scaled world panel to avoid double-scaling shared chrome vars, got ${el.style.getPropertyValue('--kg-media-panel-padding')}`)
     }
     if ((el as unknown as { dataset?: Record<string, string> }).dataset?.kgOverlayHasPos !== '1') {
       throw new Error('expected markdown overlay panel to remain positioned through the shared overlay loop')
@@ -134,7 +134,7 @@ export function testMarkdownPanelOverlayZoomAndAreaOrder() {
       loop.flush()
       for (const panel of panels.values()) {
         assert.equal(readVectorPaintedOverlayScale(panel), scale)
-        assert.equal(panel.style.getPropertyValue('--kg-media-panel-header-h'), '28px')
+        assert.equal(panel.style.getPropertyValue('--kg-media-panel-padding'), '8px')
         const position = readVectorPaintedOverlayPosition(panel)!
         assert.equal(position.left + Number.parseFloat(panel.style.width) * scale / 2, 2000 * scale + 30,
           'offscreen anchors must remain attached without snapping to viewport borders')

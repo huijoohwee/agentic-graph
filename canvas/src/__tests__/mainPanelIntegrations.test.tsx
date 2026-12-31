@@ -149,7 +149,7 @@ export async function testIntegrationsHubReusesSettingsEntryList() {
       'openaiApi.text',
       'openaiApi.tool_choice',
       'OpenAI Images API',
-      'Open FloatingPanel Props Panel OpenAI Image Widget',
+      'Open FloatingPanel Props Panel Rich Media Panel',
       'openaiImageApi.model',
       'openaiImageApi.prompt',
       'openaiImageApi.size',
@@ -188,9 +188,9 @@ export async function testIntegrationsHubReusesSettingsEntryList() {
       'googleCloudApi.model',
       'googleCloudApi.output_contract',
       'BytePlus Video Generation API',
-      'Open FloatingPanel BytePlus Video Widget',
+      'Open FloatingPanel Props Panel Rich Media Panel',
       'BytePlus Image Generation API',
-      'Open FloatingPanel BytePlus Image Widget',
+      'Open FloatingPanel Props Panel Rich Media Panel',
     ]
     expectedTokens.forEach(token => {
       if (!text.includes(token)) {
@@ -257,9 +257,9 @@ export async function testIntegrationsHubSectionLinksOpenFloatingPanels() {
     await clickButton('Open FloatingPanel Chat UI')
     await clickButton('Open FloatingPanel Chat UI (Agnes)')
     for (let index = 0; index < 2; index += 1) await clickButton('Open FloatingPanel Props Panel Widget Card')
-    await clickButton('Open FloatingPanel Props Panel OpenAI Image Widget')
-    await clickButton('Open FloatingPanel BytePlus Video Widget')
-    await clickButton('Open FloatingPanel BytePlus Image Widget')
+    const mediaLinks = (Array.from(container.querySelectorAll('button')) as HTMLButtonElement[]).filter(node => node.textContent?.includes('Open FloatingPanel Props Panel Rich Media Panel'))
+    if (mediaLinks.length !== 4) throw new Error(`expected the OpenAI image, BytePlus video, Gemini video and BytePlus image links to name the Rich Media Panel, got ${mediaLinks.length}`)
+    for (let index = 0; index < 3; index += 1) await clickButton('Open FloatingPanel Props Panel Rich Media Panel')
 
     if (floatingPanelEvents.filter(value => value === 'chat').length !== 2) {
       throw new Error(`expected chat section links to open floating chat twice, got ${JSON.stringify(floatingPanelEvents)}`)
@@ -642,7 +642,7 @@ export async function testMainPanelRequestedIntegrationsSearchShowsBytePlusImage
       'byteplusImageApi.watermark',
       'byteplusImageApi.seed',
       'byteplusImageApi.guidance_scale',
-      'Open FloatingPanel BytePlus Image Widget',
+      'Open FloatingPanel Props Panel Rich Media Panel',
       'seedream-4-0-250828',
       'seedream-4-5-251128',
       'seedream-5-0-260128',
@@ -1924,7 +1924,7 @@ export async function testMainPanelRequestedIntegrationsSearchShowsOpenAiImagesA
       'openaiImageApi.prompt',
       'openaiImageApi.model',
       'openaiImageApi.output_format',
-      'Open FloatingPanel Props Panel OpenAI Image Widget',
+      'Open FloatingPanel Props Panel Rich Media Panel',
       'Open OpenAI Images API Docs',
     ].forEach(token => {
       if (!text.includes(token)) {

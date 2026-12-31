@@ -1,3 +1,4 @@
+import { PROBE_TREE_CARD_LABEL } from '@/features/agent-ready/probeTreeContract.mjs'
 import {
   readGraphNodeCanonicalTextProperty,
   readGraphNodeProperties,
@@ -13,7 +14,7 @@ export const isStoryboardWidgetProbeTreeContinuationNode = (node: GraphNode): bo
   const properties = readGraphNodeProperties(node)
   const parentNodeId = readGraphIdentity(properties.parentNodeId || properties.parentGraphNodeId)
   const responseOwned = readGraphIdentity(properties.probeTreeResponseMode) === 'llm-contract'
-    || readGraphIdentity(properties.cardTypeLabel) === 'Probe-Tree Card'
+    || readGraphIdentity(properties.cardTypeLabel) === PROBE_TREE_CARD_LABEL
   return parentNodeId.length > 0 && responseOwned
 }
 

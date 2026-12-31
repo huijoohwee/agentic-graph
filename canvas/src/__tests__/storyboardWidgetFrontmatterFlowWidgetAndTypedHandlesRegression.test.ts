@@ -1139,7 +1139,7 @@ export function testStoryboardWidgetPinDescriptionsAreActionClear() {
   if (!(panelText + panelChromeText).includes('title={pinned ? UI_LABELS.unpinPanel : UI_LABELS.pinPanel}')) {
     throw new Error('expected widget pin button title to reflect explicit action for current state')
   }
-  if (!panelChromeText.includes("'relative z-10 flex-none'")) {
+  if (!panelChromeText.includes('<WidgetCardHeader') || !/\.agentic-widget-card-header \{[^}]*z-index: 10;/.test(readFileSync(resolve(process.cwd(), '../node_modules/agentic-design-system/site/widget-card.css'), 'utf8'))) {
     throw new Error('expected widget panel header to stay above rich-media body content so drag handles remain hittable at Storyboard Widget scale')
   }
   const overlayPath = resolve(process.cwd(), 'src', 'components', 'StoryboardWidget', 'useWidgetDragHandlers.ts')

@@ -1,7 +1,7 @@
 import React from 'react'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { getIconSizeClass } from '@/lib/ui/icons'
-import { CanvasEditableKeyTypeValueRow } from './CanvasEditableKeyTypeValueRow'
+import { CanvasKeyTypeValueStaticRow } from './canvasKeyTypeValueStaticRow'
 import { RightAlignedValueCell } from './canvasKeyTypeValueValueCell'
 import { MainPanelTypeIcon, resolveMainPanelKtvTypeIconKey, type MainPanelTypeIconKey } from './mainPanelHelpIconLibrary'
 import type { MainPanelFieldHelp } from './mainPanelRowHelp'
@@ -9,7 +9,7 @@ import type { MainPanelFieldHelp } from './mainPanelRowHelp'
 export function MainPanelField({ label, type = 'string', iconKey, help, children }: { label: string; type?: string; iconKey?: MainPanelTypeIconKey; help: MainPanelFieldHelp; children: React.ReactNode }) {
   const scale = useGraphStore(s => s.uiIconScale)
   const strokeWidth = useGraphStore(s => s.uiIconStrokeWidth)
-  return <CanvasEditableKeyTypeValueRow
+  return <CanvasKeyTypeValueStaticRow
     keyNode={label} help={help}
     typeNode={<MainPanelTypeIcon iconKey={iconKey || resolveMainPanelKtvTypeIconKey(type)} className={getIconSizeClass(scale)} strokeWidth={strokeWidth} />}
     valueNode={<RightAlignedValueCell>{children}</RightAlignedValueCell>}

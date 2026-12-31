@@ -48,10 +48,6 @@ export function testPanelFormControlsAreSharedAcrossCameraAndDataViewDensity() {
   const storyboardWidgetMappingSettingsPanelText = readUtf8('src/features/storyboard-widget-manager/StoryboardWidgetMappingSettingsPanel.tsx')
   const flowMappingRowsTableText = readUtf8('src/features/storyboard-widget-manager/FlowMappingRowsTable.tsx')
   const widgetRegistryTableText = readUtf8('src/features/storyboard-widget-manager/WidgetRegistryTable.tsx')
-  const widgetRegistryFieldsEditorText = readUtf8('src/features/storyboard-widget-manager/WidgetRegistryFieldsEditor.tsx')
-  const widgetRegistryPortsEditorText = readUtf8('src/features/storyboard-widget-manager/WidgetRegistryPortsEditor.tsx')
-  const widgetRegistrySchemaMappingsEditorText = readUtf8('src/features/storyboard-widget-manager/WidgetRegistrySchemaMappingsEditor.tsx')
-  const flowManagerRegistryEditorPrimitivesText = readUtf8('src/features/storyboard-widget-manager/FlowManagerRegistryEditorPrimitives.tsx')
   const floatingPropsPanelText = readUtf8('src/features/toolbar/FloatingPropsPanel.tsx')
   const toolbarToolMenuText = readUtf8('src/lib/toolbar/ToolbarToolMenu.impl.tsx')
   const panelLabeledRangeCardText = readUtf8('src/features/panels/ui/PanelLabeledRangeCard.tsx')
@@ -519,15 +515,6 @@ export function testPanelFormControlsAreSharedAcrossCameraAndDataViewDensity() {
   }
 
   if (
-    !flowManagerRegistryEditorPrimitivesText.includes('export function FlowManagerRegistrySectionHeader') ||
-    !flowManagerRegistryEditorPrimitivesText.includes('export function FlowManagerRegistryItemCard') ||
-    !flowManagerRegistryEditorPrimitivesText.includes('export function FlowManagerRegistryRemoveButton') ||
-    !flowManagerRegistryEditorPrimitivesText.includes('export function FlowManagerRegistryEmptyState')
-  ) {
-    throw new Error('expected storyboard-widget-manager registry editors to expose shared shell primitives for section headers, item cards, remove buttons, and empty states')
-  }
-
-  if (
     !graphFieldsPanelControlsText.includes('export const GraphFieldsShortTextInput') ||
     !graphFieldsPanelControlsText.includes('export const GraphFieldsInlineTextInput') ||
     !graphFieldsPanelControlsText.includes('export const GraphFieldsFieldTextInput') ||
@@ -706,42 +693,6 @@ export function testPanelFormControlsAreSharedAcrossCameraAndDataViewDensity() {
     widgetRegistryTableText.includes('type="checkbox"')
   ) {
     throw new Error('expected WidgetRegistryTable enabled toggles to reuse the shared panel checkbox primitive')
-  }
-
-  if (
-    !widgetRegistryFieldsEditorText.includes("from '@/lib/ui/panelFormControls'") ||
-    !widgetRegistryFieldsEditorText.includes("from '@/features/storyboard-widget-manager/FlowManagerRegistryEditorPrimitives'") ||
-    !widgetRegistryFieldsEditorText.includes('PanelCheckbox') ||
-    !widgetRegistryFieldsEditorText.includes('PanelTextInput') ||
-    !widgetRegistryFieldsEditorText.includes('FlowManagerRegistryItemCard') ||
-    !widgetRegistryFieldsEditorText.includes('FlowManagerRegistrySectionHeader') ||
-    widgetRegistryFieldsEditorText.includes('<input')
-  ) {
-    throw new Error('expected WidgetRegistryFieldsEditor to reuse shared registry shell primitives plus shared panel checkbox and text input primitives')
-  }
-
-  if (
-    !widgetRegistryPortsEditorText.includes("from '@/lib/ui/panelFormControls'") ||
-    !widgetRegistryPortsEditorText.includes("from '@/features/storyboard-widget-manager/FlowManagerRegistryEditorPrimitives'") ||
-    !widgetRegistryPortsEditorText.includes('PanelSelect') ||
-    !widgetRegistryPortsEditorText.includes('PanelTextInput') ||
-    !widgetRegistryPortsEditorText.includes('FlowManagerRegistryItemCard') ||
-    !widgetRegistryPortsEditorText.includes('FlowManagerRegistrySectionHeader') ||
-    widgetRegistryPortsEditorText.includes('<input') ||
-    widgetRegistryPortsEditorText.includes('<select')
-  ) {
-    throw new Error('expected WidgetRegistryPortsEditor to reuse shared registry shell primitives plus shared panel select and text input primitives')
-  }
-
-  if (
-    !widgetRegistrySchemaMappingsEditorText.includes("from '@/lib/ui/panelFormControls'") ||
-    !widgetRegistrySchemaMappingsEditorText.includes("from '@/features/storyboard-widget-manager/FlowManagerRegistryEditorPrimitives'") ||
-    !widgetRegistrySchemaMappingsEditorText.includes('PanelTextInput') ||
-    !widgetRegistrySchemaMappingsEditorText.includes('FlowManagerRegistryItemCard') ||
-    !widgetRegistrySchemaMappingsEditorText.includes('FlowManagerRegistrySectionHeader') ||
-    widgetRegistrySchemaMappingsEditorText.includes('<input')
-  ) {
-    throw new Error('expected WidgetRegistrySchemaMappingsEditor to reuse shared registry shell primitives plus shared panel text input primitives')
   }
 
   if (

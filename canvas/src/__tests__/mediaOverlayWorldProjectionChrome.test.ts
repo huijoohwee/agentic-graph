@@ -38,7 +38,7 @@ export function testMediaOverlayWorldProjectionScalesDefaultAndAuthoredFramesOnc
             const left = anchorToNode ? matrix![4]! : Number.parseFloat(panel.style.left) * scale
             const center = left + Number.parseFloat(panel.style.width) * scale / 2
             if (Math.abs(center - transform.applyX(120)) > 0.51) throw new Error('zoom detached the graph anchor or clamped at the viewport')
-            if (panel.style.getPropertyValue('--kg-media-panel-header-h') !== '28px') throw new Error('chrome scaled twice')
+            if (panel.style.getPropertyValue('--kg-media-panel-padding') !== '8px') throw new Error('chrome scaled twice')
           })
         }
       } finally { loop.stop(); panels.forEach(panel => panel.remove()) }
@@ -82,7 +82,6 @@ export async function testMediaOverlayWorldProjectionKeepsUnscaledCardChromeMetr
     await new Promise<void>(resolve => setTimeout(resolve, 0))
 
     const expectedVars = {
-      '--kg-media-panel-header-h': '28px',
       '--kg-media-panel-padding': '8px',
       '--kg-media-panel-radius': '10px',
       '--kg-media-panel-title-size': '12px',
