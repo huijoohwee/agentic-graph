@@ -76,13 +76,13 @@ export async function testMarkdownWorkspaceViewerInlineEditInteractionDoesNotFre
     const toolbar = doc.querySelector('menu[aria-label="Inline selection toolbar"]') as HTMLElement | null
     if (!toolbar) throw new Error('expected floating selection toolbar in viewer inline edit')
 
-    const summary = toolbar.querySelector('button[aria-label="Text color"]') as HTMLElement | null
+    const summary = toolbar.querySelector('button[title="Color Palette"]') as HTMLElement | null
     if (!summary) throw new Error('expected text color trigger in viewer inline-selection toolbar')
     summary.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, cancelable: true }))
     summary.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true, cancelable: true }))
     summary.click()
     await tick(2)
-    const redBtn = doc.querySelector('menu[aria-label="Text color menu"] button') as HTMLButtonElement | null
+    const redBtn = doc.querySelector('section[aria-label="Color Palette"] button[aria-label="Choose #ef4444"]') as HTMLButtonElement | null
     if (!redBtn) throw new Error('expected text color button in viewer inline-selection toolbar')
     redBtn.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true, cancelable: true }))
     redBtn.click()
@@ -301,7 +301,7 @@ export async function testMarkdownWorkspaceViewerInlineSelectionToolbarSyncsSpli
 
     const toolbar = doc.querySelector('menu[aria-label="Inline selection toolbar"]') as HTMLElement | null
     if (!toolbar) throw new Error('expected floating selection toolbar for split sync test')
-    const summary = toolbar.querySelector('button[aria-label="Text color"]') as HTMLElement | null
+    const summary = toolbar.querySelector('button[title="Color Palette"]') as HTMLElement | null
     if (!summary) throw new Error('expected text color trigger in split sync toolbar')
     await act(async () => {
       summary.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, cancelable: true }))
@@ -309,7 +309,7 @@ export async function testMarkdownWorkspaceViewerInlineSelectionToolbarSyncsSpli
       summary.click()
       await tick(2)
     })
-    const redBtn = doc.querySelector('menu[aria-label="Text color menu"] button') as HTMLButtonElement | null
+    const redBtn = doc.querySelector('section[aria-label="Color Palette"] button[aria-label="Choose #ef4444"]') as HTMLButtonElement | null
     if (!redBtn) throw new Error('expected text color button in split sync toolbar')
     await act(async () => {
       redBtn.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true, cancelable: true }))
