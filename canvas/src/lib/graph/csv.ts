@@ -26,13 +26,12 @@ function detectKind(rowKeys: string[]): 'nodes' | 'edges' | 'unknown' {
 
 type CsvNodeRow = Record<string, string> & { id?: string; label?: string; name?: string; type?: string; properties?: string };
 
+/** A number only when it says the same thing as the text: 018956, +65 numbers and IDs past 15 digits stay text, as in Agentic Sheets. */
 function parseCellValue(v: string): JSONValue {
   const s = String(v);
   const trimmed = s.trim();
-  if (!trimmed) return s;
-  const num = Number(s);
-  if (Number.isFinite(num) && /^[-+]?\d*(?:\.\d+)?$/.test(trimmed)) return num;
-  return s;
+  const plain = /^-?(?:0|[1-9]\d*)?(?:\.\d+)?$/.test(trimmed) && /\d/.test(trimmed) && trimmed.replace(/^-?0*\.?0*|\./g, '').length <= 15;
+  return plain ? Number(trimmed) : s;
 }
 
 function parsePropsJson(raw: string): Record<string, JSONValue> {

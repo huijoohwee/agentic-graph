@@ -339,6 +339,8 @@ export const TEST_CASES_POST_PARSER_2: TestCaseTuple[] = [
   ["export.htmlCanvas.normalizeSvg.prefersNodeLayerTransform","@/__tests__/normalizeInteractiveSvgForHtmlViewer.test","testNormalizeInteractiveSvgPrefersNodeLayerTransform"],
   ["export.htmlCanvas.preferWebgl3d.embedded","@/__tests__/exportHtmlCanvasPreferWebgl3d.test","testExportHtmlCanvasHonorsPreferWebgl3d"],
   ["csv.kindFormat","@/__tests__/csvKind.test","testParseKindCsv"],
+  ["csv.schemaNames","@/__tests__/csvKind.test","testSchemaCsvKeepsNamesWithCommasAndQuotes"],
+  ["csv.nodeValues","@/__tests__/csvKind.test","testCsvNodeValuesKeepIdsAndPostcodes"],
   ["csv.roundTrip","@/__tests__/roundtrip.test","testCsvRoundTrip"],
   ["export.graphMl","@/__tests__/roundtrip.test","testGraphMlExport"],
   ["export.cypher","@/__tests__/roundtrip.test","testCypherExport"],
