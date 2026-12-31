@@ -90,6 +90,12 @@ export async function sourcePlanReuse(partition, partitions, {
   }
 }
 
+// A pull request runs one long partition in its own job. The gate leaves it out here and requires that job's pass before it
+// seals any evidence. Everywhere else, and for any other partition, the check runs here.
+export const runsInSiblingJob = (partition, environment = process.env) => partition.startsWith('extended-')
+  && environment.GITHUB_ACTIONS === 'true' && environment.GITHUB_EVENT_NAME === 'pull_request'
+  && environment.AGENTIC_GRAPH_SIBLING_PARTITION === partition
+
 export const main = async (args = process.argv.slice(2)) => {
   const partition = readExecutionPartition(args)
   const contract = await readContract()
@@ -98,6 +104,10 @@ export const main = async (args = process.argv.slice(2)) => {
     JSON.parse(readFileSync(new URL('../.agentic-os-validation.json', import.meta.url), 'utf8')))
   if (partition !== 'all' && !Object.hasOwn(declaredPartitions, partition)) {
     throw new Error('unknown affected validation partition')
+  }
+  if (runsInSiblingJob(partition)) {
+    console.log(`[agentic-graph] ${partition} partition: runs in its own job, whose pass the gate requires`)
+    return
   }
   let baseRevision
   if (process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch') {

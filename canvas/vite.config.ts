@@ -2,7 +2,7 @@ import { webGpuManualChunk } from './viteManualChunks'
 import { createPwaPrecacheAdmission } from './vitePwaPrecacheAdmission.mjs'
 import { createRemoteFetchHandler } from './viteRemoteFetch'
 import { fetchForProxy, isolateProxiedPage, knownHostDevPlugin } from './viteProxyAccess'
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'; import tailwindcss from '@tailwindcss/vite'
 import { traeBadgePlugin } from 'vite-plugin-trae-solo-badge'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -6348,7 +6348,7 @@ export default defineConfig(({ command, mode }) => {
     format: 'es', rollupOptions: { output: { ...buildVersionedAssetFileNames(runtimeIdentity.sourceRevision) } },
   },
   resolve: {
-    preserveSymlinks: true,
+    preserveSymlinks: true, conditions: [...defaultClientConditions, 'onnxruntime-web-use-extern-wasm'], // the app serves its own engine files
     dedupe: ['agentic-geo', 'react', 'react-dom', 'highlight.js', 'dayjs', 'mermaid', 'maplibre-gl', 'd3', 'zustand'],
     alias: [
       { find: 'react/jsx-runtime', replacement: resolvedReactJsxRuntime },

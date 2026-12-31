@@ -3,12 +3,12 @@ title: "Protected source validation reuse"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
 continuity_id: "CI-EVIDENCE-GRAPH-001"
 upstream_continuity_id: "CI-EVIDENCE-001"
-version: "1.2.0"
-prd_revision: "1.2.0"
-tad_revision: "1.2.0"
-adr_revision: "1.2.0"
-mvp_revision: "1.2.0"
-gtm_revision: "1.2.0"
+version: "1.3.0"
+prd_revision: "1.3.0"
+tad_revision: "1.3.0"
+adr_revision: "1.3.0"
+mvp_revision: "1.3.0"
+gtm_revision: "1.3.0"
 status: "consumer-validation"
 owner: "agentic-graph"
 load_policy: "on-demand"
@@ -16,12 +16,12 @@ load_policy: "on-demand"
 
 # Protected source validation reuse
 
-`CI-EVIDENCE-GRAPH-001@1.2.0` joins this consumer's five roles. The shared verifier remains
+`CI-EVIDENCE-GRAPH-001@1.3.0` joins this consumer's five roles. The shared verifier remains
 owned by Agentic OS; the consumer owns affected selection and partition receipt names.
 
 | PRD-TAD-ADR-MVP-GTM | CID | RAO | Updated Date |
 |---|---|---|---|
-| `CI-EVIDENCE-GRAPH-001@1.2.0` | C: exact-main run 36815216741 attempt 2 reused its standard source checks but repeated browser/core checks after an exclusive receipt collision. I: retain valid reuse for every selected partition and avoid provider work for empty ones. D: fix receipt ownership without changing source identity, freshness, exclusive writes or protected/runtime gates. | R: CI owner · A: CI owner isolates partition receipts and skips empty lookup work · O: independent decisions with conservative fresh fallback · check: repository-validation tests, CI input contract tests and native affected validation | 2026-12-30 |
+| `CI-EVIDENCE-GRAPH-001@1.3.0` | C: exact-main run 36815216741 attempt 2 reused its standard source checks but repeated browser/core checks after an exclusive receipt collision. I: retain valid reuse for every selected partition and avoid provider work for empty ones. D: fix receipt ownership without changing source identity, freshness, exclusive writes or protected/runtime gates. | R: CI owner · A: CI owner isolates partition receipts and skips empty lookup work · O: independent decisions with conservative fresh fallback · check: repository-validation tests, CI input contract tests and native affected validation | 2026-12-30 |
 
 ## PRD
 
@@ -33,6 +33,7 @@ validation for 862 seconds; its later runtime failure required rollback. Reuse c
 Current criterion C1: successful evidence can serve every nonempty selected partition. C2: an empty
 partition performs no input capture or provider lookup. C3: every written partition decision is retained.
 C4: mismatch, expired evidence, provider failure or a genuine duplicate write executes fresh checks.
+C6: a pull request check in a sibling job counts only after `Integration Gate` has read that job's pass, before sealing.
 C5: ownership, build, browser, rollback and human production authorization remain independently fresh.
 The operator's pain is observed in CI; willingness to pay and cash savings are unknown.
 
@@ -60,7 +61,7 @@ Flow: derive affected plan → select partition → omit empty lookup → reobse
 retain independent decision → reuse proven stages or execute the original stages. Existing native
 validation owns ordering, timeouts and stage observations. No second cache or store is added.
 
-Since 1.2.0 the lookup step verifies the earlier run with GitHub and writes `ci-evidence-reuse.json`. PR 2313
+Since 1.3.0 the lookup step verifies the earlier run with GitHub and writes `ci-evidence-reuse.json`. PR 2313
 (2026-12-16) stopped passing GitHub tokens into the long integration command, which also held the verifier's
 provider read, so every eligible reuse ended as `provider-unavailable`. In twelve successful main runs on
 2026-12-30 six ended that way and six had a different sibling revision; none reused. The integration command still
@@ -113,6 +114,6 @@ Zero new spend or service is authorized. Provider billing, energy, token cost, c
 and acquisition/retention remain unmeasured. Other consumers opt in through their existing input owner.
 A source release proves this tool change; production verification and business acceptance stay separate.
 
-Revision 1.2.0: the same two test owners cover a changed input, an unreadable input, a refused lookup and a missing
+Revision 1.3.0: the same two test owners cover a changed input, an unreadable input, a refused lookup and a missing
 record, and assert that the integration step receives no token. Most sibling changes came from version updates after
 every Agentic OS merge, which are daily since 2026-12-30. The first main run after this change is the live proof.

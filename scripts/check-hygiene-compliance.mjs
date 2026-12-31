@@ -339,6 +339,9 @@ const findSemanticKeyViolations = async () => {
   return out
 }
 
+// The app serves the model engine from /xr-v2/wasm/. A copy in the build is never loaded and nears Pages' file limit.
+const isBundledEngineFile = filePath => /^ort-wasm.*\.wasm$/.test(path.basename(filePath))
+
 const listBuiltChunks = async () => {
   const out = []
   const walk = async dir => {
@@ -350,7 +353,7 @@ const listBuiltChunks = async () => {
         continue
       }
       if (!entry.isFile()) continue
-      if (builtChunkExtensions.has(path.extname(abs).toLowerCase())) out.push(abs)
+      if (builtChunkExtensions.has(path.extname(abs).toLowerCase()) || isBundledEngineFile(abs)) out.push(abs)
     }
   }
 
@@ -370,7 +373,7 @@ const findChunkViolations = async () => {
   const out = []
   for (const filePath of await listBuiltChunks()) {
     const rel = toPosixRel(filePath)
-    const budget = resolveBuiltChunkBudget(rel)
+    const budget = isBundledEngineFile(rel) ? { limit: 0, reason: 'the app serves its own engine files' } : resolveBuiltChunkBudget(rel)
     const stat = await fs.stat(filePath)
     if (stat.size <= budget.limit) continue
     out.push({

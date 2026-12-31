@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      DOC_SYNC_OS_REVISION: 339db3e8dffbc3990afe2000256366fe978e03b2
+      DOC_SYNC_OS_REVISION: 4f10ebff41227394d6ff1a45100ec627908bb383
       DOC_SYNC_TEMPLATE_REVISION: fc14505ac603c6e72bd682326d0b4c4d75e1745c
     steps:
       - name: Checkout agentic-graph
@@ -71,7 +71,7 @@ jobs:
       base-adapter-pin: ${{ steps.base_adapter.outputs.plan }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
+    env: &gate_environment
       NODE_OPTIONS: --max-old-space-size=4096
       # The hosted runner currently reports Ubuntu 26; Playwright 1.60 ships the Ubuntu 24 Chromium build.
       PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: ubuntu24.04-x64
@@ -86,21 +86,24 @@ jobs:
       AGENTIC_OS_AGENTIC_CANVAS_OS_DOCS_ROOT: ${{ github.workspace }}/agentic-os/catalog/dictionaries
 
     steps:
-      - name: Checkout agentic-graph
+      - &checkout_graph
+        name: Checkout agentic-graph
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: agentic-graph
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Node
+      - &setup_node
+        name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: agentic-graph/package-lock.json
 
-      - name: Classify exact ledger-only change
+      - &classify_change
+        name: Classify exact ledger-only change
         id: change_scope
         working-directory: agentic-graph
         env:
@@ -225,13 +228,13 @@ jobs:
           persist-credentials: false
 
       - name: Enforce shared owner reuse
-        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@339db3e8dffbc3990afe2000256366fe978e03b2
+        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@4f10ebff41227394d6ff1a45100ec627908bb383
         with:
           baseline: 48deb82e7c4680becacb928c2b3ce4ed0d8724e6
           checkout: agentic-graph
 
       - name: Qualify registered fleet reuse
-        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@339db3e8dffbc3990afe2000256366fe978e03b2
+        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@4f10ebff41227394d6ff1a45100ec627908bb383
         with:
           checkout: agentic-graph
 
@@ -240,7 +243,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Stage read-only Agentic Base dependency access
+      - &stage_base_access
+        name: Stage read-only Agentic Base dependency access
         working-directory: agentic-graph
         env:
           AGENTIC_BASE_READ_KEY: ${{ secrets.AGENTIC_BASE_READ_KEY }}
@@ -251,7 +255,8 @@ jobs:
           printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/agentic-base-known-hosts"
           chmod 600 "$RUNNER_TEMP/agentic-base-read-key" "$RUNNER_TEMP/agentic-base-known-hosts"
 
-      - name: Install dependencies
+      - &install_dependencies
+        name: Install dependencies
         id: dependencies
         working-directory: agentic-graph
         env:
@@ -284,15 +289,15 @@ jobs:
           await testFloatingPanelPromptPresetsViewOwnsCatalogAndChatHandoff()
           NODE
 
-      - name: Restore Playwright Chromium cache
+      - &restore_chromium
+        name: Restore Playwright Chromium cache
         id: playwright_cache
         if: steps.change_scope.outputs.ledger_only != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.dependencies.outputs.browser_key }}
+        with: { path: ~/.cache/ms-playwright, key: '${{ steps.dependencies.outputs.browser_key }}' }
 
-      - name: Install Playwright Chromium
+      - &install_chromium
+        name: Install Playwright Chromium
         if: steps.change_scope.outputs.ledger_only != 'true' && steps.playwright_cache.outputs.cache-hit != 'true'
         working-directory: agentic-graph
         run: npx playwright install chromium
@@ -300,9 +305,7 @@ jobs:
       - name: Save Playwright Chromium cache on protected main
         if: steps.change_scope.outputs.ledger_only != 'true' && github.ref == 'refs/heads/main' && steps.playwright_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.dependencies.outputs.browser_key }}
+        with: { path: ~/.cache/ms-playwright, key: '${{ steps.dependencies.outputs.browser_key }}' }
 
       - name: Verify rendered annotation targets
         if: steps.change_scope.outputs.ledger_only != 'true'
@@ -401,17 +404,7 @@ jobs:
       - name: Capture runner cgroup baseline
         id: runner_memory_before
         continue-on-error: true
-        run: |
-          cgroup_path="$(awk -F: '$1 == "0" { print $3; exit }' /proc/self/cgroup)"
-          cgroup_dir="/sys/fs/cgroup${cgroup_path}"
-          if [[ "$cgroup_path" != /* || "$cgroup_path" == *..* || ! -d "$cgroup_dir" ]]; then cgroup_dir=/sys/fs/cgroup; fi
-          {
-            printf 'phase=before-integration\nrun=%s attempt=%s sha=%s source=%s\ncgroup_path=%s\ncgroup_dir=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$AGENTIC_OS_SOURCE_REVISION" "$cgroup_path" "$cgroup_dir"
-            for entry in memory.current memory.max memory.peak memory.events; do
-              value="$(cat "$cgroup_dir/$entry" 2>/dev/null || printf unavailable)"
-              printf '%s=%s\n' "$entry" "$value"
-            done
-          } | tee "$RUNNER_TEMP/integration-runner-memory-before.txt"
+        run: bash agentic-graph/scripts/capture-runner-memory.sh before-integration > "$RUNNER_TEMP/integration-runner-memory-before.txt"
 
       - name: Run canonical integration gate
         id: integration
@@ -419,23 +412,15 @@ jobs:
         env:
           AGENTIC_OS_LEDGER_ONLY: ${{ steps.change_scope.outputs.ledger_only }}
           AGENTIC_OS_CI_SOURCE_EVIDENCE_DIR: ${{ runner.temp }}
+          # Pull requests run this longest check in the agent-mission job, whose pass is required below.
+          AGENTIC_GRAPH_SIBLING_PARTITION: ${{ github.event_name == 'pull_request' && 'extended-5bcce945a301' || '' }}
         run: npm run ci:integration
 
       - name: Capture runner cgroup after failed integration
         id: runner_memory_after
         if: ${{ always() && steps.integration.outcome == 'failure' }}
         continue-on-error: true
-        run: |
-          cgroup_path="$(awk -F: '$1 == "0" { print $3; exit }' /proc/self/cgroup)"
-          cgroup_dir="/sys/fs/cgroup${cgroup_path}"
-          if [[ "$cgroup_path" != /* || "$cgroup_path" == *..* || ! -d "$cgroup_dir" ]]; then cgroup_dir=/sys/fs/cgroup; fi
-          {
-            printf 'phase=after-failed-integration\noutcome=%s\nrun=%s attempt=%s sha=%s source=%s\ncgroup_path=%s\ncgroup_dir=%s\n' "${{ steps.integration.outcome }}" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$AGENTIC_OS_SOURCE_REVISION" "$cgroup_path" "$cgroup_dir"
-            for entry in memory.current memory.max memory.peak memory.events; do
-              value="$(cat "$cgroup_dir/$entry" 2>/dev/null || printf unavailable)"
-              printf '%s=%s\n' "$entry" "$value"
-            done
-          } | tee "$RUNNER_TEMP/integration-runner-memory-after.txt"
+        run: bash agentic-graph/scripts/capture-runner-memory.sh after-failed-integration > "$RUNNER_TEMP/integration-runner-memory-after.txt"
 
       - name: Retain runner cgroup diagnostics
         if: ${{ always() && steps.runner_memory_after.outcome == 'success' }}
@@ -539,6 +524,11 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Require the agent mission browser check
+        if: github.event_name == 'pull_request'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash agentic-graph/scripts/require-job-pass.sh 'Agent mission browser check'
+
       - name: Seal PR source-plan evidence
         if: steps.source_inputs.outcome == 'success'
         working-directory: agentic-graph
@@ -564,6 +554,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/refresh-base-adapter-pin.mjs plan
+
+  agent-mission:
+    name: Agent mission browser check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env: *gate_environment
+    steps:
+      - *checkout_graph
+      - *setup_node
+      - *classify_change
+      - *stage_base_access
+      - *install_dependencies
+      - *restore_chromium
+      - *install_chromium
+      - if: steps.change_scope.outputs.ledger_only != 'true'
+        working-directory: agentic-graph
+        run: npm -C canvas run prepare:linked-packages && npm run ci:affected:source -- --partition=extended-5bcce945a301
 
   refresh-base-adapter:
     needs: integration-gate
