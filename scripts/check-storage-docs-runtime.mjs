@@ -77,7 +77,6 @@ const requiredRuntimeOwnerPaths = Object.freeze([
   'canvas/src/lib/storage/agentic-graph-storage-git-relay.ts',
   'canvas/src/lib/storage/agentic-graph-storage-git-save-bridge.ts',
   'grph-shared/src/collaboration/documentRepositoryAuthority.ts',
-  'grph-shared/src/spreadsheet/types.ts',
   'gympgrph/src/datasets.ts',
   'gympgrph/src/GeospatialPanelHost.tsx',
 ])

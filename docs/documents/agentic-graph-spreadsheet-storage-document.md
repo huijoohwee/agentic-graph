@@ -1,8 +1,8 @@
 ---
 title: "agentic-graph Spreadsheet Storage"
 id: "md:agentic-graph-spreadsheet-storage-document"
-version: "2.3.0"
-updated: "2026-07-23"
+version: "2.4.0"
+updated: "2026-12-31"
 status: "active"
 doc_type: "Storage Surface Reference"
 frontmatter_contract: "required"
@@ -23,13 +23,14 @@ invocation:
 
 **Context**: Spreadsheet-like editing and curation over the active workspace graph.
 **Intent**: Reuse shared graph, workspace, and storage owners instead of maintaining a spreadsheet-specific database stack.
-**Directive**: Keep spreadsheet domain types source-owned, project active graph rows through the Graph Data Table, and persist authored source through the same Source Files and Storage Sync contracts as every other workspace document.
+**Directive**: Project active graph rows through the Graph Data Table, and persist authored source through the same Source Files and Storage Sync contracts as every other workspace document.
 
 ## Runtime Owners
 
 | Responsibility | Owner | Status |
 |---|---|---|
-| Spreadsheet domain types | `grph-shared/src/spreadsheet/types.ts` | Active |
+| Workbooks, formulas and Excel files | `agentic-sheets` | External owner |
+| Delimited text (CSV) | `canvas/src/lib/delimited-text/delimitedText.ts` | Active |
 | Unified graph rows and table projection | `canvas/src/features/graph-data-table/graphDataTable.ts` | Active |
 | Filters | `canvas/src/features/graph-data-table/graphDataTableFilters.ts` | Active |
 | Sorts | `canvas/src/features/graph-data-table/graphDataTableSorts.ts` | Active |

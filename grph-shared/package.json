@@ -413,11 +413,6 @@
       "import": "./dist/ssot/events.js",
       "default": "./dist/ssot/events.js"
     },
-    "./spreadsheet/types": {
-      "types": "./dist/spreadsheet/types.d.ts",
-      "import": "./dist/spreadsheet/types.js",
-      "default": "./dist/spreadsheet/types.js"
-    },
     "./markdown/markdownCommentMarker": {
       "types": "./dist/markdown/markdownCommentMarker.d.ts",
       "import": "./dist/markdown/markdownCommentMarker.js",
