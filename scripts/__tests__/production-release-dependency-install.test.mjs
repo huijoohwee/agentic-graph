@@ -132,7 +132,8 @@ test('missing private Base key fails before any package install', t => {
 test('Integration Gate propagates the first dependency failure without rerunning install', t => {
   const workflow = YAML.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../../.github/workflows/integration.yml'), 'utf8'))
   const installs = Object.values(workflow.jobs).flatMap(job => job.steps || []).filter(step => step.name === 'Install dependencies')
-  assert.equal(installs.length, 1)
+  assert.equal(installs.length, 2, 'the gate and the agent mission job')
+  assert.deepEqual(installs[1], installs[0], 'both jobs share one install step')
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'integration-install-'))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
   const log = path.join(root, 'calls')

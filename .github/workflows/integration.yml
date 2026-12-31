@@ -71,7 +71,7 @@ jobs:
       base-adapter-pin: ${{ steps.base_adapter.outputs.plan }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
+    env: &gate_environment
       NODE_OPTIONS: --max-old-space-size=4096
       # The hosted runner currently reports Ubuntu 26; Playwright 1.60 ships the Ubuntu 24 Chromium build.
       PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: ubuntu24.04-x64
@@ -86,21 +86,24 @@ jobs:
       AGENTIC_OS_AGENTIC_CANVAS_OS_DOCS_ROOT: ${{ github.workspace }}/agentic-os/catalog/dictionaries
 
     steps:
-      - name: Checkout agentic-graph
+      - &checkout_graph
+        name: Checkout agentic-graph
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: agentic-graph
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Node
+      - &setup_node
+        name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: agentic-graph/package-lock.json
 
-      - name: Classify exact ledger-only change
+      - &classify_change
+        name: Classify exact ledger-only change
         id: change_scope
         working-directory: agentic-graph
         env:
@@ -240,7 +243,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Stage read-only Agentic Base dependency access
+      - &stage_base_access
+        name: Stage read-only Agentic Base dependency access
         working-directory: agentic-graph
         env:
           AGENTIC_BASE_READ_KEY: ${{ secrets.AGENTIC_BASE_READ_KEY }}
@@ -251,7 +255,8 @@ jobs:
           printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/agentic-base-known-hosts"
           chmod 600 "$RUNNER_TEMP/agentic-base-read-key" "$RUNNER_TEMP/agentic-base-known-hosts"
 
-      - name: Install dependencies
+      - &install_dependencies
+        name: Install dependencies
         id: dependencies
         working-directory: agentic-graph
         env:
@@ -284,7 +289,8 @@ jobs:
           await testFloatingPanelPromptPresetsViewOwnsCatalogAndChatHandoff()
           NODE
 
-      - name: Restore Playwright Chromium cache
+      - &restore_chromium
+        name: Restore Playwright Chromium cache
         id: playwright_cache
         if: steps.change_scope.outputs.ledger_only != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -292,7 +298,8 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ steps.dependencies.outputs.browser_key }}
 
-      - name: Install Playwright Chromium
+      - &install_chromium
+        name: Install Playwright Chromium
         if: steps.change_scope.outputs.ledger_only != 'true' && steps.playwright_cache.outputs.cache-hit != 'true'
         working-directory: agentic-graph
         run: npx playwright install chromium
@@ -419,6 +426,8 @@ jobs:
         env:
           AGENTIC_OS_LEDGER_ONLY: ${{ steps.change_scope.outputs.ledger_only }}
           AGENTIC_OS_CI_SOURCE_EVIDENCE_DIR: ${{ runner.temp }}
+          # The agent-mission job runs this one check for pull requests; "Require the agent mission browser check" needs its pass.
+          AGENTIC_GRAPH_SIBLING_PARTITION: ${{ github.event_name == 'pull_request' && 'extended-5bcce945a301' || '' }}
         run: npm run ci:integration
 
       - name: Capture runner cgroup after failed integration
@@ -539,6 +548,24 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Require the agent mission browser check
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Only a completed, passed sibling lets this job pass. A missing, failed or unreadable result fails it.
+        run: |
+          for _ in $(seq 120); do
+            result="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" \
+              --jq '[.jobs[] | select(.name == "Agent mission browser check") | "\(.status) \(.conclusion)"] | join(",")')" || result=unavailable
+            case "$result" in
+              'completed success') echo 'Agent mission browser check passed.'; exit 0 ;;
+              completed*) break ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Agent mission browser check did not pass: ${result:-missing}"
+          exit 1
+
       - name: Seal PR source-plan evidence
         if: steps.source_inputs.outcome == 'success'
         working-directory: agentic-graph
@@ -564,6 +591,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/refresh-base-adapter-pin.mjs plan
+
+  # The longest check of the gate, on its own machine so that the gate's other checks do not wait for it.
+  agent-mission:
+    name: Agent mission browser check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env: *gate_environment
+    steps:
+      - *checkout_graph
+      - *setup_node
+      - *classify_change
+      - *stage_base_access
+      - *install_dependencies
+      - *restore_chromium
+      - *install_chromium
+      - name: Run the agent mission browser check when it is affected
+        if: steps.change_scope.outputs.ledger_only != 'true'
+        working-directory: agentic-graph
+        run: npm -C canvas run prepare:linked-packages && npm run ci:affected:source -- --partition=extended-5bcce945a301
 
   refresh-base-adapter:
     needs: integration-gate
