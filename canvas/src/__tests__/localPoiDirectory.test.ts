@@ -70,6 +70,50 @@ const approval = {
   approvedRegionPolygons: true,
 }
 
+// Agentic Geo's place-records/v1: the format other products publish.
+const makeSharedPlaces = () => ({
+  type: 'FeatureCollection',
+  attribution: { source: 'Shared register', sourceUrl: 'https://example.org/data', licence: 'Open licence 1.0',
+    licenceUrl: 'https://example.org/licence', asOf: '2026-12-16', accessedOn: '2026-12-20', inputSha256: 'a'.repeat(64), credit: '© Shared register' },
+  features: [
+    { type: 'Feature', id: 'nea-100001', geometry: { type: 'Point', coordinates: [103.85, 1.29] }, properties: {
+      name: 'First Market', category: 'Hawker centre', area: 'Bedok', areaId: 'sg-planning-area:bedok', summary: 'Street', units: [{ name: 'must not be emitted' }] } },
+    { type: 'Feature', id: 'osm-way-2', geometry: { type: 'Polygon', coordinates: [[[103.8, 1.2], [103.9, 1.2], [103.9, 1.4], [103.8, 1.2]]] },
+      properties: { name: 'Outlined Mall', category: 'shop:mall', area: 'Bedok' } },
+  ],
+})
+
+async function expectSharedPlaceFileContract() {
+  const read = (change: (file: ReturnType<typeof makeSharedPlaces>) => void = () => undefined, review = {}) => {
+    const file = makeSharedPlaces()
+    change(file)
+    const text = JSON.stringify(file)
+    // The form still holds another file's text. The shared file's own credit must win.
+    return validateLocalPoiGeoJson(text, new TextEncoder().encode(text), { ...approval, ...review })
+  }
+  const accepted = await read()
+  if ('error' in accepted) throw new Error(`Expected a shared place file to load, got ${accepted.error}`)
+  const { featureCollection, manifest } = accepted
+  const [place] = featureCollection.features
+  if (featureCollection.features.length !== 1 || manifest.withheldCount !== 1 || place.id !== 'nea-100001'
+    || place.properties.category !== 'Hawker centre' || place.properties.region !== 'Bedok' || place.properties.updated !== '2026-12-16'
+    || place.properties.source_ref !== 'nea-100001' || 'units' in place.properties) {
+    throw new Error('Expected the shared point with its own category, area and date, and its outline withheld')
+  }
+  if (manifest.source !== 'Shared register' || manifest.license !== 'Open licence 1.0' || manifest.attribution !== '© Shared register'
+    || featureCollection.attribution !== '© Shared register' || manifest.categories.join() !== 'Hawker centre') {
+    throw new Error('Expected the credit to come from the shared file, not from the form')
+  }
+  if (searchLocalPoiFeatures(featureCollection, 'bedok', 'Hawker centre').length !== 1) throw new Error('Expected search and category filters to work on shared places')
+  for (const review of [{ rightsAttested: false }, { publicFieldsReviewed: false }, { approvedExactPoints: false }]) {
+    if (!('error' in await read(undefined, review))) throw new Error(`Expected the operator review to stay required: ${Object.keys(review)}`)
+  }
+  const invalid = await read(file => { file.features[1].id = 'nea-100001' })
+  if (!('error' in invalid) || invalid.error !== 'Invalid place records: place 2 ID.') throw new Error('Expected a malformed shared file to name the record at fault')
+  const phone = await read(file => { file.features[0].properties.name = 'Call +65 8123 4567' })
+  if (!('error' in phone) || !phone.error.includes('phone number')) throw new Error('Expected contact details to be refused in shared files too')
+}
+
 async function withNoNetwork<T>(run: () => Promise<T>): Promise<T> {
   const originalFetch = globalThis.fetch
   globalThis.fetch = (() => { throw new Error('local POI workflow must not make network requests') }) as typeof fetch
@@ -135,6 +179,7 @@ export async function testLocalPoiGeoJsonApprovalAllowlistAndPrecisionContracts(
       || limitLocalPoiVisibleFeatures(searchLocalPoiFeatures(many.featureCollection, '', 'all')).length !== 50) {
       throw new Error('Expected search results to cap visible rows at 50 without truncating the dataset')
     }
+    await expectSharedPlaceFileContract()
   })
 }
 

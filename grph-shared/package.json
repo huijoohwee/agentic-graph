@@ -578,7 +578,7 @@
     "typescript": "~5.8.3"
   },
   "dependencies": {
-    "agentic-geo": "https://codeload.github.com/huijoohwee/agentic-geo/tar.gz/1884123a570afff42ef9cc6de9c13c2c8707f869",
+    "agentic-geo": "https://codeload.github.com/huijoohwee/agentic-geo/tar.gz/f1b4e7f8267dc5e6d7455878401f1fbe88d05d88",
     "fflate": "^0.8.3",
     "ripple-address-codec": "5.0.1",
     "yjs": "^13.6.31"
