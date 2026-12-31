@@ -1,7 +1,7 @@
 {
   "schema": "agentic-design-system/shared-ui-profile/v1",
   "id": "shared-ui",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "status": "candidate",
   "scope": {
     "repository": "github.com/huijoohwee/agentic-design-system",
@@ -19,10 +19,12 @@
     {"key": "typography.body.line-height", "cssVar": "--agentic-line-height-body", "type": "dimension", "value": "1.25rem"},
     {"key": "typography.family.sans", "cssVar": "--agentic-font-sans", "type": "font-family", "value": "-apple-system, BlinkMacSystemFont, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji"},
     {"key": "typography.family.mono", "cssVar": "--agentic-font-mono", "type": "font-family", "value": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace"},
+    {"key": "typography.heading.weight", "cssVar": "--agentic-heading-weight", "type": "number", "value": "600"},
     {"key": "layout.ktv.columns", "cssVar": "--agentic-ktv-columns", "type": "grid-template", "value": "minmax(10.5rem,11rem) 2rem minmax(8.75rem,1fr)"},
     {"key": "layout.ktv.columns-narrow", "cssVar": "--agentic-ktv-columns-narrow", "type": "grid-template", "value": "minmax(0,1fr) 2rem"},
     {"key": "layout.ktv.stack-breakpoint", "cssVar": "--agentic-ktv-stack-breakpoint", "type": "dimension", "value": "22.25rem"},
     {"key": "layout.panel.width", "cssVar": "--agentic-panel-width", "type": "dimension", "value": "26.25rem"},
+    {"key": "layout.ktv.panel-width", "cssVar": "--agentic-ktv-panel-width", "type": "reference", "value": "var(--agentic-panel-width)"},
     {"key": "layout.panel.main-width", "cssVar": "--agentic-panel-main-width", "type": "responsive-dimension", "value": "80vw"},
     {"key": "layout.panel.main-width-mobile", "cssVar": "--agentic-panel-main-width-mobile", "type": "responsive-dimension", "value": "96vw"},
     {"key": "layout.panel.main-max-width", "cssVar": "--agentic-panel-main-max-width", "type": "dimension", "value": "75rem"},
@@ -33,11 +35,13 @@
     {"key": "layout.panel.gap", "cssVar": "--agentic-panel-gap", "type": "dimension", "value": "0.75rem"},
     {"key": "layout.toolbar.overlay-layer", "cssVar": "--agentic-toolbar-overlay-layer", "type": "number", "value": "6000"},
     {"key": "surface.toolbar.shadow", "cssVar": "--agentic-toolbar-shadow", "type": "shadow", "value": "0 1px 2px rgb(0 0 0 / .04)"},
+    {"key": "surface.overlay.shadow", "cssVar": "--agentic-overlay-shadow", "type": "shadow", "value": "var(--agentic-base-shadow-overlay, var(--agentic-theme-shadow-overlay, 0 8px 24px rgb(0 0 0 / .12)))"},
     {"key": "surface.panel.background", "cssVar": "--agentic-panel-background", "type": "themed-color", "value": "var(--agentic-theme-panel-bg, light-dark(oklch(100% 0 0), oklch(20% 0.012 260)))"},
     {"key": "surface.panel.foreground", "cssVar": "--agentic-panel-foreground", "type": "themed-color", "value": "var(--agentic-theme-text-primary, light-dark(oklch(22% 0.018 260), oklch(94% 0.005 260)))"},
     {"key": "surface.panel.border-color", "cssVar": "--agentic-panel-border-color", "type": "themed-color", "value": "var(--agentic-theme-border, light-dark(oklch(83% 0.012 260), oklch(36% 0.014 260)))"},
     {"key": "surface.panel.border", "cssVar": "--agentic-panel-border", "type": "border", "value": "var(--agentic-control-border-width) solid var(--agentic-panel-border-color)"},
     {"key": "surface.panel.radius", "cssVar": "--agentic-panel-radius", "type": "dimension", "value": "8px"},
+    {"key": "layout.floating-panel.radius", "cssVar": "--agentic-floating-panel-radius", "type": "reference", "value": "var(--agentic-panel-radius)"},
     {"key": "control.height", "cssVar": "--agentic-control-height", "type": "dimension", "value": "28px"},
     {"key": "control.height-touch", "cssVar": "--agentic-control-height-touch", "type": "dimension", "value": "48px"},
     {"key": "control.padding-inline", "cssVar": "--agentic-control-padding-inline", "type": "dimension", "value": "0.5rem"},
@@ -90,8 +94,11 @@
     {"key": "theme.danger", "cssVar": "--agentic-theme-danger", "type": "themed-color", "value": "light-dark(#b91c1c, #f87171)"},
     {"key": "theme.control-border", "cssVar": "--agentic-theme-control-border", "type": "themed-color", "value": "light-dark(#7888a2, #7f8fa8)"},
     {"key": "control.focus", "cssVar": "--agentic-control-focus", "type": "reference", "value": "var(--agentic-control-active-border-color)"},
+    {"key": "control.track.background", "cssVar": "--agentic-control-track", "type": "themed-color", "value": "light-dark(#d8dee8, #334155)"},
+    {"key": "control.track.size", "cssVar": "--agentic-control-track-size", "type": "dimension", "value": "0.5rem"},
     {"key": "action.solid.background", "cssVar": "--agentic-action-solid", "type": "themed-color", "value": "light-dark(oklch(54.6% 0.245 262.881), #60a5fa)"},
     {"key": "action.solid.foreground", "cssVar": "--agentic-on-action-solid", "type": "themed-color", "value": "light-dark(#ffffff, #020617)"},
+    {"key": "action.solid.hover", "cssVar": "--agentic-action-solid-hover", "type": "themed-color", "value": "light-dark(oklch(48.8% 0.243 264.376), #93c5fd)"},
     {"key": "intent.primary.text", "cssVar": "--agentic-intent-primary-text", "type": "themed-color", "value": "light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624))"},
     {"key": "intent.primary.bg", "cssVar": "--agentic-intent-primary-bg", "type": "themed-color", "value": "light-dark(oklch(97% 0.014 254.604), oklch(37.9% 0.146 265.522 / 0.2))"},
     {"key": "intent.primary.border", "cssVar": "--agentic-intent-primary-border", "type": "themed-color", "value": "light-dark(oklch(62.3% 0.214 259.815), oklch(70.7% 0.165 254.624))"},
@@ -123,6 +130,7 @@
     {"key": "status.orange.bg", "cssVar": "--agentic-status-orange-bg", "type": "themed-color", "value": "light-dark(oklch(98% 0.016 73.684), oklch(40.8% 0.123 38.172 / 0.2))"},
     {"key": "status.orange.border", "cssVar": "--agentic-status-orange-border", "type": "themed-color", "value": "light-dark(oklch(90.1% 0.076 70.697), oklch(55.3% 0.195 38.402))"},
     {"key": "layout.floating-panel.layer", "cssVar": "--agentic-floating-panel-layer", "type": "layer", "value": "4"},
-    {"key": "menu.layer", "cssVar": "--agentic-menu-layer", "type": "layer", "value": "2147483000"}
+    {"key": "menu.layer", "cssVar": "--agentic-menu-layer", "type": "layer", "value": "2147483000"},
+    {"key": "motion.busy.duration", "cssVar": "--agentic-motion-busy-duration", "type": "duration", "value": "900ms"}
   ]
 }
