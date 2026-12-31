@@ -21,7 +21,7 @@ const runtime = JSON.stringify(deriveDesignRuntimeProfile(['graph', 'shared-ui']
   JSON.parse(fs.readFileSync(`../grph-shared/src/ui/${id}-profile.json`, 'utf8'))))) + '\n'
 if (fs.readFileSync(runtimePath, 'utf8') !== runtime
   || pin.profile.runtimeSha256 !== `sha256:${createHash('sha256').update(runtime).digest('hex')}`) {
-  throw new Error('Generated runtime projection differs from the pinned central profiles')
+  throw new Error('Generated runtime projection differs from the pinned central profiles; run node scripts/derive-design-runtime-profile.mjs')
 }
 const projection = fs.readFileSync('src/styles/kgTokens.generated.css', 'utf8')
 if (pin.profile.owner !== 'github.com/huijoohwee/agentic-design-system'

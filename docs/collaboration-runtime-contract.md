@@ -85,19 +85,10 @@ ci_scopes:
       - ["npm", "run", "smoke:prepare"]
       - ["node", "--test", "scripts/__tests__/production-sheets.test.mjs"]
   data_view_browser_adapter:
-    roots:
-      - package.json
-      - canvas/package.json
-      - grph-shared/package.json
-      - package-lock.json
-      - canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx
-      - canvas/scripts/build-data-view-adapter.mjs
-      - canvas/src/__tests__/dataViewBrowserAdapter.test.tsx
-      - canvas/src/tests/lib/jsdomHarness.ts
-      - canvas/src/tests/lib/registerCssLoader.ts
-      - docs/collaboration-runtime-contract.md
+    roots: ["package.json", "canvas/package.json", "grph-shared/package.json", "package-lock.json", "canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx", "canvas/scripts/build-data-view-adapter.mjs", "canvas/src/__tests__/dataViewBrowserAdapter.test.tsx", "canvas/src/tests/lib/jsdomHarness.ts", "canvas/src/tests/lib/registerCssLoader.ts", "docs/collaboration-runtime-contract.md", ".agentic-os/owner-projections.json", "canvas/src/styles/kgTokens.generated.css", "canvas/src/styles/shared-ui-profile", "grph-shared/src/ui/", "scripts/derive-design-runtime-profile.mjs", "scripts/__tests__/design-system-update.test.mjs"]
     commands:
       - ["env", "TSX_TSCONFIG_PATH=canvas/tsconfig.json", "node", "--import", "tsx", "--test", "canvas/src/__tests__/dataViewBrowserAdapter.test.tsx"]
+      - ["node", "--test", "scripts/__tests__/design-system-update.test.mjs"]
   viewer_surface:
     roots: ["canvas/src/lib/markdown-core/ui/MarkdownBlockContainerCore.impl.engine.runtime.tsx", "canvas/src/lib/markdown-core/ui/markdownBlockContainerCore.editInitialization.ts", "canvas/src/__tests__/viewerSurface.test.tsx"]
     commands:

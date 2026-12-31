@@ -13,5 +13,30 @@
     "owner": "agentic-design-system",
     "source": "site/vendor/shared-ui-profile.css",
     "pin": "b7dc2bed326823a49615bd506e1b7c8a70186b1f"
+  },
+  "grph-shared/src/ui/shared-ui-profile.json": {
+    "owner": "agentic-design-system",
+    "source": "site/tokens/shared-ui-profile.json",
+    "pin": "b7dc2bed326823a49615bd506e1b7c8a70186b1f"
+  },
+  "grph-shared/src/ui/ui-intent-palette.json": {
+    "owner": "agentic-design-system",
+    "source": "site/ui-intent-palette.json",
+    "pin": "b7dc2bed326823a49615bd506e1b7c8a70186b1f"
+  },
+  "canvas/public/typography.css": {
+    "owner": "agentic-design-system",
+    "source": "site/vendor/typography.css",
+    "pin": "b7dc2bed326823a49615bd506e1b7c8a70186b1f"
+  },
+  "cloudflare/pages/pitch/agentic-drone-as-a-service/typography.css": {
+    "owner": "agentic-design-system",
+    "source": "site/vendor/typography.css",
+    "pin": "b7dc2bed326823a49615bd506e1b7c8a70186b1f"
+  },
+  "cloudflare/workers/miaoxyz/public/typography.css": {
+    "owner": "agentic-design-system",
+    "source": "site/vendor/typography.css",
+    "pin": "b7dc2bed326823a49615bd506e1b7c8a70186b1f"
   }
 }
