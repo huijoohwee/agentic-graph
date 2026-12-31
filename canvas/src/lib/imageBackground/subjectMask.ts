@@ -1,9 +1,9 @@
 // Find the main subject of an image on this device with a small salient-object model.
+import { setOwnTransformersEngine } from '@/lib/transformersRuntime'
+
 export const subjectModelSize = 320
 // The app can be served below the site root, and its published assets follow it.
 export const subjectModelUrl = (import.meta.env?.BASE_URL ?? '/') + 'assets/u2netp-309c8469.onnx'
-// This engine build matches the file that the XR depth model already publishes.
-const enginePath = '/xr-v2/wasm/ort-wasm-simd-threaded.wasm'
 const mean = [0.485, 0.456, 0.406], deviation = [0.229, 0.224, 0.225]
 
 type Pixels = Pick<ImageData, 'width' | 'height' | 'data'>
@@ -56,7 +56,8 @@ let session: Promise<Session> | undefined
 
 async function openModel() {
   const runtime = await import('onnxruntime-web/wasm')
-  runtime.env.wasm.wasmPaths = { wasm: enginePath }
+  // The engine build carries no files of its own, so name the ones this site publishes.
+  setOwnTransformersEngine({ backends: { onnx: runtime.env } })
   runtime.env.wasm.numThreads = 1
   return await runtime.InferenceSession.create(subjectModelUrl, { executionProviders: ['wasm'] }) as unknown as Session
 }
