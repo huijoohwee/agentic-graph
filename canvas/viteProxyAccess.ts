@@ -49,9 +49,31 @@ const refuseUnknownHosts = (options: CommonServerOptions): Connect.NextHandleFun
   res.end('This host name is not allowed. Add it to server.allowedHosts in canvas/vite.config.ts to use it.')
 }
 
-/** Vite refuses unknown host names, but only after plugin routes have answered. This applies the same rule before them. */
+// The other routes under /__ and /agentic-os/ read and write files, start jobs or use the server's API keys,
+// so only this app may call them. Open to other pages: the proxy routes above, and the MCP bridges, which
+// apply their own same-site rule.
+const DEV_ROUTE = /^\/(__|agentic-os\/)/i
+const OPEN_TO_OTHER_PAGES = /^\/(__fetch_remote|__webpage_proxy|__webpage_asset_proxy|__webpage_asset_path|__agentic_graph_mcp_[a-z_]+|__agentic_graph_external_mcp)(?![\w-])/
+// A sandboxed preview may still display a stored file: a page cannot read back what it shows this way.
+const STORED_FILE_ROUTE = /^\/(__codebase_asset|__pdf_assets|__video_download_file)(?![\w-])/
+const DISPLAY_ONLY = new Set(['image', 'video', 'audio', 'track', 'font'])
+
+const refuseOtherPages: Connect.NextHandleFunction = (req, res, next) => {
+  const route = req.url ?? ''
+  if (!DEV_ROUTE.test(route) || OPEN_TO_OTHER_PAGES.test(route) || !isFromAnotherPage(req)) return next()
+  const displays = (req.method === 'GET' || req.method === 'HEAD') && DISPLAY_ONLY.has(String(req.headers['sec-fetch-dest']))
+  if (displays && STORED_FILE_ROUTE.test(route)) return next()
+  res.statusCode = 403
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+  res.end('Only this app may use this route of the dev server.')
+}
+
+/**
+ * Both rules run before every plugin route. Vite refuses unknown host names too, but only after those routes
+ * have answered.
+ */
 export const knownHostDevPlugin: Plugin = {
   name: 'agentic-graph-known-host-dev',
-  configureServer: { order: 'pre', handler: server => { server.middlewares.use(refuseUnknownHosts(server.config.server)) } },
-  configurePreviewServer: { order: 'pre', handler: server => { server.middlewares.use(refuseUnknownHosts(server.config.preview)) } },
+  configureServer: { order: 'pre', handler: server => { server.middlewares.use(refuseUnknownHosts(server.config.server)).use(refuseOtherPages) } },
+  configurePreviewServer: { order: 'pre', handler: server => { server.middlewares.use(refuseUnknownHosts(server.config.preview)).use(refuseOtherPages) } },
 }

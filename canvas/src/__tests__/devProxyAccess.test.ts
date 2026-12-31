@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -32,6 +32,15 @@ const listen = async (server: http.Server): Promise<string> => {
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 }
+const send = (method: string, route: string, headers: Record<string, string> = {}, body = '') =>
+  new Promise<{ status: number; headers: http.IncomingHttpHeaders }>((resolve, reject) => {
+    const request = http.request(`${devOrigin}${route}`, { method, headers }, response => {
+      response.resume()
+      response.on('end', () => resolve({ status: response.statusCode ?? 0, headers: response.headers }))
+    })
+    request.on('error', reject)
+    request.end(body)
+  })
 // node:http, because fetch does not let a caller set Host.
 const get = (route: string, headers: Record<string, string> = {}) =>
   new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: string }>((resolve, reject) => {
@@ -69,7 +78,7 @@ before(async () => {
   // The routes come from the real config and run in a real Vite server, in the order Vite gives them.
   const { default: viteConfig } = await import(new URL('../../vite.config.ts', import.meta.url).href)
   const config = await viteConfig({ command: 'serve', mode: 'development' })
-  const routes = /^agentic-graph-(?:known-host|codebase-file|remote-fetch-proxy|webpage-proxy)-dev$/
+  const routes = /^agentic-graph-(?:known-host|codebase-file|kg-fs-write|kg-fs-list|remote-fetch-proxy|webpage-proxy)-dev$/
   const plugins = (config.plugins as unknown[]).flat(Infinity).filter((plugin): plugin is Plugin => routes.test((plugin as Plugin | null)?.name ?? ''))
   vite = await createServer({
     configFile: false, root: folder, appType: 'custom', logLevel: 'silent', plugins,
@@ -106,15 +115,17 @@ test('no proxy reads a file from this computer, whoever asks', async () => {
 })
 
 test('a page stored in the workspace comes from its own route, which other websites cannot read', async () => {
-  const open = async (target: string) => {
-    const { headers } = await get(`/__webpage_proxy?url=${encodeURIComponent(target)}`)
-    assert.match(String(headers.location), /^\/__codebase_asset\?path=/)
-    return get(String(headers.location), OTHER_PAGES['another website'])
+  const open = async (target: string, headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' }) => {
+    const redirect = await get(`/__webpage_proxy?url=${encodeURIComponent(target)}`)
+    assert.match(String(redirect.headers.location), /^\/__codebase_asset\?path=/)
+    return get(String(redirect.headers.location), headers)
   }
-  const page = await open(`${path.basename(REPOSITORY)}/mcp/LICENSE`)
+  const stored = `${path.basename(REPOSITORY)}/mcp/LICENSE`
+  const page = await open(stored)
   assert.equal(page.status, 200)
   assert.match(page.body, /MIT License/)
   assert.equal(page.headers['access-control-allow-origin'], undefined)
+  assert.equal((await open(stored, OTHER_PAGES['another website'])).status, 403)
   for (const outside of [secretFile, path.relative(path.dirname(REPOSITORY), secretFile), `file://${secretFile}`])
     assert.ok(!(await open(outside)).body.includes(SECRET), outside)
 })
@@ -178,4 +189,35 @@ test('an unknown host name is refused before any route answers', async () => {
   for (const host of ['other.example', 'other.example:5173', 'localhost.other.example:5173', '127.0.0.1.other.example'])
     assert.equal((await get(route!, { host })).status, 403, host)
   assert.equal(privateRequests, 0)
+})
+
+test('another page cannot write, list or run anything through the other routes', async () => {
+  const target = path.join(REPOSITORY, `dev-proxy-access-probe-${process.pid}.md`)
+  const body = JSON.stringify({ path: target, text: 'written by another page' })
+  try {
+    for (const [page, headers] of Object.entries(OTHER_PAGES)) {
+      for (const route of ['/__agentic_os_fs_write', '/__AGENTIC_OS_FS_WRITE', '/__agentic_os_fs_list', '/__chat_proxy', '/agentic-os/control-plane/mcp']) {
+        assert.equal((await send('POST', route, { ...headers, 'content-type': 'text/plain' }, body)).status, 403, `${page}: ${route}`)
+        const preflight = await send('OPTIONS', route, { ...headers, 'access-control-request-method': 'POST' })
+        assert.equal(preflight.status, 403, `${page}: ${route}`)
+        assert.equal(preflight.headers['access-control-allow-origin'], undefined, `${page}: ${route}`)
+      }
+      await assert.rejects(stat(target), `${page} wrote a file`)
+    }
+  } finally {
+    await rm(target, { force: true })
+  }
+})
+
+test('the app and programs outside a browser still reach those routes', async () => {
+  for (const headers of [{ 'sec-fetch-site': 'same-origin' }, {}]) {
+    assert.notEqual((await send('POST', '/__agentic_os_fs_write', headers, 'not json')).status, 403)
+  }
+})
+
+test('a sandboxed frame may display a stored file, but not load it as a page or a script', async () => {
+  const route = `/__codebase_asset?path=${encodeURIComponent(`${path.basename(REPOSITORY)}/mcp/LICENSE`)}`
+  const from = (destination: string) => ({ 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': destination })
+  for (const destination of ['image', 'video', 'audio']) assert.equal((await get(route, from(destination))).status, 200, destination)
+  for (const destination of ['script', 'document', 'iframe', 'empty']) assert.equal((await get(route, from(destination))).status, 403, destination)
 })
