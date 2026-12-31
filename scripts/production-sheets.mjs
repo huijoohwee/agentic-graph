@@ -16,11 +16,28 @@ const sortNames = names => names.sort((a, b) => a.localeCompare(b))
 const panelFiles = sortNames([...baseFiles, panelFile])
 const panelAssets = [panelFile, 'collection-layout.js', 'floating-panel.js', 'icons.json', 'panel-section.js', 'skills-commands.js', 'toolbar-icons.js']
 const nativeFiles = sortNames([...baseFiles, ...panelAssets])
+// The office workbook also serves a packed copy of most files. Its service worker installs those copies,
+// and fetches the on-demand ones when a workbook first needs slides.
+export const onDemandFiles = ['graph-slides.mjs', 'presentation.mjs']
+const packedFiles = [
+  'app.mjs', 'browser-data-view.css', 'browser-data-view.js', 'collection-layout.css', 'collection-layout.js', 'core.mjs', 'csv.mjs', 'exchange.mjs',
+  'facade.mjs', 'floating-panel.css', 'floating-panel.js', 'formula-catalog.mjs', 'formula-engine.mjs', 'formula-parser.mjs', 'formula-stats.mjs',
+  'formula-v1.mjs', 'grid-editing.mjs', 'grid-panes.mjs', 'hover.css', 'panel-section.css', 'record-views.mjs', 'schema.mjs', 'sheet-charts.mjs',
+  'skills-commands.css', 'skills-commands.js', 'storage.mjs', 'structural-edit.mjs', 'styles.css', 'table-summary.mjs', 'table-view.mjs',
+  'toolbar-icons.js', 'toolbar.css', 'workbench.mjs', 'workbook-model.mjs', ...onDemandFiles,
+]
+export const officeFiles = sortNames([
+  'floating-panel.mjs', 'formula.mjs', 'icons.json', 'index.html', 'LICENSE', 'LICENSE.base', 'LICENSE.design-system', 'manifest.webmanifest',
+  'panel-section.js', 'shared-ui-profile.css', 'sw.js', ...packedFiles.flatMap(name => [name, `${name}.gz`]),
+])
+const inventories = [baseFiles, panelFiles, nativeFiles, officeFiles]
+const ownedFiles = new Set([...inventories.flat(), 'artifact-manifest.json', routeName])
+const limits = { file: 500_000, install: 400_000, total: 2_000_000 }
 
 // Select a known producer inventory before using any manifest entry as a path.
 function artifactFileNames(manifest) {
   const declared = manifest.files?.map(row => row.path)
-  for (const known of [baseFiles, panelFiles, nativeFiles]) {
+  for (const known of inventories) {
     if (JSON.stringify(declared) === JSON.stringify(known)) return known
   }
   throw new Error('Invalid Sheets artifact file inventory')
@@ -40,7 +57,7 @@ export const sheetsHeaders = ['/content/agentic-sheets', '/agentic-sheets'].flat
   `${prefix}/*`, `  Content-Security-Policy: ${SHEETS_CSP}`,
   '  Cache-Control: no-cache, max-age=0, must-revalidate', '  X-Content-Type-Options: nosniff',
   `${prefix}/sw.js`, '  Service-Worker-Allowed: /agentic-sheets/',
-  ...['LICENSE', 'LICENSE.design-system'].flatMap(name => [`${prefix}/${name}`, '  Content-Type: text/plain; charset=utf-8']),
+  ...['LICENSE', 'LICENSE.base', 'LICENSE.design-system'].flatMap(name => [`${prefix}/${name}`, '  Content-Type: text/plain; charset=utf-8']),
 ])
 function validateSheetsPin(pin) {
   if (pin.schema !== 'agentic-graph/sheets-source/v1' || pin.repository !== 'https://github.com/huijoohwee/agentic-sheets'
@@ -61,13 +78,16 @@ function validateArtifact(manifest, files) {
   if (manifest.schema !== 'sheets/artifact/v1' || manifest.contract !== 'sheets/workbook/v1'
     || digest(JSON.stringify(manifest.files)) !== manifest.artifactDigest
     || digest(JSON.stringify(manifest.inputs)) !== manifest.sourceDigest) throw new Error('Invalid Sheets artifact manifest')
-  let total = 0
+  let total = 0, install = 0
   for (const row of manifest.files) {
     const body = files.get(row.path)
-    if (!body || body.length !== row.bytes || body.length >= 500000 || digest(body) !== row.sha256) throw new Error('Sheets artifact drift: ' + row.path)
+    if (!body || body.length !== row.bytes || body.length >= limits.file || digest(body) !== row.sha256) throw new Error('Sheets artifact drift: ' + row.path)
     total += body.length
+    // A browser installs the packed copy, not its raw twin, and installs nothing for on-demand files.
+    if (!files.has(`${row.path}.gz`) && !onDemandFiles.includes(row.path.replace(/\.gz$/, ''))) install += body.length
   }
-  if (total !== manifest.totalBytes || total > 400000 || total + files.get('artifact-manifest.json').length > 400000) throw new Error('Sheets artifact byte budget exceeded')
+  if (install !== (manifest.installAssetBytes ?? total)) throw new Error('Sheets install size mismatch')
+  if (total !== manifest.totalBytes || total > limits.total || install + files.get('artifact-manifest.json').length > limits.install) throw new Error('Sheets artifact byte budget exceeded')
   if (digest(files.get('shared-ui-profile.css')) !== manifest.designSystem.profileSha256
     || digest(files.get('LICENSE.design-system')) !== manifest.designSystem.licenseSha256) throw new Error('Sheets profile/license drift')
 }
@@ -93,7 +113,7 @@ export async function createSheetsArtifact({ graphRoot = path.resolve(scriptRoot
 async function inventory(root) {
   try {
     const entries = await fs.readdir(root, { withFileTypes: true })
-    for (const entry of entries) if (!entry.isFile() || ![...nativeFiles, 'artifact-manifest.json', routeName].includes(entry.name)) throw new Error('Unowned Sheets mirror entry: ' + entry.name)
+    for (const entry of entries) if (!entry.isFile() || !ownedFiles.has(entry.name)) throw new Error('Unowned Sheets mirror entry: ' + entry.name)
     return entries.map(entry => entry.name)
   } catch (error) { if (error.code === 'ENOENT') return []; throw error }
 }
@@ -113,8 +133,8 @@ export async function planSheetsSync({ graphRoot, mirrorRoot, sourceRoot, pin })
         if (!artifact.files.has(name)) obsoletePanels.push(prior)
         continue
       }
-      // A retry may find new panel assets written before the route receipt was replaced.
-      if (panelAssets.includes(name) && artifact.files.has(name)
+      // A retry may find new files written before the route receipt was replaced.
+      if (artifact.files.has(name)
         && (await fs.readFile(resolveWithin(targetRoot, name))).equals(artifact.files.get(name))) continue
       throw new Error('Sheets mirror ownership mismatch')
     }
@@ -145,7 +165,7 @@ export async function applySheetsSync(plan) {
     try { await fs.rename(temporary, target) } finally { await fs.rm(temporary, { force: true }) }
   }
 }
-const mime = name => name.endsWith('.html') ? /text\/html/i : name.endsWith('.mjs') || name.endsWith('.js') ? /(?:javascript|ecmascript)/i
+const mime = name => name.endsWith('.gz') ? /gzip|octet-stream/i : name.endsWith('.html') ? /text\/html/i : name.endsWith('.mjs') || name.endsWith('.js') ? /(?:javascript|ecmascript)/i
   : name.endsWith('.css') ? /text\/css/i : name.endsWith('.json') || name.endsWith('.webmanifest') ? /(?:json|manifest)/i : /text\/plain/i
 export async function verifySheetsRoute({ artifactRoot, origins, publicOrigin, fetchImpl = fetch, sourceRevision } = {}) {
   const root = assertSafeRoot(artifactRoot, 'Sheets artifact'), route = JSON.parse(await fs.readFile(resolveWithin(root, routeName)))
