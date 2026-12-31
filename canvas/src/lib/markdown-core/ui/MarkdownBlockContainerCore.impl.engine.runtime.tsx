@@ -20,12 +20,6 @@ import { useMarkdownBlockContainerInlineUiState } from './markdownBlockContainer
 import { useMarkdownBlockContainerSelectionState } from './markdownBlockContainerCore.selectionState'
 import { useMarkdownBlockContainerHostEditing } from './markdownBlockContainerCore.hostEditing'
 import { registerActiveMarkdownBlockEditor } from './markdownBlockContainerCore.activeEditor'
-import {
-  cancelMarkdownBlockInlineEditStateSync,
-  scheduleMarkdownBlockInlineEditStateSync,
-  toMarkdownBlockInlineEditRangeToken,
-  toMarkdownBlockInlineEditStateTaskKey,
-} from './markdownBlockContainerCore.stateSync'
 import { useMarkdownInlineSelectionActions } from './markdownInlineSelectionActions'
 import { useTextSelectionWidgetLinkAction } from '@/lib/storyboardWidget/textSelectionWidgetLinkContext'
 const MARKDOWN_EDIT_TYPOGRAPHY_SOURCE_SELECTOR =
@@ -121,21 +115,14 @@ export const MarkdownBlockContainer = React.forwardRef<HTMLElement, MarkdownBloc
   const inlineSelectionActions = useMarkdownInlineSelectionActions()
   const textSelectionWidgetLink = useTextSelectionWidgetLinkAction()
   const [sessionEditLineRange, setSessionEditLineRange] = React.useState<{ startLine: number; endLine: number } | null>(null)
-  const inlineEditRangeToken = React.useMemo(
-    () => `${id || ''}:${toMarkdownBlockInlineEditRangeToken(startLine, endLine)}`,
-    [endLine, startLine, id],
-  )
-  const inlineEditStateScheduleKey = React.useMemo(
-    () => toMarkdownBlockInlineEditStateTaskKey(inlineEditRangeToken),
-    [inlineEditRangeToken],
-  )
+  const inlineEditStateChangeRef = React.useRef(onInlineEditStateChange)
+  inlineEditStateChangeRef.current = onInlineEditStateChange
+  // Autosave waits for the end of an edit, so each block pairs its own start and end, unmount included.
   React.useEffect(() => {
-    if (!onInlineEditStateChange) return
-    scheduleMarkdownBlockInlineEditStateSync(inlineEditStateScheduleKey, editing, onInlineEditStateChange)
-    return () => {
-      cancelMarkdownBlockInlineEditStateSync(inlineEditStateScheduleKey)
-    }
-  }, [editing, inlineEditStateScheduleKey, onInlineEditStateChange])
+    if (!editing) return undefined
+    inlineEditStateChangeRef.current?.(true)
+    return () => { inlineEditStateChangeRef.current?.(false) }
+  }, [editing])
   React.useEffect(() => {
     if (editing) return
     lastSelectionOffsetsRef.current = null

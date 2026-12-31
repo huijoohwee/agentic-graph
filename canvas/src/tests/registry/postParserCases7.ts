@@ -364,4 +364,6 @@ export const TEST_CASES_POST_PARSER_7: TestCaseTuple[] = [
   ["storage.media.browserSession.headers.statusBodyDisposal","@/__tests__/uploadedMediaBrowserSession.test","testUploadedMediaStatusOnlyBodyIsDisposed"],
   ["storage.media.browserSession.headers.phaseBudget","@/__tests__/uploadedMediaBrowserSession.test","testUploadedMediaBodyKeepsOriginalPhaseDeadline"],
   ["storage.media.browserSession.headers.catalogRetry","@/__tests__/uploadedMediaBrowserSession.test","testUploadedMediaCatalogRetriesAfterHeaderTimeout"],
+  ["markdown.inlineEdit.stateSignal.otherViewer","@/__tests__/markdownInlineEditStateSignal.test","testInlineEditEndReachesItsViewerWhenAnotherViewerMountsMeanwhile"],
+  ["markdown.inlineEdit.stateSignal.unmount","@/__tests__/markdownInlineEditStateSignal.test","testInlineEditEndIsAnnouncedWhenItsBlockUnmounts"],
 ]
