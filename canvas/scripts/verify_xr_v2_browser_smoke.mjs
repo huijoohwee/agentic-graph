@@ -26,6 +26,7 @@ import {
   readXrV2SourceUpstream,
   resolveXrV2SourceAheadGitArgs,
 } from './lib/xr-v2-source-checkout-traversal.mjs'
+import { assertFindObjects } from './lib/find-objects-check.mjs'
 import { assertRealDepthEstimate } from './lib/xr-v2-depth-estimate-check.mjs'
 
 const baseUrl = String(process.env.AG_XR_V2_SMOKE_BASE_URL || 'http://localhost:4193').replace(/\/+$/u, '')
@@ -496,6 +497,7 @@ async function main() {
     // Last and in its own context, so loading a model cannot slow the timed steps above.
     context = await browser.newContext()
     await assertRealDepthEstimate(context, baseUrl)
+    await assertFindObjects(context, baseUrl)
     await context.close()
     context = null
     await browser.close()

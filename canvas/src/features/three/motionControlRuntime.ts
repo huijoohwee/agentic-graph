@@ -1,7 +1,6 @@
-import type { CompiledModel, Tensor } from '@litertjs/core'
+import type { CompiledModel } from '@litertjs/core'
 import {
   MOTION_CONTROL_INPUT_SIZE,
-  MOTION_CONTROL_LANDMARK_COUNT,
   MOTION_CONTROL_MIN_CONFIDENCE,
   MOTION_CONTROL_SCHEMA,
   motionControlLiteRtWasmUrl,
@@ -12,12 +11,12 @@ import {
   resolveMotionControlTrackingBoundingBox,
   smoothMotionControlPose,
   type MotionControlBoundingBox,
-  type MotionControlLandmark,
   type MotionControlPoseFrame,
 } from './motionControlPose'
 import { recordMotionControlCaptureMissingSample, recordMotionControlCapturePose, startMotionControlCapturePlatformSource, stopMotionControlCapturePlatformSource } from './motionControlCapturePlatformBridge'
 import { hasLiveMotionControlVideoTrack as hasLiveVideoTrack, releaseMotionControlCapture as releaseCapture } from './motionControlCaptureResources'
-import { clamp01, shapeElements, shapeMatches, sigmoid, valuesAreFinite } from './motionControlRuntimeNumbers'
+import { inferPoseInSquare, type PoseSquare } from './motionControlPoseInference'
+import { clamp01, shapeElements, shapeMatches } from './motionControlRuntimeNumbers'
 import { beginMotionCapturePlatformTeardown } from './motionCaptureLifecycleGate'
 import { MOTION_CONTROL_START_CANCELLED, waitForMotionControlStart } from './motionControlStartCancellation'
 import { motionControlCaptureSurfaceCurrentlyOpen, MOTION_CONTROL_XR_SURFACE_REQUIRED_MESSAGE } from './motionControlSurfaceRuntime'
@@ -48,11 +47,6 @@ export type MotionControlSnapshot = Readonly<{
 type RuntimeRoi = { x: number; y: number; size: number }
 type LiteRtModule = typeof import('@litertjs/core')
 const listeners = new Set<() => void>()
-const processingCanvas = typeof document === 'undefined' ? null : document.createElement('canvas')
-if (processingCanvas) {
-  processingCanvas.width = MOTION_CONTROL_INPUT_SIZE
-  processingCanvas.height = MOTION_CONTROL_INPUT_SIZE
-}
 let snapshot: MotionControlSnapshot = INITIAL_MOTION_CONTROL_SNAPSHOT
 let activeGeneration = 0
 let animationFrameId: number | null = null
@@ -240,58 +234,11 @@ export function validateMotionControlPoseModel(model: CompiledModel): void {
   }
 }
 
-function pixelsForCurrentRoi(video: HTMLVideoElement): Float32Array | null {
-  const context = processingCanvas?.getContext('2d', { willReadFrequently: true })
-  if (!context || video.videoWidth <= 0 || video.videoHeight <= 0) return null
-  const baseSize = Math.min(video.videoWidth, video.videoHeight)
-  const baseX = (video.videoWidth - baseSize) / 2
-  const baseY = (video.videoHeight - baseSize) / 2
-  const sourceSize = roi.size * baseSize
-  context.drawImage(
-    video,
-    baseX + roi.x * baseSize,
-    baseY + roi.y * baseSize,
-    sourceSize,
-    sourceSize,
-    0,
-    0,
-    MOTION_CONTROL_INPUT_SIZE,
-    MOTION_CONTROL_INPUT_SIZE,
-  )
-  const rgba = context.getImageData(0, 0, MOTION_CONTROL_INPUT_SIZE, MOTION_CONTROL_INPUT_SIZE).data
-  const rgb = new Float32Array(MOTION_CONTROL_INPUT_SIZE * MOTION_CONTROL_INPUT_SIZE * 3)
-  for (let source = 0, target = 0; source < rgba.length; source += 4) {
-    rgb[target++] = rgba[source]! / 255
-    rgb[target++] = rgba[source + 1]! / 255
-    rgb[target++] = rgba[source + 2]! / 255
-  }
-  return rgb
-}
-
-function tensorValues(tensor: Tensor): Promise<Float32Array> {
-  return tensor.data().then(data => data instanceof Float32Array ? data : new Float32Array(data.buffer, data.byteOffset, data.byteLength / 4))
-}
-
-function landmarkFromModel(values: Float32Array, index: number, currentRoi: RuntimeRoi): MotionControlLandmark {
-  const offset = index * 5
-  return Object.freeze({
-    x: clamp01(currentRoi.x + (values[offset]! / MOTION_CONTROL_INPUT_SIZE) * currentRoi.size),
-    y: clamp01(currentRoi.y + (values[offset + 1]! / MOTION_CONTROL_INPUT_SIZE) * currentRoi.size),
-    z: (values[offset + 2]! / MOTION_CONTROL_INPUT_SIZE) * currentRoi.size,
-    visibility: sigmoid(values[offset + 3]!),
-    presence: sigmoid(values[offset + 4]!),
-  })
-}
-
-function worldLandmarkFromModel(values: Float32Array, index: number): MotionControlLandmark {
-  const offset = index * 3
-  return Object.freeze({
-    x: values[offset] || 0,
-    y: values[offset + 1] || 0,
-    z: values[offset + 2] || 0,
-    visibility: 1,
-    presence: 1,
-  })
+/** The tracked area as a square in the video's own pixels, within its centered square. */
+function currentVideoSquare(video: HTMLVideoElement): PoseSquare | null {
+  if (video.videoWidth <= 0 || video.videoHeight <= 0) return null
+  const base = Math.min(video.videoWidth, video.videoHeight)
+  return { x: (video.videoWidth - base) / 2 + roi.x * base, y: (video.videoHeight - base) / 2 + roi.y * base, size: roi.size * base }
 }
 
 async function inferPose(generation: number): Promise<void> {
@@ -299,68 +246,51 @@ async function inferPose(generation: number): Promise<void> {
   const video = captureVideo
   if (!model || !video || generation !== activeGeneration) return
   const captureTimestampMs = performance.now()
-  const inputValues = pixelsForCurrentRoi(video)
-  if (!inputValues) return
+  const square = currentVideoSquare(video)
+  if (!square) return
   const currentRoi = { ...roi }
   const liteRt = await loadMotionControlLiteRt()
-  const input = new liteRt.Tensor(inputValues, [1, MOTION_CONTROL_INPUT_SIZE, MOTION_CONTROL_INPUT_SIZE, 3])
-  let outputs: Tensor[] = []
   const startedAt = performance.now()
-  try {
-    outputs = await model.run(input) as Tensor[]
-    const details = model.getOutputDetails()
-    const landmarkIndex = details.findIndex(item => shapeMatches(item, [1, 195]))
-    const worldIndex = details.findIndex(item => shapeMatches(item, [1, 117]))
-    const confidenceIndex = details.findIndex(item => shapeMatches(item, [1, 1]))
-    const [landmarkValues, worldValues, confidenceValues] = await Promise.all([
-      tensorValues(outputs[landmarkIndex]!),
-      tensorValues(outputs[worldIndex]!),
-      tensorValues(outputs[confidenceIndex]!),
-    ])
-    if (generation !== activeGeneration) return
-    if (!valuesAreFinite(landmarkValues) || !valuesAreFinite(worldValues) || !valuesAreFinite(confidenceValues)) {
-      throw new Error('The pose model returned non-finite tensor values.')
-    }
-    const poseConfidence = clamp01(confidenceValues[0] || 0)
-    const landmarks = Object.freeze(Array.from({ length: MOTION_CONTROL_LANDMARK_COUNT }, (_, index) => landmarkFromModel(landmarkValues, index, currentRoi)))
-    const worldLandmarks = Object.freeze(Array.from({ length: MOTION_CONTROL_LANDMARK_COUNT }, (_, index) => worldLandmarkFromModel(worldValues, index)))
-    const visibleConfidence = landmarks.reduce((sum, landmark) => sum + Math.min(landmark.visibility, landmark.presence), 0) / landmarks.length
-    const confidence = Math.min(poseConfidence, visibleConfidence)
-    const now = performance.now()
-    const latencyMs = now - startedAt
-    const instantaneousFps = previousInferenceAt > 0 ? 1000 / Math.max(1, now - previousInferenceAt) : 0
-    previousInferenceAt = now
-    if (confidence < MOTION_CONTROL_MIN_CONFIDENCE) {
-      lostFrameCount += 1
-      if (lostFrameCount >= 4) roi = { x: 0, y: 0, size: 1 }
-      recordMotionControlCaptureMissingSample(captureTimestampMs, confidence)
-      publish({
-        confidence,
-        latencyMs,
-        framesPerSecond: snapshot.framesPerSecond ? snapshot.framesPerSecond * 0.72 + instantaneousFps * 0.28 : instantaneousFps,
-        pose: null,
-        boundingBox: null,
-        message: 'Looking for one centered, full-body pose.',
-      })
-      return
-    }
-    lostFrameCount = 0
-    const boundingBox = resolveMotionControlTrackingBoundingBox(landmarks)
-    if (boundingBox) roi = { x: boundingBox.x, y: boundingBox.y, size: boundingBox.width }
-    const nextPose = smoothMotionControlPose(snapshot.pose, Object.freeze({ timestampMs: now, confidence, landmarks, worldLandmarks }))
-    recordMotionControlCapturePose(nextPose, captureTimestampMs)
+  const result = await inferPoseInSquare(liteRt, model, video, square)
+  if (!result || generation !== activeGeneration) return
+  const { confidence, worldLandmarks } = result
+  const landmarks = Object.freeze(result.landmarks.map(landmark => Object.freeze({
+    ...landmark,
+    x: clamp01(currentRoi.x + landmark.x * currentRoi.size),
+    y: clamp01(currentRoi.y + landmark.y * currentRoi.size),
+    z: landmark.z * currentRoi.size,
+  })))
+  const now = performance.now()
+  const latencyMs = now - startedAt
+  const instantaneousFps = previousInferenceAt > 0 ? 1000 / Math.max(1, now - previousInferenceAt) : 0
+  previousInferenceAt = now
+  if (confidence < MOTION_CONTROL_MIN_CONFIDENCE) {
+    lostFrameCount += 1
+    if (lostFrameCount >= 4) roi = { x: 0, y: 0, size: 1 }
+    recordMotionControlCaptureMissingSample(captureTimestampMs, confidence)
     publish({
       confidence,
       latencyMs,
       framesPerSecond: snapshot.framesPerSecond ? snapshot.framesPerSecond * 0.72 + instantaneousFps * 0.28 : instantaneousFps,
-      pose: nextPose,
-      boundingBox,
-      message: 'Tracking one local pose.',
+      pose: null,
+      boundingBox: null,
+      message: 'Looking for one centered, full-body pose.',
     })
-  } finally {
-    input.delete()
-    outputs.forEach(output => output?.delete())
+    return
   }
+  lostFrameCount = 0
+  const boundingBox = resolveMotionControlTrackingBoundingBox(landmarks)
+  if (boundingBox) roi = { x: boundingBox.x, y: boundingBox.y, size: boundingBox.width }
+  const nextPose = smoothMotionControlPose(snapshot.pose, Object.freeze({ timestampMs: now, confidence, landmarks, worldLandmarks }))
+  recordMotionControlCapturePose(nextPose, captureTimestampMs)
+  publish({
+    confidence,
+    latencyMs,
+    framesPerSecond: snapshot.framesPerSecond ? snapshot.framesPerSecond * 0.72 + instantaneousFps * 0.28 : instantaneousFps,
+    pose: nextPose,
+    boundingBox,
+    message: 'Tracking one local pose.',
+  })
 }
 
 function scheduleInference(generation: number): void {

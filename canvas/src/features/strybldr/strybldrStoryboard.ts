@@ -1501,6 +1501,8 @@ const readStrybldrProvider = (value: unknown): StrybldrDetectionProvider => {
       return 'transformers-detr'
     case 'human':
       return 'human'
+    case 'litert-blazepose':
+      return 'litert-blazepose'
     case 'byteplus-modelark':
       return 'byteplus-modelark'
     default:
