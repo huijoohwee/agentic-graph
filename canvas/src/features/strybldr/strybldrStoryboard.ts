@@ -1495,20 +1495,9 @@ const readStrybldrEvidenceKind = (value: unknown): StrybldrEvidenceKind => {
   }
 }
 
-const readStrybldrProvider = (value: unknown): StrybldrDetectionProvider => {
-  switch (cleanText(value)) {
-    case 'transformers-detr':
-      return 'transformers-detr'
-    case 'human':
-      return 'human'
-    case 'litert-blazepose':
-      return 'litert-blazepose'
-    case 'byteplus-modelark':
-      return 'byteplus-modelark'
-    default:
-      return 'fallback'
-  }
-}
+const STORED_PROVIDERS: readonly StrybldrDetectionProvider[] = ['transformers-detr', 'human', 'litert-blazepose', 'byteplus-modelark']
+const readStrybldrProvider = (value: unknown): StrybldrDetectionProvider =>
+  STORED_PROVIDERS.find(provider => provider === cleanText(value)) || 'fallback'
 
 const readBoolean = (value: unknown): boolean => value === true || String(value || '').trim().toLowerCase() === 'true'
 
