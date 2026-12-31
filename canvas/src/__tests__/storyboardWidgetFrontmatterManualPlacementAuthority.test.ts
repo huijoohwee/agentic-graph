@@ -1,3 +1,4 @@
+import { readStoryboardWidgetRuntimeSceneSource } from '@/tests/lib/storyboardWidgetRuntimeSource'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -6,7 +7,6 @@ export function testStoryboardWidgetFrontmatterManualPlacementAuthorityUsesShare
   const authorityPath = resolve(process.cwd(), 'src', 'lib', 'storyboardWidget', 'widgetPlacementAuthority.ts')
   const overlayPath = resolve(process.cwd(), 'src', 'components', 'StoryboardWidget', 'WidgetEditorInner.tsx')
   const overlayPlacementRuntimePath = resolve(process.cwd(), 'src', 'components', 'StoryboardWidget', 'useWidgetPlacementRuntime.ts')
-  const runtimeScenePath = resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'runtime', 'useStoryboardWidgetRuntimeScene.ts')
   const collisionPath = resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'runtime', 'useStoryboardWidgetOverlayCollision.ts')
   const graphDataCommitActionsPath = resolve(process.cwd(), 'src', 'hooks', 'store', 'graph-data-slice', 'graphDataCommitActions.ts')
   const sharedText = readFileSync(sharedPath, 'utf8')
@@ -14,7 +14,7 @@ export function testStoryboardWidgetFrontmatterManualPlacementAuthorityUsesShare
   const overlayText = readFileSync(overlayPath, 'utf8')
   const overlayPlacementRuntimeText = [readFileSync(overlayPlacementRuntimePath, 'utf8'), readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidget/widgetPlacementRuntimeProjection.ts'), 'utf8'), readFileSync(resolve(process.cwd(), 'src/components/StoryboardWidget/widgetPlacementRuntimeState.ts'), 'utf8')].join('\n')
   if (!overlayPlacementRuntimeText.includes("from '@/components/StoryboardWidget/widgetPlacementRuntimeProjection'") || !overlayPlacementRuntimeText.includes('applyWidgetOverlayPosition(')) throw new Error('expected the placement hook to call its projection owner')
-  const runtimeText = readFileSync(runtimeScenePath, 'utf8')
+  const runtimeText = readStoryboardWidgetRuntimeSceneSource()
   const collisionText = readFileSync(collisionPath, 'utf8')
   const graphDataCommitActionsText = readFileSync(graphDataCommitActionsPath, 'utf8') + readFileSync(resolve(process.cwd(), 'src/hooks/store/graph-data-slice/graphDataWidgetStateCommit.ts'), 'utf8')
 

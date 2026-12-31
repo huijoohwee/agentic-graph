@@ -1,7 +1,7 @@
 import React from 'react'
 
 export const useMarkdownBlockContainerLinkPopover = (args: {
-  editorPresentation: 'markdown' | 'html'
+  editorPresentation: 'markdown' | 'html' | 'source'
   linkPopover: { show: boolean; leftPx: number; topPx: number; href: string }
   setLinkPopover: React.Dispatch<React.SetStateAction<{ show: boolean; leftPx: number; topPx: number; href: string }>>
   editorRef: React.MutableRefObject<HTMLElement | null>

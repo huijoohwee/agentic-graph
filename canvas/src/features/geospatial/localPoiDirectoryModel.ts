@@ -1,6 +1,7 @@
 import type { Feature, FeatureCollection, Geometry } from 'geojson'
-import { importLocalPoiGeoJson, normalizePoiGeometry } from 'agentic-geo/local-poi'
+import { importLocalPoiGeoJson, LOCAL_POI_MAX_BYTES, normalizePoiGeometry } from 'agentic-geo/local-poi'
 import type { LocalPoiImportPolicy } from 'agentic-geo/local-poi'
+import { readPlaceRecords, type PlaceRecords } from 'agentic-geo/place-records'
 import { extractEmbeddedGeoJsonFeatureCollections } from '@/lib/markdown/embeddedGeoJson'
 
 export { LOCAL_POI_MAX_BYTES } from 'agentic-geo/local-poi'
@@ -13,7 +14,8 @@ export type LocalPoiProperties = {
   name: string
   name_ms?: string
   name_zh?: string
-  category: LocalPoiCategory | 'Region'
+  /** One of this directory's categories, the label a shared place file uses, or Region. */
+  category: string
   region: string
   source: string
   source_ref: string
@@ -175,14 +177,33 @@ const isIsoDate = (value: string): boolean => {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
+/**
+ * Agentic Geo owns the place format that products share. Such a file carries its source credit as an object, which this
+ * directory's own format never does. Returns null for any other file, including one that is too large or not JSON, and
+ * throws when a shared file is malformed.
+ */
+function readSharedPlaces(text: string, byteLength: number): PlaceRecords | null {
+  if (byteLength > LOCAL_POI_MAX_BYTES) return null
+  let collection: unknown
+  try { collection = JSON.parse(text.replace(/^\uFEFF/u, '')) } catch { return null }
+  return isRecord(collection) && isRecord(collection.attribution) ? readPlaceRecords(collection) : null
+}
+
 export async function validateLocalPoiGeoJson(
   text: string,
   sourceBytes: Uint8Array,
   approval: LocalPoiApproval,
 ): Promise<LocalPoiValidationResult> {
-  const source = normalizeMetadata(approval.source) ?? ''
-  const license = normalizeMetadata(approval.license) ?? ''
-  const attribution = normalizeMetadata(approval.attribution) ?? ''
+  let shared: PlaceRecords | null
+  try {
+    shared = readSharedPlaces(String(text || ''), sourceBytes.byteLength)
+  } catch (error) {
+    return { ok: false, error: `${error instanceof Error ? error.message : 'Invalid place records'}.` }
+  }
+  // A shared file's own credit wins, so text left in the form from another file is never shown for it.
+  const source = normalizeMetadata(shared?.credit.source ?? approval.source) ?? ''
+  const license = normalizeMetadata(shared?.credit.licence ?? approval.license) ?? ''
+  const attribution = normalizeMetadata(shared ? shared.credit.credit ?? shared.credit.source : approval.attribution) ?? ''
   const { rightsAttested, publicFieldsReviewed, approvedExactPoints, approvedRegionPolygons } = approval
   function reviewError(): string | null {
     if (!source || !license || !attribution) return 'Enter the source, license, and required attribution before loading the file.'
@@ -192,14 +213,19 @@ export async function validateLocalPoiGeoJson(
     return null
   }
   const usedIds = new Set<string>()
-  const project: LocalPoiImportPolicy<LocalPoiProperties>['project'] = (raw, properties, role, featureNumber) => {
+  const project: LocalPoiImportPolicy<LocalPoiProperties>['project'] = (raw, given, role, featureNumber) => {
+    const place = shared?.places[featureNumber - 1]
+    const properties: RecordValue = place
+      ? { name: place.name, category: place.category, region: place.area, source_ref: place.id, updated: shared.credit.asOf, precision: 'exact' }
+      : given
     const precision = properties.precision
-    const categoryValue = (boundedText(properties.category, 60) ?? '').toLowerCase()
-    if (role === 'place' && !LOCAL_POI_CATEGORIES.has(categoryValue as LocalPoiCategory)) {
+    const label = boundedText(properties.category, 60) ?? ''
+    const categoryValue = place ? label : label.toLowerCase()
+    if (role === 'place' && !(place ? label : LOCAL_POI_CATEGORIES.has(categoryValue as LocalPoiCategory))) {
       return { error: `Feature ${featureNumber} has an unsupported category.` }
     }
     const rawId = boundedText(raw.id ?? properties.id, 120)
-    if (!rawId || !/^[^:\s]+:[^:\s]+$/u.test(rawId)) {
+    if (!rawId || !place && !/^[^:\s]+:[^:\s]+$/u.test(rawId)) {
       return { error: `Feature ${featureNumber} needs a stable source:id value.` }
     }
     if (usedIds.has(rawId)) return { error: `Feature ${featureNumber} repeats a stable ID.` }
@@ -222,9 +248,7 @@ export async function validateLocalPoiGeoJson(
     if ([rawId, sourceName, licenseRef].some(hasContactDetails)) {
       return { error: `Feature ${featureNumber} includes personal contact details in its provenance fields.` }
     }
-    const category = role === 'place'
-      ? categoryValue as LocalPoiCategory
-      : 'Region'
+    const category = role === 'place' ? categoryValue : 'Region'
     const rawNameMs = properties.name_ms == null ? '' : properties.name_ms
     const rawNameZh = properties.name_zh == null ? '' : properties.name_zh
     const nameMs = rawNameMs ? boundedText(rawNameMs, 120) : null
@@ -259,6 +283,8 @@ export async function validateLocalPoiGeoJson(
   const imported = await importLocalPoiGeoJson<LocalPoiProperties>(sourceBytes, error ? { error } : {
     attribution,
     accepts(type, properties) {
+      // A shared place is an exact point. Its outlines are withheld, because this directory's polygons are coarse areas.
+      if (shared) return type === 'Point' && approvedExactPoints
       return type === 'Point'
         ? properties.precision === 'exact' && approvedExactPoints
         : properties.role === 'region' && properties.precision === 'coarse' && approvedRegionPolygons
