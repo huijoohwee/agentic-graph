@@ -135,11 +135,9 @@ export function testGraphKeywordTermsStayCentralizedAcrossStoryboardAndDashboard
     throw new Error('expected Dashboard derived data to expose centralized keyword term stats')
   }
   if (
-    !derivedDataText.includes('const graph = data as GraphData | null')
-    || !derivedDataText.includes('return collectGraphKeywordTermStats(graph)')
-    || derivedDataText.includes('const graph = (effectiveGraph || data) as GraphData | null\n    return collectGraphKeywordTermStats(graph)')
+    !derivedDataText.includes('return collectGraphKeywordTermStats(effectiveGraph)')
   ) {
-    throw new Error('expected Dashboard keyword inventory to remain full-graph scoped for reusable storyboard keywords')
+    throw new Error('expected the Dashboard keyword inventory to follow the effective graph like the other Dashboard statistics')
   }
   if (!graphStatsPanelText.includes('GraphKeywordTermsSection') || !graphStatsPanelText.includes('terms={dashboardKeywordTerms}')) {
     throw new Error('expected MainPanel Dashboard to render the centralized keyword term section')

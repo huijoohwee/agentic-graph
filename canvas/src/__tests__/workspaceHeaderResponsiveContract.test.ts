@@ -19,7 +19,7 @@ export function testWorkspaceHeaderRowsUseSharedResponsiveOwner() {
   const markdownBacklinksListText = readUtf8('src/features/markdown-workspace/MarkdownWorkspaceBacklinksList.tsx')
   const markdownToolbarText = readUtf8('src/features/markdown-workspace/MarkdownWorkspaceToolbar.tsx')
   const resizeSeparatorText = readUtf8('src/components/ui/VerticalResizeSeparatorHr.tsx')
-  assert.match(markdownExplorerSectionText, /<TreeSlot><TreeChevron expanded=/)
+  assert.match(markdownExplorerSectionText, /<TreeSectionHeader /)
   const tocRow = readUtf8('src/features/markdown-workspace/MarkdownTocTreeRow.tsx')
   assert.match(tocRow, /<TreeDisclosure /)
   for (const source of [tocRow, markdownExplorerSectionText]) {
@@ -37,7 +37,7 @@ export function testWorkspaceHeaderRowsUseSharedResponsiveOwner() {
     throw new Error('expected workspace headers to share the design system toolbar height without a local override')
   }
   if (!/<h2 className=\{`agentic-tree-title/.test(markdownExplorerText) ||
-    !/UI_TEXT_TRUNCATE\} agentic-tree-section-label/.test(markdownExplorerSectionText) ||
+    !/<TreeSectionHeader /.test(markdownExplorerSectionText) ||
     /uppercase|font-semibold|usePanelTypography/.test(markdownExplorerSectionText)) {
     throw new Error('expected Explorer header labels to use the design system typography without local overrides')
   }

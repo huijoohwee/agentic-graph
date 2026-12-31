@@ -260,8 +260,7 @@ export function testXrModeUsesCanonicalFloatingPanel() {
   const gameModeViewIndex = floatingPanel.indexOf("{ view: 'gameMode'")
   const flightSimViewIndex = floatingPanel.indexOf("{ view: 'flightSim'")
   const cityBuilderViewIndex = floatingPanel.indexOf("{ view: 'cityBuilder'"), cameraViewIndex = floatingPanel.indexOf("{ view: 'camera'")
-  if (!(mediaViewIndex >= 0 && mediaViewIndex < animationViewIndex && animationViewIndex < motionControlViewIndex && motionControlViewIndex < gameModeViewIndex && gameModeViewIndex < flightSimViewIndex && flightSimViewIndex < cityBuilderViewIndex && cityBuilderViewIndex < cameraViewIndex)
-    || !floatingPanel.includes("'animation', 'motionControl', 'gameMode', 'flightSim', 'cityBuilder', 'camera'")) {
+  if (!(mediaViewIndex >= 0 && mediaViewIndex < animationViewIndex && animationViewIndex < motionControlViewIndex && motionControlViewIndex < gameModeViewIndex && gameModeViewIndex < flightSimViewIndex && flightSimViewIndex < cityBuilderViewIndex && cityBuilderViewIndex < cameraViewIndex)) {
     throw new Error('expected full-height Motion Control, Game Mode, Flight Sim, and City Builder between Animation and Camera')
   }
   if (

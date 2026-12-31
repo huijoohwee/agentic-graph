@@ -68,7 +68,7 @@ export const testMarkdownWorkspaceMainDefersHiddenPaneHeavyDerivations = () => {
   if (!mainText.includes('parseGlbAssetDocument(activeText)')) {
     throw new Error('Expected workspace main to derive model-asset pane policy from the parsed active Source File')
   }
-  if (!mainText.includes('resolveMarkdownWorkspacePaneAvailability({ modelAssetFormat })')) {
+  if (!mainText.includes('resolveMarkdownWorkspacePaneAvailability({ modelAssetFormat, activeDocumentKey })')) {
     throw new Error('Expected workspace main to delegate GLTF/GLB pane selection to the shared availability helper')
   }
   if (!mainText.includes('const workspaceEditorOverlayOpen = isWorkspaceEditorOverlayOpen({ workspaceViewMode, workspaceCanvasPaneOpen })')) {

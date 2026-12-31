@@ -91,6 +91,19 @@ export const initJsdomHarness = (html: string = '<!doctype html><html><body></bo
   hoverStyle.textContent = `[data-agentic-hover-root] {${values}}` + readFileSync(require.resolve('agentic-design-system/hover.css'), 'utf8')
   dom.window.document.head.append(hoverStyle)
 
+  // JSDOM has the dialog element but not its methods.
+  const dialogProto = (dom.window as unknown as { HTMLDialogElement?: { prototype: HTMLDialogElement } }).HTMLDialogElement?.prototype
+  if (dialogProto && typeof dialogProto.showModal !== 'function') {
+    dialogProto.show = dialogProto.showModal = function (this: HTMLDialogElement) { this.setAttribute('open', '') }
+    dialogProto.close = function (this: HTMLDialogElement) { this.removeAttribute('open') }
+  }
+
+  // JSDOM has no media queries; nothing matches unless a test supplies its own.
+  if (typeof dom.window.matchMedia !== 'function') {
+    dom.window.matchMedia = (query: string) => ({ matches: false, media: query, onchange: null,
+      addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false })
+  }
+
   // JSDOM has no layout hit-testing; individual tests can supply explicit hits.
   if (typeof dom.window.document.elementFromPoint !== 'function') dom.window.document.elementFromPoint = () => null
 

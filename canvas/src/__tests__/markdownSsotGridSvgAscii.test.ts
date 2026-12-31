@@ -50,7 +50,7 @@ export async function testHtmlToMarkdownUnifiedConvertsStandaloneSvgToMarkdownIm
   if (!res.ok) throw new Error(`expected ok, got error=${(res as { error?: unknown }).error}`)
   const m = res.markdown.match(/!\[[^\]]*\]\(data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)\)/i)
   if (!m) throw new Error(`expected svg to convert into markdown image, got: ${res.markdown.slice(0, 160)}`)
-  if ((m[1] || '').length > 100) throw new Error('expected svg base64 payload to be capped to <= 100 chars')
+  if (!Buffer.from(m[1], 'base64').toString('utf8').includes('<circle cx="5" cy="5" r="4" fill="red">')) throw new Error('expected the small inline svg to be kept whole in its data uri')
   if (res.markdown.includes('<svg')) throw new Error('expected svg html not to be preserved for standalone svg at fidelity4')
 }
 
@@ -74,7 +74,7 @@ export async function testHtmlToMarkdownUnifiedConvertsSpriteUseSvgToMarkdownIma
   if (!res.ok) throw new Error(`expected ok, got error=${(res as { error?: unknown }).error}`)
   const m = res.markdown.match(/!\[[^\]]*\]\(data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)\)/i)
   if (!m) throw new Error(`expected sprite svg to convert into markdown image, got: ${res.markdown.slice(0, 200)}`)
-  if ((m[1] || '').length > 100) throw new Error('expected svg base64 payload to be capped to <= 100 chars')
+  if (!Buffer.from(m[1], 'base64').toString('utf8').includes('logos-node')) throw new Error('expected the small inline svg to be kept whole in its data uri')
 }
 
 export async function testHtmlToMarkdownUnifiedSimplifiesLinkTextWithDecorativeSvgIcon() {
@@ -170,14 +170,14 @@ export async function testHtmlToMarkdownUnifiedKeepsSvgImageSyntaxWhenAltPresent
   if (!res.ok) throw new Error(`expected ok, got error=${(res as { error?: unknown }).error}`)
   const m = res.markdown.match(/!\[Google\]\(data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)\)/i)
   if (!m) throw new Error(`expected svg image syntax, got: ${res.markdown.slice(0, 200)}`)
-  if ((m[1] || '').length > 100) throw new Error('expected svg base64 payload to be capped to <= 100 chars')
+  if (!Buffer.from(m[1], 'base64').toString('utf8').includes('<circle cx="5" cy="5" r="4">')) throw new Error('expected the small inline svg to be kept whole in its data uri')
   if (/!\s+\[Google\]\(data:image\/svg\+xml;base64,/i.test(res.markdown)) {
     throw new Error(`expected no space after "!" in image syntax, got: ${res.markdown.slice(0, 200)}`)
   }
 }
 
 export async function testHtmlToMarkdownUnifiedCapsLargeSvgToShortDataUri() {
-  const big = 'A'.repeat(9000)
+  const big = 'A'.repeat(40_000)
   const html = [
     '<section>',
     `<svg aria-label="Big" viewBox="0 0 10 10" width="10" height="10"><text>${big}</text></svg>`,
@@ -192,9 +192,9 @@ export async function testHtmlToMarkdownUnifiedCapsLargeSvgToShortDataUri() {
     includeHeadSection: false,
   })
   if (!res.ok) throw new Error(`expected ok, got error=${(res as { error?: unknown }).error}`)
-  const m = res.markdown.match(/!\[Big\]\(data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)\)/i)
-  if (!m) throw new Error(`expected capped svg placeholder to be emitted as image, got: ${res.markdown.slice(0, 240)}`)
-  if ((m[1] || '').length > 100) throw new Error('expected svg base64 payload to be capped to <= 100 chars')
+  if (!res.markdown.includes('Big (exceeds inline image limit)') || res.markdown.includes('data:image/svg+xml')) {
+    throw new Error(`expected the oversized svg to become a short note, got: ${res.markdown.slice(0, 240)}`)
+  }
 }
 
 export async function testHtmlToMarkdownUnifiedConvertsIconOnlyLinkWithAriaLabelToTextLink() {

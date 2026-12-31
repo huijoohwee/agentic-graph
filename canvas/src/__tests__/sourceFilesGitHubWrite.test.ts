@@ -7,6 +7,9 @@ import { publishGeneratedWorkspacePathsToGitHub } from '@/features/source-files/
 import { promoteGeneratedChatWorkspacePaths, retryGeneratedChatWorkspaceArtifactPromotion } from '@/features/chat/floatingPanelChat/chatWorkspaceArtifactPromotion'
 import { onRequest } from '../../../cloudflare/pages/agentic-graph-agent-ready.mjs'
 
+// The write route requires a caller token; the route checks it against this env value.
+const TEST_WRITE_AUTH = 'test-write-auth'
+
 export async function testGeneratedChatLogWorkspacePathsPublishToGitHubEndpoint() {
   const previousEnabled = process.env.VITE_AGENTIC_OS_GITHUB_WRITE_ENABLED
   process.env.VITE_AGENTIC_OS_GITHUB_WRITE_ENABLED = '1'
@@ -128,7 +131,7 @@ export async function testPagesGitHubWorkspaceWriteRouteWritesChatLogFile() {
     const response = await onRequest({
       request: new Request('https://airvio.example/agentic-graph/api/workspace/github/write', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${TEST_WRITE_AUTH}` },
         body: JSON.stringify({
           files: [{
             workspacePath: '/chat-log/20260606T010203Z/agenticOs_20260606T010203Z.md',
@@ -138,6 +141,7 @@ export async function testPagesGitHubWorkspaceWriteRouteWritesChatLogFile() {
         }),
       }),
       env: {
+        AGENTIC_OS_GITHUB_WRITE_AUTH_TOKEN: TEST_WRITE_AUTH,
         AGENTIC_OS_GITHUB_WRITE_REPOSITORY: 'owner/repo',
         AGENTIC_OS_GITHUB_WRITE_BRANCH: 'main',
         AGENTIC_OS_GITHUB_WRITE_TOKEN: 'token-redacted',
@@ -277,7 +281,7 @@ export async function testPagesGitHubWorkspaceWriteRouteReportsForbiddenDependen
     const response = await onRequest({
       request: new Request('https://airvio.example/agentic-graph/api/workspace/github/write', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${TEST_WRITE_AUTH}` },
         body: JSON.stringify({
           files: [{
             workspacePath: '/chat-log/20260606T010203Z/agenticOs_20260606T010203Z.md',
@@ -286,6 +290,7 @@ export async function testPagesGitHubWorkspaceWriteRouteReportsForbiddenDependen
         }),
       }),
       env: {
+        AGENTIC_OS_GITHUB_WRITE_AUTH_TOKEN: TEST_WRITE_AUTH,
         AGENTIC_OS_GITHUB_WRITE_REPOSITORY: 'owner/repo',
         AGENTIC_OS_GITHUB_WRITE_BRANCH: 'main',
         AGENTIC_OS_GITHUB_WRITE_TOKEN: 'token-redacted',
@@ -324,7 +329,7 @@ export async function testPagesGitHubWorkspaceWriteRouteDryRunDoesNotCallGitHub(
     const response = await onRequest({
       request: new Request('https://airvio.example/agentic-graph/api/workspace/github/write', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${TEST_WRITE_AUTH}` },
         body: JSON.stringify({
           dryRun: true,
           files: [{
@@ -334,6 +339,7 @@ export async function testPagesGitHubWorkspaceWriteRouteDryRunDoesNotCallGitHub(
         }),
       }),
       env: {
+        AGENTIC_OS_GITHUB_WRITE_AUTH_TOKEN: TEST_WRITE_AUTH,
         AGENTIC_OS_GITHUB_WRITE_REPOSITORY: 'owner/repo',
         AGENTIC_OS_GITHUB_WRITE_BRANCH: 'main',
         AGENTIC_OS_GITHUB_WRITE_TOKEN: 'token-redacted',
@@ -370,7 +376,7 @@ export async function testPagesGitHubWorkspaceWriteRouteAcceptsRootAliasPath() {
     const response = await onRequest({
       request: new Request('https://airvio.example/api/workspace/github/write', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${TEST_WRITE_AUTH}` },
         body: JSON.stringify({
           dryRun: true,
           files: [{
@@ -380,6 +386,7 @@ export async function testPagesGitHubWorkspaceWriteRouteAcceptsRootAliasPath() {
         }),
       }),
       env: {
+        AGENTIC_OS_GITHUB_WRITE_AUTH_TOKEN: TEST_WRITE_AUTH,
         AGENTIC_OS_GITHUB_WRITE_REPOSITORY: 'owner/repo',
         AGENTIC_OS_GITHUB_WRITE_BRANCH: 'main',
         AGENTIC_OS_GITHUB_WRITE_TOKEN: 'token-redacted',
@@ -406,12 +413,13 @@ export async function testPagesGitHubWorkspaceWriteRouteRejectsNonChatLogPath() 
     const response = await onRequest({
       request: new Request('https://airvio.example/agentic-graph/api/workspace/github/write', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${TEST_WRITE_AUTH}` },
         body: JSON.stringify({
-          files: [{ workspacePath: '/docs/agenticOs_20260606T010203Z.md', text: '# Wrong root' }],
+          files: [{ workspacePath: '/src/agenticOs_20260606T010203Z.md', text: '# Wrong root' }],
         }),
       }),
       env: {
+        AGENTIC_OS_GITHUB_WRITE_AUTH_TOKEN: TEST_WRITE_AUTH,
         AGENTIC_OS_GITHUB_WRITE_REPOSITORY: 'owner/repo',
         AGENTIC_OS_GITHUB_WRITE_TOKEN: 'token-redacted',
       },
@@ -419,7 +427,7 @@ export async function testPagesGitHubWorkspaceWriteRouteRejectsNonChatLogPath() 
     } as never)
     const body = await response.json() as { error?: string }
     if (response.status !== 400 || body.error !== 'unsupported_workspace_root' || fetched) {
-      throw new Error(`expected non-chat-log path to fail before GitHub fetch, got status=${response.status} body=${JSON.stringify(body)} fetched=${fetched}`)
+      throw new Error(`expected a root outside chat-log, docs and diagrams to fail before GitHub fetch, got status=${response.status} body=${JSON.stringify(body)} fetched=${fetched}`)
     }
   } finally {
     globalThis.fetch = originalFetch

@@ -294,7 +294,7 @@ export function testStoryboardWidgetRuntimeSceneReusesLastUsableTransformWhileWo
 
 export function testStoryboardWidgetRuntimeSceneUsesNeutralSeedZoomForWorkspaceBlockedFrontmatterLanding() {
   const runtimeScenePath = path.resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'runtime', 'useStoryboardWidgetRuntimeScene.ts')
-  const text = fs.readFileSync(runtimeScenePath, 'utf8')
+  const text = fs.readFileSync(runtimeScenePath, 'utf8') + fs.readFileSync(path.resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/runtime/useStoryboardWidgetCollectiveSeed.ts'), 'utf8')
 
   if (!text.includes('const workspaceMutationBlockedForSeed = isWorkspaceGraphMutationBlocked(st)')) {
     throw new Error('expected Storyboard Widget runtime scene seeding to derive a single workspace-blocked guard for frontmatter landing')
