@@ -178,7 +178,7 @@
     "eslint-plugin-react-refresh": "^0.4.19",
     "fake-indexeddb": "^6.2.5",
     "globals": "^16.0.0",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "jsdom": "^26.0.0",
     "markdown-it": "^14.3.3",
     "playwright": "^1.60.0",
