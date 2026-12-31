@@ -1,7 +1,8 @@
 import React from 'react'
 import { MarkdownDocumentLinksContext } from '@/features/markdown-explorer/documentLinksContext'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import { decodeHash, DOCUMENT_LINK_ATTR, SOURCE_HREF_ATTR } from './markdownDocumentLinkDom'
+import { parseMarkdownSectionHref } from 'grph-shared/markdown/wikiLinks'
+import { DOCUMENT_LINK_ATTR, SOURCE_HREF_ATTR } from './markdownDocumentLinkDom'
 
 type MarkdownDocumentAnchorProps = {
   href: string
@@ -13,7 +14,8 @@ type MarkdownDocumentAnchorProps = {
 export function MarkdownDocumentAnchor({ href, sourceHref, anchor, children }: MarkdownDocumentAnchorProps) {
   const link = React.useContext(MarkdownDocumentLinksContext)?.resolve(sourceHref) || null
   // Block ids keep their literal caret, so `#^id` matches the rendered anchor id.
-  const caretHref = href.startsWith('#') && decodeHash(href).startsWith('^') ? `#${decodeHash(href)}` : ''
+  const anchorId = href.startsWith('#') ? parseMarkdownSectionHref(href) : ''
+  const caretHref = anchorId.startsWith('^') ? `#${anchorId}` : ''
   const setCaretHref = React.useCallback((el: HTMLAnchorElement | null) => {
     if (caretHref) el?.setAttribute('href', caretHref)
   }, [caretHref])

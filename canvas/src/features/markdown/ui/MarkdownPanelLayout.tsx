@@ -2,7 +2,7 @@ import React from 'react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { UI_COPY } from '@/lib/config'
 import type { TokenWithLines } from './markdownPreviewLex'
-import { slugify } from 'grph-shared/markdown/slugify'
+import { headingAnchorId } from 'grph-shared/markdown/slugify'
 import { bindResizeSeparatorDragRuntime } from '@/lib/ui/resizeSeparatorDrag'
 import type {
   MarkdownSourceFilesPanelIntegration,
@@ -84,7 +84,7 @@ export function MarkdownPanelLayout(props: MarkdownPanelLayoutProps) {
     tokens.forEach(t => {
       if (t.type !== 'heading') return
       const rawId = typeof t.id === 'string' ? t.id.trim() : ''
-      const id = rawId || slugify(String(t.text || ''))
+      const id = rawId || headingAnchorId(String(t.text || ''))
       if (id) allHeadingIds.add(id)
     })
 

@@ -6,7 +6,7 @@ import {
 import { normalizeGitHubBlobLikeUrl } from '@/lib/url'
 import { AGENTIC_RAG_SCHEMA_URL } from '@/lib/agenticrag'
 import {
-  slugify,
+  headingAnchorId, slugify,
   extractMarkdownInlineRefs,
   extractBareHttpUrls,
   classifyMediaFromAltAndUrl,
@@ -476,9 +476,9 @@ export const buildMarkdownJsonLd = (name: string, markdownText: string): Record<
 
     if (tryEmitForWikiHref()) return
     if (!hrefRaw.startsWith('#')) return
-    const anchorIdRaw = hrefRaw.slice(1).trim()
+    const anchorIdRaw = wikiLinks.parseMarkdownSectionHref(hrefRaw).trim()
     if (!anchorIdRaw) return
-    const internalId = `internal-link:${gid}:${slugify(label || anchorIdRaw)}:${slugify(anchorIdRaw)}`
+    const internalId = `internal-link:${gid}:${slugify(label || anchorIdRaw)}:${headingAnchorId(anchorIdRaw)}`
     builder.createInternalLinkNode(internalId, label || anchorIdRaw, { anchorId: anchorIdRaw, label }, mkMeta(lineNo, lineNo))
     const anchorNodeId = `anchor:${gid}:${anchorIdRaw}`
     builder.addRel(internalId, 'pointsTo', anchorNodeId)
@@ -794,7 +794,7 @@ export const buildMarkdownJsonLd = (name: string, markdownText: string): Record<
           sectionStack.pop()
         }
         const parentId = sectionStack.length > 0 ? sectionStack[sectionStack.length - 1]!.id : docId
-        const anchor = slugify(b.text)
+        const anchor = headingAnchorId(b.text)
         const secId = `sec:${gid}:${anchor}:${b.startLine}`
         const order = (indexByParent.get(parentId) || 0) + 1
         indexByParent.set(parentId, order)
@@ -1133,10 +1133,10 @@ export const buildMarkdownJsonLd = (name: string, markdownText: string): Record<
       if (!innerRaw) continue
       if (innerRaw.startsWith('#')) {
         const isBlock = innerRaw.startsWith('#^')
-        const rawTarget = isBlock ? `^${innerRaw.slice(2).trim()}` : slugify(innerRaw.slice(1).trim())
+        const rawTarget = isBlock ? `^${innerRaw.slice(2).trim()}` : headingAnchorId(innerRaw.slice(1).trim())
         if (!rawTarget) continue
         const label = isBlock ? rawTarget : innerRaw.slice(1).trim()
-        const linkId = `internal-wikilink:${gid}:${slugify(label || rawTarget)}:${slugify(rawTarget)}`
+        const linkId = `internal-wikilink:${gid}:${slugify(label || rawTarget)}:${headingAnchorId(rawTarget)}`
         builder.createInternalLinkNode(
           linkId,
           label || rawTarget,

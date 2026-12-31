@@ -97,7 +97,7 @@ This document defines the Single Source of Truth (SSOT) contract for Markdown UI
 - The contract is event-driven and DOM-agnostic:
   - Emit: `window.dispatchEvent(new CustomEvent('kg:tocFocus', { detail: { id } }))`
   - Receive: the Explorer TOC scrolls the corresponding heading row into view and highlights it as active.
-- `id` must be a stable heading identifier derived from the SSOT markdown pipeline (e.g. `anchorId`, `anchor`, or shared `slugify` output); do not invent per-surface ids.
+- `id` must be a stable heading identifier derived from the SSOT markdown pipeline (e.g. `anchorId`, `anchor`, or shared `headingAnchorId` output); do not invent per-surface ids.
 
 ## Canonical UI Surfaces
 
@@ -228,8 +228,9 @@ Shared markdown logic is contractually owned by `agentic-graph/grph-shared`.
   - Parse + normalize wiki link targets and build safe in-app hrefs.
 - **Backlinks**: `grph-shared/markdown/backlinks`
   - Compute linked backlinks + heuristic unlinked mentions from Source Files.
-- **Slugify**: `grph-shared/markdown/slugify`
-  - Deterministic heading ids shared by preview rendering and parsers.
+- **Heading ids and slugs**: `grph-shared/markdown/slugify`
+  - `headingAnchorId`: deterministic heading ids shared by preview rendering and parsers, in any script.
+  - `slugify`: ASCII segments for graph, file and URL ids that saved documents hold.
 - **TOC transforms**: `grph-shared/markdown/toc`
 - **Formatting transforms**: `grph-shared/markdown/formatting`
 

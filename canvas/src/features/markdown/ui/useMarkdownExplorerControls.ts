@@ -2,7 +2,7 @@ import React from 'react'
 import { LS_KEYS, getMarkdownCollapsedHeadingIdsStorageKey } from '@/lib/config'
 import { lsBool, lsJson, lsSetBool, lsSetJson } from '@/lib/persistence'
 import { parseStringArray } from '@/lib/persistence.parsers'
-import { slugify } from 'grph-shared/markdown/slugify'
+import { headingAnchorId } from 'grph-shared/markdown/slugify'
 import { hashStringToHex } from '@/lib/hash/stringHash'
 
 type HeadingTokenLike = {
@@ -64,7 +64,7 @@ export function useMarkdownExplorerControls(
       const token = t as HeadingTokenLike
       if (token?.type !== 'heading') continue
       const idRaw = String(token.id || '').trim()
-      const id = idRaw || slugify(String(token.text || ''))
+      const id = idRaw || headingAnchorId(String(token.text || ''))
       if (id) out.add(id)
     }
     return out
