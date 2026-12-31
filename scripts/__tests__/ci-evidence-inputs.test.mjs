@@ -280,7 +280,7 @@ test('the agent mission check may run in its own job, and the gate passes only w
   assert.equal(step.if, sibling.if); assert.equal(step['continue-on-error'], undefined)
   assert.ok(required > integration.indexOf(gate))
   assert.ok(required < integration.findIndex(s => s.name === 'Seal PR source-plan evidence'), 'no evidence before the pass')
-  assert.ok(step.run.includes(`select(.name == "${sibling.name}")`))
+  assert.equal(step.run, `bash agentic-graph/scripts/require-job-pass.sh '${sibling.name}'`)
   const root = mkdtempSync(join(tmpdir(), 'graph-sibling-'))
   try {
     // Answer each read in turn, repeat the last one, and never really wait.
@@ -289,7 +289,8 @@ test('the agent mission check may run in its own job, and the gate passes only w
     for (const [answers, code] of [[['queued null', 'fail', 'in_progress null', 'completed success'], 0], [['in_progress null', 'completed failure'], 1],
       [['completed cancelled'], 1], [['completed skipped'], 1], [['completed success,completed success'], 1], [['none'], 1], [['fail'], 1]]) {
       rmSync(join(root, 'gh.n'), { force: true }); writeFileSync(join(root, 'gh.txt'), answers.join('\n') + '\n')
-      const result = spawnSync('bash', ['-e', '-c', step.run], { encoding: 'utf8', env: { ...process.env, PATH: `${root}:${process.env.PATH}` } })
+      const result = spawnSync('bash', [new URL('../require-job-pass.sh', import.meta.url).pathname, sibling.name], { encoding: 'utf8',
+        env: { ...process.env, GITHUB_REPOSITORY: 'owner/repo', GITHUB_RUN_ID: '1', PATH: `${root}:${process.env.PATH}` } })
       assert.equal(result.status, code, `${answers.at(-1)}: ${result.stdout}${result.stderr}`)
     }
   } finally { rmSync(root, { recursive: true, force: true }) }
