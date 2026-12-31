@@ -88,6 +88,6 @@ export function testDocumentPanelEdgeBoundsUseWorldDimensions() {
     mediaPanelDensity: 'default', viewportW: 1000, viewportH: 800, zoomK }))
   assert.deepEqual(sizes[0], sizes[1], 'edge attachment bounds must not expand when zooming out')
   assert.deepEqual(sizes[1], sizes[2])
-  assert.deepEqual(sizes[0]?.doc, { halfW: 160, halfH: 108 })
+  assert.deepEqual(sizes[0]?.doc, { halfW: 160, halfH: 113 })
   assert.deepEqual(sizes[0]?.media, { halfW: 250, halfH: 140.5 })
 }

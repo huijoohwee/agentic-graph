@@ -1,9 +1,8 @@
 import { emitPropsPanelOpen, emitFloatingPanelOpen } from '@/features/canvas/utils'
 import { openFloatingPanelChat } from '@/features/chat/floatingPanelChat/floatingPanelChatOpenSeed'
 import { emitMainPanelOpen } from '@/features/panels/utils/useMainPanelRect'
-import { FLOW_IMAGE_GENERATION_NODE_LABEL, FLOW_VIDEO_GENERATION_NODE_LABEL } from '@/lib/config.storyboard-widget'
+import { FLOW_RICH_MEDIA_PANEL_NODE_LABEL } from '@/lib/config.storyboard-widget'
 import { settingsRegistry } from '@/features/settings/registry'
-import { getGrabMapsDiscoveryWidgetLabel } from '@/features/storyboard-widget-manager/grabMapsDiscoveryWidget'
 import { BYTEPLUS_SHARED_TEXT_API_DOC_AREA } from './byteplusSharedTextApiDocs'
 import { OPENAI_CHAT_API_DOC_AREA } from './openaiChatApiDocs'
 import { OPENAI_IMAGES_API_DOC_AREA } from './openaiImagesApiDocs'
@@ -86,7 +85,7 @@ export const INTEGRATIONS_SECTION_META: Readonly<Record<string, SectionMeta>> = 
   [OPENAI_IMAGES_API_DOC_AREA]: {
     docsUrl: 'https://developers.openai.com/api/reference/resources/images',
     docsLabel: 'Open OpenAI Images API Docs',
-    panelLabel: 'Open FloatingPanel Props Panel OpenAI Image Widget',
+    panelLabel: `Open FloatingPanel Props Panel ${FLOW_RICH_MEDIA_PANEL_NODE_LABEL}`,
     openPanel: () => emitPropsPanelOpen(),
   },
   [MIROMIND_API_DOC_AREA]: {
@@ -122,19 +121,19 @@ export const INTEGRATIONS_SECTION_META: Readonly<Record<string, SectionMeta>> = 
   [BYTEPLUS_VIDEO_GENERATION_API_DOC_AREA]: {
     docsUrl: BYTEPLUS_VIDEO_GENERATION_API_DOCS_URL,
     docsLabel: 'Open BytePlus Video Generation API Docs',
-    panelLabel: `Open FloatingPanel ${FLOW_VIDEO_GENERATION_NODE_LABEL}`,
+    panelLabel: `Open FloatingPanel Props Panel ${FLOW_RICH_MEDIA_PANEL_NODE_LABEL}`,
     openPanel: () => emitPropsPanelOpen(),
   },
   [GEMINI_VIDEO_GENERATION_API_DOC_AREA]: {
     docsUrl: GEMINI_VIDEO_GENERATION_API_DOCS_URL,
     docsLabel: 'Open Gemini Veo Video Generation API Docs',
-    panelLabel: `Open FloatingPanel ${FLOW_VIDEO_GENERATION_NODE_LABEL}`,
+    panelLabel: `Open FloatingPanel Props Panel ${FLOW_RICH_MEDIA_PANEL_NODE_LABEL}`,
     openPanel: () => emitPropsPanelOpen(),
   },
   [BYTEPLUS_IMAGE_GENERATION_API_DOC_AREA]: {
     docsUrl: BYTEPLUS_IMAGE_GENERATION_API_DOCS_URL,
     docsLabel: 'Open BytePlus Image Generation API Docs',
-    panelLabel: `Open FloatingPanel ${FLOW_IMAGE_GENERATION_NODE_LABEL}`,
+    panelLabel: `Open FloatingPanel Props Panel ${FLOW_RICH_MEDIA_PANEL_NODE_LABEL}`,
     openPanel: () => emitPropsPanelOpen(),
   },
 }
@@ -215,8 +214,8 @@ export const MCP_SECTION_META: Readonly<Record<string, SectionMeta>> = {
   [MAPS_GRABMAPS_MCP_DOC_AREA]: {
     docsUrl: 'https://maps.grab.com/developer/documentation/mcp',
     docsLabel: 'Open GrabMaps MCP Docs',
-    panelLabel: `Open FloatingPanel Props Panel ${getGrabMapsDiscoveryWidgetLabel()}`,
-    openPanel: () => emitPropsPanelOpen(),
+    panelLabel: 'Open FloatingPanel Geo',
+    openPanel: () => emitFloatingPanelOpen({ tab: 'geo', open: true }),
   },
   [GOOGLE_MAPS_MCP_DOC_AREA]: {
     docsUrl: GOOGLE_MAPS_MCP_DOCS_URL,

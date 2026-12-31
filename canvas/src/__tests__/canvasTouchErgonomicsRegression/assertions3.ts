@@ -1,7 +1,7 @@
-import { staleCompactControlPaddingClass, staleCompactChipPaddingClass, staleCompactListRowPaddingClass, staleInlineChipPaddingClass, staleCompactFullWidthFieldSizingClass, staleCompactPanelFieldInputSizingClass, stalePanelTableFieldInputSizingClass, stalePanelInlineFieldSelectPaddingClass, stalePanelInlineFieldPaddingClass, stalePanelInlineNarrowFieldPaddingClass, staleStoryboardWidgetInlineValueSingleLineSizingClass, stalePanelTextActionButtonSizingClass, staleFlowManagerPanelHeaderPaddingClass, staleFlowManagerPanelHeaderRowGapClass, staleFlowManagerPanelBodyPaddingClasses, staleFlowManagerPanelFramePaddingClass, staleFlowManagerToolbarRowGapClass, staleFlowManagerActionMenuGapClass, staleFlowManagerWrappedActionMenuGapClass, staleFlowManagerSectionHeaderGapClass, staleFlowManagerSectionGridGapClass, staleFlowManagerActionGroupGapClass, staleFlowManagerInlineControlGapClass, staleFlowManagerStatusTextPaddingClass, staleFlowManagerStatusAlertPaddingClass, staleFlowManagerFooterRowPaddingClass, staleFlowManagerTableHeaderCellPaddingClass, staleFlowManagerTableActionHeaderCellPaddingClass, staleFlowManagerTableCellPaddingClass, staleFlowManagerFormFieldPaddingClass, staleFlowManagerFormFieldLocalFrameClass, staleFlowManagerRegistryItemPaddingClass, staleFlowManagerRegistryItemHeaderGapClass, staleFlowManagerRegistryItemWideGridGapClass, staleFlowManagerRegistryItemNarrowGridGapClass, staleFlowManagerRegistryTableHeaderCellPaddingClass, staleFlowManagerRegistryTableCellPaddingClass, staleFlowManagerRegistryTableEmptyCellPaddingClass, staleFlowManagerSpecEditorPaddingClass, staleColorSwatchSizingClass, staleDashedColorSwatchSizingClass, staleGraphFieldsListRowPaddingClass, staleGraphFieldsSampleRowPaddingClass, staleGraphFieldsFieldInputSizingClass, staleGraphFieldsFieldInputMinWidthSizingClass, staleGraphFieldsComfortableFieldInputSizingClass, staleGraphFieldsComfortableSelectSizingClass, staleGraphFieldsComfortableSchemaInputSizingClass, staleGraphFieldsPanelHeaderSizingClass, staleGraphFieldsListPanelSearchStripClass, staleGraphFieldsSearchStripClass, staleGraphFieldsNewFieldStripClass, staleGraphFieldsNewFieldInputShellPaddingClass, staleGraphFieldsNewFieldActionButtonSizingClass, staleGraphFieldsShortFieldInputWidthClass, staleGraphFieldsTypeSelectSizingClass, staleGraphFieldsValidationSelectPaddingClass, staleGraphFieldsOptionActionSizingClass, staleGraphFieldsOptionRowPaddingClass, staleGraphFieldsOptionDragHandlePaddingClass, staleGraphFieldsOptionSwatchMarginClass, staleGraphFieldsOptionActionMarginClass, type SourceFixture } from './sourceFixture'
+import { staleCompactControlPaddingClass, staleCompactChipPaddingClass, staleCompactListRowPaddingClass, staleInlineChipPaddingClass, staleCompactFullWidthFieldSizingClass, staleCompactPanelFieldInputSizingClass, stalePanelTableFieldInputSizingClass, stalePanelInlineFieldSelectPaddingClass, stalePanelInlineFieldPaddingClass, stalePanelInlineNarrowFieldPaddingClass, staleStoryboardWidgetInlineValueSingleLineSizingClass, stalePanelTextActionButtonSizingClass, staleFlowManagerPanelHeaderPaddingClass, staleFlowManagerPanelHeaderRowGapClass, staleFlowManagerPanelBodyPaddingClasses, staleFlowManagerPanelFramePaddingClass, staleFlowManagerToolbarRowGapClass, staleFlowManagerActionMenuGapClass, staleFlowManagerWrappedActionMenuGapClass, staleFlowManagerSectionHeaderGapClass, staleFlowManagerSectionGridGapClass, staleFlowManagerActionGroupGapClass, staleFlowManagerInlineControlGapClass, staleFlowManagerStatusTextPaddingClass, staleFlowManagerStatusAlertPaddingClass, staleFlowManagerFooterRowPaddingClass, staleFlowManagerTableHeaderCellPaddingClass, staleFlowManagerTableActionHeaderCellPaddingClass, staleFlowManagerTableCellPaddingClass, staleFlowManagerFormFieldPaddingClass, staleFlowManagerFormFieldLocalFrameClass, staleFlowManagerRegistryTableHeaderCellPaddingClass, staleFlowManagerRegistryTableCellPaddingClass, staleFlowManagerRegistryTableEmptyCellPaddingClass, staleFlowManagerSpecEditorPaddingClass, staleColorSwatchSizingClass, staleDashedColorSwatchSizingClass, staleGraphFieldsListRowPaddingClass, staleGraphFieldsSampleRowPaddingClass, staleGraphFieldsFieldInputSizingClass, staleGraphFieldsFieldInputMinWidthSizingClass, staleGraphFieldsComfortableFieldInputSizingClass, staleGraphFieldsComfortableSelectSizingClass, staleGraphFieldsComfortableSchemaInputSizingClass, staleGraphFieldsPanelHeaderSizingClass, staleGraphFieldsListPanelSearchStripClass, staleGraphFieldsSearchStripClass, staleGraphFieldsNewFieldStripClass, staleGraphFieldsNewFieldInputShellPaddingClass, staleGraphFieldsNewFieldActionButtonSizingClass, staleGraphFieldsShortFieldInputWidthClass, staleGraphFieldsTypeSelectSizingClass, staleGraphFieldsValidationSelectPaddingClass, staleGraphFieldsOptionActionSizingClass, staleGraphFieldsOptionRowPaddingClass, staleGraphFieldsOptionDragHandlePaddingClass, staleGraphFieldsOptionSwatchMarginClass, staleGraphFieldsOptionActionMarginClass, type SourceFixture } from './sourceFixture'
 
 export function assertPhase3(fixture: SourceFixture) {
-  const { graphTableKanbanViewText, graphFieldsSettingsPanelText, graphFieldsPanelControlsText, graphFieldsTemplatesText, graphFieldsValidationText, graphFieldsLocalSchemaRowsText, graphFieldsLocalSchemaSectionBodyText, graphFieldsDefaultValueText, graphFieldsDecimalPlacesText, graphFieldsCurrencyText, graphFieldsSelectOptionsText, graphFieldIconsText, graphFieldsNewFieldFormText, graphFieldsSearchText, graphFieldsListPanelBodyText, graphFieldsListRowText, graphFieldsLayoutText, graphFieldsEndpointsAndCardinalityText, graphFieldsSamplesPanelText, schemaEditorBehaviorText, schemaEditorLayoutRoutingText, schemaEditorSerializationText, schemaUiEditorRowsText, widgetEditorParamsText, widgetEditorSchemaTableText, graphRagWorkflowSectionText, orchestratorTraversalPanelsText, datasetInspectorSectionText, graphStatsPanelText, graphStatsCommunitiesSectionText, graphStatsWordFrequenciesSectionText, graphStatsKeywordEntitiesSectionText, graphStatsEdgesSectionText, graphStatsNodeWordFrequenciesSectionText, graphStatsCentralitySectionText, settingsRegistryUiText, uiSliceInitialStateText, uiSliceCoreActionsText, floatingPanelChatSectionsText, chatModelCredentialControlsText, grabMapsDiscoveryWidgetSectionText, grabMapsDiscoverySettingsGridText, storyboardWidgetGraphTabText, storyboardWidgetMappingTabLayoutText, storyboardWidgetSpecificationTabText, widgetRegistryTableText, widgetRegistryFieldsEditorText, widgetRegistryPortsEditorText, widgetRegistrySchemaMappingsEditorText, storyboardWidgetMappingSettingsPanelText, storyboardWidgetInspectorText, storyboardWidgetInlineValueEditorText, widgetEditorFormText, widgetEditorRegistrySectionText, storyboardCanvasText, markdownSidebarSectionText, flowMappingRowsTableText, markdownDataViewKanbanCardText, markdownExplorerSectionText, markdownWorkspaceFileTreeText, markdownFileTreeRowButtonText, markdownWorkspaceBacklinkRowText, markdownTocTreeRowText, settingsUiText, threeViewBackgroundFogSectionText, threeViewStarfieldSectionText, panelKeyTypeColorTextValueRowText, iconHelpersText, responsiveElementClassesText, responsiveToolbarCssText, flowManagerFormEditorTexts, flowManagerPanelHeaderTexts, flowManagerPanelBodyTexts, colorSwatchConsumerTexts, compactSelectionControlsUseSharedOwner, smallSelectionControlsUseSharedOwner, defaultSelectionControlsUseSharedOwner, graphFieldsSampleControlsUseSharedOwner, panelCheckboxUsesSharedOwner, aiKgForceControlsDelegateToPanelCheckbox, compactSelectionControlsUseStaleSizing, smallSelectionControlsUseStaleSizing, defaultSelectionControlsUseStaleSizing, panelCheckboxKeepsLegacySizing } = fixture
+  const { graphTableKanbanViewText, graphFieldsSettingsPanelText, graphFieldsPanelControlsText, graphFieldsTemplatesText, graphFieldsValidationText, graphFieldsLocalSchemaRowsText, graphFieldsLocalSchemaSectionBodyText, graphFieldsDefaultValueText, graphFieldsDecimalPlacesText, graphFieldsCurrencyText, graphFieldsSelectOptionsText, graphFieldIconsText, graphFieldsNewFieldFormText, graphFieldsSearchText, graphFieldsListPanelBodyText, graphFieldsListRowText, graphFieldsLayoutText, graphFieldsEndpointsAndCardinalityText, graphFieldsSamplesPanelText, schemaEditorBehaviorText, schemaEditorLayoutRoutingText, schemaEditorSerializationText, schemaUiEditorRowsText, widgetEditorParamsText, widgetEditorSchemaTableText, graphRagWorkflowSectionText, orchestratorTraversalPanelsText, datasetInspectorSectionText, graphStatsPanelText, graphStatsCommunitiesSectionText, graphStatsWordFrequenciesSectionText, graphStatsKeywordEntitiesSectionText, graphStatsEdgesSectionText, graphStatsNodeWordFrequenciesSectionText, graphStatsCentralitySectionText, settingsRegistryUiText, uiSliceInitialStateText, uiSliceCoreActionsText, floatingPanelChatSectionsText, chatModelCredentialControlsText, grabMapsDiscoveryWidgetSectionText, grabMapsDiscoverySettingsGridText, storyboardWidgetGraphTabText, storyboardWidgetMappingTabLayoutText, storyboardWidgetSpecificationTabText, widgetRegistryTableText, storyboardWidgetMappingSettingsPanelText, storyboardWidgetInspectorText, storyboardWidgetInlineValueEditorText, widgetEditorFormText, widgetEditorRegistrySectionText, storyboardCanvasText, markdownSidebarSectionText, flowMappingRowsTableText, markdownDataViewKanbanCardText, markdownExplorerSectionText, markdownWorkspaceFileTreeText, markdownFileTreeRowButtonText, markdownWorkspaceBacklinkRowText, markdownTocTreeRowText, settingsUiText, threeViewBackgroundFogSectionText, threeViewStarfieldSectionText, panelKeyTypeColorTextValueRowText, iconHelpersText, responsiveElementClassesText, responsiveToolbarCssText, flowManagerFormEditorTexts, flowManagerPanelHeaderTexts, flowManagerPanelBodyTexts, colorSwatchConsumerTexts, compactSelectionControlsUseSharedOwner, smallSelectionControlsUseSharedOwner, defaultSelectionControlsUseSharedOwner, graphFieldsSampleControlsUseSharedOwner, panelCheckboxUsesSharedOwner, aiKgForceControlsDelegateToPanelCheckbox, compactSelectionControlsUseStaleSizing, smallSelectionControlsUseStaleSizing, defaultSelectionControlsUseStaleSizing, panelCheckboxKeepsLegacySizing } = fixture
   if (
     flowManagerPanelHeaderTexts.some(text => !text.includes('UI_RESPONSIVE_FLOW_MANAGER_PANEL_HEADER_CLASSNAME')) ||
     !storyboardWidgetGraphTabText.includes('UI_RESPONSIVE_FLOW_MANAGER_PANEL_HEADER_ROW_CLASSNAME') ||
@@ -17,7 +17,6 @@ export function assertPhase3(fixture: SourceFixture) {
     !storyboardWidgetMappingSettingsPanelText.includes('UI_RESPONSIVE_FLOW_MANAGER_ACTION_GROUP_CLASSNAME') ||
     !storyboardWidgetMappingTabLayoutText.includes('UI_RESPONSIVE_FLOW_MANAGER_INLINE_CONTROL_CLASSNAME') ||
     !storyboardWidgetMappingSettingsPanelText.includes('UI_RESPONSIVE_FLOW_MANAGER_INLINE_CONTROL_CLASSNAME') ||
-    !widgetRegistryFieldsEditorText.includes('UI_RESPONSIVE_FLOW_MANAGER_INLINE_CONTROL_CLASSNAME') ||
     !storyboardWidgetSpecificationTabText.includes('UI_RESPONSIVE_FLOW_MANAGER_STATUS_TEXT_CLASSNAME') ||
     !storyboardWidgetMappingSettingsPanelText.includes('UI_RESPONSIVE_FLOW_MANAGER_STATUS_ALERT_CLASSNAME') ||
     !storyboardWidgetMappingSettingsPanelText.includes('UI_RESPONSIVE_FLOW_MANAGER_FOOTER_ROW_CLASSNAME') ||
@@ -27,21 +26,6 @@ export function assertPhase3(fixture: SourceFixture) {
     !widgetRegistryTableText.includes('UI_RESPONSIVE_FLOW_MANAGER_TABLE_EDITOR_TEXT_CLASSNAME') ||
     !widgetRegistryTableText.includes('UI_RESPONSIVE_FLOW_MANAGER_TABLE_FORM_TEXT_CLASSNAME') ||
     flowManagerFormEditorTexts.some(text => !text.includes('UI_RESPONSIVE_FLOW_MANAGER_FORM_FIELD_CLASSNAME')) ||
-    [
-      widgetRegistryFieldsEditorText,
-      widgetRegistryPortsEditorText,
-      widgetRegistrySchemaMappingsEditorText,
-    ].some(text => !text.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_CLASSNAME')) ||
-    [
-      widgetRegistryFieldsEditorText,
-      widgetRegistryPortsEditorText,
-      widgetRegistrySchemaMappingsEditorText,
-    ].some(text => !text.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_HEADER_CLASSNAME')) ||
-    [
-      widgetRegistryFieldsEditorText,
-      widgetRegistryPortsEditorText,
-      widgetRegistrySchemaMappingsEditorText,
-    ].some(text => !text.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_GRID_CLASSNAME')) ||
     !flowMappingRowsTableText.includes('UI_RESPONSIVE_FLOW_MANAGER_TABLE_HEADER_CELL_CLASSNAME') ||
     !flowMappingRowsTableText.includes('UI_RESPONSIVE_FLOW_MANAGER_TABLE_ACTION_HEADER_CELL_CLASSNAME') ||
     !flowMappingRowsTableText.includes('UI_RESPONSIVE_FLOW_MANAGER_TABLE_CELL_CLASSNAME') ||
@@ -72,9 +56,6 @@ export function assertPhase3(fixture: SourceFixture) {
     !responsiveElementClassesText.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_TABLE_EMPTY_CELL_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_FLOW_MANAGER_TABLE_FIELD_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_FLOW_MANAGER_FORM_FIELD_CLASSNAME') ||
-    !responsiveElementClassesText.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_CLASSNAME') ||
-    !responsiveElementClassesText.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_HEADER_CLASSNAME') ||
-    !responsiveElementClassesText.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_GRID_CLASSNAME') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-panel-header') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-panel-header-padding-inline') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-panel-header-padding-block') ||
@@ -125,12 +106,6 @@ export function assertPhase3(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-margin-block-start') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-padding-inline') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-padding-block') ||
-    !responsiveToolbarCssText.includes('.kg-flow-manager-registry-item') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-item-padding') ||
-    !responsiveToolbarCssText.includes('.kg-flow-manager-registry-item-header') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-item-header-gap') ||
-    !responsiveToolbarCssText.includes('.kg-flow-manager-registry-item-grid') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-item-grid-gap') ||
     !storyboardWidgetSpecificationTabText.includes('UI_RESPONSIVE_FLOW_MANAGER_SPEC_EDITOR_CLASSNAME') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-spec-editor-margin-block-start') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-spec-editor-padding-inline') ||
@@ -154,7 +129,6 @@ export function assertPhase3(fixture: SourceFixture) {
     [
       storyboardWidgetMappingTabLayoutText,
       storyboardWidgetMappingSettingsPanelText,
-      widgetRegistryFieldsEditorText,
     ].some(text => text.includes(staleFlowManagerInlineControlGapClass())) ||
     storyboardWidgetSpecificationTabText.includes(staleFlowManagerStatusTextPaddingClass()) ||
     storyboardWidgetMappingSettingsPanelText.includes(staleFlowManagerStatusAlertPaddingClass()) ||
@@ -169,21 +143,6 @@ export function assertPhase3(fixture: SourceFixture) {
     flowManagerFormEditorTexts.some(text => text.includes(staleFlowManagerFormFieldPaddingClass())) ||
     flowManagerFormEditorTexts.some(text => text.includes(staleFlowManagerFormFieldLocalFrameClass())) ||
     storyboardWidgetSpecificationTabText.includes(staleFlowManagerSpecEditorPaddingClass()) ||
-    [
-      widgetRegistryFieldsEditorText,
-      widgetRegistryPortsEditorText,
-      widgetRegistrySchemaMappingsEditorText,
-    ].some(text => text.includes(staleFlowManagerRegistryItemPaddingClass())) ||
-    [
-      widgetRegistryFieldsEditorText,
-      widgetRegistryPortsEditorText,
-      widgetRegistrySchemaMappingsEditorText,
-    ].some(text => text.includes(staleFlowManagerRegistryItemHeaderGapClass())) ||
-    [
-      widgetRegistryFieldsEditorText,
-      widgetRegistryPortsEditorText,
-    ].some(text => text.includes(staleFlowManagerRegistryItemWideGridGapClass())) ||
-    widgetRegistrySchemaMappingsEditorText.includes(staleFlowManagerRegistryItemNarrowGridGapClass()) ||
     widgetRegistryTableText.includes('max-w-[260px]') ||
     widgetRegistryTableText.includes('max-w-[180px]') ||
     widgetRegistryTableText.includes('max-w-[160px]')

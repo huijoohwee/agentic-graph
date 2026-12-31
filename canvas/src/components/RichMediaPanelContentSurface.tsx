@@ -1,3 +1,4 @@
+import { WIDGET_CARD_CLASSES } from 'agentic-design-system/widget-card'
 import { RichMediaPanelDirectMediaSurface } from './RichMediaPanelDirectMediaSurface'
 import { RichMediaPanelIframeSurface } from './RichMediaPanelIframeSurface'
 import { RichMediaPanelOpenOverlay } from './RichMediaPanelOpenOverlay'
@@ -13,10 +14,13 @@ export function RichMediaPanelContentSurface(args: {
 }) {
   const { model, props } = args
   const variant = resolveRichMediaPanelSurfaceVariant(model)
+  // The card frames its content once, whatever the content is. Without a card, the host draws the frame.
+  const slot = model.showStoryboardWidgetChrome ? 'media' : undefined
   return (
     <section
       aria-label={`${model.title} view and edit surface`}
-      className={UI_VIEW_EDIT_SURFACE_SHELL_CLASS_NAME}
+      className={slot ? `${UI_VIEW_EDIT_SURFACE_SHELL_CLASS_NAME} ${WIDGET_CARD_CLASSES.slot}` : UI_VIEW_EDIT_SURFACE_SHELL_CLASS_NAME}
+      data-slot={slot}
       {...UI_VIEW_EDIT_SURFACE_DATA_ATTRIBUTES}
     >
       {variant === 'text' ? <RichMediaPanelTextSurface model={model} props={props} /> : null}

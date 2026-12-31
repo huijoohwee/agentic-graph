@@ -278,8 +278,9 @@ export function StoryboardGroupPanelLayer2d(props: {
             ariaLabel={`Group Panel: ${group.label}`}
             className={getStoryboardWidgetPanelSurfaceChromeClassName({
               selected,
-              className: 'pointer-events-none absolute overflow-hidden bg-[color:color-mix(in_srgb,var(--kg-media-panel-bg)_42%,transparent)] shadow-none',
+              className: 'pointer-events-none absolute overflow-hidden shadow-none [&>header]:pointer-events-auto',
             })}
+            data-surface="group"
             data-kg-group-panel="1"
             data-kg-group-panel-id={group.id}
             data-kg-group-panel-group-id={groupId}
@@ -305,7 +306,6 @@ export function StoryboardGroupPanelLayer2d(props: {
               title={group.label}
               actionsAriaLabel="Group Panel"
               dragHandle={groupMoveEnabled}
-              headerClassName="pointer-events-auto"
               onHeaderPointerDown={groupMoveEnabled ? event => beginGroupPanelHeaderDrag(event, group) : undefined}
               pinned={headerPinProps.headerPinned === true}
               showFieldToggle={false}

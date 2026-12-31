@@ -103,7 +103,7 @@ export function testGraphHoverTooltipReusesSharedDragResizeInteraction() {
     'computePanelFrameResizeFromDrag16x9({',
     'data-kg-hover-panel-drag-enabled',
     'data-kg-hover-panel-resize-enabled',
-    'data-kg-resize-handle="se"',
+    '<RichMediaPanelResizeHandle placement="panel"',
   ]) {
     if (!tooltipText.includes(snippet)) {
       throw new Error(`expected GraphHoverTooltip to reuse shared drag/resize snippet: ${snippet}`)

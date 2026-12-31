@@ -2,7 +2,7 @@ import type React from 'react'
 import { CardMediaEmptyPlaceholder, CardMediaLoadingSkeleton } from '@/lib/cards/CardMediaPreview'
 import { CardMediaDropZoneFrame } from '@/lib/cards/CardMediaDropZone'
 import { CardInlineTextEditor } from '@/lib/cards/CardInlineTextEditor'
-import { CARD_TEXT_SURFACE_COLUMN_CLASS_NAME, CARD_TEXT_SURFACE_EDIT_CLASS_NAME, CARD_TEXT_SURFACE_SCROLL_CLASS_NAME, CARD_TEXT_SURFACE_TEXT_CLASS_NAME, CARD_TEXT_SURFACE_VIEW_CLASS_NAME } from '@/lib/cards/cardTextSurfaceFrame'
+import { CARD_TEXT_SURFACE_EDIT_CLASS_NAME, CARD_TEXT_SURFACE_SCROLL_CLASS_NAME, CARD_TEXT_SURFACE_TEXT_CLASS_NAME, CARD_TEXT_SURFACE_VIEW_CLASS_NAME } from '@/lib/cards/cardTextSurfaceFrame'
 import { commitRichMediaInlineEditVersion } from '@/features/history/richMediaInlineEditHistory'
 import { RICH_MEDIA_OUTPUT_DRAFT_VERSION_ID } from '@/lib/render/richMediaOutputVersions'
 import { UI_VIEW_EDIT_SURFACE_AREA_CLASS_NAME, UI_VIEW_EDIT_SURFACE_DATA_ATTRIBUTES } from '@/lib/ui/surfaceClasses'
@@ -41,9 +41,8 @@ export function RichMediaPanelTextSurface(args: {
         data-kg-rich-media-card-text-frame="1"
         data-kg-canvas-wheel-ignore="true"
         data-kg-media-scroll-surface="1"
-        className={CARD_TEXT_SURFACE_COLUMN_CLASS_NAME}
+        className={`${UI_VIEW_EDIT_SURFACE_AREA_CLASS_NAME} flex flex-col gap-1.5 overflow-hidden p-1.5`}
         style={{
-          borderColor: 'var(--kg-border)',
           overscrollBehaviorX: 'none',
           overscrollBehaviorY: 'contain',
           pointerEvents: 'auto',

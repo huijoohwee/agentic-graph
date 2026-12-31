@@ -154,9 +154,8 @@ export async function testStoryboardProbeTreeTypeTwoCommitsNumberedMultiSelectAn
       await waitForFrames(dom.window, 4)
     })
     const summary = container.querySelector('[data-kg-probe-tree-type="2"][aria-label="Summary for probe-option-type-2"]')
-    const optionOne = container.querySelector('[aria-label="Select option 1 for probe-option-type-2"]')
-    const optionTwo = container.querySelector('[aria-label="Select option 2 for probe-option-type-2"]')
-    const otherInput = container.querySelector('[aria-label="Other response for probe-option-type-2"]')
+    const [optionOne, optionTwo] = container.querySelectorAll('[data-kg-probe-tree-type="2"] input[type="checkbox"]')
+    const otherInput = container.querySelector('[data-kg-probe-tree-type="2"] input[type="text"]')
     if (!(summary instanceof dom.window.HTMLElement)
       || !(optionOne instanceof dom.window.HTMLInputElement)
       || !(optionTwo instanceof dom.window.HTMLInputElement)
@@ -165,6 +164,14 @@ export async function testStoryboardProbeTreeTypeTwoCommitsNumberedMultiSelectAn
       || !summary.textContent?.includes('2. Verified system-of-record fact')
       || !summary.textContent?.includes('Other')) {
       throw new Error(`expected Probe-Tree Type 2 Summary to render numbered choices plus Other, html=${container.innerHTML}`)
+    }
+    await act(async () => {
+      Simulate.focus(otherInput)
+      Simulate.blur(otherInput)
+      await waitForFrames(dom.window, 2)
+    })
+    if (commits.length > 0) {
+      throw new Error(`expected passing through the Other field without typing to save nothing, got ${JSON.stringify(commits)}`)
     }
     await act(async () => {
       Simulate.change(optionOne)

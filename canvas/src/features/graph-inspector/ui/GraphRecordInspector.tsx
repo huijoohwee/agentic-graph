@@ -1,4 +1,4 @@
-import { CanvasEditableKeyTypeValueRow } from '@/features/panels/ui/CanvasEditableKeyTypeValueRow'
+import { CanvasKeyTypeValueStaticRow } from '@/features/panels/ui/canvasKeyTypeValueStaticRow'
 import { MainPanelTypeIcon, resolveMainPanelKtvTypeIconKey } from '@/features/panels/ui/mainPanelHelpIconLibrary'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentProps, type ElementType } from 'react'
 import type { GraphRecordColumnDoc } from '@/lib/graph-record-db'
@@ -92,8 +92,6 @@ export function GraphRecordInspector({
     effectiveWidgetRegistry,
     openWidgetNodeIds,
     selectedNodeId,
-    uiIconScale,
-    uiIconStrokeWidth,
     graphDataRevision,
     upsertUiToast,
     updateNode,
@@ -105,8 +103,6 @@ export function GraphRecordInspector({
       effectiveWidgetRegistry: s.effectiveWidgetRegistry ?? EMPTY_WIDGET_REGISTRY,
       openWidgetNodeIds: s.openWidgetNodeIds ?? EMPTY_STRING_ARRAY,
       selectedNodeId: s.selectedNodeId,
-      uiIconScale: s.uiIconScale,
-      uiIconStrokeWidth: s.uiIconStrokeWidth,
       graphDataRevision: s.graphDataRevision || 0,
       upsertUiToast: s.upsertUiToast,
       updateNode: s.updateNode,
@@ -441,9 +437,6 @@ export function GraphRecordInspector({
                   uiPanelOpacity={1}
                   panelTextClass={panelTextClass}
                   monospaceTextClass={monospaceTextClass}
-                  microLabelClass={microLabelClass}
-                  uiIconScale={uiIconScale}
-                  uiIconStrokeWidth={uiIconStrokeWidth}
                   labelInputRef={labelInputRef}
                   onHeaderPointerDown={() => void 0}
                   onToggleHideFields={() => setPanelHideFields(v => !v)}
@@ -523,7 +516,7 @@ export function GraphRecordInspector({
               const raw = value == null ? '' : String(value)
               const disabled = col.columnId === 'id'
               return (
-                <CanvasEditableKeyTypeValueRow key={col.pk}
+                <CanvasKeyTypeValueStaticRow key={col.pk}
                   keyNode={col.name}
                   typeNode={<MainPanelTypeIcon iconKey={resolveMainPanelKtvTypeIconKey(col.kind)} className="h-4 w-4" />}
                   valueNode={

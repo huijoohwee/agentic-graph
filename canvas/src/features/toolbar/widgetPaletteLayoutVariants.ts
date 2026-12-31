@@ -1,3 +1,4 @@
+import type { WidgetCardLayout } from 'agentic-design-system/widget-card'
 import {
   getWidgetRegistryEntryLabel,
 } from '@/features/storyboard-widget-manager/registryTemplates'
@@ -17,14 +18,13 @@ import {
 } from '@/lib/storyboardWidget/widgetCardLayoutVariants'
 
 export type WidgetPaletteAspectRatio = '16:9' | '9:16'
-export type WidgetPaletteLayoutKind = 'card-media' | 'card-output' | 'card-multi-select' | 'flow-editor' | 'rich-media' | 'video'
 
 export type WidgetPaletteLayoutVariant = {
   id: string
   label: string
   entry: WidgetRegistryEntry
   aspectRatio: WidgetPaletteAspectRatio
-  layoutKind: WidgetPaletteLayoutKind
+  layout: WidgetCardLayout
 }
 
 function isCanonicalWidgetCardEntry(entry: WidgetRegistryEntry): boolean {
@@ -35,15 +35,15 @@ function isCanonicalWidgetCardEntry(entry: WidgetRegistryEntry): boolean {
   )
 }
 
-function resolveLayoutKind(entry: WidgetRegistryEntry): WidgetPaletteLayoutKind {
-  if (entry.nodeTypeId === FLOW_RICH_MEDIA_PANEL_NODE_TYPE_ID) return 'rich-media'
+function resolveLayout(entry: WidgetRegistryEntry): WidgetCardLayout {
+  if (entry.nodeTypeId === FLOW_RICH_MEDIA_PANEL_NODE_TYPE_ID) return 'media'
   if (
     entry.nodeTypeId === FLOW_VIDEO_GENERATION_NODE_TYPE_ID
     || entry.nodeTypeId === FLOW_HTML_VIDEO_RENDERER_NODE_TYPE_ID
     || entry.nodeTypeId === FLOW_VIDEO_TRANSCRIBER_NODE_TYPE_ID
   ) return 'video'
-  if (entry.nodeTypeId === FLOW_TEXT_GENERATION_NODE_TYPE_ID) return 'card-media'
-  return 'flow-editor'
+  if (entry.nodeTypeId === FLOW_TEXT_GENERATION_NODE_TYPE_ID) return 'card'
+  return 'flow'
 }
 
 function isConsolidatedMediaGeneratorEntry(entry: WidgetRegistryEntry): boolean {
@@ -141,7 +141,7 @@ export function listWidgetPaletteLayoutVariants(
         label: descriptor.label,
         entry,
         aspectRatio,
-        layoutKind: descriptor.layoutKind,
+        layout: descriptor.layout,
       })))
       continue
     }
@@ -150,7 +150,7 @@ export function listWidgetPaletteLayoutVariants(
       label: labels.get(entry.id) || getWidgetRegistryEntryLabel(entry),
       entry,
       aspectRatio,
-      layoutKind: resolveLayoutKind(entry),
+      layout: resolveLayout(entry),
     })
   }
   return variants

@@ -12,10 +12,6 @@ import {
   type MediaDragPayload,
   type MediaPointerDragDropDetail,
 } from '@/lib/ui/mediaDragPayload'
-import { cn } from '@/lib/utils'
-
-export const CARD_MEDIA_DROP_ZONE_FRAME_CLASS_NAME = 'relative m-0 flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded border bg-[color:var(--kg-input-bg)]'
-export const CARD_MEDIA_DROP_ZONE_EMPTY_PLACEHOLDER_CLASS_NAME = 'text-lg font-semibold text-[color:var(--kg-text-tertiary)]'
 
 export function useCardMediaDropZone(args: {
   onDropMedia?: (payload: MediaDragPayload) => void
@@ -133,8 +129,8 @@ export function CardMediaDropZoneFrame(props: {
     <figure
       ref={mediaDropRef}
       aria-label={props.ariaLabel}
-      className={cn(CARD_MEDIA_DROP_ZONE_FRAME_CLASS_NAME, props.className)}
-      style={{ borderColor: 'var(--kg-border)', ...props.style }}
+      className={props.className}
+      style={props.style}
       {...mediaDropZoneProps}
       {...(props.dataAttributes || {})}
     >

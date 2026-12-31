@@ -29,12 +29,8 @@ import { readPortHandleUiMetrics } from '@/components/StoryboardWidget/portHandl
 import type { FlowConnectedValuesBySchemaPath } from '@/lib/storyboardWidget/flowDataflow'
 import type { GraphEdge } from '@/lib/graph/types'
 import { emitStoryboardWidgetInteractionFrame } from '@/lib/canvas/storyboard-widget-overlay-proxy'
-import { RICH_MEDIA_PANEL_DEFAULT_VIEW_SIZE } from '@/components/StoryboardWidget/flowWidgetOverlayShared'
-import type { RichMediaWidgetPreviewState } from '@/components/StoryboardWidget/useRichMediaWidgetPreview'
 import { hashRecordSignature32, hashSignatureParts } from '@/lib/hash/signature'
 import {
-  buildRichMediaPanelOverlayState,
-  buildRichMediaPanelPreviewSpec,
   getRichMediaPanelNodeLabel,
 } from '@/lib/render/richMediaSsot'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -55,8 +51,6 @@ const EMPTY_GRAPH_EDGES: ReadonlyArray<GraphEdge> = []
 
 export const WidgetEditorForm = React.memo(function WidgetEditorForm({
   active,
-  storyboardWidgetSurfaceId,
-  pinnedInCanvas,
   node,
   graphMetaKind,
   edges,
@@ -72,13 +66,10 @@ export const WidgetEditorForm = React.memo(function WidgetEditorForm({
   onRenameSchemaFieldId,
   onRegistrySelectionChange,
   connectedValuesBySchemaPath,
-  richMediaWidgetPreview,
   registryEntry = null,
   registryEntries = [],
 }: {
   active: boolean
-  storyboardWidgetSurfaceId?: string
-  pinnedInCanvas?: boolean
   node: GraphNode
   graphMetaKind?: string | null
   edges?: ReadonlyArray<GraphEdge>
@@ -94,7 +85,6 @@ export const WidgetEditorForm = React.memo(function WidgetEditorForm({
   onRenameSchemaFieldId?: (args: { prevId: string; nextId: string }) => void
   onRegistrySelectionChange?: (args: { entry: WidgetRegistryEntry | null }) => void
   connectedValuesBySchemaPath?: FlowConnectedValuesBySchemaPath
-  richMediaWidgetPreview?: RichMediaWidgetPreviewState
   registryEntry?: WidgetRegistryEntry | null
   registryEntries?: ReadonlyArray<WidgetRegistryEntry>
 }) {
@@ -276,36 +266,8 @@ export const WidgetEditorForm = React.memo(function WidgetEditorForm({
 
   const schemaFields = React.useMemo(() => readSchemaFieldSpecs(nodeHelperSnapshot), [nodeHelperSnapshot])
   const isFrontmatterFlow = String(graphMetaKind || '').trim() === 'frontmatter-flow'
-  const showRichMediaPanelViewer = isRichMediaPanelWidget && !hideFields
   const showRichMediaPanelKtvRows = isRichMediaPanelWidget && hideFields && !isFrontmatterFlow
   const portHandlesEnabled = Boolean(schema?.behavior?.portHandles?.enabled) || isFrontmatterFlow
-  const fallbackRichMediaPanelState = React.useMemo(() => {
-    if (!showRichMediaPanelViewer || richMediaWidgetPreview?.richMediaPanelState) return null
-    return buildRichMediaPanelOverlayState({
-      node: nodeHelperSnapshot as GraphNode,
-      connectedValuesBySchemaPath: connectedValuesSnapshot,
-    }) || null
-  }, [connectedValuesSnapshot, nodeHelperSnapshot, richMediaWidgetPreview?.richMediaPanelState, showRichMediaPanelViewer])
-  const richMediaPanelState = richMediaWidgetPreview?.richMediaPanelState || fallbackRichMediaPanelState
-  const fallbackRichMediaPreview = React.useMemo(() => {
-    if (!showRichMediaPanelViewer || richMediaWidgetPreview?.richMediaPreview || !richMediaPanelState) return null
-    return buildRichMediaPanelPreviewSpec({
-      node: nodeHelperSnapshot as GraphNode,
-      connectedValuesBySchemaPath: connectedValuesSnapshot,
-      panel: richMediaPanelState,
-    })
-  }, [connectedValuesSnapshot, nodeHelperSnapshot, richMediaPanelState, richMediaWidgetPreview?.richMediaPreview, showRichMediaPanelViewer])
-  const richMediaPreview = richMediaWidgetPreview?.richMediaPreview || fallbackRichMediaPreview
-  const richMediaPanelViewSize = richMediaWidgetPreview?.richMediaPanelViewSize || RICH_MEDIA_PANEL_DEFAULT_VIEW_SIZE
-  const handleRichMediaPanelChange = richMediaWidgetPreview?.handleRichMediaPanelChange
-  const handleRichMediaResizeStart = richMediaWidgetPreview?.handleRichMediaResizeStart
-  const handleRichMediaResize = richMediaWidgetPreview?.handleRichMediaResize
-  const handleRichMediaResizeEnd = richMediaWidgetPreview?.handleRichMediaResizeEnd
-  const handleRichMediaContentSize = richMediaWidgetPreview?.handleRichMediaContentSize
-  const handleFallbackRichMediaResize = React.useCallback(() => {
-    emitStoryboardWidgetInteractionFrame()
-  }, [])
-
   const flowEnvelopeValueBoxClass = React.useMemo(() => {
     return cn(
       textSizeClass,
@@ -466,10 +428,8 @@ export const WidgetEditorForm = React.memo(function WidgetEditorForm({
 
   const compactPreviewEditorClass = React.useMemo(() => {
     return cn(
-      'w-full h-40 rounded-md border px-2 py-2 overflow-y-auto overflow-x-hidden',
+      'w-full h-40 px-2 py-2 overflow-y-auto overflow-x-hidden',
       monospaceTextClass,
-      UI_THEME_TOKENS.input.bg,
-      UI_THEME_TOKENS.input.border,
       UI_THEME_TOKENS.input.text,
     )
   }, [monospaceTextClass])
@@ -510,8 +470,6 @@ export const WidgetEditorForm = React.memo(function WidgetEditorForm({
   return (
     <WidgetEditorFormContent
       active={active}
-      storyboardWidgetSurfaceId={storyboardWidgetSurfaceId}
-      pinnedInCanvas={pinnedInCanvas}
       node={node}
       nodeHelperSnapshot={nodeHelperSnapshot}
       graphMetaKind={graphMetaKind}
@@ -545,16 +503,6 @@ export const WidgetEditorForm = React.memo(function WidgetEditorForm({
       isRichMediaPanelWidget={isRichMediaPanelWidget}
       widgetApiKeyPrompt={widgetApiKeyPrompt}
       widgetModelSelect={widgetModelSelect}
-      showRichMediaPanelViewer={showRichMediaPanelViewer}
-      richMediaPanelViewSize={richMediaPanelViewSize}
-      richMediaPreview={richMediaPreview}
-      richMediaPanelState={richMediaPanelState}
-      handleRichMediaResizeStart={handleRichMediaResizeStart}
-      handleRichMediaResize={handleRichMediaResize}
-      handleRichMediaResizeEnd={handleRichMediaResizeEnd}
-      handleRichMediaPanelChange={handleRichMediaPanelChange}
-      handleRichMediaContentSize={handleRichMediaContentSize}
-      handleFallbackRichMediaResize={handleFallbackRichMediaResize}
       compactPreview={compactPreview}
       compactPreviewView={compactPreviewView}
       compactMediaPreviewSelectionProps={compactMediaPreviewSelectionProps}

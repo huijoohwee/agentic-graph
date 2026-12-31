@@ -25,9 +25,6 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveElementClasses.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_TABLE_CELL_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_TABLE_EMPTY_CELL_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_FLOW_MANAGER_FORM_FIELD_CLASSNAME') ||
-    !responsiveElementClasses.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_CLASSNAME') ||
-    !responsiveElementClasses.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_HEADER_CLASSNAME') ||
-    !responsiveElementClasses.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_GRID_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_FLOW_MANAGER_SPEC_EDITOR_CLASSNAME') ||
     !responsiveCss.includes('.kg-flow-manager-table-field') ||
     !responsiveCss.includes('--kg-flow-manager-table-field-height') ||
@@ -36,12 +33,6 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveCss.includes('--kg-flow-manager-form-field-margin-block-start') ||
     !responsiveCss.includes('--kg-flow-manager-form-field-padding-inline') ||
     !responsiveCss.includes('--kg-flow-manager-form-field-padding-block') ||
-    !responsiveCss.includes('.kg-flow-manager-registry-item') ||
-    !responsiveCss.includes('--kg-flow-manager-registry-item-padding') ||
-    !responsiveCss.includes('.kg-flow-manager-registry-item-header') ||
-    !responsiveCss.includes('--kg-flow-manager-registry-item-header-gap') ||
-    !responsiveCss.includes('.kg-flow-manager-registry-item-grid') ||
-    !responsiveCss.includes('--kg-flow-manager-registry-item-grid-gap') ||
     !responsiveCss.includes('.kg-flow-manager-spec-editor') ||
     !responsiveCss.includes('--kg-flow-manager-spec-editor-margin-block-start') ||
     !responsiveCss.includes('--kg-flow-manager-spec-editor-padding-inline') ||
@@ -105,33 +96,25 @@ export function assertPhase2(fixture: SourceFixture) {
     flowManagerPanelBodyTexts.some(text => !text.includes('UI_RESPONSIVE_FLOW_MANAGER_PANEL_BODY_CLASSNAME')) ||
     !storyboardWidgetMappingTabLayout.includes('UI_RESPONSIVE_FLOW_MANAGER_TOOLBAR_ROW_CLASSNAME') ||
     !storyboardWidgetSpecificationTab.includes('UI_RESPONSIVE_FLOW_MANAGER_TOOLBAR_ROW_CLASSNAME') ||
-    !flowManagerFormEditorTexts[3].includes('UI_RESPONSIVE_FLOW_MANAGER_TOOLBAR_ROW_CLASSNAME') ||
-    flowManagerFormEditorTexts[3].includes('sticky bottom-0 py-2 border-t flex items-center justify-between gap-2') ||
+    !flowManagerFormEditorTexts[0].includes('UI_RESPONSIVE_FLOW_MANAGER_TOOLBAR_ROW_CLASSNAME') ||
+    flowManagerFormEditorTexts[0].includes('sticky bottom-0 py-2 border-t flex items-center justify-between gap-2') ||
     !storyboardWidgetMappingTabLayout.includes('UI_RESPONSIVE_FLOW_MANAGER_ACTION_MENU_CLASSNAME') ||
     !storyboardWidgetSpecificationTab.includes('UI_RESPONSIVE_FLOW_MANAGER_ACTION_MENU_CLASSNAME') ||
-    !flowManagerFormEditorTexts[3].includes('UI_RESPONSIVE_FLOW_MANAGER_ACTION_MENU_CLASSNAME') ||
-    !flowManagerFormEditorTexts[3].includes('UI_RESPONSIVE_FLOW_MANAGER_SECTION_HEADER_CLASSNAME') ||
-    !flowManagerFormEditorTexts[3].includes('UI_RESPONSIVE_FLOW_MANAGER_SECTION_GRID_CLASSNAME') ||
-    !flowManagerFormEditorTexts[3].includes('UI_RESPONSIVE_FLOW_MANAGER_ACTION_GROUP_CLASSNAME') ||
+    !flowManagerFormEditorTexts[0].includes('UI_RESPONSIVE_FLOW_MANAGER_ACTION_MENU_CLASSNAME') ||
+    !flowManagerFormEditorTexts[0].includes('UI_RESPONSIVE_FLOW_MANAGER_SECTION_HEADER_CLASSNAME') ||
+    !flowManagerFormEditorTexts[0].includes('UI_RESPONSIVE_FLOW_MANAGER_SECTION_GRID_CLASSNAME') ||
+    !flowManagerFormEditorTexts[0].includes('UI_RESPONSIVE_FLOW_MANAGER_ACTION_GROUP_CLASSNAME') ||
     !storyboardWidgetMappingTabLayout.includes('UI_RESPONSIVE_FLOW_MANAGER_INLINE_CONTROL_CLASSNAME') ||
-    !flowManagerFormEditorTexts[3].includes('UI_RESPONSIVE_FLOW_MANAGER_INLINE_CONTROL_CLASSNAME') ||
     !flowManagerFormEditorTexts[0].includes('UI_RESPONSIVE_FLOW_MANAGER_INLINE_CONTROL_CLASSNAME') ||
     !storyboardWidgetSpecificationTab.includes('UI_RESPONSIVE_FLOW_MANAGER_STATUS_TEXT_CLASSNAME') ||
-    !flowManagerFormEditorTexts[3].includes('UI_RESPONSIVE_FLOW_MANAGER_STATUS_ALERT_CLASSNAME') ||
-    !flowManagerFormEditorTexts[3].includes('UI_RESPONSIVE_FLOW_MANAGER_FOOTER_ROW_CLASSNAME') ||
+    !flowManagerFormEditorTexts[0].includes('UI_RESPONSIVE_FLOW_MANAGER_STATUS_ALERT_CLASSNAME') ||
+    !flowManagerFormEditorTexts[0].includes('UI_RESPONSIVE_FLOW_MANAGER_FOOTER_ROW_CLASSNAME') ||
     !storyboardWidgetGraphTab.includes('UI_RESPONSIVE_FLOW_MANAGER_PANEL_FRAME_CLASSNAME') ||
     flowManagerFormEditorTexts.some(text => !text.includes('UI_RESPONSIVE_FLOW_MANAGER_FORM_FIELD_CLASSNAME')) ||
-    flowManagerFormEditorTexts.slice(0, 3).some(text => !text.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_CLASSNAME')) ||
-    flowManagerFormEditorTexts.slice(0, 3).some(text => !text.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_HEADER_CLASSNAME')) ||
-    flowManagerFormEditorTexts.slice(0, 3).some(text => !text.includes('UI_RESPONSIVE_FLOW_MANAGER_REGISTRY_ITEM_GRID_CLASSNAME')) ||
     !storyboardWidgetSpecificationTab.includes('UI_RESPONSIVE_FLOW_MANAGER_SPEC_EDITOR_CLASSNAME') ||
     flowMappingRowsTable.includes('w-full h-7 px-2') ||
     flowManagerFormEditorTexts.some(text => text.includes('mt-1 w-full rounded border px-2 py-1')) ||
     flowManagerFormEditorTexts.some(text => text.includes("UI_RESPONSIVE_FLOW_MANAGER_FORM_FIELD_CLASSNAME, 'rounded border'")) ||
-    flowManagerFormEditorTexts.slice(0, 3).some(text => text.includes('rounded border p-2')) ||
-    flowManagerFormEditorTexts.slice(0, 3).some(text => text.includes('flex items-center justify-between gap-2')) ||
-    flowManagerFormEditorTexts.slice(0, 2).some(text => text.includes('grid grid-cols-1 sm:grid-cols-4 gap-2')) ||
-    flowManagerFormEditorTexts[2].includes('grid grid-cols-1 sm:grid-cols-2 gap-2') ||
     storyboardWidgetSpecificationTab.includes('mt-2 ${UI_RESPONSIVE_FLOW_MANAGER_SPEC_EDITOR_CLASSNAME} rounded-md border px-2 py-1') ||
     flowManagerPanelHeaderTexts.some(text => text.includes('px-3 py-2 border-b')) ||
     storyboardWidgetGraphTab.includes('flex items-center justify-between gap-3') ||
@@ -143,16 +126,15 @@ export function assertPhase2(fixture: SourceFixture) {
     storyboardWidgetSpecificationTab.includes('flex flex-wrap items-center justify-between gap-2') ||
     storyboardWidgetMappingTabLayout.includes('m-0 p-0 list-none flex flex-wrap items-center gap-1') ||
     storyboardWidgetSpecificationTab.includes('m-0 p-0 list-none flex items-center gap-1') ||
-    flowManagerFormEditorTexts[3].includes('m-0 p-0 list-none flex items-center gap-1') ||
-    flowManagerFormEditorTexts[3].includes('flex items-center justify-between gap-2') ||
-    flowManagerFormEditorTexts[3].includes('grid grid-cols-1 sm:grid-cols-3 gap-2') ||
-    flowManagerFormEditorTexts[3].includes('className="flex items-center gap-2"') ||
+    flowManagerFormEditorTexts[0].includes('m-0 p-0 list-none flex items-center gap-1') ||
+    flowManagerFormEditorTexts[0].includes('flex items-center justify-between gap-2') ||
+    flowManagerFormEditorTexts[0].includes('grid grid-cols-1 sm:grid-cols-3 gap-2') ||
+    flowManagerFormEditorTexts[0].includes('className="flex items-center gap-2"') ||
     storyboardWidgetMappingTabLayout.includes('inline-flex items-center gap-2') ||
-    flowManagerFormEditorTexts[3].includes('inline-flex items-center gap-2') ||
     flowManagerFormEditorTexts[0].includes('inline-flex items-center gap-2') ||
     storyboardWidgetSpecificationTab.includes('px-3 pt-2') ||
-    flowManagerFormEditorTexts[3].includes('rounded border px-2 py-2') ||
-    flowManagerFormEditorTexts[3].includes('sticky bottom-0 py-2 border-t') ||
+    flowManagerFormEditorTexts[0].includes('rounded border px-2 py-2') ||
+    flowManagerFormEditorTexts[0].includes('sticky bottom-0 py-2 border-t') ||
     storyboardWidgetGraphTab.includes('rounded border p-2') ||
     flowMappingRowsTable.includes('text-left px-2 py-2 text-xs font-semibold') ||
     flowMappingRowsTable.includes('text-right px-2 py-2 text-xs font-semibold') ||

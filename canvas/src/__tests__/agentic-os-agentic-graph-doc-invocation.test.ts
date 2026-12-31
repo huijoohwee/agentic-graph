@@ -12,10 +12,16 @@ import { buildAgenticOsRuntimeInvocationSystemPrompt } from '@/features/chat/cha
 import { resolveChatRuntimeInvocationQuery } from '@/features/chat/chatRuntimeInvocationQuery'
 import { extractChatResponseStructuredSurface } from '@/features/chat/chatResponseStructuredContent'
 import { tryParseMarkdownFrontmatterFlowGraph } from '@/features/parsers/markdownFrontmatterFlowGraph'
-import { buildProbeTreeCardFromGraphNode, materializeProbeTreeBranchCards, materializeProbeTreeBranchCardsFromGraphNode } from '@/components/StoryboardCanvas/storyboardProbeTreeInvocationAction'
-import { materializeStoryboardWidgetProbeTreeInvocation, readStoryboardWidgetProbeTreeInvocationText, resolveStoryboardWidgetProbeTreeInvocationToken, runStoryboardWidgetProbeTreeInvocation } from '@/components/StoryboardWidgetCanvas/runtime/storyboardWidgetWorkflowProbeTreeRun'
+import { buildStoryboardBoardModel } from '@/components/StoryboardCanvas/storyboardModel'
+import { materializeProbeTreeBranchCards } from '@/components/StoryboardCanvas/storyboardProbeTreeInvocationAction'
+import { readStoryboardWidgetProbeTreeInvocationText, resolveStoryboardWidgetProbeTreeInvocationToken } from '@/components/StoryboardWidgetCanvas/runtime/storyboardWidgetWorkflowProbeTreeRun'
 import { AGENTIC_OS_PROBE_TREE_INVOCATION_TOKENS } from '@/features/agentic-os/probeTreePromptPreset'
 import type { GraphData } from '@/lib/graph/types'
+
+/** The card people see, from the same board model the canvas draws. */
+const readBoardCard = (graphData: GraphData, id: string) => (
+  buildStoryboardBoardModel({ graphData, graphRevision: 0 }).lanes.flatMap(lane => lane.cards).find(card => card.id === id) || null
+)
 
 export function testAgenticGraphProbeTreeInvocationGrammarUsesDocAliasesAndToolIdentity() {
   for (const token of ['/agentic-graph.probe-tree', '#agentic-graph.probe-tree', '@agentic-graph.probe-tree']) {
@@ -122,12 +128,11 @@ export function testAgenticGraphProbeTreeInvocationGrammarUsesDocAliasesAndToolI
     }],
     edges: [],
   }
-  const propsPanelNode = propsPanelGraph.nodes[0]
-  const propsPanelCard = buildProbeTreeCardFromGraphNode(propsPanelNode)
-  if (propsPanelCard.id !== 'props_source' || propsPanelCard.title !== 'Props Panel Card' || propsPanelCard.lane !== 'Storyboard') {
+  const propsPanelCard = readBoardCard(propsPanelGraph, 'props_source')
+  if (propsPanelCard?.id !== 'props_source' || propsPanelCard.title !== 'Props Panel Card' || propsPanelCard.lane !== 'Storyboard') {
     throw new Error(`expected Props Panel graph node to adapt into a Storyboard card, got ${JSON.stringify(propsPanelCard)}`)
   }
-  const propsPanelMaterialized = materializeProbeTreeBranchCardsFromGraphNode({ graphData: propsPanelGraph, node: propsPanelNode })
+  const propsPanelMaterialized = materializeProbeTreeBranchCards({ graphData: propsPanelGraph, card: propsPanelCard })
   if (
     propsPanelMaterialized.changed
     || propsPanelMaterialized.materializedNodeIds.length !== 0
@@ -237,15 +242,9 @@ export function testTerminalTextPublicationKeepsStandalonePanelAtomic() {
       },
     } : node),
   }
-  const materializedProbeTreeGraph = materializeStoryboardWidgetProbeTreeInvocation({
-    prompt: String(sourceNode.properties.prompt || ''),
-    graphData: draft,
-    node: draft.nodes.find(node => node.id === sourceNode.id),
-  })?.graphData
-  if (!materializedProbeTreeGraph) throw new Error('expected Probe-Tree branches before terminal Rich Media publication')
   publishers.publishTextRunOutputToRichMediaPanel({
     anchorNode: sourceNode,
-    baseGraphData: materializedProbeTreeGraph,
+    baseGraphData: draft,
     outputText: terminalOutput,
     title: 'Probe-Tree Branches',
     model: 'seed-1-8-251228',
@@ -362,19 +361,6 @@ export function testStoryboardWidgetRunMaterializesEmbeddedProbeTreeInvocation()
     }
   }
 
-  const graphData: GraphData = {
-    type: 'Graph',
-    nodes: [{
-      id: 'n1',
-      type: 'TextGeneration',
-      label: 'Widget Card',
-      x: 100,
-      y: 200,
-      properties: { prompt },
-    }],
-    edges: [],
-  }
-
   const summaryOnlyGraphData: GraphData = {
     type: 'Graph',
     nodes: [{
@@ -397,66 +383,6 @@ export function testStoryboardWidgetRunMaterializesEmbeddedProbeTreeInvocation()
   if (resolveStoryboardWidgetProbeTreeInvocationToken(summaryInvocationText) !== '/agentic-graph.probe-tree') {
     throw new Error(`expected Widget Card Run to resolve Probe-Tree from a typed Summary when prompt is empty, got ${summaryInvocationText}`)
   }
-  let summaryOnlyCommit: GraphData | null = null
-  const summaryOnlyRunResult = runStoryboardWidgetProbeTreeInvocation({
-    graphForRun: summaryOnlyGraphData,
-    nodeIds: ['summary-only'],
-    fallbackNode: summaryOnlyNode,
-    onMaterialized: () => undefined,
-    publishOutput: output => { summaryOnlyCommit = output.baseGraphData || null; return summaryOnlyCommit },
-  })
-  if (
-    summaryOnlyRunResult?.changed
-    || summaryOnlyCommit !== null
-    || summaryOnlyRunResult?.invocationToken !== '/agentic-graph.probe-tree'
-    || !summaryOnlyRunResult?.message.includes('does not create hardcoded preview branches')
-  ) {
-    throw new Error(`expected summary-only typed Widget Card routing to refuse hardcoded preview cards, got ${JSON.stringify(summaryOnlyRunResult)}`)
-  }
-  const materialized = materializeStoryboardWidgetProbeTreeInvocation({
-    prompt,
-    graphData,
-    node: graphData.nodes[0],
-  })
-  if (
-    materialized?.changed
-    || materialized?.invocationToken !== '/agentic-graph.probe-tree'
-    || materialized?.materializedNodeIds.length !== 0
-    || !materialized?.message.includes('does not create hardcoded preview branches')
-  ) {
-    throw new Error(`expected embedded Widget Card Probe-Tree routing to wait for a model-backed Run response, got ${JSON.stringify(materialized)}`)
-  }
-
-  let selectedNodeIds: readonly string[] = []
-  let publishedOutput: Parameters<Parameters<typeof runStoryboardWidgetProbeTreeInvocation>[0]['publishOutput']>[0] | null = null
-  const runResult = runStoryboardWidgetProbeTreeInvocation({
-    graphForRun: graphData,
-    nodeIds: ['n1'],
-    fallbackNode: graphData.nodes[0],
-    onMaterialized: nodeIds => { selectedNodeIds = nodeIds },
-    publishOutput: output => { publishedOutput = output; return output.baseGraphData || null },
-  })
-  if (
-    runResult?.changed
-    || selectedNodeIds.length !== 0
-    || publishedOutput !== null
-    || !runResult?.message.includes('does not create hardcoded preview branches')
-  ) throw new Error(`expected the legacy synchronous projection path to refuse branch synthesis before provider execution, got ${JSON.stringify({ runResult, selectedNodeIds, publishedOutput })}`)
-
-  const depthLimitedGraph: GraphData = {
-    type: 'Graph',
-    nodes: [{ ...graphData.nodes[0], properties: { ...graphData.nodes[0].properties, probeTreeDepth: 8 } }],
-    edges: [],
-  }
-  const depthLimited = materializeStoryboardWidgetProbeTreeInvocation({
-    prompt,
-    graphData: depthLimitedGraph,
-    node: depthLimitedGraph.nodes[0],
-  })
-  if (depthLimited?.changed || depthLimited?.kind !== 'warning' || !depthLimited.message.includes('does not create hardcoded preview branches')) {
-    throw new Error(`expected the reveal-only projection path to avoid synthesizing depth-limit response cards, got ${JSON.stringify(depthLimited)}`)
-  }
-
   const runActionSource = readFileSync(resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'runtime', 'storyboardWidgetWorkflowRunAction.ts'), 'utf8')
   const probeTreeRunSource = readFileSync(resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'runtime', 'storyboardWidgetWorkflowProbeTreeRun.ts'), 'utf8')
   const textGenerationIndex = runActionSource.indexOf("FLOW_TEXT_GENERATION_NODE_TYPE_ID) {")
@@ -480,7 +406,7 @@ export function testStoryboardWidgetRunMaterializesEmbeddedProbeTreeInvocation()
     || providerForwardIndex <= nativeProbeIndex
     || probeTreeRunSource.includes('providerRefinementApproved')
     || runActionSource.includes('materializeProbeTreeOutput')
-    || runActionSource.includes('const probeTreeOutput = runStoryboardWidgetProbeTreeInvocation({')
+    || /\brunStoryboardWidgetProbeTreeInvocation\b/.test(runActionSource + probeTreeRunSource)
     || !runActionSource.slice(probeRunnerIndex, textGenerationIndex).includes('publishOutput: publishTextRunOutputToRichMediaPanel')
     || !nativeProbeRunSource.includes('graphForRun: args.graphForRun')
     || !nativeProbeRunSource.includes('publishOutput: args.publishOutput')
@@ -491,7 +417,7 @@ export function testStoryboardWidgetRunMaterializesEmbeddedProbeTreeInvocation()
   }
 }
 
-export function testProbeTreeToolbarAndSlashRunShareOneIdempotentBranchSet() {
+export function testProbeTreeToolbarRevealsOnlyModelBackedBranches() {
   const graphData: GraphData = {
     type: 'Graph',
     nodes: [{
@@ -510,10 +436,9 @@ export function testProbeTreeToolbarAndSlashRunShareOneIdempotentBranchSet() {
     }],
     edges: [],
   }
-  const sourceNode = graphData.nodes[0]
   const toolbarFirst = materializeProbeTreeBranchCards({
     graphData,
-    card: buildProbeTreeCardFromGraphNode(sourceNode),
+    card: readBoardCard(graphData, 'n1'),
   })
   if (
     toolbarFirst.changed
@@ -522,23 +447,6 @@ export function testProbeTreeToolbarAndSlashRunShareOneIdempotentBranchSet() {
   ) {
     throw new Error(`expected the bubble-toolbar action to refuse an initial hardcoded branch set, got ${JSON.stringify(toolbarFirst)}`)
   }
-  let emptyRunPublished = false
-  const emptyRun = runStoryboardWidgetProbeTreeInvocation({
-    graphForRun: graphData,
-    nodeIds: ['n1'],
-    fallbackNode: sourceNode,
-    onMaterialized: () => undefined,
-    publishOutput: output => { emptyRunPublished = true; return output.baseGraphData || null },
-  })
-  if (
-    emptyRun?.changed
-    || emptyRunPublished
-    || emptyRun?.materializedNodeIds.length !== 0
-    || !emptyRun?.message.includes('does not create hardcoded preview branches')
-  ) {
-    throw new Error(`expected the legacy synchronous Run projection to refuse hardcoded branches, got ${JSON.stringify(emptyRun)}`)
-  }
-
   const acceptedGraph: GraphData = {
     ...graphData,
     nodes: [
@@ -553,7 +461,7 @@ export function testProbeTreeToolbarAndSlashRunShareOneIdempotentBranchSet() {
   }
   const toolbarAfterModel = materializeProbeTreeBranchCards({
     graphData: acceptedGraph,
-    card: buildProbeTreeCardFromGraphNode(sourceNode),
+    card: readBoardCard(acceptedGraph, 'n1'),
   })
   if (
     toolbarAfterModel.changed
@@ -561,22 +469,5 @@ export function testProbeTreeToolbarAndSlashRunShareOneIdempotentBranchSet() {
     || toolbarAfterModel.materializedNodeIds.join(',') !== 'model-card-1,model-card-2'
   ) {
     throw new Error(`expected the bubble toolbar to reveal only accepted model-backed cards, got ${JSON.stringify(toolbarAfterModel)}`)
-  }
-
-  let selectedNodeIds: readonly string[] = []
-  let projectedGraph: GraphData | null = null
-  const projected = runStoryboardWidgetProbeTreeInvocation({
-    graphForRun: acceptedGraph,
-    nodeIds: ['n1'],
-    fallbackNode: sourceNode,
-    onMaterialized: ids => { selectedNodeIds = ids },
-    publishOutput: output => { projectedGraph = output.baseGraphData || null; return projectedGraph },
-  })
-  if (
-    projected?.changed
-    || !projectedGraph
-    || selectedNodeIds.join(',') !== 'model-card-1,model-card-2'
-  ) {
-    throw new Error(`expected synchronous projection to publish only pre-accepted branches, got ${JSON.stringify({ projected, selectedNodeIds })}`)
   }
 }

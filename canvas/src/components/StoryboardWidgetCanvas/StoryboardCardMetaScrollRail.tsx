@@ -98,7 +98,7 @@ export function StoryboardCardMetaScrollRail(props: {
           editActivation="click"
           onCommit={nextValue => onCommitLane?.(card, nextValue)}
           displayClassName="max-w-[5.75rem] shrink-0 truncate rounded border px-1 py-0.5 text-xs font-semibold uppercase tracking-normal text-[color:var(--kg-text-secondary)]"
-          editorClassName="min-w-[4.5rem] rounded border bg-[color:var(--kg-input-bg)] px-1 py-0.5 text-xs font-semibold text-[color:var(--kg-text-primary)]"
+          editorClassName="min-w-[4.5rem] rounded border bg-transparent px-1 py-0.5 text-xs font-semibold text-[color:var(--kg-text-primary)]"
         />
         <CardInlineTextEditor
           value={card.typeLabel}
@@ -108,7 +108,7 @@ export function StoryboardCardMetaScrollRail(props: {
           editActivation="click"
           onCommit={nextValue => onCommitType?.(card, nextValue)}
           displayClassName="max-w-[8.75rem] shrink-0 truncate rounded border px-1 py-0.5 text-xs font-semibold tracking-normal text-[color:var(--kg-text-secondary)]"
-          editorClassName="min-w-[4.5rem] rounded border bg-[color:var(--kg-input-bg)] px-1 py-0.5 text-xs font-semibold text-[color:var(--kg-text-primary)]"
+          editorClassName="min-w-[4.5rem] rounded border bg-transparent px-1 py-0.5 text-xs font-semibold text-[color:var(--kg-text-primary)]"
         />
       </> : null}
       <StoryboardCardSourceReferenceChips references={sourceReferences} onActivate={onSourceReferenceActivate} />

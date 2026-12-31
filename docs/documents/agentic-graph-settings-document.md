@@ -235,7 +235,7 @@
 - Clean interactions: clicking inside a value control does not toggle expand/collapse; only row click toggles.
 
 **Implementation anchors**
-- Key/Type/Value compatibility entrypoint: `canvas/src/features/panels/ui/canvasKeyTypeValueCompatibility.ts`
+- Key/Type/Value row for app panels: `canvas/src/features/panels/ui/canvasKeyTypeValueStaticRow.tsx`, over the Design System row
 - Settings surface + status/action pills: `canvas/src/features/panels/views/SettingsView.tsx`
 - Settings input renderer (composite controls + alignment/height): `canvas/src/features/settings/ui.tsx` (`renderSettingInput`)
 

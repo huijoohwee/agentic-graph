@@ -39,7 +39,7 @@ export const testPinnedDragSemanticsAcrossPanels = () => {
   if (widgetPanel.includes('onHeaderPointerDownCapture=')) {
     throw new Error('Expected disabled widget header drag to fall through to shared collective pan instead of capture-consuming pointerdown')
   }
-  if (!widgetChrome.includes("dragHandle ? 'cursor-move' : 'cursor-default'")) {
+  if (!widgetChrome.includes('dragHandle={dragHandle}')) {
     throw new Error('Expected widget header drag affordance to use the shared drag-handle flag')
   }
   if (widgetChrome.includes('onHeaderPointerDownCapture')) {

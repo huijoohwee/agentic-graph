@@ -147,9 +147,8 @@ export function CardMediaLoadingSkeleton({
         flexDirection: 'column',
         gap: 12,
         padding: 14,
-        borderRadius: 'calc(var(--kg-media-panel-radius, 10px) * 0.8)',
         background: 'rgba(15, 23, 42, 0.04)',
-        color: 'var(--kg-muted-foreground, rgba(0,0,0,0.62))',
+        color: 'var(--kg-text-secondary)',
         fontSize: 12,
         userSelect: 'none',
         pointerEvents: 'none',
@@ -186,7 +185,7 @@ export function CardMediaLoadingSkeleton({
           display: 'block',
           fontSize: 12,
           lineHeight: 1.3,
-          color: 'var(--kg-muted-foreground, rgba(0,0,0,0.62))',
+          color: 'var(--kg-text-secondary)',
         }}
       >
         {safeLabel}

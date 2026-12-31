@@ -5,7 +5,8 @@ import { buildRichMediaTextMarkdownDocument } from '@/features/rich-media/richMe
 import { AGENTIC_OS_PROBE_TREE_MAX_DEPTH } from '@/features/agentic-os/probeTreePromptPreset'
 import {
   AGENTIC_OS_PROBE_TREE_CONTRACT_VERSION,
-  PROBE_TREE_CARD_VARIANTS,
+  PROBE_TREE_CARD_LABEL,
+  PROBE_TREE_CARD_TYPES,
   PROBE_TREE_LLM_RESPONSE_CONTRACT_VERSION,
   areProbeTreeCardsMutuallyDistinct,
   isProbeTreeCardUserInputRelevant,
@@ -70,7 +71,7 @@ const readProbeTreeDepth = (properties: Record<string, unknown>): number => {
 const isProbeTreeCardForAnchor = (node: GraphNode, anchorNodeId: string): boolean => {
   const properties = readGraphNodeProperties(node)
   const parentNodeId = readString(properties.parentNodeId || properties.parentGraphNodeId)
-  return parentNodeId === anchorNodeId && readString(properties.cardTypeLabel) === 'Probe-Tree Card'
+  return parentNodeId === anchorNodeId && readString(properties.cardTypeLabel) === PROBE_TREE_CARD_LABEL
 }
 
 const collectReplacedProbeTreeNodeIds = (graphData: GraphData, anchorNodeId: string): Set<string> => {
@@ -88,7 +89,7 @@ const collectReplacedProbeTreeNodeIds = (graphData: GraphData, anchorNodeId: str
       if (!nodeId || removedNodeIds.has(nodeId)) continue
       const properties = readGraphNodeProperties(node)
       const parentNodeId = readString(properties.parentNodeId || properties.parentGraphNodeId)
-      if (!removedNodeIds.has(parentNodeId) || readString(properties.cardTypeLabel) !== 'Probe-Tree Card') continue
+      if (!removedNodeIds.has(parentNodeId) || readString(properties.cardTypeLabel) !== PROBE_TREE_CARD_LABEL) continue
       removedNodeIds.add(nodeId)
       changed = true
     }
@@ -99,9 +100,9 @@ const collectReplacedProbeTreeNodeIds = (graphData: GraphData, anchorNodeId: str
 const isStructuredProbeCard = (node: ChatResponseSurfaceNode): boolean => (
   node.nodeTypeId === FLOW_TEXT_GENERATION_NODE_TYPE_ID
   && node.properties.probeTreeResponseMode === 'llm-contract'
-  && node.properties.cardTypeLabel === 'Probe-Tree Card'
-  && node.properties.probeTreeCardVariant === PROBE_TREE_CARD_VARIANTS.boundedMultiSelect
-  && node.properties.selectionMode === 'multiple'
+  && node.properties.cardTypeLabel === PROBE_TREE_CARD_LABEL
+  && node.properties.probeTreeCardVariant === PROBE_TREE_CARD_TYPES.boundedMultiSelect.id
+  && node.properties.selectionMode === PROBE_TREE_CARD_TYPES.boundedMultiSelect.selectionMode
   && normalizeProbeTreeSelectionOptions(node.properties.selectionOptions).length >= 2
   && node.properties.allowOther === true
   && !GENERIC_PROBE_CARD_PATTERN.test(String(node.label || '').trim())
@@ -327,11 +328,8 @@ export function materializeStoryboardWidgetProbeTreeStructuredResponse(args: {
         probeTreeCandidateKey: candidateOptionId,
         probeTreeResponseMode: 'llm-contract',
         probeTreeThreadRootId: threadRootId,
-        probeTreeCurrentNodeId: nodeId,
         probeTreeDepth: nextProbeTreeDepth,
         responseContractVersion: PROBE_TREE_LLM_RESPONSE_CONTRACT_VERSION,
-        responseSource: args.responseSource,
-        mcpInvoked: args.mcpInvoked,
         outputModel: args.model,
       } as Record<string, JSONValue>,
     }

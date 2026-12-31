@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 export function testDashboardCanvasReusesBaseVisuals() {
   const canvas = readFileSync(new URL('../components/DashboardCanvas/index.tsx', import.meta.url), 'utf8')
   const widgets = readFileSync(new URL('../components/DashboardCanvas/DashboardWidgets.tsx', import.meta.url), 'utf8')
   const charts = readFileSync(new URL('../components/DashboardCanvas/DashboardCharts.tsx', import.meta.url), 'utf8')
-  const selectionChrome = readFileSync(new URL('../components/StoryboardWidget/widgetSelectionChrome.css', import.meta.url), 'utf8')
 
   for (const snippet of [
     'import { DashboardWidgetCard } from \'@agentic-base/views-react/dashboard\'',
@@ -44,7 +43,7 @@ export function testDashboardCanvasReusesBaseVisuals() {
   if (!widgets.includes("selected ? 'agentic-selection-outline' : ''")) {
     throw new Error('selected dashboard rows must use the shared Design System selection outline')
   }
-  if (/\.kg-widget-selection-outline|data-kg-dashboard-chart-hit|border:\s*1px\s+solid\s+var\(--agentic-control-selected-foreground/u.test(selectionChrome)) {
+  if (existsSync(new URL('../components/StoryboardWidget/widgetSelectionChrome.css', import.meta.url))) {
     throw new Error('Graph must not duplicate or override the shared Design System selection outline')
   }
   if (charts.includes('function ChartGridLines') || charts.includes('<svg')) {

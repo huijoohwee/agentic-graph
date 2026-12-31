@@ -1,10 +1,12 @@
+import { WIDGET_CARD_CLASSES } from 'agentic-design-system/widget-card'
 import { cn } from '@/lib/utils'
-import './widgetSelectionChrome.css'
 
 export const WIDGET_SELECTION_SURFACE_CLASS_NAME = 'kg-widget-selection-surface'
 
+/** The Design System draws the card. The app adds only its position, selection state and text size. */
 export const getStoryboardWidgetPanelChromeClassName = (panelTextClass?: string): string => cn(
-  'rounded-md border flex flex-col relative bg-[var(--kg-media-panel-bg)] border-[color:var(--kg-border)] text-[color:var(--kg-text-primary)]',
+  'relative',
+  WIDGET_CARD_CLASSES.root,
   WIDGET_SELECTION_SURFACE_CLASS_NAME,
   panelTextClass || '',
 )
