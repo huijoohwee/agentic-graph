@@ -91,19 +91,13 @@ export const initJsdomHarness = (html: string = '<!doctype html><html><body></bo
   hoverStyle.textContent = `[data-agentic-hover-root] {${values}}` + readFileSync(require.resolve('agentic-design-system/hover.css'), 'utf8')
   dom.window.document.head.append(hoverStyle)
 
-  // JSDOM's selector engine mangles `:scope` when the element's id holds React's colons or other punctuation,
-  // so mark the element for the duration of the query instead.
-  const elementProto = dom.window.Element.prototype
+  // JSDOM mangles `:scope` when an id holds React's colons, so mark the element for the length of each query.
   for (const method of ['querySelector', 'querySelectorAll'] as const) {
-    const query = elementProto[method] as (this: Element, selector: string) => unknown
-    elementProto[method] = function (this: Element, selector: string) {
-      if (!selector.includes(':scope')) return query.call(this, selector)
-      this.setAttribute('data-jsdom-scope', '')
-      try { return query.call(this, selector.replaceAll(':scope', '[data-jsdom-scope]')) }
-      finally { this.removeAttribute('data-jsdom-scope') }
+    const proto = dom.window.Element.prototype, query = proto[method] as (this: Element, selector: string) => unknown
+    proto[method] = function (this: Element, selector: string) {
+      try { this.toggleAttribute('data-jsdom-scope', selector.includes(':scope')); return query.call(this, selector.replaceAll(':scope', '[data-jsdom-scope]')) } finally { this.removeAttribute('data-jsdom-scope') }
     } as never
   }
-
   // JSDOM has the dialog element but not its methods.
   const dialogProto = (dom.window as unknown as { HTMLDialogElement?: { prototype: HTMLDialogElement } }).HTMLDialogElement?.prototype
   if (dialogProto && typeof dialogProto.showModal !== 'function') {
