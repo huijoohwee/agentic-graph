@@ -29,7 +29,6 @@ export function useMarkdownWorkspaceViewShell(args: {
   setExpandedPaths: React.Dispatch<React.SetStateAction<Set<string>>>
   resolveFolderContractDocPath: (folderPath: WorkspacePath, mode: FolderModeContract) => WorkspacePath
   pickFolderContractTargetPath: (folderPath: WorkspacePath, preferredMode: FolderModeContract) => WorkspacePath | null
-  revealLineInEditor: (line: number) => void
   setStatusWithAutoClear: (label: string, ttlMs?: number) => void
   setStatusError: (label: string) => void
   streamingWorkspacePath?: WorkspacePath | null
@@ -48,7 +47,6 @@ export function useMarkdownWorkspaceViewShell(args: {
     setExpandedPaths,
     resolveFolderContractDocPath,
     pickFolderContractTargetPath,
-    revealLineInEditor,
     setStatusWithAutoClear,
     setStatusError,
     streamingWorkspacePath,
@@ -201,16 +199,6 @@ export function useMarkdownWorkspaceViewShell(args: {
     [activePath, args.activeText, applyShellStatus, entries, entriesIndex, setStatusError, sourcesByPath],
   )
 
-  const openBacklink = React.useCallback(
-    (backlink: { path: WorkspacePath; line: number }) => {
-      setSelectionSource('editor')
-      setActivePathSafe(backlink.path)
-      setSelectionPathSafe(backlink.path)
-      revealLineInEditor(backlink.line)
-    },
-    [revealLineInEditor, setActivePathSafe, setSelectionPathSafe, setSelectionSource],
-  )
-
   const lastViewerInlineEditSignalRef = React.useRef<boolean | null>(null)
   const handleViewerInlineEditStateChange = React.useCallback((active: boolean, setViewerInlineEditActive: (fn: (prev: boolean) => boolean) => void) => {
     if (lastViewerInlineEditSignalRef.current === active) return
@@ -238,7 +226,6 @@ export function useMarkdownWorkspaceViewShell(args: {
     onSelectFolder,
     renderSourceFileRight,
     revealInFinder,
-    openBacklink,
     handleViewerInlineEditStateChange,
     canRefreshActiveFromSource,
   }

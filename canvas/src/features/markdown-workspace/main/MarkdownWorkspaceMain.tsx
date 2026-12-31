@@ -28,6 +28,7 @@ import {
 } from './types'
 import { MarkdownWorkspaceLayout } from './layout/MarkdownWorkspaceLayout'
 import { useWorkspaceScrollSync } from './scroll/useWorkspaceScrollSync'
+import { useViewerReveal } from './scroll/useViewerReveal'
 import { useInitialWorkspacePaneVisibility } from './useInitialWorkspacePaneVisibility'
 import { MarkdownWorkspaceDerivedViewer, type MarkdownWorkspaceDerivedViewerKind, type MarkdownWorkspaceDerivedViewerMode } from './viewer/MarkdownWorkspaceDerivedViewer'
 import { MarkdownWorkspaceViewerSurface } from './viewer/MarkdownWorkspaceViewerSurface'
@@ -163,6 +164,7 @@ export const MarkdownWorkspaceMain = React.memo(function MarkdownWorkspaceMain(i
     webpageView: webpageMeta?.view || null,
     workspaceEditorOverlayOpen,
     workspaceEditorSurfaceActive: workspaceEditorOverlayOpen || layoutMode === 'editor' || layoutMode === 'split',
+    linkedDocumentKeys: props.linkedDocumentKeys,
     setSplitPaneVisibility,
   })
 
@@ -339,6 +341,7 @@ export const MarkdownWorkspaceMain = React.memo(function MarkdownWorkspaceMain(i
     iframeRef,
     liveTextTailFollowKey,
   })
+  useViewerReveal({ viewerEl, activeDocumentKey, reveal: props.viewerReveal })
 
   React.useEffect(() => {
     if (layoutMode !== 'presentation') {

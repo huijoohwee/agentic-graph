@@ -2,8 +2,8 @@
 title: "agentic-graph Docs/Sheets/Slides Export Runtime Readiness"
 id: "md:agentic-graph-docs-sheets-slides-runtime-readiness"
 doc_type: "Runtime Readiness Runbook"
-version: "1.0.0"
-date: "2026-07-30"
+version: "1.1.0"
+date: "2026-12-31"
 lang: "en-US"
 owner: "docs.docs-sheets-slides-export.runtime-readiness"
 local_rung: "dev-proven"
@@ -49,8 +49,10 @@ Cloudflare deployment.
 | Typed MCP contract | `export.publish` appears in local stdio `tools/list`, rejects invalid shapes, and returns its declared schema | Implemented; focused contract coverage available |
 | Markdown source safety | Traversal, external symlinks, malformed/secret-like frontmatter, oversize input, and source drift fail closed | Implemented; focused coverage available |
 | XLSX conversion | ZIP/OpenXML parts, typed numeric/currency/percentage cells, formula-safe text, deterministic bytes | Implemented; focused coverage available |
-| PPTX conversion | ZIP/OpenXML relationships, slide count/content, deterministic bytes | Implemented; focused coverage available |
-| Google adapter | Native Sheet/Slides mutation, atomic slide replacement, read-back, identity reuse, partial cleanup | Implemented with mocked HTTPS; live unproven |
+| PPTX conversion | ZIP/OpenXML relationships, slide count/content, deterministic bytes; native tables, charts with an embedded workbook, pictures, video, notes pages, comments on request, transitions, click steps, six named layouts, `continuity_id@version` stamp and design-token theme; findings for anything left out | Implemented; focused coverage available. A ten-slide sample that uses every form opened in PowerPoint for Mac 16.107, read-only, without a repair prompt. Editing, saving and presenting there are unproven |
+| Template filling | Only named marks, shapes and pictures change; every other part keeps its bytes; macro-enabled files are refused | Implemented; focused coverage available. No audience-supplied brand template has been filled |
+| Local deck export | `npm run export:deck` and the Canvas menu write a file without an account or network request | Implemented; focused coverage available |
+| Google adapter | Native Sheet mutation; deck upload with conversion, slide-count read-back, identity reuse, partial cleanup | Implemented with mocked HTTPS; live unproven, including replacement of an existing converted deck |
 | Microsoft adapter | Native `.xlsx`/`.pptx` upload, DriveItem read-back, identity reuse, partial cleanup | Implemented with mocked HTTPS; live unproven |
 | Dispatch | Google primary, eligible one-time Microsoft fallback, explicit Microsoft route, no same-provider retry | Implemented with mocked adapters |
 | Ledger | Exact `(artifact_id, provider, kind)` identity, hash chain, recoverable cross-process locks, isolated path, tamper failure | Implemented with focused coverage |
@@ -115,6 +117,8 @@ credentials and must not create external artifacts.
 npm run smoke:prepare
 node --test \
   grph-shared/__tests__/markdown-office-artifacts.test.mjs \
+  grph-shared/__tests__/presentation-*.test.mjs \
+  mcp/__tests__/export-deck.test.mjs \
   mcp/__tests__/export-publish-core.test.mjs \
   mcp/__tests__/export-ledger.test.mjs \
   mcp/__tests__/export-google-adapter.test.mjs \
@@ -122,9 +126,25 @@ node --test \
   mcp/__tests__/export-provider-auth.test.mjs \
   mcp/__tests__/export-publish-runtime.test.mjs \
   mcp/__tests__/export-publish-stdio-e2e.test.mjs \
-  scripts/__tests__/export-cli.test.mjs
+  scripts/__tests__/export-cli.test.mjs \
+  scripts/__tests__/export-deck.test.mjs
 npm run export:ledger:verify
 ```
+
+## Local deck export
+
+These commands write files on this computer. They need no credentials and make no network request.
+
+```bash
+npm run export:deck -- --source deck.md --out deck.pptx --preview preview
+npm run export:deck -- --template brand.pptx --fill values.json --out deck.pptx
+```
+
+Read each printed `Check:` line; it names a slide and what the file does not carry. Open review comments are
+left out unless `--comments` is given. Slide syntax is owned by the slide guidelines in
+`huijoohwee.github.io`, not by this runbook.
+
+## MCP registration
 
 The local MCP server remains the registration authority:
 

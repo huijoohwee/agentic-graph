@@ -1,4 +1,4 @@
-import { parseMarkdownCommentMarker } from '@/lib/markdown/markdownCommentMarker'
+import { parseMarkdownCommentMarker } from 'grph-shared/markdown/markdownCommentMarker'
 import { parseMarkdownInlineCodeSemantic } from '@/lib/markdown/markdownSigil'
 
 const APPENDIX_OPEN_MARKER = '<!-- appendix -->'

@@ -1,4 +1,5 @@
 import React from 'react'
+import { isEditableTarget } from '@/lib/canvas/arrangeShortcuts'
 import type { Slide } from '@/features/markdown/ui/markdownPreviewSlides'
 import type { HighlightedLineRange } from './MarkdownRendererTypes'
 import {
@@ -28,7 +29,6 @@ type UseMarkdownPresentationArgs = {
   highlightedLineRange: HighlightedLineRange
   presentationApiRef?: MarkdownPresentationApiRef
   onPresentationSlideStateChange?: (state: MarkdownPresentationSlideState) => void
-  onSlidesReordered?: (nextOrder: number[]) => void
   setShowSlideThumbnails?: (show: boolean) => void
 }
 
@@ -40,7 +40,6 @@ export const useMarkdownPresentation = (args: UseMarkdownPresentationArgs) => {
     highlightedLineRange,
     presentationApiRef,
     onPresentationSlideStateChange,
-    onSlidesReordered,
     setShowSlideThumbnails,
   } = args
 
@@ -66,52 +65,23 @@ export const useMarkdownPresentation = (args: UseMarkdownPresentationArgs) => {
     const headMetaRecord = headMeta as Record<string, unknown>
     if (!slides.length) return [] as MarkdownFragmentConfig[]
     return slides.map(slide =>
-      buildSlideFragmentConfig(headMetaRecord, (slide.meta || {}) as Record<string, unknown>),
+      buildSlideFragmentConfig(headMetaRecord, (slide.meta || {}) as Record<string, unknown>, slide.clickSteps),
     )
   }, [headMeta, slides])
 
+  const activeFragmentConfig =
+    slideFragmentConfigs[activeSlideId] || DEFAULT_FRAGMENT_CONFIG
   const [activeFragmentStep, setActiveFragmentStep] = React.useState(0)
   const fullscreenHandlerRef = React.useRef<(() => void) | null>(null)
   const pendingEnterFullscreenRef = React.useRef(false)
-  const prevOrderedSlideIndicesRef = React.useRef<number[] | null>(null)
-  const ignoreNextSlidesReorderedRef = React.useRef(false)
+  /** Going back opens the previous slide with every step already shown. */
+  const openOnLastStepRef = React.useRef(false)
   const slidesSignatureRef = React.useRef<string | null>(null)
 
   React.useEffect(() => {
     if (!markdownPresentationMode) return
     setSlideOrder(prev => normalizeSlideOrder(prev, slides.length))
   }, [markdownPresentationMode, slides.length])
-
-  React.useEffect(() => {
-    if (!markdownPresentationMode) {
-      prevOrderedSlideIndicesRef.current = null
-      return
-    }
-    if (!onSlidesReordered) return
-    const nextOrdered = normalizeSlideOrder(slideOrder, slides.length)
-    const prev = prevOrderedSlideIndicesRef.current
-    if (!prev) {
-      prevOrderedSlideIndicesRef.current = nextOrdered
-      return
-    }
-    if (prev.length === nextOrdered.length) {
-      let same = true
-      for (let i = 0; i < prev.length; i += 1) {
-        if (prev[i] !== nextOrdered[i]) {
-          same = false
-          break
-        }
-      }
-      if (same) return
-    }
-    if (ignoreNextSlidesReorderedRef.current) {
-      ignoreNextSlidesReorderedRef.current = false
-      prevOrderedSlideIndicesRef.current = nextOrdered
-      return
-    }
-    prevOrderedSlideIndicesRef.current = nextOrdered
-    onSlidesReordered(nextOrdered)
-  }, [markdownPresentationMode, onSlidesReordered, slideOrder, slides.length])
 
   React.useEffect(() => {
     const signature = slides.map(s => `${s.startLine}-${s.endLine}-${s.endLine - s.startLine}`).join('|')
@@ -122,7 +92,6 @@ export const useMarkdownPresentation = (args: UseMarkdownPresentationArgs) => {
     if (slidesSignatureRef.current === signature) return
     slidesSignatureRef.current = signature
     if (!markdownPresentationMode) return
-    ignoreNextSlidesReorderedRef.current = true
     setSlideOrder([])
   }, [markdownPresentationMode, slides])
 
@@ -132,15 +101,11 @@ export const useMarkdownPresentation = (args: UseMarkdownPresentationArgs) => {
   }, [orderedSlideIndices.length])
 
   React.useEffect(() => {
-    if (!markdownPresentationMode) {
-      setActiveFragmentStep(0)
-      return
-    }
-    setActiveFragmentStep(0)
+    setActiveFragmentStep(openOnLastStepRef.current && markdownPresentationMode ? activeFragmentConfig.steps : 0)
+    openOnLastStepRef.current = false
+  // The step resets on a slide change only, not when an edit changes the step count.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markdownPresentationMode, activeSlideId])
-
-  const activeFragmentConfig =
-    slideFragmentConfigs[activeSlideId] || DEFAULT_FRAGMENT_CONFIG
 
   const handleRegisterFullscreenHandler = React.useCallback((fn: (() => void) | null) => {
     fullscreenHandlerRef.current = fn ? () => fn() : null
@@ -163,20 +128,14 @@ export const useMarkdownPresentation = (args: UseMarkdownPresentationArgs) => {
     const maxOrderedIndex = Math.max(0, orderedSlideIndices.length - 1)
     const currentOrderedIndex = Math.min(Math.max(0, activeSlideIndex), maxOrderedIndex)
     const prevOrderedIndex = Math.max(0, currentOrderedIndex - 1)
-    const prevSlideId = orderedSlideIndices[prevOrderedIndex] ?? 0
-    const prevCfg = slideFragmentConfigs[prevSlideId] || DEFAULT_FRAGMENT_CONFIG
+    if (prevOrderedIndex === currentOrderedIndex) return
+    openOnLastStepRef.current = true
     setActiveSlideIndex(prevOrderedIndex)
-    if (prevCfg.enabled && prevCfg.steps > 0) {
-      setActiveFragmentStep(prevCfg.steps)
-    } else {
-      setActiveFragmentStep(0)
-    }
   }, [
     activeFragmentConfig,
     activeFragmentStep,
     activeSlideIndex,
     orderedSlideIndices,
-    slideFragmentConfigs,
   ])
 
   const goNext = React.useCallback(() => {
@@ -255,6 +214,7 @@ export const useMarkdownPresentation = (args: UseMarkdownPresentationArgs) => {
   React.useEffect(() => {
     if (!markdownPresentationMode) return
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isEditableTarget(e.target)) return
       if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) {
         e.preventDefault()
         goNext()

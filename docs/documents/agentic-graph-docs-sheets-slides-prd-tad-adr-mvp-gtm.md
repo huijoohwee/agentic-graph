@@ -2,8 +2,8 @@
 title: "agentic-graph Docs/Sheets/Slides Export"
 id: "md:agentic-graph-docs-sheets-slides-prd-tad"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
-version: "1.1.1"
-date: "2026-09-12"
+version: "1.2.0"
+date: "2026-12-31"
 lang: "en-US"
 owner: "docs.docs-sheets-slides-export"
 local_rung: "dev-proven"
@@ -22,12 +22,12 @@ agent_id: "codex-01a0940a"
 guideline_revision: "2.7.0"
 guideline_source: "https://github.com/huijoohwee/huijoohwee.github.io/blob/e8d2a10a8d3e5735c43edf350a22523df05fdf91/guidelines/prd-tad-adr-mvp-gtm-guidelines.md"
 reviewed_source_revision: "7fb85741121d8c2886027e4a630d013ba91c1027"
-previous_document_version: "1.1.0"
-prd_revision: "1.1.1"
-tad_revision: "1.1.1"
-adr_revision: "1.1.1"
-mvp_revision: "1.1.1"
-gtm_revision: "1.1.1"
+previous_document_version: "1.1.1"
+prd_revision: "1.2.0"
+tad_revision: "1.2.0"
+adr_revision: "1.2.0"
+mvp_revision: "1.2.0"
+gtm_revision: "1.2.0"
 ---
 
 # agentic-graph Docs/Sheets/Slides Export
@@ -144,6 +144,11 @@ as live proof.
 - Google Sheets, Slides, and Drive REST adapters
 - Google human OAuth refresh, direct access token, and constrained service-account auth
 - deterministic Markdown table → XLSX and Markdown slides → PPTX conversion
+- one slide grammar for the on-screen viewer, PDF, PPTX and Google Slides, owned by
+  `grph-shared/src/presentation/slideSource.ts`
+- native slide tables, charts with an embedded workbook, pictures, video, speaker notes, review comments,
+  transitions and click steps, plus filling a finished brand template
+- PPTX download from the Canvas export menu and a local `npm run export:deck` command, without an account
 - Microsoft personal-account delegated OAuth and Graph DriveItem upload/read-back
 - Google-primary, Microsoft-fallback dispatch with a hard two-attempt cap
 - hash-chained, append-only `FLEET.md` identity ledger and verification CLI
@@ -249,9 +254,10 @@ payloads are not returned. Important codes include `INVALID_EXPORT_REQUEST`,
 - Create at most one Google-native file for a missing identity.
 - Sheets: parse the first bounded, non-fenced Markdown pipe table; update title,
   grid bounds, frozen header row, typed values, formats, and column widths.
-- Slides: parse bounded Markdown slides; create the replacement slides in one
-  `batchUpdate`, then delete the old slides in that same atomic request and
-  update the Drive filename.
+- Slides: build the same PPTX that Microsoft receives and upload it in one Drive
+  request that converts it and sets the filename. A deck above 5 MB is refused.
+- Slides: read the presentation back and fail when its slide count differs from
+  the uploaded deck, because a conversion that kept old content is not a success.
 - Verify the final Drive file ID, MIME type, and non-trashed state.
 
 #### Microsoft
@@ -259,8 +265,11 @@ payloads are not returned. Important codes include `INVALID_EXPORT_REQUEST`,
 - Parse bounded Markdown into deterministic native OOXML bytes.
 - Spreadsheet output is one formatted worksheet with a frozen header, filter,
   typed numbers, percentages, and common currencies.
-- Presentation output is a deterministic widescreen deck with title and body
-  text derived from Markdown slides.
+- Presentation output is a deterministic widescreen deck with named layouts and
+  real placeholders. Private notes go to notes pages, never onto a slide.
+- Only listed deck keys of the source header travel with a deck. Local pictures
+  and videos are read below the repository root and typed by their bytes; nothing
+  is downloaded. Anything left out comes back in the result's `findings`.
 - Upload or replace the stable `.xlsx`/`.pptx` path through
   `PUT /me/drive/.../content`, then read the DriveItem back and verify its ID,
   MIME type, size, and non-deleted state.
@@ -299,9 +308,13 @@ while preserving the same hash-chain verification path.
 | HTTP | Provider request/error sanitization | `mcp/export-provider-http.js` | Implemented |
 | Adapter | Google Sheets/Slides/Drive | `mcp/export-google-adapter.js` | Implemented; live unproven |
 | Adapter | Microsoft Graph DriveItem upload | `mcp/export-microsoft-adapter.js` | Implemented; live unproven |
-| Conversion | Markdown table/slides and XLSX/PPTX OOXML | `grph-shared/src/office/` | Implemented |
+| Conversion | Markdown tables and documents to XLSX and DOCX; shared theme and package helpers | `grph-shared/src/office/` | Implemented |
+| Conversion | Slide grammar, layout model, lint, preview, PPTX and template filling | `grph-shared/src/presentation/` | Implemented |
+| Conversion | One deck file for both providers, with its header keys, media and findings | `mcp/export-deck.js` | Implemented |
 | Ledger | Hash chain, lock, append, identity lookup | `mcp/export-ledger.js` | Implemented |
 | CLI | Ledger verify/list commands | `scripts/fleet.js` | Implemented |
+| CLI | Local deck export and template filling, offline | `scripts/export-deck.mjs` | Implemented |
+| Canvas | PowerPoint item in the export menu | `canvas/src/features/markdown-workspace/main/exports/exportPptx.ts` | Implemented |
 | CLI | Single publication and bounded live verifier | `scripts/export-publish.mjs`, `scripts/verify-export-live.mjs` | Implemented; live blocked without credentials |
 | MCP registry | Tool metadata and stdio execution route | `mcp/local-tool-contract.js`, `mcp/server.js` | Implemented |
 | Canvas | Separate Rich Media deliverables + optional external MCP | `canvas/src/components/StoryboardWidgetCanvas/runtime/storyboardWidgetWorkflowRichMediaDeliverablesRun.ts` | Existing integration retained and hardened |
@@ -348,6 +361,12 @@ recipient surface. Personal-account use requires human OAuth. Service-account
 execution is limited to delegated-user or explicit shared-drive-folder setups;
 it is not presented as a frictionless substitute for personal account consent.
 
+**Amended in 1.2.0.** Slides no longer use Slides API edit requests. That path was a
+second deck builder: it lost tables and layouts and could print speaker notes on a
+visible slide. Drive now converts the one PPTX. Google documents conversion when a file
+is created; replacing the content of an existing converted file is checked by the
+slide-count read-back and stays unproven until a live run.
+
 ### ADR-2 — Native Office fallback through DriveItem upload
 
 **Status:** Accepted.
@@ -390,7 +409,7 @@ AC5 -> ledger parser/lock/append -> tamper and write-failure tests
 
 ## Planning revision — reference implementation
 
-All five roles below consume `PLAN-AGENTIC-GRAPH-DOCS-SHEETS-SLIDES-PRD-TAD-ADR-MVP-GTM@1.1.1`. Existing source and runtime observations retain their original revisions and scope; this documentation update renews no deployment or demand evidence. The guideline is [v2.7.0](https://github.com/huijoohwee/huijoohwee.github.io/blob/e8d2a10a8d3e5735c43edf350a22523df05fdf91/guidelines/prd-tad-adr-mvp-gtm-guidelines.md); the shared maturity rubric loads on demand.
+All five roles below consume `PLAN-AGENTIC-GRAPH-DOCS-SHEETS-SLIDES-PRD-TAD-ADR-MVP-GTM@1.2.0`. Existing source and runtime observations retain their original revisions and scope; this documentation update renews no deployment or demand evidence. The guideline is [v2.7.0](https://github.com/huijoohwee/huijoohwee.github.io/blob/e8d2a10a8d3e5735c43edf350a22523df05fdf91/guidelines/prd-tad-adr-mvp-gtm-guidelines.md); the shared maturity rubric loads on demand.
 
 | Role | Owning content at this revision |
 |---|---|

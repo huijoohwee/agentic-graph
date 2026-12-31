@@ -284,11 +284,6 @@ export function testHeavyFeatureSurfacesUseTargetedLazyLoadingGates() {
     throw new Error('expected MarkdownCodeBlock to lazy-load MermaidDiagram behind suspense')
   }
 
-  const mdxComponentsText = readFileSync(resolve(root, 'src', 'features', 'markdown', 'ui', 'mdxComponents.tsx'), 'utf8')
-  if (!mdxComponentsText.includes('MermaidDiagramLazy') || !mdxComponentsText.includes('React.Suspense')) {
-    throw new Error('expected mdxComponents Mermaid renderer to lazy-load MermaidDiagram')
-  }
-
   const canvasViewportText = readFileSync(resolve(root, 'src', 'components', 'CanvasViewport.tsx'), 'utf8')
   if (canvasViewportText.includes("import StoryboardWidgetCanvas from '@/components/StoryboardWidgetCanvas'")) {
     throw new Error('expected CanvasViewport to avoid eagerly importing StoryboardWidgetCanvas on non-storyboard-widget surfaces')

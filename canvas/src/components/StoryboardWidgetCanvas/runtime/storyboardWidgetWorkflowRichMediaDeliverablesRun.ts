@@ -95,6 +95,8 @@ export async function runStoryboardWidgetRichMediaDeliverables(args: {
         ...commonPanelProperties,
         richMediaDocumentKind: 'markdown-slide-deck',
         markdownPresentationMode: true,
+        // The scrolling document surface would win over presentation mode and hide the slides.
+        markdownWorkspaceViewerSurface: false,
         outputMimeType: 'text/markdown; charset=utf-8',
         externalArtifactReceipt: externalSlideReceipt || undefined,
       },

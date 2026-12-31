@@ -1,4 +1,5 @@
 import React from 'react'
+import { readMarkdownFragmentGate } from './markdownFragmentGate'
 import type { TokensHTML } from '@/features/markdown/ui/MarkdownTokens'
 import {
   buildAnchorAttrs,
@@ -13,6 +14,7 @@ import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import type { InlineRenderOpts } from '@/features/markdown/ui/MarkdownRendererTypes'
 import { MediaIframe, MediaWebpageSnapshot } from '@/lib/markdown-core/ui/MarkdownMediaUi.impl'
 import { useGraphStore } from '@/hooks/useGraphStore'
+import { MarkdownDocumentAnchor } from './MarkdownDocumentAnchor'
 import { parseHtmlFragmentCached } from './markdownHtmlParseCache'
 
 const SAFE_HTML_ID_RE = /^[A-Za-z0-9^][A-Za-z0-9^:._-]{0,255}$/
@@ -155,28 +157,8 @@ export const renderInlineHtmlElement = (args: RenderInlineHtmlElementArgs): Reac
         if (rendered) return <React.Fragment key={args.key}>{rendered}</React.Fragment>
       }
     }
-    if (args.opts.fragmentOptions?.enabled) {
-      const tagMatch = args.opts.fragmentOptions.tags.some(name => name.toLowerCase() === tag)
-      const classMatch =
-        args.opts.fragmentOptions.classNames.length > 0 && (el.classList?.length || 0) > 0
-          ? args.opts.fragmentOptions.classNames.some(name => el.classList.contains(name))
-          : false
-      if (tagMatch || classMatch) {
-        const explicitIndexAttr = el.getAttribute('data-fragment-index') || el.getAttribute('at') || null
-        let idx: number
-        if (explicitIndexAttr != null && explicitIndexAttr.trim()) {
-          const parsedIndex = Number.parseInt(explicitIndexAttr.trim(), 10)
-          idx = Number.isFinite(parsedIndex) && parsedIndex > 0 ? parsedIndex : 0
-        } else {
-          args.fragmentIndexRef.current += 1
-          idx = args.fragmentIndexRef.current
-        }
-        const current = Number.isFinite(args.opts.fragmentOptions.currentStep)
-          ? Math.max(0, args.opts.fragmentOptions.currentStep || 0)
-          : 0
-        if (idx <= 0 || current < idx) return <React.Fragment key={args.key}>{''}</React.Fragment>
-      }
-    }
+    const gate = readMarkdownFragmentGate(el, args.opts.fragmentOptions, () => { args.fragmentIndexRef.current += 1; return args.fragmentIndexRef.current })
+    if (gate?.hidden) return <React.Fragment key={args.key}>{''}</React.Fragment>
     if (tag === 'v-click') {
       return <React.Fragment key={args.key}>{fallbackChildren(el.textContent || '')}</React.Fragment>
     }
@@ -241,9 +223,9 @@ export const renderInlineHtmlElement = (args: RenderInlineHtmlElementArgs): Reac
         const href = resolveHref(hrefRaw, args.opts.activeDocumentPath)
         const anchor = buildAnchorAttrs(href)
         return (
-          <a key={args.key} href={href || undefined} target={anchor.target} rel={anchor.rel} className={anchor.className}>
+          <MarkdownDocumentAnchor key={args.key} href={href} sourceHref={hrefRaw} anchor={anchor}>
             {fallbackChildren(el.textContent || href)}
-          </a>
+          </MarkdownDocumentAnchor>
         )
       }
       const idRaw = String(el.getAttribute('id') || '').trim()

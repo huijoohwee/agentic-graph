@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { buildDeckFile } from "./export-deck.js";
 import { describeMicrosoftAuth, resolveMicrosoftAccessToken } from "./export-provider-auth.js";
 import {
   deleteProviderResource,
@@ -123,10 +124,13 @@ const resolveExistingItem = async ({
   };
 };
 
-const buildOfficeArtifact = async ({ kind, markdown, title, officeRuntime }) => {
+const buildOfficeArtifact = async ({ kind, source, title, officeRuntime, presentationRuntime }) => {
   const artifact = kind === "spreadsheet"
-    ? officeRuntime.buildSpreadsheetArtifactFromMarkdown({ markdown, sheetName: title })
-    : officeRuntime.buildPresentationArtifactFromMarkdown({ markdown, title });
+    ? (officeRuntime || await loadOfficeRuntime()).buildSpreadsheetArtifactFromMarkdown({
+      markdown: String(source.body || source.markdown || ""),
+      sheetName: title,
+    })
+    : await buildDeckFile({ artifact: source, title, provider: "microsoft", runtime: presentationRuntime });
   if (!(artifact?.bytes instanceof Uint8Array) || artifact.bytes.byteLength === 0) {
     throw new ExportProviderError("Native Office conversion returned no bytes", {
       code: "ARTIFACT_CONVERSION_FAILED",
@@ -172,20 +176,21 @@ export const publishMicrosoftArtifact = async ({
   existing = null,
   env = process.env,
   fetchImpl = globalThis.fetch,
-  officeRuntime: suppliedOfficeRuntime,
+  officeRuntime,
+  presentationRuntime,
   resolveAccessToken = resolveMicrosoftAccessToken,
 }) => {
   const folderPath = normalizeMicrosoftFolderPath(env.AGENTIC_OS_MICROSOFT_ONEDRIVE_FOLDER);
   const accessToken = await resolveAccessToken({ env, fetchImpl });
-  const officeRuntime = suppliedOfficeRuntime || await loadOfficeRuntime();
   const title = String(artifact.title || "agentic-graph Export").trim().slice(0, 200);
   const fileName = buildStableFileName({ artifact, identity, kind });
   const drivePath = buildDriveItemPath({ folderPath, fileName });
   const officeArtifact = await buildOfficeArtifact({
     kind,
-    markdown: String(artifact.body || artifact.markdown || ""),
+    source: artifact,
     title,
     officeRuntime,
+    presentationRuntime,
   });
   const resolved = await resolveExistingItem({
     existing,
@@ -239,6 +244,7 @@ export const publishMicrosoftArtifact = async ({
       created,
       apiCalls: resolved.apiCalls + 2,
       byteLength: officeArtifact.bytes.byteLength,
+      findings: officeArtifact.findings ?? [],
       sha256: crypto.createHash("sha256").update(officeArtifact.bytes).digest("hex"),
       cleanup: created
         ? () => deleteProviderResource({

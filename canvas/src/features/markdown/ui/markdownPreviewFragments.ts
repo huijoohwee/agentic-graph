@@ -54,11 +54,16 @@ const parseFragmentSteps = (value: unknown): number => {
   return 0
 }
 
+/**
+ * Click steps are counted from the slide. Settings can add steps, name other tags, or turn steps off;
+ * a slide's own switch wins over the deck's.
+ */
 export const buildSlideFragmentConfig = (
   headMeta: Record<string, unknown>,
   slideMeta: Record<string, unknown> | null,
+  clickSteps = 0,
 ): MarkdownFragmentConfig => {
-  let enabled = false
+  let enabled = clickSteps > 0
   let tags = DEFAULT_FRAGMENT_TAGS
   let classNames = DEFAULT_FRAGMENT_CLASSNAMES
   let steps = 0
@@ -66,11 +71,11 @@ export const buildSlideFragmentConfig = (
   const apply = (record: Record<string, unknown>) => {
     const fragmentsRaw = record.fragments
     if (typeof fragmentsRaw === 'boolean') {
-      if (fragmentsRaw) enabled = true
+      enabled = fragmentsRaw
     } else if (fragmentsRaw && typeof fragmentsRaw === 'object' && !Array.isArray(fragmentsRaw)) {
       const fragRecord = fragmentsRaw as Record<string, unknown>
       if (typeof fragRecord.enabled === 'boolean') {
-        if (fragRecord.enabled) enabled = true
+        enabled = fragRecord.enabled
       }
       const tagsRaw = fragRecord.tags
       const classesRaw = fragRecord.classNames ?? fragRecord.classes
@@ -83,7 +88,7 @@ export const buildSlideFragmentConfig = (
       if (parsedSteps > 0) steps = parsedSteps
     }
     if (typeof record.fragmentEnabled === 'boolean') {
-      if (record.fragmentEnabled) enabled = true
+      enabled = record.fragmentEnabled
     }
     const tagsFromRecord = normalizeFragmentStringArray(record.fragmentTags)
     if (tagsFromRecord.length) tags = tagsFromRecord
@@ -96,6 +101,7 @@ export const buildSlideFragmentConfig = (
   apply(headMeta)
   if (slideMeta) apply(slideMeta)
 
+  steps = Math.max(steps, clickSteps)
   if (!enabled || steps <= 0) {
     return DEFAULT_FRAGMENT_CONFIG
   }

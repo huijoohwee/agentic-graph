@@ -180,8 +180,8 @@ For cross-feature smoke testing (Frontmatter + Mermaid + GeoJSON + Presentation)
 
 For slide-demo interop (anchors/callouts/wikilinks), keep the bounded tests aligned with the same fixture:
 
-- `agentic-graph/canvas/src/__tests__/markdown/markdownSlideDemoSupportInterop.test.ts`
-- `agentic-graph/canvas/src/__tests__/markdown/markdownJsonLdSlideDemoInterop.test.ts`
+- `canvas/src/__tests__/markdownSlideDemo.test.ts`
+- `canvas/src/__tests__/presentationSlideSource.test.ts`, which also proves that the screen and the PowerPoint file split a deck the same way
 
 Tests use repo-local fixtures by default; optional external fixture reads are environment-gated so docs do not hardcode machine-specific or sibling-checkout paths.
 

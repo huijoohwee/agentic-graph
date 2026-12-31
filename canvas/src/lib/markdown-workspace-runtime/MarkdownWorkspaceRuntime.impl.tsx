@@ -14,6 +14,8 @@ import { isMarkdownPath, SIDEBAR_MAX_PX, SIDEBAR_MIN_PX } from '@/features/markd
 import { useWorkspaceFileActions, useWorkspaceStatusHelpers } from '@/features/markdown-workspace/useWorkspaceFileActions'
 import type { GraphData, GraphEdge, GraphNode } from '@/lib/graph/types'
 import { EMPTY_GRAPH_EDGES, EMPTY_GRAPH_NODES, EMPTY_WIDGET_REGISTRY } from './markdownWorkspaceRuntime.shared'
+import { MarkdownDocumentLinksContext } from '@/features/markdown-explorer/documentLinksContext'
+import { useMarkdownWorkspaceDocumentLinks } from './useMarkdownWorkspaceDocumentLinks'
 import { useMarkdownWorkspaceDerivedViews } from './useMarkdownWorkspaceDerivedViews'
 import { useMarkdownWorkspaceEffectiveContent } from './useMarkdownWorkspaceEffectiveContent'
 import { useMarkdownWorkspaceExplorerState } from './useMarkdownWorkspaceExplorerState'
@@ -468,9 +470,12 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
     setExpandedPaths,
     resolveFolderContractDocPath: explorerState.resolveFolderContractDocPath,
     pickFolderContractTargetPath: explorerState.pickFolderContractTargetPath,
-    revealLineInEditor: interactionState.revealLineInEditor,
     setStatusWithAutoClear, setStatusError,
     streamingWorkspacePath: chatWorkspaceStreamingPath,
+  })
+  const { documentLinks, openBacklink, revealLine, viewerReveal, linkedDocumentKeys } = useMarkdownWorkspaceDocumentLinks({
+    entries, graphNodes, activePath, activeText, lastLoadedRef, editorRef, layoutModeRef, selectFile: viewShell.onSelectFile,
+    revealLineInEditor: interactionState.revealLineInEditor, requestRevealLine, setHighlightedLineRange, setStatusWithAutoClear,
   })
   const { saveEnabled } = effectiveContent; const { saveActiveFileNow } = saveState
   return (
@@ -508,8 +513,8 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
             setBacklinksCollapsed={setBacklinksCollapsed}
             tocTokens={missionDocument.sourcePath ? missionDocument.tocTokens : interactionState.tocTokens}
             backlinks={missionDocument.sourcePath ? [] : interactionState.backlinks}
-            onRevealLine={interactionState.revealLineInEditor}
-            onOpenBacklink={viewShell.openBacklink}
+            onRevealLine={revealLine}
+            onOpenBacklink={openBacklink}
             onTocReorder={missionDocument.sourcePath ? () => {} : interactionState.onTocReorder}
             onCreateNewFile={parentPath => void fileActions.createNewFile({ parentPath: parentPath || selectionState.createParentPath })}
             onRefresh={() => void explorerState.refresh()}
@@ -531,6 +536,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
       ) : null}
       <div className="kg-markdown-workspace-document flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <MemoizedWorkspaceProjectDocumentSurface project={localProject} showMissionDashboard={showMissionDashboard}>
+      <MarkdownDocumentLinksContext.Provider value={missionDocument.sourcePath ? null : documentLinks}>
       {localProject || showMissionDashboard ? null : <MarkdownWorkspaceMain
         key={missionDocument.sourcePath || 'authored'}
         themeMode={themeMode}
@@ -567,6 +573,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
         suppressFrontmatterWarnings={Boolean(effectiveContent.liveWorkspaceStreamingTailFollowKey)}
         activeDocumentKey={selectionState.activeDocumentKey}
         highlightedLineRange={highlightedLineRange}
+        viewerReveal={viewerReveal} linkedDocumentKeys={linkedDocumentKeys}
         revealLineInEditor={interactionState.revealLineInEditor}
         showInViewer={interactionState.showInViewer}
         showInPresentation={interactionState.showInPresentation}
@@ -583,6 +590,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
         onViewerInlineEditStateChange={activeState => viewShell.handleViewerInlineEditStateChange(activeState, setViewerInlineEditActive)}
         {...missionDocument.mainProps}
       />}
+      </MarkdownDocumentLinksContext.Provider>
       </MemoizedWorkspaceProjectDocumentSurface>
       </div>
     </section>

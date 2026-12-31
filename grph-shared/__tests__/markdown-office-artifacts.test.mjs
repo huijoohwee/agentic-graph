@@ -4,13 +4,15 @@ import test from 'node:test'
 import { strFromU8, unzipSync } from 'fflate'
 
 import {
-  buildPresentationArtifactFromMarkdown,
+  buildDocumentArtifactFromMarkdown,
   buildSpreadsheetArtifactFromMarkdown,
+  extractDocumentPreviewFromDocxBytes,
+  MARKDOWN_DOCUMENT_MIME_TYPE,
   MARKDOWN_PRESENTATION_MIME_TYPE,
   MARKDOWN_SPREADSHEET_MIME_TYPE,
   parseBoundedMarkdownPipeTable,
-  parseBoundedMarkdownSlides,
 } from '../dist/office/markdownOfficeArtifacts.js'
+import { buildPresentationArtifactFromMarkdown } from '../dist/presentation/index.js'
 
 const readPart = (files, path) => {
   assert.ok(files[path], `expected OOXML part ${path}`)
@@ -84,37 +86,6 @@ test('spreadsheet builder emits deterministic typed and formula-safe XLSX parts'
   assert.match(stylesXml, /0\.0%;\[Red\]\(0\.0%\);-/)
 })
 
-test('bounded slide parser supports frontmatter, headings, separators, and bullets', () => {
-  const markdown = [
-    '---',
-    'title: Ignored metadata',
-    '---',
-    '# Strategy & proof',
-    '- One owner',
-    '* Deterministic output',
-    '---',
-    '## Runtime acceptance',
-    '1. Create',
-    '2. Verify',
-  ].join('\n')
-  const slides = parseBoundedMarkdownSlides(markdown)
-
-  assert.deepEqual(slides, [
-    { title: 'Strategy & proof', bodyLines: ['• One owner', '• Deterministic output'] },
-    { title: 'Runtime acceptance', bodyLines: ['• Create', '• Verify'] },
-  ])
-  assert.equal(parseBoundedMarkdownSlides(markdown, { maxSlides: 1 }), null)
-  assert.equal(parseBoundedMarkdownSlides('# A\n' + 'x'.repeat(32), { maxLineCharacters: 16 }), null)
-  assert.deepEqual(
-    parseBoundedMarkdownSlides('---\n# First\nBody\n---\n# Second\nBody'),
-    [
-      { title: 'First', bodyLines: ['Body'] },
-      { title: 'Second', bodyLines: ['Body'] },
-    ],
-    'a leading slide separator must not be mistaken for YAML frontmatter',
-  )
-})
-
 test('presentation builder emits deterministic relationship-complete PPTX parts', () => {
   const markdown = [
     '# Strategy & proof',
@@ -175,4 +146,173 @@ test('builders fail closed when their bounded Markdown structure is missing', ()
     () => buildPresentationArtifactFromMarkdown({ markdown: '' }),
     /bounded slides/,
   )
+})
+
+test('buildDocumentArtifactFromMarkdown emits deterministic Store-ZIP DOCX with variables, rich runs, tables, and comments', () => {
+  const markdown = [
+    '---',
+    'doc_kind: quarterly_memo',
+    '---',
+    '# Quarterly Operating Memo — {{Quarter}}',
+    '## Revenue Highlights',
+    '### Regional Detail',
+    '#### Channel Mix',
+    '##### Unit Economics',
+    '###### Governance Note',
+    '',
+    'Net revenue reached **{{Revenue}}** with *disciplined* `margin_ops` and ~~legacy overhead~~ & <safe> XML.',
+    '',
+    '- Direct enterprise growth: **{{GrowthPct}}%**',
+    '- Partner contribution steady',
+    '1. Approve allocation plan',
+    '2. Lock hiring cadence',
+    '',
+    '> Operating leverage improved across every region.',
+    '',
+    '```txt',
+    'Template literal {{Quarter}} stays uninterpolated inside code fences',
+    '```',
+    '',
+    '| Region | Revenue | Margin |',
+    '| :--- | ---: | :---: |',
+    '| APAC | {{ApacRevenue}} | 28.0% |',
+    '| EMEA | $4,200 | 24.5% |',
+    '',
+    '| Risk | Mitigation |',
+    '| :--- | :--- |',
+    '| Supply | Dual source |',
+  ].join('\n')
+
+  const input = {
+    markdown,
+    title: 'Executive Memo & Review',
+    variables: {
+      Quarter: 'Q3 FY26',
+      Revenue: '$12,400',
+      GrowthPct: 31.5,
+      ApacRevenue: '$8,200',
+    },
+    comments: [
+      { id: 'cmt-1', author: 'Finance Lead', text: 'Verified against ledger & audit trail.' },
+      { id: 'cmt-2', author: 'Ops Reviewer', text: 'Confirm APAC hiring timeline.' },
+    ],
+  }
+
+  const first = buildDocumentArtifactFromMarkdown(input)
+  const second = buildDocumentArtifactFromMarkdown(input)
+
+  assert.equal(first.mimeType, MARKDOWN_DOCUMENT_MIME_TYPE)
+  assert.equal(first.title, 'Executive Memo & Review')
+  assert.deepEqual(first.bytes, second.bytes)
+  assert.equal(first.bytes[0], 0x50)
+  assert.equal(first.bytes[1], 0x4b)
+  const compressionMethod = (first.bytes[8] ?? 0) | ((first.bytes[9] ?? 0) << 8)
+  assert.equal(compressionMethod, 0, 'expected Store-ZIP compression method 0')
+
+  assert.equal(first.headingCount, 6)
+  assert.equal(first.tableCount, 2)
+  assert.equal(first.paragraphCount, 13)
+
+  const files = unzipSync(first.bytes)
+  const documentXml = readPart(files, 'word/document.xml')
+  const commentsXml = readPart(files, 'word/comments.xml')
+  const relsXml = readPart(files, 'word/_rels/document.xml.rels')
+  const contentTypesXml = readPart(files, '[Content_Types].xml')
+
+  for (let level = 1; level <= 6; level += 1) {
+    assert.match(documentXml, new RegExp(`<w:pStyle w:val="Heading${level}"/>`))
+  }
+  assert.match(documentXml, /<w:b\/>/)
+  assert.match(documentXml, /<w:i\/>/)
+  assert.match(documentXml, /<w:strike\/>/)
+  assert.match(documentXml, /w:ascii="Courier New"/)
+  assert.match(documentXml, /<w:pStyle w:val="ListParagraph"\/>/)
+  assert.match(documentXml, /<w:pStyle w:val="Quote"\/>/)
+  assert.match(documentXml, /<w:commentRangeStart w:id="0"\/>/)
+  assert.match(documentXml, /<w:commentReference w:id="1"\/>/)
+  assert.match(commentsXml, /Finance Lead/)
+  assert.match(commentsXml, /Verified against ledger &amp; audit trail\./)
+  assert.match(relsXml, /relationships\/comments/)
+  assert.match(contentTypesXml, /wordprocessingml\.comments\+xml/)
+
+  const preview = extractDocumentPreviewFromDocxBytes(first.bytes)
+  assert.equal(preview.title, 'Executive Memo & Review')
+  assert.equal(preview.paragraphs.length, first.paragraphCount)
+  assert.equal(preview.paragraphs[0], 'Quarterly Operating Memo — Q3 FY26')
+  assert.equal(
+    preview.paragraphs[6],
+    'Net revenue reached $12,400 with disciplined margin_ops and legacy overhead & <safe> XML.',
+  )
+  assert.equal(preview.paragraphs[7], 'Direct enterprise growth: 31.5%')
+  assert.equal(preview.paragraphs[11], 'Operating leverage improved across every region.')
+  assert.match(preview.paragraphs[12], /\{\{Quarter\}\} stays uninterpolated/)
+  assert.deepEqual(preview.tables, [
+    [
+      ['Region', 'Revenue', 'Margin'],
+      ['APAC', '$8,200', '28.0%'],
+      ['EMEA', '$4,200', '24.5%'],
+    ],
+    [
+      ['Risk', 'Mitigation'],
+      ['Supply', 'Dual source'],
+    ],
+  ])
+})
+
+test('DOCX builder and reader fail closed on empty markdown or malformed bytes', () => {
+  assert.throws(
+    () => buildDocumentArtifactFromMarkdown({ markdown: '   \n  ' }),
+    /bounded blocks/,
+  )
+  assert.throws(
+    () => extractDocumentPreviewFromDocxBytes(new Uint8Array([1, 2, 3, 4])),
+    /PK ZIP signature/,
+  )
+})
+
+test('three-way OOXML parity across .docx, .xlsx, and .pptx from shared Markdown source', () => {
+  const sharedMarkdown = [
+    '# Operating Plan Summary',
+    '- Revenue target: $24,000',
+    '- Gross margin target: 68.5%',
+    '',
+    '---',
+    '',
+    '## Quarterly Breakdown',
+    '',
+    '| Quarter | Revenue | Margin |',
+    '| :--- | ---: | ---: |',
+    '| Q1 | $11,000 | 67.0% |',
+    '| Q2 | $13,000 | 70.0% |',
+  ].join('\n')
+
+  const doc = buildDocumentArtifactFromMarkdown({ markdown: sharedMarkdown, title: 'Operating Plan Summary' })
+  const sheet = buildSpreadsheetArtifactFromMarkdown({ markdown: sharedMarkdown, sheetName: 'Operating Plan Summary' })
+  const deck = buildPresentationArtifactFromMarkdown({ markdown: sharedMarkdown, title: 'Operating Plan Summary' })
+
+  assert.equal(doc.mimeType, MARKDOWN_DOCUMENT_MIME_TYPE)
+  assert.equal(sheet.mimeType, MARKDOWN_SPREADSHEET_MIME_TYPE)
+  assert.equal(deck.mimeType, MARKDOWN_PRESENTATION_MIME_TYPE)
+
+  const docPreview = extractDocumentPreviewFromDocxBytes(doc.bytes)
+  assert.equal(docPreview.title, sheet.sheetName)
+  assert.equal(docPreview.title, deck.title)
+  assert.equal(deck.slides[0]?.title, 'Operating Plan Summary')
+  assert.equal(deck.slides[1]?.title, 'Quarterly Breakdown')
+  assert.ok(docPreview.paragraphs.includes('Operating Plan Summary'))
+  assert.ok(docPreview.paragraphs.includes('Quarterly Breakdown'))
+  assert.deepEqual(docPreview.tables[0], [
+    sheet.table.columns,
+    ...sheet.table.rows,
+  ])
+})
+
+test('Word, Excel and PowerPoint files share one theme', () => {
+  const table = '# A\n\n| Name | Value |\n| --- | ---: |\n| One | 1 |'
+  const word = unzipSync(buildDocumentArtifactFromMarkdown({ markdown: table }).bytes), sheet = unzipSync(buildSpreadsheetArtifactFromMarkdown({ markdown: table }).bytes)
+  const deck = readPart(unzipSync(buildPresentationArtifactFromMarkdown({ markdown: table }).bytes), 'ppt/theme/theme1.xml')
+  const accent = /<a:accent1><a:srgbClr val="([0-9A-F]{6})"/.exec(deck)[1]
+  assert.match(readPart(word, 'word/document.xml'), new RegExp(`w:fill="${accent}"`))
+  assert.match(readPart(sheet, 'xl/styles.xml'), new RegExp(`rgb="FF${accent}"`))
+  for (const xml of [readPart(word, 'word/styles.xml'), readPart(sheet, 'xl/styles.xml'), deck]) assert.match(xml, /"Arial"/)
 })

@@ -12,13 +12,18 @@ Notes:
 | Duplicate in workspace | `duplicateInWorkspace` |
 | Workspace file (.jsonld) | `workspaceFileJsonLd` |
 | Markdown (.md) | `markdown` |
+| Mermaid (.mmd) | `mermaid` |
 | PNG (.png) | `png` |
 | GLTF (.gltf) - 3D scene | `gltf` |
+| MP4 (.mp4) — XR scene (silent) | `mp4` |
+| Cancel MP4 export | `cancelMediaExport` |
 | GLB (.glb) - 3D scene | `glb` |
 | HTML (.html) — Workspace | `htmlWorkspace` |
 | HTML (.html) — Viewer | `htmlViewer` |
 | HTML (.html) — Canvas | `htmlCanvas` |
 | JSON (.json) | `json` |
+| CSV (.csv) | `csv` |
 | SVG (.svg) | `svg` |
+| PowerPoint (.pptx) | `pptx` |
 | PDF — Portrait 9:16 (Print…) | `pdfPortrait` |
 | PDF — Landscape 16:9 (Print…) | `pdfLandscape` |

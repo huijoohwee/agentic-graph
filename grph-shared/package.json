@@ -418,6 +418,31 @@
       "import": "./dist/spreadsheet/types.js",
       "default": "./dist/spreadsheet/types.js"
     },
+    "./markdown/markdownCommentMarker": {
+      "types": "./dist/markdown/markdownCommentMarker.d.ts",
+      "import": "./dist/markdown/markdownCommentMarker.js",
+      "default": "./dist/markdown/markdownCommentMarker.js"
+    },
+    "./markdown/markdownLines": {
+      "types": "./dist/markdown/markdownLines.d.ts",
+      "import": "./dist/markdown/markdownLines.js",
+      "default": "./dist/markdown/markdownLines.js"
+    },
+    "./presentation/index": {
+      "types": "./dist/presentation/index.d.ts",
+      "import": "./dist/presentation/index.js",
+      "default": "./dist/presentation/index.js"
+    },
+    "./presentation/slideSource": {
+      "types": "./dist/presentation/slideSource.d.ts",
+      "import": "./dist/presentation/slideSource.js",
+      "default": "./dist/presentation/slideSource.js"
+    },
+    "./presentation/slideSettings": {
+      "types": "./dist/presentation/slideSettings.d.ts",
+      "import": "./dist/presentation/slideSettings.js",
+      "default": "./dist/presentation/slideSettings.js"
+    },
     "./office/markdownOfficeArtifacts": {
       "types": "./dist/office/markdownOfficeArtifacts.d.ts",
       "import": "./dist/office/markdownOfficeArtifacts.js",
