@@ -33,7 +33,7 @@ export function testAgenticGraphMotionRuntimeUsesNativeWaapiWithoutMotionDepende
 }
 
 export function testAgenticGraphMotionTokensAndStoryboardWidgetIntegration() {
-  const indexCssText = readFileSync(resolve(process.cwd(), 'src', 'index.css'), 'utf8')
+  const indexCssText = [['index.css'], ['styles', 'kgTokens.generated.css']].map(parts => readFileSync(resolve(process.cwd(), 'src', ...parts), 'utf8')).join('\n')
   for (const required of [
     '--kg-motion-duration-enter',
     '--kg-motion-duration-emphasis',

@@ -37,7 +37,7 @@ export const testStoryboardWidgetOverlayCollisionRebalancesStoredVerticalCluster
   const presentationPath = path.resolve(process.cwd(), 'src', 'components', 'GraphCanvasRoot', 'hooks', 'useD3PresentationUpdates2d.ts')
   const hookText = readUtf8(hookPath)
   const runtimeText = readUtf8(runtimePath)
-  const sceneText = readUtf8(scenePath)
+  const sceneText = readUtf8(scenePath) + readUtf8(path.resolve(process.cwd(), 'src/components/StoryboardWidgetCanvas/runtime/useStoryboardWidgetCollectiveSeed.ts'))
   const surfaceText = readUtf8(surfacePath)
   const surfaceElementsText = readUtf8(path.resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'runtime', 'storyboardWidgetOverlaySurfaceElements.tsx'))
   const renderGraphHelperText = readUtf8(renderGraphHelperPath)

@@ -29,8 +29,8 @@ export const testMarkdownWorkspaceAvoidsHardcodedLightThemeClasses = () => {
 
   const toolbar = readUtf8(toolbarPath)
   const explorer = readUtf8(explorerPath)
-  if (!toolbar.includes('UI_THEME_TOKENS.panel')) throw new Error('Expected toolbar to use UI_THEME_TOKENS.panel tokens')
-  if (!explorer.includes('UI_THEME_TOKENS.panel')) throw new Error('Expected explorer to use UI_THEME_TOKENS.panel tokens')
+  if (!toolbar.includes('UI_THEME_TOKENS.button.')) throw new Error('Expected toolbar to colour its buttons with UI_THEME_TOKENS')
+  if (!explorer.includes('UI_THEME_TOKENS.text.')) throw new Error('Expected explorer to colour its text with UI_THEME_TOKENS')
 }
 
 export const testMarkdownPreviewViewerForcesPrimaryTextColor = () => {

@@ -1,4 +1,4 @@
-import { sanitizeImportedMarkdownText } from '@/lib/markdown/sanitizeImportedMarkdown'
+import { sanitizeImportedMarkdownText, SVG_OMITTED_PLACEHOLDER_DATA_URI } from '@/lib/markdown/sanitizeImportedMarkdown'
 
 export const testSanitizeImportedMarkdownRemovesBase64FenceLines = () => {
   const input = ['# Doc', '', '```', 'iVBORw0KGgo' + 'A'.repeat(400), '```', ''].join('\n')
@@ -75,7 +75,7 @@ export const testSanitizeImportedMarkdownCapsLargeMultilineSvgDataUri = () => {
   if (!out.changed) throw new Error('expected changed')
   const m = out.text.match(/!\[Google\]\(data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)\)/)
   if (!m) throw new Error(`expected capped to svg base64 placeholder, got: ${out.text.slice(0, 120)}`)
-  if ((m[1] || '').length > 100) throw new Error('expected svg base64 payload to be capped to <= 100 chars')
+  if (`data:image/svg+xml;base64,${m[1]}` !== SVG_OMITTED_PLACEHOLDER_DATA_URI) throw new Error('expected the oversized svg payload to become the omitted-image placeholder')
 }
 
 export const testSanitizeImportedMarkdownCapsLargeInlineSvgHtmlConversion = () => {
@@ -84,8 +84,8 @@ export const testSanitizeImportedMarkdownCapsLargeInlineSvgHtmlConversion = () =
   const out = sanitizeImportedMarkdownText(input)
   if (!out.changed) throw new Error('expected changed')
   const m = out.text.match(/!\[Big\]\(data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)\)/)
-  if (!m) throw new Error(`expected capped svg base64 placeholder, got: ${out.text.slice(0, 120)}`)
-  if ((m[1] || '').length > 100) throw new Error('expected svg base64 payload to be capped to <= 100 chars')
+  if (!m) throw new Error(`expected the svg to become a markdown image, got: ${out.text.slice(0, 120)}`)
+  if (!Buffer.from(m[1], 'base64').toString('utf8').includes(`<text>${big}</text>`)) throw new Error('expected an inline svg under the limit to be kept whole in its data uri')
 }
 
 export const testSanitizeImportedMarkdownDropsGenericLargeInlineSvgHtmlConversion = () => {

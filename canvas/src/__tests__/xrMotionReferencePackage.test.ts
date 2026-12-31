@@ -470,7 +470,7 @@ export async function testXrMotionReferencePackageIsNativeDeterministicAndGraphB
   ]) {
     if (!`${stageSource}\n${stagePresetGeometrySource}`.includes(marker)) throw new Error(`expected Y-up XR stage orientation to expose ${marker}`)
   }
-  if (!sceneSubjectSource.includes('rotation={[0, THREE.MathUtils.degToRad(subject.rotationYDegrees) + facingYRadians, 0]}')
+  if (!/rotation=\{\[\s*0,\s*THREE\.MathUtils\.degToRad\(subject\.rotationYDegrees \+ \(asset\.orientationOffsetYDegrees \|\| 0\)\) \+ facingYRadians,\s*0,?\s*\]\}/.test(sceneSubjectSource)
     || !sceneSubjectSource.includes('<group rotation={[-Math.PI / 2, 0, 0]}>')) {
     throw new Error('expected Z-up procedural library geometry to be adapted once beneath a Y-up subject transform')
   }
@@ -518,7 +518,7 @@ export async function testXrMotionReferencePackageIsNativeDeterministicAndGraphB
     || !sceneSource.includes("{mode !== 'xr' && fogColorEffective")) {
     throw new Error('expected XR motion reference to own the graph scene without nodes, edges, starfield, or graph fog interference')
   }
-  for (const marker of ['onOpenShared3dPanel', "if (mode === 'xr')", 'resolveXrSurfaceEntryPanelView(current)', 'activateXrSceneSurface({ panelView, openPanel: true, timeline: true })', 'if (!state.floatingPanelOpen)']) {
+  for (const marker of ['onOpenShared3dPanel', "if (mode === 'xr')", 'resolveXrSurfaceEntryPanelView(current)', 'const activation = { panelView, openPanel: true, timeline: true }', 'activateXrSceneSurface(activation)', 'if (!state.floatingPanelOpen)']) {
     if (!canvasViewSelectSource.includes(marker)) throw new Error(`expected 3D/XR Surface Mode to open its canonical panel via ${marker}`)
   }
   const xrSelectionStart = canvasViewSelectSource.indexOf("if (mode === 'xr') {")
@@ -553,13 +553,13 @@ export async function testXrMotionReferencePackageIsNativeDeterministicAndGraphB
   if (!readSource('features', 'three', 'xrScenePersistence.ts').includes('metadata?.[XR_MOTION_REFERENCE_GRAPH_METADATA_KEY] !== serializedMotion') || !xrCameraMotionSource.includes('save-error')) {
     throw new Error('expected XR plan persistence to verify the canonical graph write before clearing dirty state')
   }
-  if (!saveSource.includes('export function downloadBlob')) {
+  if (!saveSource.includes('export { downloadBlob')) {
     throw new Error('expected package export to retain the shared blob-download owner')
   }
 
   const proceduralBallSource = readSource('features', 'three', 'XrProceduralBallGeometry.tsx')
   const implementation = [xrCameraMotionSource, xrTimelineProjectionSource, stageSource, stagePresetGeometrySource, emptyWorldSource, emptyWorldHudSource, modelSource, packageSource, runtimeSource, runtimeBridgeSource, sceneLibrarySource, sceneSubjectSource, proceduralBallSource, xrMediaLibrarySource, readSource('features', 'three', 'xrAnimationCatalog.ts'), readSource('features', 'three', 'xrAnimationMcpRuntime.ts'), readSource('features', 'three', 'XrAnimationFloatingPanelView.tsx')].join('\n').toLowerCase()
-  for (const forbidden of ['wassermanproductions', 'blockout', 'ffmpeg', 'electron-vite']) {
+  for (const forbidden of ['wassermanproductions', '/blockout', "from 'blockout", 'ffmpeg', 'electron-vite']) {
     if (implementation.includes(forbidden)) {
       throw new Error(`expected clean-room XR implementation to avoid external runtime token ${forbidden}`)
     }

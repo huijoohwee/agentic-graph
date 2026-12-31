@@ -23,7 +23,8 @@ export function testHeavyFeatureSurfacesUseTargetedLazyLoadingGates() {
     throw new Error('expected App to gate PerformanceAutomationReadout behind the kgAutomationPerf query flag before importing it')
   }
 
-  const monacoTextEditorText = readFileSync(resolve(root, 'src', 'lib', 'monaco', 'MonacoTextEditor.impl.tsx'), 'utf8')
+  const monacoTextEditorText = ['MonacoTextEditor.impl.tsx', 'monacoLanguageContributions.ts']
+    .map(file => readFileSync(resolve(root, 'src', 'lib', 'monaco', file), 'utf8')).join('\n')
   if (!monacoTextEditorText.includes('ensureMonacoStyles')) {
     throw new Error('expected MonacoTextEditor to gate style loading via ensureMonacoStyles')
   }
@@ -332,7 +333,7 @@ export function testHeavyFeatureSurfacesUseTargetedLazyLoadingGates() {
   }
 
   const canvasViewportGeospatialOverlayText = readFileSync(resolve(root, 'src', 'components', 'CanvasViewportGeospatialOverlay.tsx'), 'utf8')
-  if (!canvasViewportGeospatialOverlayText.includes("import { buildGeospatialOverlayGraphData } from '@/features/geospatial/geospatialOverlayGraphData'")) {
+  if (!/import \{[^}]*\bbuildGeospatialOverlayGraphData\b[^}]*\} from '@\/features\/geospatial\/geospatialOverlayGraphData'/.test(canvasViewportGeospatialOverlayText)) {
     throw new Error('expected CanvasViewportGeospatialOverlay to own geospatial overlay graph derivation after the split')
   }
   if (!canvasViewportGeospatialOverlayText.includes('buildGrabMapsPoiRichMediaPreviewPayload({')) {
@@ -1055,14 +1056,9 @@ export function testHeavyFeatureSurfacesUseTargetedLazyLoadingGates() {
   if (!viteConfigText.includes("nodeRequire.resolve('maplibre-gl/dist/maplibre-gl.mjs')")) {
     throw new Error('expected published MapLibre ESM to preserve initialized typed arrays across app class-field transforms')
   }
-  if (!viteConfigText.includes("if (moduleId.includes('/node_modules/three/examples/')) return 'three-examples'")) {
-    throw new Error('expected vite config to split three examples into a separate coarse lazy chunk')
-  }
-  if (!viteConfigText.includes("if (moduleId.includes('/node_modules/@react-three/fiber/')) return 'three-fiber'")) {
-    throw new Error('expected vite config to split react-three-fiber from three core')
-  }
-  if (!viteConfigText.includes("if (moduleId.includes('/node_modules/three/')) return 'three-core'")) {
-    throw new Error('expected vite config to keep three internals isolated in one coarse chunk')
+  // Hand-made three.js chunks were dropped for cold XR startup; only the WebGPU renderer is split by rule.
+  if (!viteConfigText.includes('const gpuChunk = webGpuManualChunk(moduleId); if (gpuChunk) return gpuChunk')) {
+    throw new Error('expected vite config to split the WebGPU renderer through its shared chunk rule')
   }
   if (
     viteConfigText.includes("return 'three-math'") ||

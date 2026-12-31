@@ -68,6 +68,7 @@ import { selectBoundXrActor } from '@/features/three/xrSelectedActorBinding'
 import { buildXrMotionReferenceTimelineCode } from '@/features/three/xrMotionReferenceTimeline'
 import { applyXrConstrainedCastActionPath } from '@/features/three/xrConstrainedCastMarkRuntime'
 import { testXrAnimationFrameTransport } from './timelineTransportEditModeStore.test'
+import { completeSourceFilesBootstrap } from '@/features/source-files/sourceFilesBootstrapReadiness'
 
 function readSource(...parts: string[]): string {
   return readFileSync(resolve(process.cwd(), 'src', ...parts), 'utf8')
@@ -231,6 +232,8 @@ export function testXrAnimationRuntimeIsNativeInvocableAndExportable() {
       throw new Error('expected keyboard taps and frame-timed holds to provide bounded, normalized selected-mark choreography without shortcut modifiers')
     }
 
+    // XR controls act only once Source Files has finished loading.
+    completeSourceFilesBootstrap()
     useGraphStore.setState({ graphData, markdownDocumentName: 'Shared object.md', markdownDocumentText: '# Shared object' })
     hydrateXrMotionReferenceRuntime({
       sceneKey: 'shared-object-selection-keyboard',
@@ -341,13 +344,13 @@ export function testXrAnimationRuntimeIsNativeInvocableAndExportable() {
     }
 
     const panelSource = readSource('features', 'three', 'XrAnimationFloatingPanelView.tsx')
-    const timelineSource = readSource('features', 'three', 'XrCameraMotionSection.tsx')
+    const timelineSource = readSource('features', 'three', 'XrCameraMotionSection.tsx') + readSource('features', 'three', 'XrTimelineSceneStageControls.tsx')
     + readSource('features', 'three', 'XrTimelineSceneStageControls.tsx')
     const retimeSource = readSource('features', 'three', 'CameraMotionMarkRetime.tsx')
     const inspectorSource = readSource('features', 'three', 'XrChoreographyInspector.tsx')
     const choreographyControlsSource = readSource('features', 'three', 'XrChoreographyMarkControls.tsx')
     const animationMcpSource = readSource('features', 'three', 'xrAnimationMcpRuntime.ts')
-    const agentReadyContractSource = readSource('features', 'agent-ready', 'agentic-graph-agent-ready-tool-contract.mjs')
+    const agentReadyContractSource = readSource('features', 'agent-ready', 'agentic-graph-agent-ready-tool-contract.mjs') + readSource('features', 'agent-ready', 'xrAgentReadySchemas.mjs')
     const animationWebMcpSource = readSource('features', 'agent-ready', 'xrAnimationWebMcpTools.ts')
     const toolbarSource = readSource('features', 'toolbar', 'FloatingPanelViewTabs.tsx')
     const xrPanelRoutingSource = readSource('lib', 'toolbar', 'FloatingPanelXrSceneViews.tsx')

@@ -24,11 +24,6 @@ const findButtonByAriaLabel = (root: ParentNode, label: string): HTMLButtonEleme
   return null
 }
 
-const findButtonByText = (root: ParentNode, text: string): HTMLButtonElement | null => {
-  const buttons = Array.from(root.querySelectorAll('button')) as HTMLButtonElement[]
-  return buttons.find(btn => String(btn.textContent || '').trim() === text) || null
-}
-
 export async function testMarkdownWorkspaceExplorerCrudActionsCreateAndDeleteFile() {
   const { dom, restore: restoreDom } = initJsdomHarness()
   const doc = dom.window.document
@@ -86,7 +81,7 @@ export async function testMarkdownWorkspaceExplorerCrudActionsCreateAndDeleteFil
     let newFileBtn: HTMLButtonElement | null = null
     for (let i = 0; i < 40; i += 1) {
       await tick()
-      newFileBtn = findButtonByText(container, 'New file')
+      newFileBtn = findButtonByAriaLabel(doc.body, 'New file')
       if (newFileBtn) break
     }
     if (!newFileBtn) throw new Error('New file context menu item not found')
@@ -139,7 +134,7 @@ export async function testMarkdownWorkspaceExplorerCrudActionsCreateAndDeleteFil
     let clearBtn: HTMLButtonElement | null = null
     for (let i = 0; i < 40; i += 1) {
       await tick()
-      clearBtn = findButtonByText(container, 'Clear')
+      clearBtn = findButtonByAriaLabel(doc.body, 'Clear')
       if (clearBtn) break
     }
     if (!clearBtn) throw new Error('Clear context menu item not found')
@@ -161,12 +156,24 @@ export async function testMarkdownWorkspaceExplorerCrudActionsCreateAndDeleteFil
     let deleteBtn: HTMLButtonElement | null = null
     for (let i = 0; i < 40; i += 1) {
       await tick()
-      deleteBtn = findButtonByText(container, 'Delete')
+      deleteBtn = findButtonByAriaLabel(doc.body, 'Delete')
       if (deleteBtn) break
     }
     if (!deleteBtn) throw new Error('Delete context menu item not found')
     await React.act(async () => {
       deleteBtn.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
+      await tick()
+    })
+
+    // Deleting now asks in a lazily loaded dialog before removing the file.
+    let confirmDeleteBtn: HTMLButtonElement | undefined
+    for (let i = 0; i < 80 && !confirmDeleteBtn; i += 1) {
+      await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 25)) })
+      confirmDeleteBtn = (Array.from(doc.body.querySelectorAll('button')) as HTMLButtonElement[]).find(btn => String(btn.textContent || '').trim() === 'Remove from browser workspace')
+    }
+    if (!confirmDeleteBtn) throw new Error('Delete confirmation button not found')
+    await React.act(async () => {
+      confirmDeleteBtn.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }))
       await tick()
     })
 

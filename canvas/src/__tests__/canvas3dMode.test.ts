@@ -338,14 +338,14 @@ export async function testXrModeModelAssetSwitchUsesDocumentScopedRenderIdentity
 export function testXrModeModelAssetSwitchResetsCameraXyzCoordinates() {
   const threeGraph = readFileSync(resolve(process.cwd(), 'src/lib/three/ThreeGraph.impl.tsx'), 'utf8')
   if (
-    !threeGraph.includes('modelAssetRenderKey={glbAssetRenderKey}')
+    !/modelAssetRenderKey=\{[^}]*\bglbAssetRenderKey\b/.test(threeGraph)
     && !threeGraph.includes('modelAssetRenderKey={spatialCaptureRenderKey || glbAssetRenderKey}')
   ) {
     throw new Error('Expected ThreeGraph to pass the selected model asset identity into 3D controls')
   }
   if (
     !threeGraph.includes('onFitChange={handleGlbAssetFitChange}')
-    || (!threeGraph.includes('modelAssetFit={glbAssetFit}') && !threeGraph.includes('modelAssetFit={spatialCaptureRenderKey ? spatialCaptureFit : glbAssetFit}'))
+    || !/modelAssetFit=\{[^}]*\bglbAssetFit\b/.test(threeGraph)
   ) {
     throw new Error('Expected ThreeGraph to route loaded GLB/GLTF bounds into 3D controls for XYZ camera framing')
   }

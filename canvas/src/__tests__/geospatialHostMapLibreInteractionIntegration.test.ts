@@ -97,12 +97,13 @@ export const testGeoDirectoryAndCanvasSelectionShareSourceFeature = () => {
   if (!activationText.includes("('canvas')")
     || !activationText.includes('selectGraphNode(nodeId)')
     || !activationText.includes('emitGraphMapFeatureSelected({ sourceFeatureId, graphFeatureId })')
-    || !hostText.includes('activateGraphMapFeature(first)')) {
+    || !hostText.includes('activateGraphFeature: activateGraphMapFeature')
+    || !activationText.includes('if (first) activateMapFeature(first')) {
     throw new Error('Expected map marker selection to activate the source feature and keep the Geo directory on shared selection')
   }
   if (!activationText.includes('pickNearestPointFeature(')
     || !nearestFeatureText.includes('GRAPH_POINT_PICK_RADIUS_PX = 24')
-    || !hostText.includes('map.on(\'click\', onClick)')) {
+    || !activationText.includes('map.on(\'click\', onClick)')) {
     throw new Error('Expected point clicks missed by layer hit-testing to resolve against the nearest active graph feature')
   }
   if (!basemapText.includes('!isCoarseRegionFeature(f)')) {
@@ -117,7 +118,7 @@ export const testGeoDirectoryAndCanvasSelectionShareSourceFeature = () => {
     throw new Error('Expected the selected source feature to be visibly highlighted on the shared MapLibre map')
   }
   const affordanceText = readUtf8(path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'features', 'geospatial', 'graphFeatureAffordances.ts'))
-  if (!hostText.includes('bindGraphFeatureAffordances({')
+  if (!activationText.includes('bindGraphFeatureAffordances({')
     || !affordanceText.includes("doc.createElement('button')")
     || !affordanceText.includes("surface.setAttribute('role', 'group')")
     || !affordanceText.includes("button.setAttribute('aria-pressed'")
@@ -242,7 +243,8 @@ export const testGeospatialHostGraphNodeClickCyclesOverlappingFeaturesWithoutHov
     throw new Error('Expected GeospatialHost click picking to use click-cycle feature resolution instead of first-hit only')
   }
   const activation = readUtf8(path.resolve(process.cwd(), '..', 'gympgrph', 'src', 'features', 'geospatial', 'graphFeatureInteraction.ts'))
-  if (!text.includes('activateGraphMapFeature(first)')
+  if (!text.includes('activateGraphFeature: activateGraphMapFeature')
+    || !activation.includes('if (first) activateMapFeature(first')
     || !activation.includes('selectGraphNode(nodeId)')
     || !activation.includes('emitGraphMapFeatureSelected({ sourceFeatureId, graphFeatureId })')
     || !activation.includes('if (detail) onPoiClick(detail)')) {
