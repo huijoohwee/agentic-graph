@@ -35,7 +35,7 @@ test('local depth adapter remains same-origin, bounded, and disposable', async (
     env: { backends: { onnx: { wasm } } },
     pipeline: async (_task, model, options) => {
       assert.equal(model, XR_V2_DEPTH_MODEL_ROOT)
-      assert.deepEqual(options, { local_files_only: true, dtype: 'q4f16' })
+      assert.deepEqual(options, { local_files_only: true, dtype: 'q4f16', session_options: { graphOptimizationLevel: 'extended' } })
       const pipeline = Object.assign(async () => ({
         depth: { data: new Uint8Array([0, 255]), width: 2, height: 1, channels: 1 },
       }), { dispose: () => { disposeCount += 1 } })
@@ -52,10 +52,39 @@ test('local depth adapter remains same-origin, bounded, and disposable', async (
     frame: { width: 2, height: 1, data: new Uint8ClampedArray(8) },
   })
   assert.deepEqual([...estimate.depth.values], [0, 1])
-  assert.equal(wasm.wasmPaths, XR_V2_TRANSFORMERS_WASM_ROOT)
+  assert.deepEqual(wasm.wasmPaths, {
+    mjs: `${XR_V2_TRANSFORMERS_WASM_ROOT}ort-wasm-simd-threaded.mjs`,
+    wasm: `${XR_V2_TRANSFORMERS_WASM_ROOT}ort-wasm-simd-threaded.wasm`,
+  })
   assert.equal(loadCount, 1)
   await adapter.dispose()
   assert.equal(disposeCount, 1)
+})
+
+test('local models are allowed only while the depth model loads, also when that load fails', async () => {
+  for (const failure of [null, new Error('model file missing')]) {
+    const env = { allowLocalModels: false, localModelPath: '/models/' }, during: unknown[] = []
+    const module = {
+      RawImage: class {},
+      env,
+      pipeline: async (_task: string, model: string, options: unknown) => {
+        during.push({ ...env }, model, options)
+        if (failure) throw failure
+        return async () => ({})
+      },
+    } as unknown as XrV2TransformersModule
+    const adapter = createXrV2LocalDepthInferenceAdapter({ loadTransformers: async () => module })
+    if (failure) await assert.rejects(adapter.prepare(), failure)
+    else await adapter.prepare()
+    assert.deepEqual(during, [
+      // Another model that loads now finds nothing at this path, so it still uses its own source.
+      { allowLocalModels: true, localModelPath: 'blob:' },
+      '/xr-v2/models/depth-anything-v2-small/',
+      { local_files_only: true, dtype: 'q4f16', session_options: { graphOptimizationLevel: 'extended' } },
+    ])
+    assert.deepEqual(env, { allowLocalModels: false, localModelPath: '/models/' })
+    await adapter.dispose()
+  }
 })
 
 test('pinned invocation registry exposes only closed zero-cost local/read entries', () => {

@@ -26,6 +26,7 @@ import {
   readXrV2SourceUpstream,
   resolveXrV2SourceAheadGitArgs,
 } from './lib/xr-v2-source-checkout-traversal.mjs'
+import { assertRealDepthEstimate } from './lib/xr-v2-depth-estimate-check.mjs'
 
 const baseUrl = String(process.env.AG_XR_V2_SMOKE_BASE_URL || 'http://localhost:4193').replace(/\/+$/u, '')
 const smokePath = '/__smoke__/xr-v2-runtime'
@@ -491,6 +492,10 @@ async function main() {
 
     await page.close()
     page = null
+    await context.close()
+    // Last and in its own context, so loading a model cannot slow the timed steps above.
+    context = await browser.newContext()
+    await assertRealDepthEstimate(context, baseUrl)
     await context.close()
     context = null
     await browser.close()
