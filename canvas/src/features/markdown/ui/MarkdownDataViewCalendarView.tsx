@@ -40,11 +40,11 @@ export function MarkdownDataViewCalendarView(props: MarkdownDataViewCalendarView
     columnTypesById={props.config.columnTypesById} />,
   [props.canMutate, props.config.columnTypesById, props.config.visibleColumnIds, props.onNewRecord, props.onUpdateCell, props.view])
 
-  return <div style={calendarStyle}>
+  return <section style={calendarStyle}>
     <CalendarView view={props.view} config={config} columnTypesById={props.config.columnTypesById}
       canMutate={props.canMutate} onChangeConfig={onChangeConfig} onNewRecord={props.onNewRecord}
       renderRecordDetail={renderRecordDetail} actionClassName={actionClassName} inputClassName={inputClassName} />
-  </div>
+  </section>
 }
 
 export default MarkdownDataViewCalendarView

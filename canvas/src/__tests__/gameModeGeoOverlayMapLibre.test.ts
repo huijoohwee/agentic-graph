@@ -20,9 +20,9 @@ import {
   GAME_MODE_GEO_OVERLAY_LAYER_IDS,
   GAME_MODE_GEO_OVERLAY_SOURCE_ID,
   type GameModeGeoOverlaySnapshot,
-} from '../../../gympgrph/src/gameModeGeoOverlayMapLibre.js'
-import { regionalPoiProfileBounds } from '../../../gympgrph/src/regionalPoiMapLibreProjection.js'
-import type { CityGeoOverlaySnapshot } from '../../../gympgrph/src/cityGeoOverlay.js'
+} from 'gympgrph/testkit/gameModeGeoOverlayMapLibre'
+import { regionalPoiProfileBounds } from 'gympgrph/testkit/regionalPoiMapLibre'
+import type { CityGeoOverlaySnapshot } from 'gympgrph/testkit/cityGeoOverlay'
 
 test('terminal Game Mode returns WASD to map navigation while live missions keep actor movement', () => {
   assert.equal(gameModeNeedsMapKeyboardFallback({ active: false, phase: 'lost' }), false)

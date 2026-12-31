@@ -4,7 +4,7 @@ import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { isRasterImageSource } from '@/lib/ocr/ocrSource'
 import type { OcrEngineKind, OcrProgress, OcrResult } from '@/lib/ocr/ocrTypes'
 
-const ACTION_CLASS = 'inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+const ACTION_CLASS = 'inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50'
 
 export const MarkdownImageOcr = (args: {
   children: React.ReactElement
@@ -72,7 +72,7 @@ export const MarkdownImageOcr = (args: {
       {args.children}
       <button
         type="button"
-        className={`absolute left-1 top-1 z-20 inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium shadow-sm ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}
+        className={`absolute left-1 top-1 z-20 inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-medium shadow-[var(--kg-shadow-raised)] ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}
         title="Extract text locally"
         aria-label="Extract text from image"
         onClick={event => {
@@ -86,7 +86,7 @@ export const MarkdownImageOcr = (args: {
       </button>
       {open ? (
         <span
-          className={`absolute left-0 top-full z-50 mt-2 block w-[min(38rem,85vw)] rounded-lg border p-3 text-left shadow-xl ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}
+          className={`absolute left-0 top-full z-50 mt-2 block w-[min(38rem,85vw)] rounded-lg border p-3 text-left shadow-[var(--kg-shadow-overlay)] ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}
           onClick={event => event.stopPropagation()}
         >
           <span className="mb-2 flex items-center justify-between gap-3">
@@ -111,11 +111,11 @@ export const MarkdownImageOcr = (args: {
               </button>
             ) : null}
           </span>
-          <span className="mb-3 block text-[11px] leading-relaxed opacity-75">
+          <span className="mb-3 block text-xs leading-relaxed opacity-75">
             Default OCR runs in this browser. First use downloads the pinned OCR engine and English data; image bytes are not sent to an OCR service. Layout OCR uses an optional loopback PaddleOCR sidecar.
           </span>
           {progress ? (
-            <span className="mb-3 block text-[11px]" role="status">
+            <span className="mb-3 block text-xs" role="status">
               <span className="mb-1 block">{progress.status}</span>
               <span className="block h-1 overflow-hidden rounded bg-black/10 dark:bg-white/10">
                 <span className="block h-full bg-current transition-[width]" style={{ width: `${Math.round((progress.progress || 0) * 100)}%` }} />
@@ -125,7 +125,7 @@ export const MarkdownImageOcr = (args: {
           {error ? <span className="mb-3 block rounded border border-red-500/40 p-2 text-xs text-red-600 dark:text-red-400" role="alert">{error}</span> : null}
           {result ? (
             <span className="grid gap-2">
-              <span className="flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-75">
+              <span className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-75">
                 <span data-ocr-engine={result.engine}>{result.engine === 'browser' ? 'Browser OCR' : 'Layout OCR'} · {(result.durationMs / 1000).toFixed(1)}s</span>
                 <span className="flex gap-2">
                   <button type="button" className={ACTION_CLASS} onClick={() => void copy()}><Copy className="h-3.5 w-3.5" aria-hidden="true" />Copy Markdown</button>

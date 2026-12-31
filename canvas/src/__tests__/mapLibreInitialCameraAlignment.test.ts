@@ -4,7 +4,7 @@ import { createMapLibreInitialCameraAlignment } from 'gympgrph/testkit/features/
 import {
   readGeospatialPresentationCameraOwner,
 } from 'gympgrph/testkit/features/geospatial/geospatialPresentationCameraOwner'
-import { resolveGeospatialPresentationCameraOwner } from '../../../gympgrph/src/features/geospatial/geospatialPresentationCameraOwner.js'
+import { resolveGeospatialPresentationCameraOwner } from 'gympgrph/testkit/features/geospatial/geospatialPresentationCameraOwner'
 import { readSingaporeCanvasCameraPolicy } from 'gympgrph/testkit/features/geospatial/singaporeMapPolicy'
 import { createCityGeoOverlayMapLibreController } from 'gympgrph/testkit/cityGeoOverlayMapLibreController'
 import {

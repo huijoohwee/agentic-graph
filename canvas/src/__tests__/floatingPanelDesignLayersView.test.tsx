@@ -225,13 +225,7 @@ export async function testFloatingPanelInteractionViewIsRemovedAfterSkillsComman
       />,
     { tasks: 10 })
 
-    const shellBodies = Array.from(
-      dom.window.document.querySelectorAll(`[aria-label="${UI_LABELS.floatingPanel}"]`),
-    ) as HTMLElement[]
-    const shellBody = shellBodies.find((el): el is HTMLElement =>
-      String(el.getAttribute('class') || '').includes('mt-1'),
-    )
-    if (!(shellBody instanceof dom.window.HTMLElement)) {
+    if (!dom.window.document.querySelector(`section[aria-label="${UI_LABELS.floatingPanel}"]`)) {
       throw new Error('expected floating panel shell body')
     }
     const nav = dom.window.document.querySelector('nav[aria-label="Floating panel views"]')

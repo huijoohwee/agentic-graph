@@ -157,13 +157,13 @@ export function useResetWorkspaceProjectOnPathChange(path: string | null) {
 export function WorkspaceProjectDocumentSurface({ project, showMissionDashboard, children }: {
   project: Selection | null; showMissionDashboard: boolean; children: React.ReactNode
 }) {
-  if (project) return <div className="min-w-0 min-h-0 flex-1 overflow-auto">
+  if (project) return <section className="min-w-0 min-h-0 flex-1 overflow-auto">
     <React.Suspense fallback={<p role="status">Loading workspace project…</p>}>
       <WorkspaceProjectPanel key={project.path} projectId={project.projectId} filePath={project.filePath} />
     </React.Suspense>
-  </div>
-  if (showMissionDashboard) return <div className="relative min-w-0 min-h-0 flex-1" aria-label="Agent Mission Manifest Dashboard">
+  </section>
+  if (showMissionDashboard) return <section className="relative min-w-0 min-h-0 flex-1" aria-label="Agent Mission Manifest Dashboard">
     <React.Suspense fallback={<p role="status">Loading mission dashboard…</p>}><DashboardSurface missionDocument /></React.Suspense>
-  </div>
-  return <div className="flex min-w-0 min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+  </section>
+  return <section className="flex min-w-0 min-h-0 flex-1 flex-col overflow-hidden">{children}</section>
 }
