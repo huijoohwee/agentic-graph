@@ -3,7 +3,7 @@ import { buildNodeMediaProperties } from '@/lib/canvas/graph-elements/mediaPrope
 import { extractHtmlAttr, extractScriptEmbedAnchorHref } from 'grph-shared/markdown/mediaHtml'
 import { buildBilibiliEmbedUrl, buildTwitterEmbedUrl, buildVimeoEmbedUrl, buildYouTubeEmbedUrl } from 'grph-shared/rich-media/providers'
 
-export { slugify } from 'grph-shared/markdown/slugify'
+export { headingAnchorId, slugify } from 'grph-shared/markdown/slugify'
 
 export const resolveUrl = (baseUrl: string | undefined, value: string): string => {
   const raw = String(value || '').trim()

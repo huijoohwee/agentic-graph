@@ -1,3 +1,4 @@
+import { encodeMarkdownHref } from 'grph-shared/markdown/wikiLinks'
 import { restoreInlineMediaEditTokensInPlace } from './markdownBlockContainerCore.inlineMediaEditHtml'
 
 export const readFastInlineMarkdownDraft = (
@@ -70,7 +71,7 @@ export const readFastInlineMarkdownDraft = (
       const href = String(element.getAttribute('href') || '').trim()
       if (!href) return serializeChildren(element)
       const label = serializeChildren(element)
-      if (label === href && /^https?:/i.test(href)) return href
+      if (label && /^https?:/i.test(href) && encodeMarkdownHref(label) === href) return label
       return label == null ? null : `[${label}](${href})`
     }
     if (tag === 'div' || tag === 'p' || tag === 'section') {

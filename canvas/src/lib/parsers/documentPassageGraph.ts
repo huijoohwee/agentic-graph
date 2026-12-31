@@ -1,6 +1,6 @@
 import type { GraphData, GraphEdge, GraphNode, JSONValue } from '@/lib/graph/types'
 import { parseMarkdownBlocks, parseMarkdownFrontmatter, splitMarkdownLines } from '@/lib/markdown'
-import { extractMarkdownInlineRefs, slugify } from '@/features/parsers/markdownJsonLdUtils'
+import { extractMarkdownInlineRefs, headingAnchorId } from '@/features/parsers/markdownJsonLdUtils'
 import { hashText } from '@/features/parsers/hash'
 import { normalizeEntityKey, segmentWordsWithOffsets, textSegmentationPolicy } from '@/lib/graph/textAnalysis/utils'
 import { KEYWORD_FUNCTION_WORDS } from '@/features/semantic-mode/keywordStopwords'
@@ -80,7 +80,7 @@ export function deriveDocumentPassageGraph(input: PassageGraphInput, control?: {
     if (section) addEdge(section, id, 'contains')
     if (passages.length > 1) addEdge(passages[passages.length - 2]!.id, id, 'next')
     if (block.kind === 'heading') {
-      const anchor = slugify(block.text)
+      const anchor = headingAnchorId(block.text)
       anchors.set(anchor, [...(anchors.get(anchor) ?? []), id])
       headings.push({ id, level: block.level })
     }

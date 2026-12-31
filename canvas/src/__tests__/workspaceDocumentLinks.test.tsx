@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { restoreWikiLinkSource } from 'grph-shared/markdown/wikiLinks'
+import { restoreMarkdownLinkSource } from 'grph-shared/markdown/wikiLinks'
 import { buildDocDeepLinkIntentKey, pushLocalDocHistoryEntry, setLocalDocDeepLinkPath } from '@/features/canvas/canvasDocDeepLink'
 import { computeWorkspaceBacklinks } from '@/features/markdown-explorer/backlinks'
 import { buildWorkspaceDocumentLinkIndex, findMarkdownAnchorLine, resolveWorkspaceDocumentLink, type WorkspaceDocumentLink } from '@/features/markdown-explorer/documentLinks'
@@ -68,9 +68,9 @@ export function testWorkspaceBacklinksMatchWhatTheViewerOpens() {
 export function testMarkdownLinkSourceSurvivesSerialization() {
   const source = 'See [[Page]], [[Page|name]], [[Page#Big Title|here]], [[#Local]] and [[Page#^b1]].'
   const rendered = 'New [Page](#md-wiki:Page), [name](#md-wiki:Page), [here](#md-wiki:Page~big-title), [Local](#local) and [^b1](#md-wiki:Page~%5Eb1).'
-  assert.equal(restoreWikiLinkSource(rendered, source), source.replace('See', 'New'))
-  assert.equal(restoreWikiLinkSource('[renamed](#md-wiki:Page~big-title)', source), '[[Page#big-title|renamed]]')
-  assert.equal(restoreWikiLinkSource('[Local](#local)', '[Local](#local) [[#Local]]'), '[Local](#local)', 'an authored Markdown link stays one')
+  assert.equal(restoreMarkdownLinkSource(rendered, source), source.replace('See', 'New'))
+  assert.equal(restoreMarkdownLinkSource('[renamed](#md-wiki:Page~big-title)', source), '[[Page#big-title|renamed]]')
+  assert.equal(restoreMarkdownLinkSource('[Local](#local)', '[Local](#local) [[#Local]]'), '[Local](#local)', 'an authored Markdown link stays one')
   for (const text of ['[[Page#Big Title]]', '[x](./page.md#deep)', 'https://example.com/a#b']) assert.equal(normalizeInvocationTokenSpacing(text), text)
   assert.equal(normalizeInvocationTokenSpacing('open#storyboard [[A#b]]'), 'open #storyboard [[A#b]]')
 }

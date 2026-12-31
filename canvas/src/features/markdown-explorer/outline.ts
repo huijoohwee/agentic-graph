@@ -1,5 +1,5 @@
 import type { WorkspaceOutlineItem } from '@/features/workspace-fs/types'
-import { slugify } from 'grph-shared/markdown/slugify'
+import { headingAnchorId } from 'grph-shared/markdown/slugify'
 
 export function computeMarkdownOutline(text: string): WorkspaceOutlineItem[] {
   const lines = String(text ?? '').split(/\r?\n/)
@@ -36,7 +36,7 @@ export function computeMarkdownOutline(text: string): WorkspaceOutlineItem[] {
     if (!m) continue
     const level = m[1].length
     const text = m[2]
-    const slug = slugify(text) || `h${level}`
+    const slug = headingAnchorId(text) || `h${level}`
     out.push({ id: allocateUniqueHeadingId(slug), text, level, line: i + 1 })
   }
   return out

@@ -3,7 +3,7 @@ import { splitSlides } from '@/features/markdown/ui/markdownPreviewSlides'
 import { parseMermaidConfigFromFrontmatter } from '@/features/panels/views/preview-panel/ui/mermaidConfig'
 import { useMarkdownPreviewTokens } from '@/features/markdown/ui/useMarkdownPreviewTokens'
 import type { TokenWithLines } from '@/features/markdown/ui/markdownPreviewLex'
-import { slugify } from 'grph-shared/markdown/slugify'
+import { headingAnchorId } from 'grph-shared/markdown/slugify'
 import { reorderMarkdownHeadings } from '@/features/markdown/ui/markdownSectionUtils'
 import { insertMarkdownLineAfter, replaceMarkdownLineRange } from 'grph-shared/markdown/lineEditing'
 import { splitMarkdownLines } from '@/lib/markdown'
@@ -331,7 +331,7 @@ export function useMarkdownSectionLogic(props: UseMarkdownSectionLogicProps) {
         if (t.type !== 'heading') return false
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const h = t as any
-        const tid = h.id || slugify(h.text || '')
+        const tid = h.id || headingAnchorId(h.text || '')
         return tid === id
       })
 

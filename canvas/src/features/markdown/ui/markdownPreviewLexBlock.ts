@@ -22,7 +22,7 @@ import {
 import {
   buildInlineTokensWithText,
 } from './markdownPreviewLexInline'
-import { slugify } from 'grph-shared/markdown/slugify'
+import { headingAnchorId } from 'grph-shared/markdown/slugify'
 
 const maybeExtractTrailingBlockId = (tokens: Token[], paragraphText: string): { tokens: Token[]; text: string } => {
   if (!tokens.length) return { tokens, text: paragraphText }
@@ -154,7 +154,7 @@ export const buildBlockTokens = (mdTokens: MdToken[], lineOffset: number, srcLin
       const { startLine, endLine } = mapLines(t, lineOffset)
       const raw = buildRawLinePlaceholder(t)
       const explicitId = String(getAttr(t, 'id') || '').trim()
-      const slugBase = explicitId || slugify(text || '') || `h${depth}`
+      const slugBase = explicitId || headingAnchorId(text || '') || `h${depth}`
       const id = allocateUniqueHeadingId(slugBase)
       const h: TokensHeading = {
         type: 'heading',

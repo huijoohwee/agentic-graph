@@ -1,18 +1,11 @@
 import type React from 'react'
+import { parseMarkdownSectionHref } from 'grph-shared/markdown/wikiLinks'
 import type { MarkdownDocumentLinks } from '@/features/markdown-explorer/documentLinksContext'
-import { computeViewerScrollTopForElement, readViewerScrollPaddingTopPx } from '@/features/markdown-workspace/markdownScrollUtils'
+import { scrollViewerToElement } from '@/features/markdown-workspace/markdownScrollUtils'
 
 export const DOCUMENT_LINK_ATTR = 'data-kg-document-link'
 /** The href as authored; `href` holds the browser-resolvable projection of it. */
 export const SOURCE_HREF_ATTR = 'data-kg-source-href'
-
-export const decodeHash = (href: string): string => {
-  try {
-    return decodeURIComponent(href.slice(1))
-  } catch {
-    return href.slice(1)
-  }
-}
 
 /** Serialized edits must carry the authored destination, never the rendered one. */
 export function restoreSourceHrefsInPlace(root: HTMLElement): void {
@@ -25,14 +18,7 @@ export function restoreSourceHrefsInPlace(root: HTMLElement): void {
 function scrollToSection(viewer: HTMLElement, id: string): boolean {
   const section = Array.from(viewer.querySelectorAll<HTMLElement>('[id]')).find(el => el.id === id)
   if (!section) return false
-  const top = computeViewerScrollTopForElement({
-    viewerTopPx: viewer.getBoundingClientRect().top,
-    viewerScrollTopPx: viewer.scrollTop,
-    elementTopPx: section.getBoundingClientRect().top,
-    scrollPaddingTopPx: readViewerScrollPaddingTopPx(viewer),
-  })
-  if (typeof viewer.scrollTo === 'function') viewer.scrollTo({ top, behavior: 'smooth' })
-  else viewer.scrollTop = top
+  scrollViewerToElement(viewer, section)
   return true
 }
 
@@ -47,7 +33,7 @@ export function followMarkdownDocumentLink(event: React.MouseEvent<HTMLElement>,
   const href = anchor.getAttribute('href') || ''
   const link = links?.resolve(anchor.getAttribute(SOURCE_HREF_ATTR) || href)
   if (link) links?.open(link)
-  else if (!scrollToSection(event.currentTarget, decodeHash(href))) return false
+  else if (!scrollToSection(event.currentTarget, parseMarkdownSectionHref(href))) return false
   event.preventDefault()
   event.stopPropagation()
   return true
