@@ -201,7 +201,7 @@ export const useMarkdownBlockContainerDraftCommit = (args: {
   editStartLine: number
   editEndLine: number
   initialText: string
-  editorPresentation: 'markdown' | 'html'
+  editorPresentation: 'markdown' | 'html' | 'source'
   htmlRenderMode: 'inline' | 'block'
   normalizeRenderedBlockHtmlForEditor: (renderedHtml: string) => string
   editDefaultLinePrefix?: string
@@ -392,7 +392,8 @@ export const useMarkdownBlockContainerDraftCommit = (args: {
       html: `<section>${htmlForMarkdownConversion}</section>`,
       ...HTML_TO_MARKDOWN_UNIFIED_DEFAULTS,
     })
-    if (!result.ok) return ''
+    // A failed or empty conversion must never overwrite the block with nothing.
+    if (!result.ok || (!String(result.markdown || '').trim() && String(workingRoot.textContent || '').trim())) return null
     return restoreMarkdownLinkSource(String(result.markdown || ''), args.initialPresentTextRef.current)
       .replace(/KGUNDERLINETOKEN\s*(\d+)\s*KG/g, (_, idx: string) => preservedUnderlines[Number(idx)] || '')
       .replace(/KGHIGHLIGHTTOKEN\s*(\d+)\s*KG/g, (_, idx: string) => preservedHighlights[Number(idx)] || '')
@@ -411,6 +412,7 @@ export const useMarkdownBlockContainerDraftCommit = (args: {
     return String(args.draftRef.current || '')
   }, [args.draftRef, args.editorPresentation, args.editorRef, args.lastSerializedEditorHtmlRef])
   const emitHtmlDraftTextChangeFromEditorDom = React.useCallback(() => {
+    if (args.editorPresentation === 'source' && args.editorRef.current) emitDraftTextChange(args.draftRef.current = readPlainTextFromRoot(args.editorRef.current))
     if (args.editorPresentation !== 'html') return
     const root = args.editorRef.current
     if (!root) return
@@ -435,7 +437,7 @@ export const useMarkdownBlockContainerDraftCommit = (args: {
       }
     })
     pendingHtmlDraftSerializationRef.current = trackedPendingSerialization
-  }, [args.editorPresentation, args.editSessionIdRef, args.draftRef, args.editorRef, args.lastSerializedEditorHtmlRef, emitDraftTextChange, serializeHtmlRootToDraft])
+  }, [args.editorPresentation, args.editSessionIdRef, args.draftRef, args.editorRef, args.lastSerializedEditorHtmlRef, emitDraftTextChange, readPlainTextFromRoot, serializeHtmlRootToDraft])
 
   const readCurrentMarkdownDraft = React.useCallback(async (): Promise<string> => {
     if (args.editorPresentation !== 'html') return String(args.draftRef.current || '')
@@ -536,14 +538,15 @@ export const useMarkdownBlockContainerDraftCommit = (args: {
       args.setSessionEditLineRange(null)
       return
     }
-    const draft = getDraft()
-    if (draft === args.initialText) {
+    // Source editing projects its draft into the document while typing, as rich editing does.
+    const draft = getDraft(), liveProjected = args.editorPresentation === 'source'
+    if (draft === (liveProjected ? args.initialPresentTextRef.current : args.initialText)) {
       args.setEditing(false)
       args.setSessionEditLineRange(null)
       return
     }
     const replacementLines = buildReplacementLinesFromDraft(normalizeInvocationTokenSpacing(draft))
-    if (areReplacementLinesNoop({ sourceLines: args.sourceLines, startLine: args.editStartLine, endLine: args.editEndLine, replacementLines })) {
+    if (!liveProjected && areReplacementLinesNoop({ sourceLines: args.sourceLines, startLine: args.editStartLine, endLine: args.editEndLine, replacementLines })) {
       args.setEditing(false)
       args.setSessionEditLineRange(null)
       return

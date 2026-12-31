@@ -84,23 +84,20 @@ export async function testMarkdownWorkspaceViewerInlineSelectionToolbarHtmlActio
     action: async ({ dom, doc, toolbar }) => {
       const trigger = toolbar.querySelector('button[aria-label="Highlight"]') as HTMLElement | null
       if (!trigger) throw new Error('expected highlight trigger')
-      await pressToolbarControl(dom, trigger, 2)
-      const button = doc.querySelector('menu[aria-label="Highlight menu"] button') as HTMLButtonElement | null
-      if (!button) throw new Error('expected default highlight button')
-      await pressToolbarControl(dom, button)
+      await pressToolbarControl(dom, trigger)
     },
   })
 
   await runViewerToolbarActionCase({
     activeText: ['Viewer sync line one', '', 'Viewer sync line two'].join('\n'),
     expectedMarkdownSnippet: '`#EF4444:Viewer`',
-    expectedEditorHtmlSnippet: 'data-kg-sigil-color="#EF4444"',
+    expectedEditorHtmlSnippet: 'data-kg-sigil-color="#ef4444"',
     action: async ({ dom, doc, toolbar }) => {
-      const trigger = toolbar.querySelector('button[aria-label="Text color"]') as HTMLElement | null
+      const trigger = toolbar.querySelector('button[title="Color Palette"]') as HTMLElement | null
       if (!trigger) throw new Error('expected text color trigger')
       await pressToolbarControl(dom, trigger, 2)
-      const button = doc.querySelector('menu[aria-label="Text color menu"] button') as HTMLButtonElement | null
-      if (!button) throw new Error('expected text color button')
+      const button = Array.from(doc.querySelectorAll('section[aria-label="Color Palette"] button')).find(candidate => /ef4444/i.test(candidate.getAttribute('aria-label') || '')) as HTMLButtonElement | undefined
+      if (!button) throw new Error(`expected text color button in ${doc.querySelector('section[aria-label="Color Palette"]')?.innerHTML.slice(-600)}`)
       await pressToolbarControl(dom, button)
     },
   })
@@ -137,7 +134,7 @@ export async function testMarkdownWorkspaceViewerInlineSelectionToolbarHtmlActio
       const trigger = toolbar.querySelector('button[aria-label="More"]') as HTMLElement | null
       if (!trigger) throw new Error('expected more trigger')
       await pressToolbarControl(dom, trigger, 2)
-      const buttons = Array.from(doc.querySelectorAll('menu[aria-label="More actions"] button')) as HTMLButtonElement[]
+      const buttons = Array.from(doc.querySelectorAll('menu[aria-label="More menu"] button')) as HTMLButtonElement[]
       const checklistButton = buttons.find(candidate => String(candidate.textContent || '').trim() === 'Checklist') || null
       if (!checklistButton) throw new Error('expected checklist button')
       await pressToolbarControl(dom, checklistButton)
