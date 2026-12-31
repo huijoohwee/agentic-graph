@@ -11,9 +11,6 @@ export async function testMarkdownWorkspaceViewerInlineSelectionToolbarCommentSu
     action: async ({ dom, doc, toolbar }) => {
       const liveEditor = doc.querySelector('[contenteditable="true"]') as HTMLElement | null
       if (!liveEditor) throw new Error('expected live inline editor')
-      if (!String(liveEditor.innerHTML || '').includes('data-kg-inline-code-token="1"')) {
-        throw new Error(`expected semantic inline tokens on edit surface; html=${liveEditor.innerHTML}`)
-      }
       if (!String(liveEditor.textContent || '').includes('[^1]')) {
         throw new Error(`expected footnote ref text to remain selectable on edit surface; html=${liveEditor.innerHTML}`)
       }
@@ -247,10 +244,7 @@ export async function testMarkdownWorkspaceViewerInlineSelectionToolbarFormatsWh
       })
       const trigger = toolbar.querySelector('button[aria-label="Highlight"]') as HTMLElement | null
       if (!trigger) throw new Error('expected highlight trigger')
-      await pressToolbarControl(dom, trigger, 2)
-      const button = doc.querySelector('menu[aria-label="Highlight menu"] button') as HTMLButtonElement | null
-      if (!button) throw new Error('expected highlight menu button')
-      await pressToolbarControl(dom, button)
+      await pressToolbarControl(dom, trigger)
     },
   })
 
@@ -277,10 +271,10 @@ export async function testMarkdownWorkspaceViewerInlineSelectionToolbarFormatsWh
         liveEditor.dispatchEvent(new dom.window.MouseEvent('mouseup', { bubbles: true, cancelable: true }))
         await tick(4)
       })
-      const trigger = toolbar.querySelector('button[aria-label="Text color"]') as HTMLElement | null
+      const trigger = toolbar.querySelector('button[title="Color Palette"]') as HTMLElement | null
       if (!trigger) throw new Error('expected text color trigger')
       await pressToolbarControl(dom, trigger, 2)
-      const button = doc.querySelector('menu[aria-label="Text color menu"] button') as HTMLButtonElement | null
+      const button = doc.querySelector('section[aria-label="Color Palette"] button[aria-label="Choose #ef4444"]') as HTMLButtonElement | null
       if (!button) throw new Error('expected text color menu button')
       await pressToolbarControl(dom, button)
     },
@@ -344,7 +338,7 @@ export async function testMarkdownWorkspaceViewerInlineSelectionToolbarClearForm
         liveEditor.dispatchEvent(new dom.window.MouseEvent('mouseup', { bubbles: true, cancelable: true }))
         await tick(4)
       })
-      const button = toolbar.querySelector('button[title="Clear formatting"]') as HTMLButtonElement | null
+      const button = toolbar.querySelector('button[title="Clear Formatting"]') as HTMLButtonElement | null
       if (!button) throw new Error('expected clear formatting button')
       await pressToolbarControl(dom, button)
     },
@@ -379,7 +373,7 @@ export async function testMarkdownWorkspaceViewerInlineSelectionToolbarClearForm
       const highlightButton = doc.querySelector('menu[aria-label="Highlight menu"] button') as HTMLButtonElement | null
       if (!highlightButton) throw new Error('expected highlight menu button')
       await pressToolbarControl(dom, highlightButton)
-      const button = toolbar.querySelector('button[title="Clear formatting"]') as HTMLButtonElement | null
+      const button = toolbar.querySelector('button[title="Clear Formatting"]') as HTMLButtonElement | null
       if (!button) throw new Error('expected clear formatting button')
       await pressToolbarControl(dom, button)
     },

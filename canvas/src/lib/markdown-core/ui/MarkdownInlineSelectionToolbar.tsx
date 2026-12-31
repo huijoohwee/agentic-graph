@@ -6,6 +6,8 @@ import { MarkdownSelectionActionMenuItems } from './MarkdownSelectionActionMenuI
 import type { MarkdownInlineSelectionActions } from './markdownInlineSelectionActions'
 import { ProvenanceDirectionIcon } from '@/lib/storyboardWidget/ProvenanceDirectionIcon'
 
+const HIGHLIGHT_COLORS = [['yellow', '#FEF08A'], ['green', '#BBF7D0'], ['blue', '#BFDBFE'], ['pink', '#FBCFE8']] as const
+
 export const MarkdownInlineSelectionToolbar = (props: {
   show: boolean
   anchorRef: React.RefObject<HTMLSpanElement | null>
@@ -61,10 +63,12 @@ export const MarkdownInlineSelectionToolbar = (props: {
   return <AnchorOverlay anchorRef={props.anchorRef} open onClose={()=>{}} align="top-center" autoFocus={false} allowOverflowVisible>
     <menu className="agentic-markdown-toolbar agentic-toolbar" ref={props.toolbarRef} aria-label="Inline selection toolbar" data-kg-inline-selection-toolbar="1">
       <MarkdownToolbar onCommand={run} onInteractionStart={begin} onInteractionEnd={props.onToolbarInteractionEnd} />
-      <button ref={moreRef} type="button" className="agentic-toolbar-item" aria-label="More" title="More" aria-haspopup="menu" aria-expanded={moreOpen} onPointerDown={event=>{event.preventDefault();begin()}} onClick={()=>setMoreOpen(value=>!value)}>More</button>{moreOpen && <AnchorOverlay anchorRef={moreRef} open onClose={()=>setMoreOpen(false)} align="bottom-right" autoFocus={false}><menu className={props.toolbarMenuClassName} aria-label="More menu">
+      <button ref={moreRef} type="button" className="agentic-toolbar-item" aria-label="More" title="More" aria-haspopup="menu" aria-expanded={moreOpen} onPointerDown={event=>{event.preventDefault();begin()}} onClick={()=>setMoreOpen(value=>!value)}>More</button>{moreOpen && <AnchorOverlay anchorRef={moreRef} open onClose={()=>setMoreOpen(false)} align="bottom-right" autoFocus={false} allowOverflowVisible><menu className={props.toolbarMenuClassName} aria-label="More menu">
         {props.selectionActions && <MarkdownSelectionActionMenuItems actions={props.selectionActions}
           buttonClassName={props.toolbarMenuButtonClassName} disabledButtonClassName={props.floatingMenuButtonDisabledClassName}
           dividerClassName={props.toolbarMenuDividerClassName} onRunAction={productAction} />}
+        {HIGHLIGHT_COLORS.map(([name, color]) => <li key={color}><button type="button" onClick={event=>productAction(event,()=>props.applyHighlightColor(color))}>
+          <span aria-hidden="true" className="mr-2 inline-block h-3 w-3 rounded-sm border align-middle" style={{ backgroundColor: color }} />Highlight {name}</button></li>)}
         <li><button type="button" onClick={event=>productAction(event,()=>props.applyTurnInto('code'))}>Code block</button></li>
         {(['left','center','right','justify'] as const).map(align=><li key={align}><button type="button" onClick={event=>productAction(event,()=>props.applyAlign(align))}>{align}</button></li>)}
         <li><button type="button" onClick={event=>productAction(event,props.applyChecklist)}>Checklist</button></li>

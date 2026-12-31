@@ -20,7 +20,7 @@ import {
 } from './markdownBlockContainerCore.interaction'
 
 export const useMarkdownBlockContainerMarkdownFormatting = (args: {
-  editorPresentation: 'markdown' | 'html'
+  editorPresentation: 'markdown' | 'html' | 'source'
   editable: boolean
   editStartLine: number
   editEndLine: number

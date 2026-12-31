@@ -482,8 +482,9 @@ async function runViewerInlineCommitPreviewFormattingCase(args: {
         summary.click()
         await tick(2)
       })
-      const menuButtons = Array.from(doc.querySelectorAll(`menu[aria-label="${args.actionMenuLabel}"] button`)) as HTMLButtonElement[]
-      const button = menuButtons.find(candidate => String(candidate.textContent || '').trim() === String(args.actionButtonText || '').trim()) || null
+      const menuButtons = Array.from(doc.querySelectorAll(`menu[aria-label="${args.actionMenuLabel}"] button, section[aria-label="${args.actionMenuLabel}"] button`)) as HTMLButtonElement[]
+      const wanted = String(args.actionButtonText || '').trim()
+      const button = menuButtons.find(candidate => String(candidate.textContent || '').trim() === wanted || candidate.getAttribute('aria-label') === wanted) || null
       if (!button) throw new Error(`expected ${args.actionButtonText} button`)
       await act(async () => {
         button.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, cancelable: true }))
@@ -544,8 +545,6 @@ export async function testMarkdownWorkspaceViewerHighlightCommitKeepsRenderedPre
     activeText: 'Viewer edit line one',
     activeDocumentKey: '/viewer-edit-highlight-commit-test.md',
     actionTitle: 'Highlight',
-    actionMenuLabel: 'Highlight menu',
-    actionButtonText: 'Default (==)',
     expectedEditorHtmlSnippet: 'data-kg-default-highlight="1"',
     expectedSelector: 'mark',
     expectedText: 'Viewer',
@@ -557,10 +556,10 @@ export async function testMarkdownWorkspaceViewerTextColorCommitKeepsRenderedPre
   await runViewerInlineCommitPreviewFormattingCase({
     activeText: 'Viewer edit line one',
     activeDocumentKey: '/viewer-edit-text-color-commit-test.md',
-    actionTitle: 'Text color',
-    actionMenuLabel: 'Text color menu',
-    actionButtonText: 'Red',
-    expectedEditorHtmlSnippet: 'data-kg-sigil-color="#EF4444"',
+    actionTitle: 'Color Palette',
+    actionMenuLabel: 'Color Palette',
+    actionButtonText: 'Choose #ef4444',
+    expectedEditorHtmlSnippet: 'data-kg-sigil-color="#ef4444"',
     expectedSelector: '[data-kg-sigil="1"]',
     expectedText: 'Viewer',
     unexpectedLiteralText: '#EF4444:Viewer',

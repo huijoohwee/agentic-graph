@@ -16,7 +16,7 @@ export const useMarkdownBlockContainerHostEditing = (args: {
   lastNonCollapsedDomRangeRef: React.MutableRefObject<Range | null>
   toolbarInteractingRef: React.MutableRefObject<boolean>
   getSelectionOffsets: () => { startOffset: number; endOffset: number } | null
-  editorPresentation: 'markdown' | 'html'
+  editorPresentation: 'markdown' | 'html' | 'source'
   linkPopover: { show: boolean; leftPx: number; topPx: number; href: string }
   setLinkPopover: React.Dispatch<React.SetStateAction<{ show: boolean; leftPx: number; topPx: number; href: string }>>
   editorRef: React.RefObject<HTMLElement | null>
