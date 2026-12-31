@@ -1,5 +1,4 @@
 import type { CorpusSourceUnit } from '@/features/queryable-corpus/corpusGraph'
-import type { StrybldrImageObjects } from '@/features/strybldr/strybldrLocalVision'
 import type { StrybldrElement } from '@/features/strybldr/strybldrTypes'
 
 export type ImportedImageChoice = Readonly<{
@@ -24,18 +23,14 @@ export function selectImportedImageChoice(input: { sourceUnit: CorpusSourceUnit;
   for (const listener of listeners) listener()
 }
 
-/** The next storyboard starts from these objects. One that was already created keeps its cards and edits. */
-export async function findObjectsInImportedImage(signal: AbortSignal): Promise<StrybldrImageObjects> {
-  const selected = choice
-  if (!selected) throw new Error('Select an imported image first.')
-  const { findStrybldrImageObjects } = await import('@/features/strybldr/strybldrLocalVision')
-  const found = await findStrybldrImageObjects({ sourceUrl: selected.mediaUrl, sourceUnitId: selected.sourceUnit.id, signal })
-  signal.throwIfAborted()
-  if (found.elements.length && choice?.sourceUnit === selected.sourceUnit) {
-    choice = Object.freeze({ ...choice, objects: found.elements, storyboardPath: null })
-    for (const listener of listeners) listener()
-  }
-  return found
+/**
+ * The next storyboard starts from these objects. One that was already created keeps its cards and edits.
+ * Detection stays with the panel, because chat shares this module and must not bundle the model library.
+ */
+export function setImportedImageObjects(sourceUnit: CorpusSourceUnit, objects: readonly StrybldrElement[]): void {
+  if (choice?.sourceUnit !== sourceUnit) return
+  choice = Object.freeze({ ...choice, objects, storyboardPath: null })
+  for (const listener of listeners) listener()
 }
 
 /** The storyboard is created only after the user chooses that next step. */

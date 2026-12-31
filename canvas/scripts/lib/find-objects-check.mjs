@@ -69,11 +69,10 @@ export async function assertFindObjects(context, baseUrl) {
     canvas.height = 240
     canvas.getContext('2d').fillRect(40, 40, 120, 160)
     const mediaUrl = URL.createObjectURL(await new Promise(resolve => canvas.toBlob(resolve)))
-    const choices = await import('/src/features/immersive-media/importedImageChoiceRuntime.ts')
-    choices.selectImportedImageChoice({ sourceUnit: { id: 'check' }, mediaUrl })
-    const { poseError } = await choices.findObjectsInImportedImage(AbortSignal.timeout(60_000))
+    const { findStrybldrImageObjects } = await import('/src/features/strybldr/strybldrLocalVision.ts')
+    const { elements, poseError } = await findStrybldrImageObjects({ sourceUrl: mediaUrl, sourceUnitId: 'check', signal: AbortSignal.timeout(60_000) })
     return { poseError, policyActive: await fetchRefused(mediaUrl),
-      objects: choices.readImportedImageChoice().objects.map(({ label, sourceBox }) => [label, Math.round(sourceBox.xmin * 100), Math.round(sourceBox.ymax * 100)]) }
+      objects: elements.map(({ label, sourceBox }) => [label, Math.round(sourceBox.xmin * 100), Math.round(sourceBox.ymax * 100)]) }
   })
   assert.equal(result.policyActive, true, 'the security policy was not applied')
   assert.deepEqual(result.objects, [['person', 30, 90], ['chair', 10, 90]])

@@ -1,5 +1,5 @@
 import React from 'react'
-import { findObjectsInImportedImage, type ImportedImageChoice } from './importedImageChoiceRuntime'
+import { setImportedImageObjects, type ImportedImageChoice } from './importedImageChoiceRuntime'
 
 const FIND_OBJECTS_TIMEOUT_MS = 180_000
 const button = 'App-toolbar__btn min-h-11'
@@ -16,8 +16,11 @@ export default function ImportedImageObjects({ choice }: { choice: ImportedImage
     setJob(next)
     setStatus('Finding objects… The first time can take a minute while the model downloads.')
     try {
-      const { elements, poseError } = await findObjectsInImportedImage(AbortSignal.any([next.signal, AbortSignal.timeout(FIND_OBJECTS_TIMEOUT_MS)]))
-      if (next.signal.aborted) return
+      const { findStrybldrImageObjects } = await import('@/features/strybldr/strybldrLocalVision')
+      const { elements, poseError } = await findStrybldrImageObjects({ sourceUrl: choice.mediaUrl, sourceUnitId: choice.sourceUnit.id,
+        signal: AbortSignal.any([next.signal, AbortSignal.timeout(FIND_OBJECTS_TIMEOUT_MS)]) })
+      next.signal.throwIfAborted()
+      if (elements.length) setImportedImageObjects(choice.sourceUnit, elements)
       setStatus(!elements.length ? 'No objects found in this image.'
         : `${elements.length} found. Create a storyboard to make a card for each.${poseError ? ` Posture is unavailable: ${poseError}` : ''}`)
     } catch (error) {
