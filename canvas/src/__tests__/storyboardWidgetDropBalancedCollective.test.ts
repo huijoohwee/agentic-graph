@@ -1,3 +1,4 @@
+import { readStoryboardWidgetRuntimeSceneSource } from '@/tests/lib/storyboardWidgetRuntimeSource'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -61,11 +62,10 @@ export function testStoryboardWidgetDropRestoresCameraWithoutRebalancingCollecti
 }
 
 export function testFrontmatterGrowthPreservesExistingCollective() {
-  const runtimePath = resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'runtime', 'useStoryboardWidgetRuntimeScene.ts')
   const collisionPath = resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'runtime', 'useStoryboardWidgetOverlayCollision.ts')
   const projectionPath = resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'useStoryboardCardOverlayProjection2d.ts')
   const placementsPath = resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'storyboardCardPlacements2d.ts')
-  const runtimeText = readFileSync(runtimePath, 'utf8')
+  const runtimeText = readStoryboardWidgetRuntimeSceneSource()
   const collisionText = readFileSync(collisionPath, 'utf8')
   const projectionText = readFileSync(projectionPath, 'utf8')
   const placementsText = readFileSync(placementsPath, 'utf8')

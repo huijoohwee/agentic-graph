@@ -21,7 +21,7 @@ export function testInlineCardEditingStaysSharedAcrossSurfaces() {
   const commandMenus = readUtf8('../lib/cards/CardInlineTextCommandMenus.tsx')
   const commandMenuItems = readUtf8('../lib/command-menu/inlineCommandMenuItems.ts')
   const blockInlineMenus = readUtf8('../lib/markdown-core/ui/markdownBlockContainerCore.inlineMenusOverlay.tsx')
-  const commandCatalog = readUtf8('../lib/command-menu/inlineCommandMenuCatalog.ts')
+  const commandCatalog = readUtf8('../lib/command-menu/inlineCommandMenuCatalog.ts') + readUtf8('../lib/command-menu/inlineMediaCommandCandidates.ts')
   const storyboardModel = readUtf8('../components/StoryboardCanvas/storyboardModel.ts')
 
   for (const snippet of [
