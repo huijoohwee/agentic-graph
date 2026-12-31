@@ -302,7 +302,7 @@ sequenceDiagram
 **Shared token vocabulary (mode-independent)**: the app uses a generic signal extraction layer to derive consistent tokens from Markdown across modes: `[NAV]`, `[CTA]`, `[LINK]`, `[PRICE]`, `[TIME]`.
 - **Iframe implementation**:
   - HTML/JSON always render via sandboxed iframe `srcdoc`.
-  - HTML source is fetched via `/__webpage_proxy` (remote or local in-repo path), or read from stored website-import artifacts when available.
+  - HTML source is fetched via `/__webpage_proxy` (a web address, or a workspace path that it redirects to `/__codebase_asset`), or read from stored website-import artifacts when available.
 -  - For local in-repo webpages, assets resolve through `/__codebase_asset?path=...` plus optional `kgWebpageSiteRootRel` for root-relative URLs. Local HTML rewriting should target the codebase routes directly instead of relying on path-based baseHref behavior.
   - Script execution baseline is controlled by `webpageViewerScriptPolicy`, but effective per-page behavior is auto by default: shared rich-media + iframe heuristics decide when scripts are required for DOM export versus when they should be stripped.
 - **Iframe sandbox policy**: Use `sandbox="allow-scripts"` with `referrerPolicy="no-referrer"`; forbid top-level navigation. Also set a restrictive `allow` feature policy (no geolocation/camera/mic/payment/clipboard).

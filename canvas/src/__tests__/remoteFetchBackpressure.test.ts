@@ -45,7 +45,7 @@ async function runBackpressureScenario(action: 'request-close' | 'abort' | 'disc
   let settled = false
   let failure: unknown
   const wrote = new Promise<void>(resolve => res.once('wrote', resolve))
-  const handler = createRemoteFetchHandler({ repoRoot: process.cwd(), injectWebpageProxyHtml: options => options.html })
+  const handler = createRemoteFetchHandler()
   const task = Promise.resolve(handler(req as unknown as IncomingMessage, res as unknown as ServerResponse, () => {
     throw new Error('unexpected middleware fallthrough')
   })).then(() => { settled = true }, error => { failure = error; settled = true })
@@ -89,7 +89,7 @@ export async function testRemoteFetchUsesLargerBudgetForHtmlIframeProxy() {
     headers: { host: 'localhost', origin: 'http://localhost', accept: 'text/html,*/*;q=0.9' },
     socket: { remoteAddress: '127.0.0.1' },
   })
-  const handler = createRemoteFetchHandler({ repoRoot: process.cwd(), injectWebpageProxyHtml: options => options.html })
+  const handler = createRemoteFetchHandler()
   const originalFetch = globalThis.fetch
 
   const makeResponse = () => {
