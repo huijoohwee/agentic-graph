@@ -12,7 +12,7 @@ import { useMarkdownBlockContainerHtmlFormatting } from './markdownBlockContaine
 import { useMarkdownBlockContainerMarkdownFormatting } from './markdownBlockContainerCore.markdownFormatting'
 import { useMarkdownBlockContainerEditOpenCaretProbe, type MarkdownEditOpenSnapshot } from './markdownBlockContainerCore.editOpenCaretProbe'
 import { useMarkdownBlockContainerSelectionToolbarSync } from './markdownBlockContainerCore.selectionToolbarSync'
-import { useMarkdownBlockContainerEditInitialization } from './markdownBlockContainerCore.editInitialization'
+import { useMarkdownBlockContainerEditInitialization, useMarkdownBlockEditorPresentation } from './markdownBlockContainerCore.editInitialization'
 import { MarkdownBlockContainerEditSurfaceView } from './markdownBlockContainerCore.editSurfaceView'
 import { useMarkdownBlockContainerDraftCommit } from './markdownBlockContainerCore.draftCommit'
 import { useMarkdownBlockContainerRuntimeProbe } from './markdownBlockContainerCore.runtimeProbe'
@@ -166,7 +166,7 @@ export const MarkdownBlockContainer = React.forwardRef<HTMLElement, MarkdownBloc
     lastNonCollapsedDomRangeRef,
     liveSelectionSnapshotRef,
   } = useMarkdownBlockContainerSelectionState()
-  const editorPresentation = editPresentation === 'html' ? 'html' : 'markdown'
+  const editorPresentation = useMarkdownBlockEditorPresentation(editPresentation, editing, initialText)
   const htmlRenderMode = editHtmlRender === 'block' ? 'block' : 'inline'
   const normalizeRenderedBlockHtmlForEditor = React.useCallback((renderedHtml: string): string => {
     const raw = editListMode

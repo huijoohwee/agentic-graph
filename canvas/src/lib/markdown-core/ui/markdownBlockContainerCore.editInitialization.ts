@@ -1,5 +1,16 @@
 import React from 'react'
 import { useIsomorphicLayoutEffect } from '@/lib/react/useIsomorphicLayoutEffect'
+import { canEditRenderedMarkdown, showMarkdownSourceForEditing } from './markdownRenderedEditSafety'
+
+export type MarkdownEditorPresentation = 'markdown' | 'html' | 'source'
+
+// 'source' is a rendered block that must be edited as its Markdown. Decided while not editing and then
+// frozen, so typing cannot switch the mode under the caret.
+export const useMarkdownBlockEditorPresentation = (editPresentation: string | undefined, editing: boolean, source: string): MarkdownEditorPresentation => {
+  const presentation = React.useRef<MarkdownEditorPresentation | null>(null)
+  if (!editing || presentation.current === null) presentation.current = editPresentation !== 'html' ? 'markdown' : canEditRenderedMarkdown(source) ? 'html' : 'source'
+  return presentation.current
+}
 
 export const useMarkdownBlockContainerEditInitialization = (args: {
   editing: boolean
@@ -11,7 +22,7 @@ export const useMarkdownBlockContainerEditInitialization = (args: {
   editTrimEmptyBlockEdges: boolean
   editListMode?: 'ordered' | 'unordered'
   editSigilRenderMode: 'styled' | 'plain'
-  editorPresentation: 'markdown' | 'html'
+  editorPresentation: MarkdownEditorPresentation
   htmlRenderMode: 'inline' | 'block'
   placeCaretFromClientPoint: () => void
   runSelectionSyncBurst: (fn: () => void) => void
@@ -40,6 +51,8 @@ export const useMarkdownBlockContainerEditInitialization = (args: {
     args.initialPresentTextRef.current=text;args.draftRef.current=text;args.editDirtyRef.current=false
     const root=args.editorRef.current
     if(!root)return
+    // Source editing reads the draft from the DOM. See showMarkdownSourceForEditing for why this one case rewrites it.
+    if(args.editorPresentation==='source')showMarkdownSourceForEditing(root,text)
     // The shared Viewer host is already rendered. Activation only captures its baseline.
     args.initialEditorHtmlRef.current=root.innerHTML;args.lastSerializedEditorHtmlRef.current=root.innerHTML
     queueMicrotask(()=>{
