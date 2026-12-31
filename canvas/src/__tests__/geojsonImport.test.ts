@@ -20,8 +20,11 @@ const assertSingaporeAreaCredit = () => {
 const assertSingaporeRailImports = () => {
   const text = readGeo('sg/rail.geojson')
   const { data } = parseGraph('stations.geojson', text)
-  assert.equal(data.nodes.length, 184)
-  assert.equal(data.edges.length, 213)
+  // Both counts come from Geo's own files, so a newer LTA edition needs no change here.
+  assert.equal(data.nodes.length, JSON.parse(readGeo('sg/rail-manifest.json')).review.stopCount)
+  const { routes } = JSON.parse(text).transit as { routes: { id: string; stops: string[] }[] }
+  const segments = new Set(routes.flatMap(route => route.stops.slice(1).map((to, i) => [route.id, route.stops[i], to].join('|'))))
+  assert.equal(data.edges.length, segments.size)
   assert.equal((data.metadata?.transitAttribution as { source?: string }).source, 'LTA MRT Station Exit')
   const labels = new Map(data.nodes.map(node => [node.id, node.label]))
   const eastWest = data.edges.filter(edge => edge.label === 'East-West Line')
