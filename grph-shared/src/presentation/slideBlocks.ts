@@ -30,6 +30,16 @@ const isPipeRow = (line: string): boolean => /^\s*\|.*\|\s*$/.test(line)
 export const paragraphText = (paragraph: SlideParagraph): string =>
   `${paragraph.marker === 'bullet' ? '• ' : paragraph.marker === 'number' ? `${paragraph.ordinal ?? 1}. ` : ''}${inlineText(paragraph.runs)}`
 
+const readListItem = (entry: RegExpExecArray): Omit<SlideParagraph, 'runs' | 'step'> => ({
+  marker: entry[3] ? 'number' : 'bullet', level: Math.min(4, Math.floor(entry[1]!.replace(/\t/g, '  ').length / 2)), ...(entry[3] ? { ordinal: Number(entry[3]) } : {}),
+})
+
+/** Read the text of one placed box: every line is a paragraph with its list marker and inline styles, and nothing is a title, visual or step. */
+export const readSlideParagraphs = (text: string): SlideParagraph[] => splitLines(text).filter(line => line.trim()).map(line => {
+  const entry = LIST_ITEM.exec(line.replace(/^(\s*)•\s+/, '$1- '))
+  return { runs: inline(entry ? entry[4]! : line.trim()), marker: '', level: 0, step: 0, ...(entry ? readListItem(entry) : {}) }
+})
+
 /** Turn one slide's visible Markdown into titled, stepped content that every output can place. */
 export const parseSlideContent = (text: string, options: { definitions?: Record<string, string>; steps?: boolean } = {}): SlideContent => {
   const definitions = options.definitions ?? {}, stepsOn = options.steps ?? true
@@ -183,7 +193,7 @@ export const parseSlideContent = (text: string, options: { definitions?: Record<
     if (entry) {
       flush()
       const task = /^\[([ xX])\]\s+(.*)$/.exec(entry[4]!)
-      buffer = { text: task ? `${task[1] === ' ' ? '☐' : '☑'} ${task[2]}` : entry[4]!, paragraph: { marker: entry[3] ? 'number' : 'bullet', level: Math.min(4, Math.floor(entry[1]!.replace(/\t/g, '  ').length / 2)), step, ...(entry[3] ? { ordinal: Number(entry[3]) } : {}) } }
+      buffer = { text: task ? `${task[1] === ' ' ? '☐' : '☑'} ${task[2]}` : entry[4]!, paragraph: { ...readListItem(entry), step } }
     } else if (buffer && buffer.paragraph.step === step) buffer.text += ` ${line.trim()}`
     else {
       flush()
