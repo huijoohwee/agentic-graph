@@ -1,8 +1,7 @@
 import { once } from 'node:events'
 import type { ServerResponse } from 'node:http'
-import path from 'node:path'
-import fs from 'node:fs/promises'
 import { WEBPAGE_HTML_SOURCE_MAX_BYTES } from './src/lib/websites/webpageHtmlPreviewBudget'
+import { fetchForProxy, isolateProxiedPage } from './viteProxyAccess'
 
 async function waitForResponseDrain(res: ServerResponse, signal: AbortSignal): Promise<void> {
   const waiting = new AbortController()
@@ -20,10 +19,7 @@ async function waitForResponseDrain(res: ServerResponse, signal: AbortSignal): P
   }
 }
 
-export function createRemoteFetchHandler({ repoRoot, injectWebpageProxyHtml }: {
-  repoRoot: string
-  injectWebpageProxyHtml: (options: { html: string; originalUrl: string; scriptPolicy?: string | null }) => string
-}): import('vite').Connect.NextHandleFunction {
+export function createRemoteFetchHandler(): import('vite').Connect.NextHandleFunction {
   return async (req, res, next) => {
     if (req.method === 'OPTIONS') {
       res.statusCode = 204
@@ -53,90 +49,16 @@ export function createRemoteFetchHandler({ repoRoot, injectWebpageProxyHtml }: {
       }
     })()
     const urlParam = parsedReq ? parsedReq.searchParams.get('url') : null
-    const scriptPolicyParam = parsedReq ? parsedReq.searchParams.get('agentic_os_script_policy') : null
     const rangeHeader = typeof req.headers.range === 'string' ? req.headers.range : ''
     const ifRangeHeader = typeof req.headers['if-range'] === 'string' ? req.headers['if-range'] : ''
 
-    if (!urlParam) {
+    if (!urlParam || !/^https?:\/\//i.test(urlParam)) {
       res.statusCode = 400
       res.setHeader('Content-Type', 'text/plain; charset=utf-8')
       res.end('Missing or invalid url parameter')
       return
     }
-
-    const isHttp = /^https?:\/\//i.test(urlParam)
-    let localFile: string | null = null
-
-    if (!isHttp) {
-      const candidates = [
-        path.resolve(repoRoot, '..', urlParam),
-        path.resolve(repoRoot, urlParam),
-      ]
-      for (const p of candidates) {
-        try {
-          const stat = await fs.stat(p)
-          if (stat.isFile()) {
-            localFile = p
-            break
-          }
-        } catch {
-          void 0
-        }
-      }
-      
-      if (!localFile) {
-        res.statusCode = 404
-        res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-        res.end('Not found')
-        return
-      }
-    }
-
-    if (localFile) {
-       try {
-         const ext = path.extname(localFile).toLowerCase()
-         if (ext === '.html' || ext === '.htm') {
-           const content = await fs.readFile(localFile, 'utf8')
-           const injected = injectWebpageProxyHtml({
-             html: content,
-             originalUrl: urlParam,
-             scriptPolicy: scriptPolicyParam,
-           })
-           res.statusCode = 200
-           res.setHeader('Content-Type', 'text/html; charset=utf-8')
-           res.setHeader('Cache-Control', 'no-store')
-           res.end(injected)
-           return
-         }
-
-         const content = await fs.readFile(localFile, 'utf8')
-         const contentType = (() => {
-           if (ext === '.geojson') return 'application/geo+json; charset=utf-8'
-           if (ext === '.json' || ext === '.jsonld') return 'application/json; charset=utf-8'
-           if (ext === '.md' || ext === '.markdown' || ext === '.mmd') return 'text/markdown; charset=utf-8'
-           if (ext === '.yaml' || ext === '.yml') return 'text/yaml; charset=utf-8'
-           if (ext === '.csv') return 'text/csv; charset=utf-8'
-           if (ext === '.svg') return 'image/svg+xml; charset=utf-8'
-           if (ext === '.txt') return 'text/plain; charset=utf-8'
-           return 'text/plain; charset=utf-8'
-         })()
-         res.statusCode = 200
-         res.setHeader('Content-Type', contentType)
-         res.setHeader('Cache-Control', 'no-store')
-         res.end(content)
-         return
-       } catch (err) {
-         res.statusCode = 500
-         res.end(String(err))
-         return
-       }
-    }
-
-    if (!isHttp) { // Should not happen given logic above
-       res.statusCode = 400
-       res.end('Invalid URL')
-       return
-    }
+    isolateProxiedPage(req, res)
 
     const upstreamHost = (() => {
       try {
@@ -223,9 +145,8 @@ export function createRemoteFetchHandler({ repoRoot, injectWebpageProxyHtml }: {
         timedOut = true
         ctrl.abort()
       }, timeoutMs)
-      const upstream = await fetch(urlParam, {
+      const upstream = await fetchForProxy(req, urlParam, {
         method: req.method,
-        redirect: 'follow',
         signal: ctrl.signal,
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',

@@ -1,6 +1,7 @@
 import { webGpuManualChunk } from './viteManualChunks'
 import { createPwaPrecacheAdmission } from './vitePwaPrecacheAdmission.mjs'
 import { createRemoteFetchHandler } from './viteRemoteFetch'
+import { fetchForProxy, isolateProxiedPage, knownHostDevPlugin } from './viteProxyAccess'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'; import tailwindcss from '@tailwindcss/vite'
 import { traeBadgePlugin } from 'vite-plugin-trae-solo-badge'
@@ -1418,7 +1419,7 @@ const remoteFetchProxyDevPlugin = {
         next()
         return
       }
-      createRemoteFetchHandler({ repoRoot, injectWebpageProxyHtml })(req, res, next)
+      createRemoteFetchHandler()(req, res, next)
     })
   },
   configurePreviewServer(server: import('vite').PreviewServer) {
@@ -1427,7 +1428,7 @@ const remoteFetchProxyDevPlugin = {
         next()
         return
       }
-      createRemoteFetchHandler({ repoRoot, injectWebpageProxyHtml })(req, res, next)
+      createRemoteFetchHandler()(req, res, next)
     })
   },
 }
@@ -4139,76 +4140,14 @@ function createWebpageProxyHandler(): import('vite').Connect.NextHandleFunction 
       res.end('Missing or invalid url parameter')
       return
     }
-
-    const isHttp = /^https?:\/\//i.test(urlParam)
-    let localFile: string | null = null
-
-    if (!isHttp) {
-      const roots = [path.resolve(repoRoot, '..'), path.resolve(repoRoot)]
-      for (const root of roots) {
-        const abs = path.resolve(root, urlParam)
-        const rootResolved = path.resolve(root)
-        if (!abs.startsWith(rootResolved + path.sep) && abs !== rootResolved) continue
-        try {
-          const stat = await fs.stat(abs)
-          if (stat.isFile()) {
-            localFile = abs
-            break
-          }
-        } catch {
-          void 0
-        }
-      }
-      
-      if (!localFile) {
-        res.statusCode = 404
-        res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-        res.end('Not found')
-        return
-      }
+    if (!/^https?:\/\//i.test(urlParam)) {
+      // A page stored in the workspace has its own route, which checks the path and is closed to other websites.
+      res.statusCode = 307
+      res.setHeader('Location', `/__codebase_asset?path=${encodeURIComponent(urlParam)}`)
+      res.end()
+      return
     }
-
-    if (localFile) {
-       try {
-         const content = await fs.readFile(localFile)
-         const ext = path.extname(localFile).toLowerCase()
-         const types: Record<string, string> = {
-            '.html': 'text/html',
-            '.css': 'text/css',
-            '.js': 'text/javascript',
-            '.mjs': 'text/javascript',
-            '.json': 'application/json',
-            '.png': 'image/png',
-            '.jpg': 'image/jpeg',
-            '.jpeg': 'image/jpeg',
-            '.gif': 'image/gif',
-            '.svg': 'image/svg+xml',
-            '.woff': 'font/woff',
-            '.woff2': 'font/woff2',
-            '.ttf': 'font/ttf',
-            '.eot': 'application/vnd.ms-fontobject',
-            '.otf': 'font/otf',
-            '.ico': 'image/x-icon',
-         }
-         const contentType = types[ext] || 'application/octet-stream'
-         res.statusCode = 200
-         res.setHeader('Content-Type', contentType)
-         res.setHeader('Cache-Control', 'no-store')
-         res.setHeader('Access-Control-Allow-Origin', '*')
-         res.end(content)
-         return
-       } catch (err) {
-         res.statusCode = 500
-         res.end(String(err))
-         return
-       }
-    }
-
-    if (!isHttp) {
-       res.statusCode = 400
-       res.end('Invalid URL')
-       return
-    }
+    isolateProxiedPage(req, res)
 
     let controller: AbortController | null = null
     let timeoutId: ReturnType<typeof setTimeout> | null = null
@@ -4259,9 +4198,8 @@ function createWebpageProxyHandler(): import('vite').Connect.NextHandleFunction 
         : 'en-US,en;q=0.9'
       const referer = shouldSpoofWeChat ? 'https://mp.weixin.qq.com/' : undefined
 
-      const upstream = await fetch(urlParam, {
+      const upstream = await fetchForProxy(req, urlParam, {
         method: req.method,
-        redirect: 'follow',
         signal: ctrl.signal,
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -4821,6 +4759,7 @@ function createWebpageAssetProxyHandler(): import('vite').Connect.NextHandleFunc
       res.end('Missing or invalid url parameter')
       return
     }
+    isolateProxiedPage(req, res)
 
     let controller: AbortController | null = null
     let timeoutId: ReturnType<typeof setTimeout> | null = null
@@ -4883,9 +4822,8 @@ function createWebpageAssetProxyHandler(): import('vite').Connect.NextHandleFunc
         return `${upstreamUrl.origin}/`
       })()
 
-      const upstream = await fetch(normalizedUrlParam, {
+      const upstream = await fetchForProxy(req, normalizedUrlParam, {
         method: req.method,
-        redirect: 'follow',
         signal: ctrl.signal,
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -5048,6 +4986,7 @@ function createWebpageAssetPathProxyHandler(): import('vite').Connect.NextHandle
       res.end('Missing or invalid origin')
       return
     }
+    isolateProxiedPage(req, res)
 
     const upstreamUrl = `${origin}${upstreamPath}${parsed.search || ''}`
     const upstreamHost = (() => {
@@ -5139,9 +5078,8 @@ function createWebpageAssetPathProxyHandler(): import('vite').Connect.NextHandle
         upstreamHeaders.Authorization = req.headers.authorization
       }
 
-      const upstream = await fetch(upstreamUrl, {
+      const upstream = await fetchForProxy(req, upstreamUrl, {
         method: methodRaw,
-        redirect: 'follow',
         signal: ctrl.signal,
         headers: upstreamHeaders,
         body: bodyBuf && bodyBuf.length ? (bodyBuf.buffer.slice(bodyBuf.byteOffset, bodyBuf.byteOffset + bodyBuf.byteLength) as ArrayBuffer) : undefined,
@@ -6314,7 +6252,7 @@ export default defineConfig(({ command, mode }) => {
       '@react-three/fiber', 'fflate', 'three/examples/jsm/loaders/GLTFLoader.js', 'three/src/renderers/webgpu/WebGPURenderer.js',
       'yjs', 'agentic-design-system/ktv', 'agentic-design-system/react/hover', 'agentic-design-system/hover', 'agentic-design-system/hover/text', 'agentic-design-system/dropdown', 'agentic-design-system/react/dropdown',
     ],
-    exclude: ['gympgrph', 'grph-shared', 'entities'],
+    exclude: ['gympgrph', 'grph-shared'],
     esbuildOptions: {
       sourcemap: false,
       plugins: [
@@ -6512,6 +6450,7 @@ export default defineConfig(({ command, mode }) => {
             autoTheme: true,
             autoThemeTarget: '#root',
           }),
+          knownHostDevPlugin,
           stripeCheckoutDevPlugin,
           createAgenticOsGrammarDevPlugin({ rootDir: repoRoot }), createProbeTreeMcpBridgePlugin({ repoRoot }), createExternalMcpBridgePlugin(), createAgentGraphBridgePlugin({ repoRoot }), createDurableRunBridgePlugin({ repoRoot }),
           markdownPipelineDevPlugin,

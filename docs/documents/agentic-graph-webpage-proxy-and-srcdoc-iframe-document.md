@@ -35,6 +35,18 @@ Unsupported historical view values such as `dom`, `raw`, `source`, and `preview`
 
 ## Endpoints (dev server middleware)
 
+### Requests from other websites
+
+The dev server runs on the developer's computer, so any website open in the browser can send it requests. `canvas/viteProxyAccess.ts` applies these rules to `/__fetch_remote`, `/__webpage_proxy`, `/__webpage_asset_proxy` and `/__webpage_asset_path`:
+
+- They accept web addresses only and never read a local file. `/__webpage_proxy` redirects a workspace path to `/__codebase_asset`, which checks the path and is closed to other websites.
+- A page other than the app can reach public addresses only, also after a redirect. The app itself can still open a page that runs on this computer.
+- A proxied page keeps the app's own address only when the app loads it. Otherwise it is sandboxed, so its scripts cannot call the app's file routes.
+- A request for an unknown host name is refused before any of these routes answers. To use another name, add it to `server.allowedHosts`.
+- The other routes under `/__` and `/agentic-os/` read and write files, start jobs or use the server's API keys. A page other than the app is refused. A sandboxed preview may still display a stored file as an image, video, sound or style sheet, and the MCP bridges keep their own same-site rule.
+
+Not covered: a proxied page that the app loads itself keeps the app's address, so its scripts can call these routes. The public-address check looks a host name up before the fetch looks it up again, so a name that changes its answer in between can still reach this computer.
+
 ### `GET /__webpage_proxy?url=...`
 
 - Fetches upstream HTML and **injects a same-origin compatibility layer**:
@@ -54,7 +66,7 @@ When `kgWebsiteImportId/kgWebsiteNodeId` are present, the HTML Viewer prefers st
 ### `GET /__webpage_asset_proxy?url=...`
 
 - Proxies assets (CSS/JS/images/fonts/media) as same-origin responses to improve fidelity.
-- Supports fetching remote URLs (bounded) or reading local files within the workspace.
+- Fetches remote URLs (bounded). It does not read local files.
 - Must be bounded (timeout/max-bytes) and not rely on streaming indefinite bodies.
 
 ### `GET /__codebase_file?path=...` / `GET /__codebase_asset?path=...`
