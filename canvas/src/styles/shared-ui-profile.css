@@ -1,4 +1,4 @@
-/* Generated from agentic-design-system@6d61a8b287bf6ab3b354a967bc7dbfc25d757bb9; profile sha256 75a71feaf1b8141f42d7b92357dbc5dbc950250ed156cb849ff6ef5a2efcc1f1. Do not edit. */
+/* Generated from agentic-design-system@03e73d0edc2bb2cdd054fbe8113645a39357a89a; profile sha256 742877b9fc946f52b36c1ca7a6863c9cd1fb6552c23293c383954bc0771bdb7c. Do not edit. */
 :where([data-agentic-typography]) {
   font: var(--agentic-font-size-body, 0.875rem)/var(--agentic-line-height-body, 1.25rem) var(--agentic-font-sans, -apple-system, BlinkMacSystemFont, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji);
 }
@@ -22,10 +22,12 @@
   --agentic-line-height-body: 1.25rem;
   --agentic-font-sans: -apple-system, BlinkMacSystemFont, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji;
   --agentic-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+  --agentic-heading-weight: 600;
   --agentic-ktv-columns: minmax(10.5rem,11rem) 2rem minmax(8.75rem,1fr);
   --agentic-ktv-columns-narrow: minmax(0,1fr) 2rem;
   --agentic-ktv-stack-breakpoint: 22.25rem;
   --agentic-panel-width: 26.25rem;
+  --agentic-ktv-panel-width: var(--agentic-panel-width);
   --agentic-panel-main-width: 80vw;
   --agentic-panel-main-width-mobile: 96vw;
   --agentic-panel-main-max-width: 75rem;
@@ -36,11 +38,13 @@
   --agentic-panel-gap: 0.75rem;
   --agentic-toolbar-overlay-layer: 6000;
   --agentic-toolbar-shadow: 0 1px 2px rgb(0 0 0 / .04);
+  --agentic-overlay-shadow: var(--agentic-base-shadow-overlay, var(--agentic-theme-shadow-overlay, 0 8px 24px rgb(0 0 0 / .12)));
   --agentic-panel-background: var(--agentic-theme-panel-bg, light-dark(oklch(100% 0 0), oklch(20% 0.012 260)));
   --agentic-panel-foreground: var(--agentic-theme-text-primary, light-dark(oklch(22% 0.018 260), oklch(94% 0.005 260)));
   --agentic-panel-border-color: var(--agentic-theme-border, light-dark(oklch(83% 0.012 260), oklch(36% 0.014 260)));
   --agentic-panel-border: var(--agentic-control-border-width) solid var(--agentic-panel-border-color);
   --agentic-panel-radius: 8px;
+  --agentic-floating-panel-radius: var(--agentic-panel-radius);
   --agentic-control-height: 28px;
   --agentic-control-height-touch: 48px;
   --agentic-control-padding-inline: 0.5rem;
@@ -93,8 +97,11 @@
   --agentic-theme-danger: light-dark(#b91c1c, #f87171);
   --agentic-theme-control-border: light-dark(#7888a2, #7f8fa8);
   --agentic-control-focus: var(--agentic-control-active-border-color);
+  --agentic-control-track: light-dark(#d8dee8, #334155);
+  --agentic-control-track-size: 0.5rem;
   --agentic-action-solid: light-dark(oklch(54.6% 0.245 262.881), #60a5fa);
   --agentic-on-action-solid: light-dark(#ffffff, #020617);
+  --agentic-action-solid-hover: light-dark(oklch(48.8% 0.243 264.376), #93c5fd);
   --agentic-intent-primary-text: light-dark(oklch(54.6% 0.245 262.881), oklch(70.7% 0.165 254.624));
   --agentic-intent-primary-bg: light-dark(oklch(97% 0.014 254.604), oklch(37.9% 0.146 265.522 / 0.2));
   --agentic-intent-primary-border: light-dark(oklch(62.3% 0.214 259.815), oklch(70.7% 0.165 254.624));
@@ -127,9 +134,7 @@
   --agentic-status-orange-border: light-dark(oklch(90.1% 0.076 70.697), oklch(55.3% 0.195 38.402));
   --agentic-floating-panel-layer: 4;
   --agentic-menu-layer: 2147483000;
-  --agentic-heading-weight: 600;
-  --agentic-ktv-panel-width: var(--agentic-panel-width);
-  --agentic-floating-panel-radius: var(--agentic-panel-radius);
+  --agentic-motion-busy-duration: 900ms;
 }
 .agentic-toggle-group {
   box-sizing: border-box; display: inline-flex; align-items: stretch;
@@ -160,7 +165,6 @@
   outline: var(--agentic-control-focus-width) solid var(--agentic-control-selected-foreground);
   outline-offset: var(--agentic-control-focus-offset);
 }
-/* A reference label and its target use the same slot. Line patterns also work without color. */
 [data-agentic-reference="1"] { --agentic-reference-color: var(--agentic-dashboard-primary); --agentic-reference-line: solid; }
 [data-agentic-reference="2"] { --agentic-reference-color: var(--agentic-dashboard-secondary); --agentic-reference-line: dashed; }
 [data-agentic-reference="3"] { --agentic-reference-color: var(--agentic-dashboard-success); --agentic-reference-line: dotted; }
@@ -199,7 +203,7 @@
   margin: 0; white-space: nowrap; font: inherit; cursor: pointer;
 }
 .agentic-checkbox-group > label:has(:disabled) { opacity: .5; cursor: not-allowed; }
-.agentic-checkbox-group > label > input[type="checkbox"] {
+.agentic-checkbox-group > label > input:is([type="checkbox"], [type="radio"]):not([role="switch"]) {
   flex: none; inline-size: var(--agentic-icon-size-default); block-size: var(--agentic-icon-size-default);
   min-inline-size: 0; min-block-size: 0; margin: 0; padding: 0; cursor: inherit;
 }
@@ -225,28 +229,33 @@
 .agentic-icon-padding { padding: var(--agentic-control-padding-block); }
 .agentic-icon-pill, .agentic-icon-badge { display: inline-flex; align-items: center; justify-content: center; gap: var(--agentic-control-padding-block); min-inline-size: 0; max-inline-size: 100%; box-sizing: border-box; min-block-size: var(--agentic-control-height); padding: 0 var(--agentic-control-padding-inline); border: var(--agentic-panel-control-border, var(--agentic-control-border)); border-radius: var(--agentic-control-radius); white-space: nowrap; }
 .agentic-icon-text, .agentic-icon-pill, .agentic-icon-badge { font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans); }
-/* One status, named in words. Color supports the word and never replaces it. */
 .agentic-status { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--agentic-control-padding-block); min-block-size: 24px; padding-inline: var(--agentic-control-padding-inline); border: var(--agentic-control-border-width) solid var(--agentic-intent-neutral-border); border-radius: var(--agentic-control-radius); color: var(--agentic-intent-neutral-text); background: var(--agentic-intent-neutral-bg); font: 500 var(--agentic-theme-text-xs, .75rem)/var(--agentic-theme-text-xs-line, 1rem) var(--agentic-font-sans); white-space: nowrap; }
 .agentic-status > .agentic-icon { inline-size: var(--agentic-icon-size-compact); block-size: var(--agentic-icon-size-compact); }
-.agentic-status[data-intent="primary"] { color: var(--agentic-intent-primary-text); background: var(--agentic-intent-primary-bg); border-color: var(--agentic-intent-primary-border); }
-.agentic-status[data-intent="success"] { color: var(--agentic-intent-success-text); background: var(--agentic-intent-success-bg); border-color: var(--agentic-intent-success-border); }
-.agentic-status[data-intent="info"] { color: var(--agentic-intent-info-text); background: var(--agentic-intent-info-bg); border-color: var(--agentic-intent-info-border); }
-.agentic-status[data-intent="example"] { color: var(--agentic-intent-example-text); background: var(--agentic-intent-example-bg); border-color: var(--agentic-intent-example-border); }
-.agentic-status[data-intent="warning"] { color: var(--agentic-intent-warning-text); background: var(--agentic-intent-warning-bg); border-color: var(--agentic-intent-warning-border); }
-.agentic-status[data-intent="danger"] { color: var(--agentic-intent-danger-text); background: var(--agentic-intent-danger-bg); border-color: var(--agentic-intent-danger-border); }
+:is(.agentic-status, .agentic-notice)[data-intent="primary"] { color: var(--agentic-intent-primary-text); background: var(--agentic-intent-primary-bg); border-color: var(--agentic-intent-primary-border); }
+:is(.agentic-status, .agentic-notice)[data-intent="success"] { color: var(--agentic-intent-success-text); background: var(--agentic-intent-success-bg); border-color: var(--agentic-intent-success-border); }
+:is(.agentic-status, .agentic-notice)[data-intent="info"] { color: var(--agentic-intent-info-text); background: var(--agentic-intent-info-bg); border-color: var(--agentic-intent-info-border); }
+:is(.agentic-status, .agentic-notice)[data-intent="example"] { color: var(--agentic-intent-example-text); background: var(--agentic-intent-example-bg); border-color: var(--agentic-intent-example-border); }
+:is(.agentic-status, .agentic-notice)[data-intent="warning"] { color: var(--agentic-intent-warning-text); background: var(--agentic-intent-warning-bg); border-color: var(--agentic-intent-warning-border); }
+:is(.agentic-status, .agentic-notice)[data-intent="danger"] { color: var(--agentic-intent-danger-text); background: var(--agentic-intent-danger-bg); border-color: var(--agentic-intent-danger-border); }
+.agentic-visually-hidden {
+  position: absolute !important; inline-size: 1px !important; block-size: 1px !important; min-block-size: 0 !important; margin: -1px !important; padding: 0 !important; border: 0 !important;
+  overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important;
+}
 @container agentic-ktv (width < 22.25rem) {
   .agentic-ktv-row { grid-template-columns: var(--agentic-ktv-columns-narrow); }
   .agentic-ktv-row > :last-child { grid-column: 1 / -1; }
 }
-.agentic-form-control, :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)), .agentic-select-trigger {
+.agentic-form-control, :is(:is(.agentic-form-controls, .agentic-input-controls) :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .agentic-visually-hidden, .file-input), select), .agentic-form-controls :where(textarea)), .agentic-select-trigger {
   box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%;
   block-size: var(--agentic-control-height); min-block-size: var(--agentic-control-height);
   padding-block: 0; padding-inline: var(--agentic-control-padding-inline); border: var(--agentic-panel-control-border, var(--agentic-control-border)); border-radius: var(--agentic-control-radius);
   font-family: var(--agentic-font-sans); font-size: var(--agentic-font-size-body); line-height: var(--agentic-line-height-body);
 }
-/* Defaults for hosts without a reset. No specificity, so any host rule wins. */
-:where(.agentic-form-control, :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)), .agentic-select-trigger) { color: var(--agentic-panel-foreground); background-color: var(--agentic-panel-background); }
+:where(.agentic-form-control, :is(:is(.agentic-form-controls, .agentic-input-controls) :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .agentic-visually-hidden, .file-input), select), .agentic-form-controls :where(textarea)), .agentic-select-trigger) { color: var(--agentic-panel-foreground); background-color: var(--agentic-panel-background); }
 :where(input, textarea)::placeholder { color: var(--agentic-text-subtle); opacity: 1; }
+:where(input) { accent-color: var(--agentic-action-solid); }
+:is(.agentic-form-control, .agentic-select-trigger, :is(.agentic-form-controls, .agentic-input-controls) :where(input, select, textarea))[aria-invalid="true"][aria-invalid="true"] { border-color: var(--agentic-theme-danger); outline-color: var(--agentic-theme-danger); }
+.agentic-slider { inline-size: 100%; min-inline-size: 0; min-block-size: var(--agentic-control-height); margin: 0; cursor: pointer; }
 [data-agentic-inline-editing] { position: relative; }
 [data-agentic-inline-editing] > input.agentic-inline-editor {
   box-sizing: border-box; position: absolute; inset: var(--agentic-control-focus-width);
@@ -262,7 +271,7 @@
 textarea.agentic-form-control, .agentic-form-controls :where(textarea) {
   block-size: auto; padding-block: var(--agentic-control-padding-block); resize: vertical;
 }
-.agentic-form-control:disabled, .agentic-form-control[aria-disabled="true"], :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)):disabled {
+.agentic-form-control:disabled, .agentic-form-control[aria-disabled="true"], .agentic-slider:disabled, :is(:is(.agentic-form-controls, .agentic-input-controls) :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .agentic-visually-hidden, .file-input), select), .agentic-form-controls :where(textarea)):disabled {
   opacity: .5; cursor: not-allowed;
 }
 select:not([multiple]):not([size]:not([size="1"])) {
@@ -280,7 +289,7 @@ select:not([multiple]):not([size]:not([size="1"])) option {
   color: var(--agentic-base-text-primary, var(--agentic-panel-foreground));
   background: var(--agentic-base-surface, var(--agentic-panel-background));
   border: var(--agentic-panel-control-border, var(--agentic-control-border));
-  border-radius: var(--agentic-control-radius); box-shadow: var(--agentic-base-shadow-overlay, var(--agentic-theme-shadow-overlay, 0 8px 24px rgb(0 0 0 / .12)));
+  border-radius: var(--agentic-control-radius); box-shadow: var(--agentic-overlay-shadow);
   font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans);
   max-block-size: calc(100dvh - var(--agentic-menu-edge-gap) - var(--agentic-menu-edge-gap));
   overflow: auto; overscroll-behavior: contain;
@@ -305,10 +314,10 @@ select:not([multiple]):not([size]:not([size="1"])) option {
 .agentic-menu-option:is([aria-checked="true"], [aria-selected="true"], [data-selected="true"], .agentic-menu-selected),
 .agentic-menu button[aria-pressed="true"],
 .agentic-control-edge:is([aria-current="page"], .agentic-control-selected),
-:is(.agentic-form-control, :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)), .agentic-select-trigger, .agentic-control-edge, .agentic-menu :where(button[aria-pressed]), .agentic-menu-option):focus-visible {
+:is(.agentic-form-control, :is(:is(.agentic-form-controls, .agentic-input-controls) :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .agentic-visually-hidden, .file-input), select), .agentic-form-controls :where(textarea)), .agentic-select-trigger, .agentic-slider, .agentic-control-edge, .agentic-menu :where(button[aria-pressed]), .agentic-menu-option):focus-visible {
   border-color: var(--agentic-control-active-border-color);
 }
-:is(.agentic-form-control, :is(.agentic-form-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select, textarea), .agentic-input-controls :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .file-input), select)), .agentic-select-trigger, .agentic-control-edge, .agentic-menu :where(button[aria-pressed]), .agentic-menu-option):focus-visible {
+:is(.agentic-form-control, :is(:is(.agentic-form-controls, .agentic-input-controls) :where(input:not([type="hidden"], [type="file"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"], [hidden], .sr-only, .agentic-visually-hidden, .file-input), select), .agentic-form-controls :where(textarea)), .agentic-select-trigger, .agentic-slider, .agentic-control-edge, .agentic-menu :where(button[aria-pressed]), .agentic-menu-option):focus-visible {
   outline: var(--agentic-control-border-width) solid var(--agentic-control-active-border-color);
   outline-offset: calc(-1 * var(--agentic-control-border-width)); box-shadow: none;
 }
