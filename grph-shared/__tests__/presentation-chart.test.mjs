@@ -53,6 +53,21 @@ test('bars start at zero unless the source states a range or goes below it', () 
   assert.equal(minimum(['line [90, 95]']), undefined)
 })
 
+test('values grow up or to the right, and categories read from the left or the top', () => {
+  const axes = lines => {
+    const chart = build(['## A', ...fence(...lines)]).files['ppt/charts/chart1.xml']
+    const read = axis => ['orientation', 'axPos', 'crosses'].map(name => new RegExp(`<c:${name} val="([^"]+)"`).exec(new RegExp(`<c:${axis}>[\\s\\S]*</c:${axis}>`).exec(chart)[0])[1])
+    return { bars: /<c:barDir val="([^"]+)"/.exec(chart)?.[1], category: read('catAx'), value: read('valAx') }
+  }
+  const upright = { category: ['minMax', 'b', 'autoZero'], value: ['minMax', 'l', 'autoZero'] }
+  for (const range of [[], ['y-axis 0 --> 120']]) {
+    assert.deepEqual(axes(['xychart-beta', ...range, 'bar [42, 71]']), { bars: 'col', ...upright })
+    assert.deepEqual(axes(['xychart-beta', ...range, 'line [42, 71]']), { bars: undefined, ...upright })
+    // Sideways bars list the first category at the top, which is a reversed axis; the value axis then crosses at the bottom.
+    assert.deepEqual(axes(['xychart-beta horizontal', ...range, 'bar [42, 71]']), { bars: 'bar', category: ['maxMin', 'l', 'autoZero'], value: ['minMax', 'b', 'max'] })
+  }
+})
+
 test('a chart or diagram that cannot be exported keeps its source text and is reported', () => {
   const chart = build(['## A', ...fence('xychart-beta', 'bar [1, two]')])
   assert.deepEqual(chart.codes, ['chart_as_text'])
