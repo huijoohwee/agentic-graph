@@ -4,7 +4,7 @@
     "id": "shared-ui",
     "owner": "github.com/huijoohwee/agentic-design-system",
     "sourceRevision": "03e73d0edc2bb2cdd054fbe8113645a39357a89a",
-    "registryRevision": "317d36eb33770855117dd7687f75439ad27d945e",
+    "registryRevision": "37e968929da4908e83df21aa83264be8cf5368b1",
     "sourcePath": "site/tokens/shared-ui-profile.json",
     "sourceSha256": "sha256:742877b9fc946f52b36c1ca7a6863c9cd1fb6552c23293c383954bc0771bdb7c",
     "projectionPath": "site/vendor/shared-ui-profile.css",
