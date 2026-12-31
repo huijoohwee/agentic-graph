@@ -47,7 +47,6 @@ export type RichMediaPanelSurfaceState = {
   bodySurfaceStyle: React.CSSProperties
   buildDirectMediaStyle: (display: 'block' | 'flex', background: string) => React.CSSProperties
   canvasOverlayProxyEnabled: boolean
-  chromeBodySurfaceStyle: React.CSSProperties
   contentInteractive: boolean
   directMediaPreviewCardProps: ReturnType<typeof resolveMediaPreviewSurfaceCardProps>
   directMediaPreviewSelectionProps: ReturnType<typeof resolveMediaPreviewSurfaceSelectionProps>
@@ -99,7 +98,6 @@ export function useRichMediaPanelSurfaceState(
   const frameMode = props.frameMode === 'surface' ? 'surface' : 'panel'
   const useSurfaceFrame = frameMode === 'surface' && !showStoryboardWidgetChrome
   const resizeHandlePlacement = props.resizeHandlePlacement === 'external' ? 'external' : 'root'
-  const headerPassthrough = props.headerPassthrough === true
   const storyboardWidgetFrontmatterDocumentMode =
     props.storyboardWidgetFrontmatterDocumentMode === true || mediaState.storyboardWidgetFrontmatterDocumentModeFromStore
   const storyboardWidgetOverlayProxyMode = props.storyboardWidgetInteractionMode === true
@@ -178,8 +176,7 @@ export function useRichMediaPanelSurfaceState(
       || (props.interactive !== false && !isSnapshotIframe && mediaState.kind !== 'image' && mediaState.kind !== 'svg'))
     && (!mediaState.hideUntilReady || mediaState.ready)
   const canClickToOpen =
-    !headerPassthrough
-    && mediaState.kind !== 'video'
+    mediaState.kind !== 'video'
     && mediaState.kind !== 'audio'
     && mediaState.kind !== 'image'
     && mediaState.kind !== 'svg'
@@ -365,7 +362,7 @@ export function useRichMediaPanelSurfaceState(
   const rootStyle: React.CSSProperties = {
     ...PANEL_FRAME_ROOT_STYLE,
     position: useSurfaceFrame || panelOwnsInlineSrcDocScroll ? 'relative' : (storyboardWidgetInteractionMode ? 'absolute' : 'relative'),
-    ...(showStoryboardWidgetChrome ? { borderRadius: undefined, boxShadow: undefined } : null),
+    ...(showStoryboardWidgetChrome ? { background: undefined, border: undefined, borderRadius: undefined, boxShadow: undefined } : null),
     ...(useSurfaceFrame
       ? {
           background: 'transparent',
@@ -378,11 +375,9 @@ export function useRichMediaPanelSurfaceState(
     opacity: shouldHideSurfaceUntilReady ? 0 : 1,
     pointerEvents: shouldHideSurfaceUntilReady
       ? 'none'
-      : headerPassthrough
-        ? 'none'
-        : workspaceEditorOverlayOpen || canvasOverlayProxyEnabled
-          ? 'auto'
-          : (contentInteractive || canClickToOpen ? 'auto' : 'none'),
+      : workspaceEditorOverlayOpen || canvasOverlayProxyEnabled
+        ? 'auto'
+        : (contentInteractive || canClickToOpen ? 'auto' : 'none'),
     transition: 'opacity 180ms ease-out',
     ...(props.style || null),
     ...(inlineSrcDocPanelContentHeight > 0 ? { height: inlineSrcDocPanelContentHeightCss, minHeight: '100%' } : null),
@@ -394,22 +389,11 @@ export function useRichMediaPanelSurfaceState(
     ...PANEL_FRAME_BODY_STYLE,
     overflow: panelOwnsInlineSrcDocScroll ? 'visible' : undefined,
     padding: 0,
-    pointerEvents: headerPassthrough ? (contentInteractive ? 'auto' : 'none') : undefined,
     position: useSurfaceFrame || panelOwnsInlineSrcDocScroll ? 'relative' : (storyboardWidgetInteractionMode ? 'absolute' : 'relative'),
-  }
-  const chromeBodySurfaceStyle: React.CSSProperties = {
-    ...PANEL_FRAME_BODY_STYLE,
-    flex: '1 1 0%',
-    minHeight: 0,
-    overflow: 'hidden',
-    padding: 'var(--kg-media-panel-padding, 6px)',
-    pointerEvents: headerPassthrough ? (contentInteractive ? 'auto' : 'none') : undefined,
-    position: 'relative',
   }
   const iframeSurfaceStyle = React.useMemo<React.CSSProperties>(() => ({
     background: 'transparent',
     border: 0,
-    borderRadius: 'calc(var(--kg-media-panel-radius, 10px) * 0.8)',
     display: 'block',
     height: '100%',
     pointerEvents: allowPanelContentPointerEvents ? (forwardingEnabled ? 'none' : undefined) : 'none',
@@ -419,7 +403,6 @@ export function useRichMediaPanelSurfaceState(
   const buildDirectMediaStyle = React.useCallback((display: 'block' | 'flex', background: string): React.CSSProperties => ({
     background,
     border: 0,
-    borderRadius: 'calc(var(--kg-media-panel-radius, 10px) * 0.8)',
     display,
     height: '100%',
     pointerEvents: allowPanelContentPointerEvents ? (forwardingEnabled ? 'none' : undefined) : 'none',
@@ -430,11 +413,9 @@ export function useRichMediaPanelSurfaceState(
     ...iframeSurfaceStyle,
     ...(inlineSrcDocPanelContentHeight > 0 ? { height: `${inlineSrcDocPanelContentHeight}px`, minHeight: '100%' } : null),
     ...(panelOwnsInlineSrcDocScroll ? { pointerEvents: 'none', touchAction: 'pan-y' } : null),
-    borderRadius: 0,
   }), [iframeSurfaceStyle, inlineSrcDocPanelContentHeight, panelOwnsInlineSrcDocScroll])
   const inlineSrcDocEmbeddedSurfaceStyle = React.useMemo<React.CSSProperties>(() => ({
     boxSizing: 'border-box',
-    borderRadius: 'calc(var(--kg-media-panel-radius, 10px) * 0.8)',
     display: 'block',
     height: '100%',
     maxWidth: '100%',
@@ -512,7 +493,6 @@ export function useRichMediaPanelSurfaceState(
     bodySurfaceStyle,
     buildDirectMediaStyle,
     canvasOverlayProxyEnabled,
-    chromeBodySurfaceStyle,
     contentInteractive,
     directMediaPreviewCardProps,
     directMediaPreviewSelectionProps,

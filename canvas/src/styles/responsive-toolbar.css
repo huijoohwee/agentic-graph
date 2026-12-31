@@ -1587,24 +1587,6 @@
     padding-block: var(--kg-flow-manager-form-field-padding-block, 0.25rem);
   }
 
-  .kg-flow-manager-registry-item {
-    min-width: 0;
-    max-width: 100%;
-    padding: var(--kg-flow-manager-registry-item-padding, 0.5rem);
-  }
-
-  .kg-flow-manager-registry-item-header {
-    min-width: 0;
-    max-width: 100%;
-    gap: var(--kg-flow-manager-registry-item-header-gap, 0.5rem);
-  }
-
-  .kg-flow-manager-registry-item-grid {
-    min-width: 0;
-    max-width: 100%;
-    gap: var(--kg-flow-manager-registry-item-grid-gap, 0.5rem);
-  }
-
   .kg-flow-manager-spec-editor {
     width: 100%;
     max-width: 100%;

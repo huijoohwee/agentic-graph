@@ -1,6 +1,6 @@
 import { parseCanonicalNodeIds } from '@/lib/graph/canonicalNodeIds'
 import { bumpStoryboardWidgetDraftGraphDataRevision } from '@/lib/storyboardWidget/storyboardWidgetDraftGraphData'
-import { unwrapGraphCellValue } from '@/lib/graph/nodeProperties'
+import { readNodeProperties, unwrapGraphCellValue } from '@/lib/graph/nodeProperties'
 import type { GraphData, GraphNode } from '@/lib/graph/types'
 
 export type StoryboardWidgetWorkflowOutputLoadingKind = 'text' | 'image' | 'video' | 'audio'
@@ -41,7 +41,7 @@ export function updateStoryboardWidgetWorkflowOutputForKnownNodeIds(args: {
     const nextNodes = currentDraft.nodes.map(existing => {
       const existingId = String(unwrapGraphCellValue(existing?.id) || '').trim()
       if (!existingId || !candidateIds.has(existingId)) return existing
-      const currentProps = (existing.properties || {}) as Record<string, unknown>
+      const currentProps = readNodeProperties(existing)
       const nextProps = args.buildPatch(currentProps)
       if (areStoryboardWidgetWorkflowRecordValuesEqual(currentProps, nextProps)) return existing
       changed = true
@@ -62,14 +62,14 @@ export function updateStoryboardWidgetWorkflowOutputForKnownNodeIds(args: {
   for (const candidateId of Array.from(candidateIds.values())) {
     const hit = args.resolveNodeByIdAcrossGraphs(candidateId)
     if (!hit) continue
-    const currentProps = (hit.properties || {}) as Record<string, unknown>
+    const currentProps = readNodeProperties(hit)
     const nextProps = args.buildPatch(currentProps)
     if (areStoryboardWidgetWorkflowRecordValuesEqual(currentProps, nextProps)) continue
     args.updateNode(candidateId, { properties: nextProps as never })
     updated = true
   }
   if (!updated) {
-    const currentProps = (args.fallbackNode.properties || {}) as Record<string, unknown>
+    const currentProps = readNodeProperties(args.fallbackNode)
     const nextProps = args.buildPatch(currentProps)
     if (!areStoryboardWidgetWorkflowRecordValuesEqual(currentProps, nextProps)) {
       args.updateNode(args.fallbackWritableNodeId, { properties: nextProps as never })

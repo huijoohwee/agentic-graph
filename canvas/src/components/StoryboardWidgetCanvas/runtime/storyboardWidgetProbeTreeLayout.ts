@@ -16,7 +16,7 @@ import {
   PROBE_TREE_PINNED_BY_DEFAULT_PROPERTY,
 } from '@/lib/storyboardWidget/probeTreeLayoutContract'
 import { bumpStoryboardWidgetDraftGraphDataRevision } from '@/lib/storyboardWidget/storyboardWidgetDraftGraphData'
-import { normalizeProbeTreeCandidateEdges } from '@/components/StoryboardWidgetCanvas/runtime/storyboardWidgetProbeTreeCandidateEdges'
+import { isProbeTreeBranchNode, normalizeProbeTreeCandidateEdges } from '@/components/StoryboardWidgetCanvas/runtime/storyboardWidgetProbeTreeCandidateEdges'
 import {
   probeTreePositionsOverlap,
   readProbeTreeFootprintAspect,
@@ -131,13 +131,6 @@ const writeProbeTreeThreadLayoutAuthority = (graphData: GraphData, threadRootId:
     },
   },
 }) as GraphData['metadata']
-
-const isProbeTreeBranchNode = (node: GraphNode): boolean => {
-  const properties = readProperties(node.properties)
-  return readString(properties.cardTypeLabel) === 'Probe-Tree Card'
-    || readString(properties.probeTreeCandidateKey).length > 0
-    || readString(properties.probeTreeResponseMode).length > 0
-}
 
 const readProbeTreeBranchOrder = (node: GraphNode): number => {
   const properties = readProperties(node.properties)

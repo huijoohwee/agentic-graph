@@ -1,7 +1,7 @@
 import { type SourceFixture } from './sourceFixture'
 
 export function assertPhase6(fixture: SourceFixture) {
-  const { toolMenuText, launchDropdownText, importUrlRendererSelectText, explorerSearchControlText, explorerHeaderActionsText, graphTableKanbanViewText, graphDataTableFieldsPanelText, graphDataTableFilterPanelText, graphDataTableSortPanelText, graphDataTableGroupPanelText, toastHostText, designCanvasEditorChromeText, designCanvasWebpageStatusPanelText, graphEditorRightPanelText, markdownDataViewKanbanViewText, markdownCommentPreviewOverlayText, markdownYouTubeTimestampPreviewText, staticRichMediaPanelTextAnchorOverlayText, canvas2dRendererSelectText, geoJsonGeoPanelRendererText, importUrlPromptText, launchDropdownImportUrlItemText, cssText, responsiveToolbarCssText, graphRecordDbText, kanbanReorderText, kanbanDragHookText, kanbanDragVisualStateText, kanbanDragIntentText, kanbanMoveOutcomesText } = fixture
+  const { toolMenuText, launchDropdownText, importUrlRendererSelectText, explorerSearchControlText, explorerHeaderActionsText, graphTableKanbanViewText, graphDataTableFieldsPanelText, graphDataTableFilterPanelText, graphDataTableSortPanelText, graphDataTableGroupPanelText, toastHostText, designCanvasEditorChromeText, designCanvasWebpageStatusPanelText, graphEditorRightPanelText, markdownDataViewKanbanViewText, markdownCommentPreviewOverlayText, markdownYouTubeTimestampPreviewText, canvas2dRendererSelectText, geoJsonGeoPanelRendererText, importUrlPromptText, launchDropdownImportUrlItemText, cssText, responsiveToolbarCssText, graphRecordDbText, kanbanReorderText, kanbanDragHookText, kanbanDragVisualStateText, kanbanDragIntentText, kanbanMoveOutcomesText } = fixture
   if (!kanbanDragHookText.includes('registerFocusableRowElement') || !kanbanDragHookText.includes('requestFocusRow') || !kanbanDragHookText.includes('attemptFocusRow')) {
     throw new Error('expected graph-table kanban focus recovery to stay centralized in the shared drag owner')
   }
@@ -82,7 +82,6 @@ export function assertPhase6(fixture: SourceFixture) {
     toolMenuText,
     markdownCommentPreviewOverlayText,
     markdownYouTubeTimestampPreviewText,
-    staticRichMediaPanelTextAnchorOverlayText,
     canvas2dRendererSelectText,
     geoJsonGeoPanelRendererText,
     graphDataTableFieldsPanelText,

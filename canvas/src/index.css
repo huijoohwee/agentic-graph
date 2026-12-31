@@ -1,6 +1,7 @@
 @import 'agentic-design-system/graph-theme.css';
 @import 'agentic-design-system/panels.css';
 @import 'agentic-design-system/inline-chip.css';
+@import 'agentic-design-system/widget-card.css';
 @import 'agentic-design-system/source-explorer.css';
 @import "tailwindcss";
 @import './styles/tailwind-theme.css';
@@ -25,6 +26,8 @@
 @import './styles/page-responsive.css';
 @import './styles/markdown-media-responsive.css';
 @import './styles/aie-book-demo-responsive.css';
+/* The canvas scales a media panel's inset, and the shared card draws it. */
+.agentic-widget-card { --agentic-widget-card-padding: var(--kg-media-panel-padding); }
 :root[data-kg-display-mode='standalone'],
 :root[data-kg-display-mode='fullscreen'],
 :root[data-kg-display-mode='minimal-ui'] {

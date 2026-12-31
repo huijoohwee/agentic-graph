@@ -625,7 +625,7 @@ export async function testRichMediaPanelReadAndEditableTextReuseOneCardSurface()
     if (!editor) {
       throw new Error(`expected the shared Card display surface to open the shared Viewer edit surface, html=${container.innerHTML}`)
     }
-    if (editor.getAttribute('data-kg-card-inline-chip-density') !== 'compact' || !editor.className.includes('text-[10px]') || !editor.className.includes('text-[color:var(--kg-text-secondary)]')) {
+    if (editor.getAttribute('data-kg-card-inline-chip-density') !== 'compact' || !editor.className.split(/\s+/).includes('text-xs') || !editor.className.includes('text-[color:var(--kg-text-secondary)]')) {
       throw new Error(`expected Rich Media editing to reuse compact Card summary density and typography, html=${container.innerHTML}`)
     }
 

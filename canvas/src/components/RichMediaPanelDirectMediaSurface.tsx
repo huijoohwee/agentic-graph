@@ -64,11 +64,7 @@ export function RichMediaPanelDirectMediaSurface(args: {
             aria-hidden="true"
             data-kg-rich-media-video-srcdoc-fallback="1"
             className="absolute inset-0 overflow-hidden"
-            style={{
-              borderRadius: 'calc(var(--kg-media-panel-radius, 10px) * 0.8)',
-              pointerEvents: 'none',
-              zIndex: 0,
-            }}
+            style={{ pointerEvents: 'none', zIndex: 0 }}
           >
             <SharedWebpageSurface
               renderMode="iframe"
@@ -160,7 +156,7 @@ export function RichMediaPanelDirectMediaSurface(args: {
               }}
               mediaStyle={model.buildDirectMediaStyle(
                 'block',
-                model.kind === 'video' ? 'rgba(2, 6, 23, 0.72)' : 'rgba(15, 23, 42, 0.06)',
+                model.kind === 'video' ? 'rgba(2, 6, 23, 0.72)' : 'transparent',
               )}
             />
           )}
@@ -199,7 +195,7 @@ export function RichMediaPanelDirectMediaSurface(args: {
           onError={() => {
             if (!model.fallbackToRawSrc()) model.setReady(true)
           }}
-          mediaStyle={model.buildDirectMediaStyle('flex', 'rgba(15, 23, 42, 0.06)')}
+          mediaStyle={model.buildDirectMediaStyle('flex', 'transparent')}
         />
         {model.mediaSrc ? (
           <MediaDownloadOverlay href={model.mediaSrc} kind="audio" appearance="hover" className="bottom-auto top-1" />

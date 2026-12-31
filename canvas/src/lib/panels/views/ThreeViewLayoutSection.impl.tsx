@@ -63,12 +63,6 @@ export default function ThreeViewLayoutSection({
   const layer2 = typeof layerOpacityByLayer['2'] === 'number' ? layerOpacityByLayer['2'] : 0.9
   const layer3 = typeof layerOpacityByLayer['3'] === 'number' ? layerOpacityByLayer['3'] : 0.8
   const staticRowProps = useCanvasKeyTypeValueStaticRowProps('default')
-  const KeyTypeValueRow = (
-    props: Omit<
-      React.ComponentProps<typeof KeyTypeValueStaticRow>,
-      'textSizeClassName' | 'fontClassName' | 'densityClassName' | 'activeClassName'
-    >,
-  ) => <KeyTypeValueStaticRow {...staticRowProps} {...props} />
 
   const renderRangeValueLabel = (value: number, tooltip?: string) => {
     const labelNode = (
@@ -330,7 +324,7 @@ export default function ThreeViewLayoutSection({
     onChange: (next: number) => void,
     tooltip: string,
   ) => (
-    <KeyTypeValueRow
+    <KeyTypeValueStaticRow {...staticRowProps}
       key={label}
       layout="keyValue"
       keyNode={<span className={keyLabelClassName}>{label}</span>}

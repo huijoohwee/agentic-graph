@@ -52,37 +52,12 @@ export const PANEL_FRAME_HEADER_TITLE_STYLE: CssStyle = {
   overflow: 'hidden',
 }
 
-export const PANEL_FRAME_HEADER_ACTION_STYLE: CssStyle = {
-  width: 'calc(var(--kg-media-panel-header-h, 28px) - 6px)',
-  height: 'calc(var(--kg-media-panel-header-h, 28px) - 6px)',
-  minWidth: 'calc(var(--kg-media-panel-header-h, 28px) - 6px)',
-  minHeight: 'calc(var(--kg-media-panel-header-h, 28px) - 6px)',
-  borderRadius: '6px',
-  color: 'var(--kg-text-secondary)',
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  cursor: 'pointer',
-  pointerEvents: 'auto',
-}
-
 export const PANEL_FRAME_BODY_STYLE: CssStyle = {
   flex: 1,
   padding: 'var(--kg-media-panel-padding, 6px)',
   boxSizing: 'border-box',
   minHeight: 0,
   position: 'relative',
-}
-
-export const PANEL_FRAME_FLOATING_ROOT_STYLE: CssStyle = {
-  ...PANEL_FRAME_ROOT_STYLE,
-  padding: 0,
-  color: 'var(--kg-text-primary, var(--kg-text))',
-}
-
-export const PANEL_FRAME_FLOATING_BODY_STYLE: CssStyle = {
-  ...PANEL_FRAME_BODY_STYLE,
-  width: '100%',
 }
 
 export const PANEL_FRAME_EMBEDDED_SURFACE_STYLE: CssStyle = {

@@ -25,7 +25,7 @@ import {
   resolveLocalCollaborationStackConfig,
 } from '../lib/collaboration-local-stack.js'
 const rootScripts = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).scripts
-const canvasCheck = ['npm', 'run', 'check', '--workspace=@agentic-graph/canvas']
+const canvasCheck = ['npm', 'run', 'check', '--workspace=@agentic-graph/canvas'], cardGuard = ['node', 'scripts/check-design-system-ktv.mjs']
 const runtimeCommands = [
   ['npm', 'run', 'runtime:test:core'], ['npm', 'run', 'storage:relay:test'],
   ['npm', 'run', 'repository-pack:check'], ['npm', 'run', 'sme-care-agent:canvas-demo:check'],
@@ -213,7 +213,7 @@ test('canonical contract is valid and selects deduplicated affected checks', asy
     ...contract.ci_scopes.evidence_analysis.commands,
     ...contract.ci_command_expansions.find(item => item.command.join(' ') === 'npm run agent-mission:check').steps, ['node', '--test', 'canvas/scripts/lib/mission-authored-state-readiness.test.mjs'],
     canvasCheck,
-    ...runtimeCommands,
+    ...runtimeCommands, cardGuard,
     ['npm', '--prefix', 'canvas', 'run', 'test:storage-parent-child-browser-smoke'],
     ['node', 'canvas/scripts/run_storage_auth_browser_smoke.mjs'],
     ['npm', 'run', 'payment:x402:xrpl:source-check'], ...contract.ci_scopes.release_tests.commands, ...contract.ci_scopes.presentation_export.commands,
@@ -333,7 +333,7 @@ test('affected XR review expands the composite gate and runs the shared check on
     ...contract.ci_scopes.data_view_browser_adapter.commands,
     ...contract.ci_command_expansions.find(item => item.command.join(' ') === 'npm run agent-mission:check').steps, ['node', '--test', 'canvas/scripts/lib/mission-authored-state-readiness.test.mjs'],
     canvasCheck,
-    ...runtimeCommands,
+    ...runtimeCommands, cardGuard,
     ['npm', '--prefix', 'canvas', 'run', 'test:storage-parent-child-browser-smoke'],
     ['node', 'canvas/scripts/run_storage_auth_browser_smoke.mjs'],
     ['npm', 'run', 'xr-v2:source-runner:test'],

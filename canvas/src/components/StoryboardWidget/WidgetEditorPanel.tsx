@@ -1,4 +1,5 @@
 import React from 'react'
+import { WIDGET_CARD_CLASSES } from 'agentic-design-system/widget-card'
 
 import RichMediaPanel, { beginRichMediaPanelResizeDrag, RichMediaPanelResizeHandle } from '@/components/RichMediaPanel'
 import { FloatingPanel } from '@/components/ui/FloatingPanel'
@@ -47,10 +48,7 @@ export const WidgetEditorPanel = React.memo(function WidgetEditorPanel(args: {
   constrainToContainer?: boolean
   uiPanelOpacity: number | null | undefined
   panelTextClass: string
-  microLabelClass: string
   monospaceTextClass: string
-  uiIconScale: 'compact' | 'default' | undefined
-  uiIconStrokeWidth: number
   labelInputRef: React.MutableRefObject<HTMLInputElement | null>
   headerDragEnabled?: boolean
   onHeaderPointerDown: (event: React.PointerEvent<HTMLElement>) => void
@@ -89,10 +87,7 @@ export const WidgetEditorPanel = React.memo(function WidgetEditorPanel(args: {
     showPinToggle = true,
     uiPanelOpacity,
     panelTextClass,
-    microLabelClass,
     monospaceTextClass,
-    uiIconScale,
-    uiIconStrokeWidth,
     labelInputRef,
     headerDragEnabled = true,
     onHeaderPointerDown,
@@ -195,7 +190,8 @@ export const WidgetEditorPanel = React.memo(function WidgetEditorPanel(args: {
     <FloatingPanel
       as="section"
       ariaLabel={editorSurfaceLabel}
-      className={getStoryboardWidgetPanelChromeClassName(panelTextClass)}
+      // A minimized widget lets the canvas through everywhere except its header.
+      className={`${getStoryboardWidgetPanelChromeClassName(panelTextClass)} [&>header]:pointer-events-auto`}
       onWheelCapture={e => handleWidgetInnerPanelWheelCapture(e, emitStoryboardWidgetInteractionFrame)}
       onScrollCapture={() => handleWidgetInnerPanelScrollCapture(emitStoryboardWidgetInteractionFrame)}
       style={{
@@ -211,15 +207,11 @@ export const WidgetEditorPanel = React.memo(function WidgetEditorPanel(args: {
         active={active}
         title={beatByBeatTitle || resolveWidgetNodeTitle({ node, graphMetaKind, registryEntry })}
         minimized={minimized}
-        richMediaHeader={isRichMediaPanelWidget}
         hideFields={hideFields}
         showFieldToggle={!isRichMediaPanelWidget}
         showPinToggle={showPinToggle}
         actionsAriaLabel={editorSurfaceLabel}
         pinned={pinned}
-        microLabelClass={microLabelClass}
-        uiIconScale={uiIconScale}
-        uiIconStrokeWidth={uiIconStrokeWidth}
         dragHandle={headerDragEnabled}
         onHeaderPointerDown={headerDragEnabled ? onHeaderPointerDown : undefined}
         onValidate={onValidate}
@@ -230,54 +222,55 @@ export const WidgetEditorPanel = React.memo(function WidgetEditorPanel(args: {
       />
 
       {showRichMediaPanelBody ? (
-        <section
-          data-kg-widget-body="1"
-          data-kg-rich-media-render-surface="1"
-          data-kg-rich-media-scroll-owner="panel"
-          data-kg-media-scroll-surface="1"
-          className="relative min-h-0 overflow-y-auto overflow-x-hidden"
-          style={{
-            width: '100%',
-            maxWidth: '100%',
-            flex: '1 1 0%',
-            overscrollBehaviorX: 'none',
-            overscrollBehaviorY: 'contain',
-            pointerEvents: 'auto',
-            scrollbarGutter: 'stable',
-          }}
-        >
-          <RichMediaPanel
-            overlayId={String(node.id || '')}
-            title={String(node.label || getRichMediaPanelNodeLabel())}
-            url={richMediaPreview?.url || ''}
-            srcDoc={richMediaPreview?.srcDoc}
-            openUrl={richMediaPreview?.openUrl || richMediaPreview?.url || ''}
-            kind={richMediaPreview?.kind || 'iframe'}
-            renderMode={richMediaPreview?.renderMode}
-            interactive={richMediaPreview?.interactive !== false}
-            resizable={true}
-            onResizeStart={handleRichMediaResizeStart}
-            onResize={handleRichMediaResize}
-            onResizeEnd={handleRichMediaResizeEnd}
-            panel={richMediaPanelState || undefined}
-            widgetToolbarActive={false}
-            onPanelChange={handleRichMediaPanelChange}
-            frameMode="surface"
-            resizeHandlePlacement="external"
-            scrollOwner="panel"
-            storyboardWidgetInteractionMode={true}
-            storyboardWidgetSurfaceId={storyboardWidgetSurfaceId}
-            headerPinned={pinned}
-            storyboardWidgetFrontmatterDocumentMode={isFrontmatterFlow}
-            onInlineContentSize={handleRichMediaContentSize}
-            style={PANEL_FRAME_EMBEDDED_SURFACE_STYLE}
-          />
+        <section className={WIDGET_CARD_CLASSES.body}>
+          <section className={WIDGET_CARD_CLASSES.slot} data-slot="media">
+            <section
+              data-kg-widget-body="1"
+              data-kg-rich-media-render-surface="1"
+              data-kg-rich-media-scroll-owner="panel"
+              data-kg-media-scroll-surface="1"
+              className="relative h-full min-h-0 overflow-y-auto overflow-x-hidden"
+              style={{
+                width: '100%',
+                maxWidth: '100%',
+                overscrollBehaviorX: 'none',
+                overscrollBehaviorY: 'contain',
+                pointerEvents: 'auto',
+                scrollbarGutter: 'stable',
+              }}
+            >
+              <RichMediaPanel
+                overlayId={String(node.id || '')}
+                title={String(node.label || getRichMediaPanelNodeLabel())}
+                url={richMediaPreview?.url || ''}
+                srcDoc={richMediaPreview?.srcDoc}
+                openUrl={richMediaPreview?.openUrl || richMediaPreview?.url || ''}
+                kind={richMediaPreview?.kind || 'iframe'}
+                renderMode={richMediaPreview?.renderMode}
+                interactive={richMediaPreview?.interactive !== false}
+                resizable={true}
+                onResizeStart={handleRichMediaResizeStart}
+                onResize={handleRichMediaResize}
+                onResizeEnd={handleRichMediaResizeEnd}
+                panel={richMediaPanelState || undefined}
+                widgetToolbarActive={false}
+                onPanelChange={handleRichMediaPanelChange}
+                frameMode="surface"
+                resizeHandlePlacement="external"
+                scrollOwner="panel"
+                storyboardWidgetInteractionMode={true}
+                storyboardWidgetSurfaceId={storyboardWidgetSurfaceId}
+                headerPinned={pinned}
+                storyboardWidgetFrontmatterDocumentMode={isFrontmatterFlow}
+                onInlineContentSize={handleRichMediaContentSize}
+                style={PANEL_FRAME_EMBEDDED_SURFACE_STYLE}
+              />
+            </section>
+          </section>
         </section>
       ) : !minimized && (
         <WidgetEditorForm
           active={active}
-          storyboardWidgetSurfaceId={storyboardWidgetSurfaceId}
-          pinnedInCanvas={pinned}
           node={node}
           graphMetaKind={graphMetaKind}
           edges={portHandleEdges}
@@ -293,8 +286,6 @@ export const WidgetEditorPanel = React.memo(function WidgetEditorPanel(args: {
           onRenameSchemaFieldId={onRenameSchemaFieldId}
           onRegistrySelectionChange={onRegistrySelectionChange}
           connectedValuesBySchemaPath={connectedValuesBySchemaPath}
-          richMediaWidgetPreview={richMediaWidgetPreview}
-
           registryEntry={registryEntry}
           registryEntries={registryEntries}
         />

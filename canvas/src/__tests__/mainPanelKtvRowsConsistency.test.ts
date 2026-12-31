@@ -53,10 +53,7 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
   const orchestratorTraversalSequenceSection = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'views', 'OrchestratorTraversalSequenceSection.tsx'))
   const commandCatalogPanel = readUtf8(path.resolve(root, 'src', 'features', 'command-menu', 'CommandMenuCatalogPanel.tsx'))
   const storyboardWidgetFloatingPanelView = readUtf8(path.resolve(root, 'src', 'features', 'storyboard-widget-manager', 'StoryboardWidgetFloatingPanelView.tsx'))
-  const canvasEditableKeyTypeValueRow = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'CanvasEditableKeyTypeValueRow.tsx'))
-  const canvasKeyTypeValueCompatibility = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'canvasKeyTypeValueCompatibility.ts'))
   const canvasKeyTypeValueMarkdownBridge = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'canvasKeyTypeValueMarkdownBridge.tsx'))
-  const canvasKeyTypeValueRowAdapter = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'canvasKeyTypeValueRowAdapter.tsx'))
   const canvasKeyTypeValueRuntime = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'canvasKeyTypeValueRuntime.ts'))
   const canvasSimpleKeyValueRow = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'canvasSimpleKeyValueRow.tsx'))
   const canvasKeyTypeValueValueCell = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'ui', 'canvasKeyTypeValueValueCell.tsx'))
@@ -194,8 +191,10 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
   if (fs.existsSync(legacyKeyTypeValueRowPath)) {
     throw new Error('Expected legacy KeyTypeValueRow.tsx to be removed once the dedicated canvas KTV compatibility entrypoint owns the broad surface')
   }
-  if (!canvasKeyTypeValueCompatibility.includes("from 'grph-shared/ui/keyTypeValueRows'")) {
-    throw new Error('Expected the dedicated canvas KTV compatibility entrypoint to import the shared KTV row class contract')
+  for (const retired of ['CanvasEditableKeyTypeValueRow.tsx', 'canvasKeyTypeValueCompatibility.ts', 'canvasKeyTypeValueRowAdapter.tsx']) {
+    if (fs.existsSync(path.resolve(root, 'src', 'features', 'panels', 'ui', retired))) {
+      throw new Error(`Expected ${retired} to stay removed: canvasKeyTypeValueStaticRow.tsx is the one app row over the shared Key / Type / Value row`)
+    }
   }
   for (const exportedClassName of [
     'KTV_ROW_TEXT_CELL_CLASS_NAME',
@@ -265,9 +264,7 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     throw new Error('Expected RightAlignedValueCell to remain owned by the shared KTV row runtime')
   }
   if (
-    canvasKeyTypeValueCompatibility.includes('export function RightAlignedTooltipInput')
-    || canvasKeyTypeValueCompatibility.includes('export interface RightAlignedTooltipInputProps')
-    || !rightAlignedTooltipInput.includes('export interface RightAlignedTooltipInputProps')
+    !rightAlignedTooltipInput.includes('export interface RightAlignedTooltipInputProps')
     || !rightAlignedTooltipInput.includes('export function RightAlignedTooltipInput')
     || !rightAlignedTooltipInput.includes("from 'grph-shared/react/keyTypeValueRow'")
     || !rightAlignedTooltipInput.includes("from '@/lib/ui/panelFormControls'")
@@ -275,16 +272,6 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     || rightAlignedTooltipInput.includes('PlainTextInputEditor')
   ) {
     throw new Error('Expected RightAlignedTooltipInput to move into a dedicated editable bridge module while preserving the shared right-aligned value-cell owner')
-  }
-  if (
-    !canvasEditableKeyTypeValueRow.includes("from 'grph-shared/react/keyTypeValueRow'")
-    || !canvasEditableKeyTypeValueRow.includes('export function CanvasEditableKeyTypeValueRow')
-    || !canvasEditableKeyTypeValueRow.includes("from '@/features/panels/ui/canvasKeyTypeValueRuntime'")
-    || !canvasEditableKeyTypeValueRow.includes("from '@/features/panels/ui/canvasKeyTypeValueMarkdownBridge'")
-    || !canvasEditableKeyTypeValueRow.includes('useCanvasKeyTypeValueStaticRowProps')
-    || !canvasEditableKeyTypeValueRow.includes('renderKeyTypeValueMarkdownSigilBridgeNode')
-  ) {
-    throw new Error('Expected editable KTV rows to use a dedicated direct-shared bridge that reuses canvas static-row props and markdown-sigil rendering')
   }
   if (
     !canvasKeyTypeValueMarkdownBridge.includes('export const renderKeyTypeValueMarkdownSigilBridgeNode')
@@ -327,37 +314,6 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     || !canvasKeyTypeValueValueCell.includes('export const RightAlignedValueCell = SharedRightAlignedValueCell')
   ) {
     throw new Error('Expected the dedicated canvas value-cell compatibility owner to centralize the remaining KTV value-row utility exports')
-  }
-  if (
-    !canvasKeyTypeValueRowAdapter.includes("from '@/features/panels/ui/canvasKeyTypeValueStaticRow'")
-    || !canvasKeyTypeValueRowAdapter.includes('export function KeyTypeValueRow')
-    || !canvasKeyTypeValueRowAdapter.includes('return <CanvasKeyTypeValueStaticRow {...props} />')
-  ) {
-    throw new Error('Expected the canvas row compatibility adapter to live in a dedicated module')
-  }
-  if (
-    !canvasKeyTypeValueCompatibility.includes("from '@/features/panels/ui/canvasKeyTypeValueMarkdownBridge'") ||
-    !canvasKeyTypeValueCompatibility.includes('export { renderKeyTypeValueMarkdownSigilBridgeNode }') ||
-    !canvasKeyTypeValueCompatibility.includes("from '@/features/panels/ui/canvasSimpleKeyValueRow'") ||
-    !canvasKeyTypeValueCompatibility.includes('export { SimpleKeyValueRow }') ||
-    !canvasKeyTypeValueCompatibility.includes('SimpleKeyValueRowProps') ||
-    !canvasKeyTypeValueCompatibility.includes("from '@/features/panels/ui/canvasKeyTypeValueValueCell'") ||
-    !canvasKeyTypeValueCompatibility.includes('export type { RightAlignedValueCellProps }') ||
-    !canvasKeyTypeValueCompatibility.includes('KTV_VALUE_ROW_INPUT_SHELL_CLASS_NAME') ||
-    !canvasKeyTypeValueCompatibility.includes('RightAlignedValueCell') ||
-    !canvasKeyTypeValueCompatibility.includes("from '@/features/panels/ui/canvasKeyTypeValueStaticRow'") ||
-    !canvasKeyTypeValueCompatibility.includes("from '@/features/panels/ui/canvasKeyTypeValueRuntime'") ||
-    !canvasKeyTypeValueCompatibility.includes('export {') ||
-    !canvasKeyTypeValueCompatibility.includes('useCanvasKeyTypeValueRuntime') ||
-    !canvasKeyTypeValueCompatibility.includes('useCanvasKeyTypeValueStaticRowProps') ||
-    !canvasKeyTypeValueCompatibility.includes('resolveCanvasKeyTypeValueDensityClassName') ||
-    !canvasKeyTypeValueCompatibility.includes('export {') ||
-    !canvasKeyTypeValueCompatibility.includes('CanvasKeyTypeValueStaticRow') ||
-    !canvasKeyTypeValueCompatibility.includes('KeyTypeValueRowProps') ||
-    !canvasKeyTypeValueCompatibility.includes("from '@/features/panels/ui/canvasKeyTypeValueRowAdapter'") ||
-    !canvasKeyTypeValueCompatibility.includes('export { KeyTypeValueRow }')
-  ) {
-    throw new Error('Expected the dedicated canvas KTV compatibility entrypoint to isolate row adapter ownership, simple-row ownership, value-cell ownership, static-row ownership, markdown-sigil rendering, and runtime/default helpers behind dedicated modules while re-exporting them for compatibility')
   }
   if (
     !canvasSimpleKeyValueRow.includes('SharedSimpleKeyValueRow')
@@ -430,22 +386,6 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     || settingsRowTypes.includes('buildSectionMetaAssistNodes')
   ) {
     throw new Error('Expected SettingsEntryRow Value cells to avoid section metadata/description assist nodes')
-  }
-  if (
-    canvasKeyTypeValueCompatibility.includes('canvasKeyTypeValueHeader')
-    || !canvasKeyTypeValueCompatibility.includes("export { KeyTypeValueSectionStack } from 'grph-shared/react/keyTypeValueLayout'")
-    || !canvasKeyTypeValueCompatibility.includes('shouldFlushKeyTypeValueSectionTop')
-  ) {
-    throw new Error('Expected the canvas KTV compatibility entrypoint to delegate row structure without a panel header variant')
-  }
-  if (
-    !canvasKeyTypeValueCompatibility.includes('KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME')
-    || !canvasKeyTypeValueCompatibility.includes('KTV_HEADER_LABEL_CLASS_NAME')
-    || !canvasKeyTypeValueCompatibility.includes('KTV_SECTION_TITLE_CLASS_NAME')
-    || !canvasKeyTypeValueCompatibility.includes('KTV_STATUS_TEXT_CLASS_NAME')
-    || canvasKeyTypeValueCompatibility.includes('export const KTV_SECTION_TITLE_CLASS_NAME =')
-  ) {
-    throw new Error('Expected KTV typography hierarchy to come from the shared KTV row contract instead of local constant duplication')
   }
   for (const consumer of [floatingPanelChat, mediaNodesSection, widgetPalette]) {
     if (!consumer.includes("from '@/lib/ui/panelTypography'") || /useGraphStore\(\s*s => s\.uiPanel(?:TextFont|KeyValueTextSize|MicroLabelTextSize)Class/.test(consumer)) {
@@ -1100,14 +1040,14 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     throw new Error('Expected CollaborationView to import RightAlignedValueCell from the dedicated canvas value-cell compatibility owner')
   }
   if (
-    !collaborationView.includes("from '@/features/panels/ui/CanvasEditableKeyTypeValueRow'")
-    || !renderPresetSection.includes("from '@/features/panels/ui/CanvasEditableKeyTypeValueRow'")
-    || !graphRagWorkflowIndexingSection.includes("from '@/features/panels/ui/CanvasEditableKeyTypeValueRow'")
-    || !collaborationView.includes('CanvasEditableKeyTypeValueRow as KeyTypeValueRow')
-    || !renderPresetSection.includes('CanvasEditableKeyTypeValueRow as KeyTypeValueRow')
-    || !graphRagWorkflowIndexingSection.includes('CanvasEditableKeyTypeValueRow as KeyTypeValueRow')
+    !collaborationView.includes("from '@/features/panels/ui/canvasKeyTypeValueStaticRow'")
+    || !renderPresetSection.includes("from '@/features/panels/ui/canvasKeyTypeValueStaticRow'")
+    || !graphRagWorkflowIndexingSection.includes("from '@/features/panels/ui/canvasKeyTypeValueStaticRow'")
+    || !collaborationView.includes('CanvasKeyTypeValueStaticRow as KeyTypeValueRow')
+    || !renderPresetSection.includes('CanvasKeyTypeValueStaticRow as KeyTypeValueRow')
+    || !graphRagWorkflowIndexingSection.includes('CanvasKeyTypeValueStaticRow as KeyTypeValueRow')
   ) {
-    throw new Error('Expected the remaining editable KTV row consumers to import the dedicated direct-shared editable row bridge instead of the legacy KeyTypeValueRow wrapper')
+    throw new Error('Expected the remaining editable KTV row consumers to import the one app row over the shared Key / Type / Value row')
   }
   if (
     !threeViewSelectionSection.includes("from '@/features/panels/ui/PanelKeyTypeRangeValueRow'") ||

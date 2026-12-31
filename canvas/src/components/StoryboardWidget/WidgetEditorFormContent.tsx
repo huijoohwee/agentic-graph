@@ -1,6 +1,6 @@
 import { PanelSelect } from '@/lib/ui/panelFormControls'
 import React from 'react'
-import RichMediaPanel from '@/components/RichMediaPanel'
+import { WIDGET_CARD_CLASSES } from 'agentic-design-system/widget-card'
 import { CardInlineTextEditor } from '@/lib/cards/CardInlineTextEditor'
 import { CardMediaPreview } from '@/lib/cards/CardMediaPreview'
 import { PlainTextInputEditor } from '@/components/ui/PlainTextInputEditor'
@@ -11,7 +11,6 @@ import { WidgetEditorParamsSection } from '@/components/StoryboardWidget/WidgetE
 import { WidgetEditorRegistrySection } from '@/components/StoryboardWidget/WidgetEditorRegistrySection'
 import { WidgetEditorSchemaTable } from '@/components/StoryboardWidget/WidgetEditorSchemaTable'
 import type { WidgetRegistryEntry } from '@/features/storyboard-widget-manager/widgetRegistryTypes'
-import type { RichMediaWidgetPreviewState } from '@/components/StoryboardWidget/useRichMediaWidgetPreview'
 import type { FlowConnectedValuesBySchemaPath } from '@/lib/storyboardWidget/flowDataflow'
 import type { GraphEdge, GraphNode } from '@/lib/graph/types'
 import { getRichMediaPanelNodeLabel } from '@/lib/render/richMediaSsot'
@@ -24,10 +23,8 @@ import {
   handleWidgetInnerPanelScrollCapture,
   handleWidgetInnerPanelWheelCapture,
 } from '@/components/StoryboardWidget/flowWidgetOverlayShared'
-import { PANEL_FRAME_EMBEDDED_SURFACE_STYLE } from '@/lib/ui/panelFrame'
 import type { SharedChatModelSelect } from '@/features/chat/chatModelCredentialResolver'
 import type { WidgetCompactPreviewViewModel } from '@/features/storyboard-widget-manager/widgetCompactPreview'
-import type { ImageToThreeJsRenderMode } from '@/features/image-to-threejs/imageToThreeJsContract'
 import { isProceduralAssetOutputPanel } from '@/features/image-to-glb/proceduralAssetWorkflowContract'
 
 import { FLOW_HTML_VIDEO_RENDERER_NODE_TYPE_ID } from '@/lib/config.storyboard-widget'
@@ -37,8 +34,6 @@ const ProceduralAssetControls = React.lazy(() => import('@/features/image-to-glb
 
 type WidgetEditorFormContentProps = {
   active: boolean
-  storyboardWidgetSurfaceId?: string
-  pinnedInCanvas?: boolean
   node: GraphNode
   nodeHelperSnapshot: Pick<GraphNode, 'id' | 'type' | 'label' | 'properties'>
   graphMetaKind?: string | null
@@ -83,23 +78,6 @@ type WidgetEditorFormContentProps = {
     onChange: (value: string) => void
   } | null
   widgetModelSelect: SharedChatModelSelect
-  showRichMediaPanelViewer: boolean
-  richMediaPanelViewSize: { width: number; height: number }
-  richMediaPreview: {
-    url?: string
-    srcDoc?: string
-    openUrl?: string
-    kind?: 'iframe' | 'image' | 'video' | 'audio' | 'svg' | 'model'
-    interactive?: boolean
-    renderMode?: ImageToThreeJsRenderMode
-  } | null
-  richMediaPanelState: RichMediaWidgetPreviewState['richMediaPanelState'] | null | undefined
-  handleRichMediaResizeStart?: (args: { pointerId: number; clientX: number; clientY: number }) => void
-  handleRichMediaResize?: (args: { pointerId: number; clientX: number; clientY: number; dx: number; dy: number }) => void
-  handleRichMediaResizeEnd?: (args: { pointerId: number; clientX: number; clientY: number }) => void
-  handleRichMediaPanelChange?: (patch: Record<string, unknown>) => void
-  handleRichMediaContentSize?: (next: { width: number; height: number }) => void
-  handleFallbackRichMediaResize: (args?: { pointerId?: number; clientX?: number; clientY?: number; dx?: number; dy?: number }) => void
   compactPreview: unknown
   compactPreviewView: WidgetCompactPreviewViewModel | null
   compactMediaPreviewSelectionProps: Record<string, unknown>
@@ -127,8 +105,6 @@ type WidgetEditorFormContentProps = {
 export function WidgetEditorFormContent(props: WidgetEditorFormContentProps) {
   const {
     active,
-    storyboardWidgetSurfaceId,
-    pinnedInCanvas,
     node,
     nodeHelperSnapshot,
     graphMetaKind,
@@ -162,16 +138,6 @@ export function WidgetEditorFormContent(props: WidgetEditorFormContentProps) {
     isRichMediaPanelWidget,
     widgetApiKeyPrompt,
     widgetModelSelect,
-    showRichMediaPanelViewer,
-    richMediaPanelViewSize,
-    richMediaPreview,
-    richMediaPanelState,
-    handleRichMediaResizeStart,
-    handleRichMediaResize,
-    handleRichMediaResizeEnd,
-    handleRichMediaPanelChange,
-    handleRichMediaContentSize,
-    handleFallbackRichMediaResize,
     compactPreview,
     compactPreviewView,
     compactMediaPreviewSelectionProps,
@@ -277,46 +243,9 @@ export function WidgetEditorFormContent(props: WidgetEditorFormContentProps) {
         </section>
       )}
 
-      {showRichMediaPanelViewer && (
-        <section
-          data-kg-widget-body="1"
-          data-kg-rich-media-render-surface="1"
-          data-kg-rich-media-scroll-owner="panel"
-          data-kg-media-scroll-surface="1"
-          className="relative min-h-0 mt-4 overflow-y-auto overflow-x-hidden"
-          style={{ width: `${richMediaPanelViewSize.width}px`, maxWidth: '100%', height: `${richMediaPanelViewSize.height}px`, overscrollBehaviorX: 'none', overscrollBehaviorY: 'contain', pointerEvents: 'auto', scrollbarGutter: 'stable' }}
-        >
-          <RichMediaPanel
-            overlayId={String(nodeHelperSnapshot.id || '')}
-            title={String(nodeHelperSnapshot.label || getRichMediaPanelNodeLabel())}
-            url={richMediaPreview?.url || ''}
-            srcDoc={richMediaPreview?.srcDoc}
-            openUrl={richMediaPreview?.openUrl || richMediaPreview?.url || ''}
-            kind={richMediaPreview?.kind || 'iframe'}
-            renderMode={richMediaPreview?.renderMode}
-            interactive={richMediaPreview?.interactive !== false}
-            resizable={true}
-            onResizeStart={handleRichMediaResizeStart || handleFallbackRichMediaResize}
-            onResize={handleRichMediaResize || handleFallbackRichMediaResize}
-            onResizeEnd={handleRichMediaResizeEnd || handleFallbackRichMediaResize}
-            panel={richMediaPanelState || undefined}
-            widgetToolbarActive={false}
-            onPanelChange={handleRichMediaPanelChange}
-            frameMode="surface"
-            scrollOwner="panel"
-            storyboardWidgetInteractionMode={true}
-            storyboardWidgetSurfaceId={storyboardWidgetSurfaceId}
-            headerPinned={pinnedInCanvas === true}
-            storyboardWidgetFrontmatterDocumentMode={isFrontmatterFlow}
-            onInlineContentSize={handleRichMediaContentSize}
-            style={PANEL_FRAME_EMBEDDED_SURFACE_STYLE}
-          />
-        </section>
-      )}
-
       {compactPreview && compactPreviewView && (
         <section className="min-w-0 mt-4" aria-label={compactPreviewView.sectionAriaLabel}>
-          <section className={cn('w-full overflow-hidden rounded-lg border', UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.border)} data-kg-widget-preview-kind={compactPreviewView.kind} {...compactMediaPreviewSelectionProps}>
+          <section className={cn('w-full', WIDGET_CARD_CLASSES.slot)} data-slot="media" data-kg-widget-preview-kind={compactPreviewView.kind} {...compactMediaPreviewSelectionProps}>
             {compactPreviewView.kind === 'text' ? (
               <CardInlineTextEditor
                 value={compactPreviewView.textValue}

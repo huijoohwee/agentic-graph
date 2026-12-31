@@ -1,6 +1,6 @@
 import React from 'react'
 import DashboardLayoutPanel from './DashboardLayoutPanel'
-import { DashboardPrimitive } from '@agentic-base/views-react/dashboard'
+import { DashboardPrimitive } from 'agentic-design-system/react/dashboard'
 import { PanelDisclosure as DashboardWidgetDisclosure } from 'agentic-design-system/react/panels'
 import { WidgetPaletteCardLayoutPreview } from '@/features/toolbar/WidgetPaletteCardLayoutPreview'
 import { DashboardCardView, DashboardMetricTile } from './DashboardWidgets'
@@ -40,7 +40,7 @@ export default function DashboardWidgetPalette() {
       <DashboardWidgetFlip template={kind} title={title}>
         {kind === 'metric' ? <DashboardMetricTile metric={{ id: 'template-metric', label: title, value: '—', detail: 'Select, then Flip to configure', tone: 'slate' }} />
           : ['heading', 'text', 'divider', 'container', 'disclosure'].includes(kind) ? <DashboardCardView card={card}><PrimitivePreview kind={kind} /></DashboardCardView>
-          : kind === 'codebase' ? <WidgetPaletteCardLayoutPreview variant={{ id: 'dashboard-codebase', label: title, aspectRatio: '16:9', layoutKind: 'card-media' }} />
+          : kind === 'codebase' ? <WidgetPaletteCardLayoutPreview variant={{ id: 'dashboard-codebase', label: title, aspectRatio: '16:9', layout: 'flow' }} />
           : <DashboardCardView card={card}>{kind === 'tree' ? <p className="text-xs">Agent Mission · selected run</p> : undefined}</DashboardCardView>}
       </DashboardWidgetFlip>
     </li>
