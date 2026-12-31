@@ -305,6 +305,9 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
           <p className={UI_THEME_TOKENS.text.secondary}>
             Place records need id (source:id), name, category (shop, store, f&amp;b, plantation, or property), region, updated date, and precision=exact. Region polygons need role=region and precision=coarse. Source and license_ref use the review fields when omitted. Coarse point records are withheld until a generalization rule is defined.
           </p>
+          <p className={UI_THEME_TOKENS.text.secondary}>
+            A shared place file, such as an Agentic Data edition, needs none of these fields. Its own source, license, date, and category names are used in place of the text above. Its points need the exact-coordinates approval, and its outlines are withheld.
+          </p>
           <p className={UI_THEME_TOKENS.text.secondary}>Metadata and approvals are captured when the file is loaded. Change them before selecting the file.</p>
         </div>
       </PanelDisclosure>

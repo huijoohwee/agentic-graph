@@ -199,5 +199,15 @@ timing or offline tiles. Larger distribution, new schemas and automated
 source harvesting require separate evidence and owner decisions. Historical
 source and browser receipts remain bound to their original candidates.
 
+### Shared place files — 2026-12-31
+
+The directory also loads `place-records/v1`, the place format Agentic Geo owns
+and other products publish. Such a file carries its credit as an object. Its
+source, license, attribution, date and category names come from the file, so AC-POI-02
+no longer needs them typed for it. The operator review, contact-detail checks,
+size limits, allowlisted output and manifest are the same. Points need the
+exact-point approval. Outlines are withheld and counted, because this
+directory's polygons are coarse areas. The directory's own format is unchanged.
+
 Original integration inputs [GeoStack](https://github.com/huijoohwee/joohwee/blob/432bab94e4e7645345dc440264e152b53e0c3840/undocumented-draft/prd-tad-adr-mvp-gtm-geostack.md) and [GeoMaps](https://github.com/huijoohwee/joohwee/blob/432bab94e4e7645345dc440264e152b53e0c3840/undocumented-draft/prd-tad-adr-mvp-gtm-geomaps.md) retain
 their dated evidence in Git history. This update adds no runtime or deployment.
