@@ -2,7 +2,7 @@
 title: "agentic-graph Docs/Sheets/Slides Export"
 id: "md:agentic-graph-docs-sheets-slides-prd-tad"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
-version: "1.2.0"
+version: "1.3.0"
 date: "2026-12-31"
 lang: "en-US"
 owner: "docs.docs-sheets-slides-export"
@@ -22,12 +22,12 @@ agent_id: "codex-01a0940a"
 guideline_revision: "2.7.0"
 guideline_source: "https://github.com/huijoohwee/huijoohwee.github.io/blob/e8d2a10a8d3e5735c43edf350a22523df05fdf91/guidelines/prd-tad-adr-mvp-gtm-guidelines.md"
 reviewed_source_revision: "7fb85741121d8c2886027e4a630d013ba91c1027"
-previous_document_version: "1.1.1"
-prd_revision: "1.2.0"
-tad_revision: "1.2.0"
-adr_revision: "1.2.0"
-mvp_revision: "1.2.0"
-gtm_revision: "1.2.0"
+previous_document_version: "1.2.0"
+prd_revision: "1.3.0"
+tad_revision: "1.3.0"
+adr_revision: "1.3.0"
+mvp_revision: "1.3.0"
+gtm_revision: "1.3.0"
 ---
 
 # agentic-graph Docs/Sheets/Slides Export
@@ -310,6 +310,7 @@ while preserving the same hash-chain verification path.
 | Adapter | Microsoft Graph DriveItem upload | `mcp/export-microsoft-adapter.js` | Implemented; live unproven |
 | Conversion | Markdown tables and documents to XLSX and DOCX; shared theme and package helpers | `grph-shared/src/office/` | Implemented |
 | Conversion | Slide grammar, layout model, lint, preview, PPTX and template filling | `grph-shared/src/presentation/` | Implemented |
+| Conversion | The same slide code as one browser module without imports | `grph-shared/src/presentation/portable/presentation.mjs` | Implemented; Agentic Sheets is the first consumer |
 | Conversion | One deck file for both providers, with its header keys, media and findings | `mcp/export-deck.js` | Implemented |
 | Ledger | Hash chain, lock, append, identity lookup | `mcp/export-ledger.js` | Implemented |
 | CLI | Ledger verify/list commands | `scripts/fleet.js` | Implemented |
@@ -385,6 +386,17 @@ Keep live account proof in an isolated ledger path so account IDs and URLs are
 not committed. A future multi-writer service would require a transactional
 store and is outside this increment.
 
+### ADR-4 — One slide writer, shared as a sealed file
+
+**Status:** Accepted in 1.3.0.
+
+`grph-shared/src/presentation/` is the only owner of slide layout, lint, preview and
+PowerPoint writing. Agentic Sheets needs the same code offline, but a package dependency
+would be a cycle: this repository depends on Agentic Base, which embeds Agentic Sheets.
+The code is therefore also committed as one module without imports. A consumer pins it by
+revision and SHA-256 digest and never edits it. A test rebuilds the file and fails when it
+is out of date.
+
 ## Traceability
 
 ```text
@@ -409,7 +421,7 @@ AC5 -> ledger parser/lock/append -> tamper and write-failure tests
 
 ## Planning revision — reference implementation
 
-All five roles below consume `PLAN-AGENTIC-GRAPH-DOCS-SHEETS-SLIDES-PRD-TAD-ADR-MVP-GTM@1.2.0`. Existing source and runtime observations retain their original revisions and scope; this documentation update renews no deployment or demand evidence. The guideline is [v2.7.0](https://github.com/huijoohwee/huijoohwee.github.io/blob/e8d2a10a8d3e5735c43edf350a22523df05fdf91/guidelines/prd-tad-adr-mvp-gtm-guidelines.md); the shared maturity rubric loads on demand.
+All five roles below consume `PLAN-AGENTIC-GRAPH-DOCS-SHEETS-SLIDES-PRD-TAD-ADR-MVP-GTM@1.3.0`. Existing source and runtime observations retain their original revisions and scope; this documentation update renews no deployment or demand evidence. The guideline is [v2.7.0](https://github.com/huijoohwee/huijoohwee.github.io/blob/e8d2a10a8d3e5735c43edf350a22523df05fdf91/guidelines/prd-tad-adr-mvp-gtm-guidelines.md); the shared maturity rubric loads on demand.
 
 | Role | Owning content at this revision |
 |---|---|

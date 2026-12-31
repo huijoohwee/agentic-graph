@@ -1,3 +1,5 @@
+import { createFenceTracker } from '../markdown/markdownLines.js'
+
 export const MARKDOWN_SPREADSHEET_MIME_TYPE =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' as const
 
@@ -19,32 +21,11 @@ export type ParseMarkdownPipeTableOptions = {
   maxTotalCells?: number
 }
 
-export type ParsedMarkdownSlide = {
-  title: string
-  bodyLines: string[]
-}
-
-export type ParseMarkdownSlidesOptions = {
-  maxCharacters?: number
-  maxSlides?: number
-  maxLinesPerSlide?: number
-  maxLineCharacters?: number
-  maxTitleCharacters?: number
-}
-
 const PIPE_TABLE_LIMITS = Object.freeze({
   maxColumns: 64,
   maxRows: 1_000,
   maxCellCharacters: 16_384,
   maxTotalCells: 50_000,
-})
-
-const SLIDE_LIMITS = Object.freeze({
-  maxCharacters: 256_000,
-  maxSlides: 100,
-  maxLinesPerSlide: 200,
-  maxLineCharacters: 4_096,
-  maxTitleCharacters: 240,
 })
 
 const readLimit = (value: number | undefined, maximum: number): number => {
@@ -90,12 +71,6 @@ const parseAlignment = (value: string): MarkdownPipeTableAlignment => {
   return null
 }
 
-const isFence = (line: string): '`' | '~' | null => {
-  const marker = line.trim().match(/^(`{3,}|~{3,})/)?.[1]
-  if (!marker) return null
-  return marker.startsWith('~') ? '~' : '`'
-}
-
 /** Parse the first non-fenced GFM pipe table within hard resource limits. */
 export const parseBoundedMarkdownPipeTable = (
   value: unknown,
@@ -108,16 +83,11 @@ export const parseBoundedMarkdownPipeTable = (
     maxTotalCells: readLimit(options.maxTotalCells, PIPE_TABLE_LIMITS.maxTotalCells),
   }
   const lines = String(value ?? '').replace(/\r\n?/g, '\n').split('\n')
-  let fence: '`' | '~' | null = null
+  const inFence = createFenceTracker()
 
   for (let index = 0; index < lines.length - 1; index += 1) {
     const line = lines[index] || ''
-    const fenceMarker = isFence(line)
-    if (fenceMarker) {
-      fence = fence === fenceMarker ? null : (fence || fenceMarker)
-      continue
-    }
-    if (fence) continue
+    if (inFence(line)) continue
 
     const header = splitMarkdownPipeRow(line)
     if (!header || header.length < 1 || header.length > limits.maxColumns) continue
@@ -135,7 +105,6 @@ export const parseBoundedMarkdownPipeTable = (
 
     for (let rowIndex = index + 2; rowIndex < lines.length; rowIndex += 1) {
       const rowLine = lines[rowIndex] || ''
-      if (isFence(rowLine)) break
       const rawRow = splitMarkdownPipeRow(rowLine)
       if (!rawRow) break
       if (rawRow.length !== columns.length) return null
@@ -149,95 +118,6 @@ export const parseBoundedMarkdownPipeTable = (
     return { columns, rows, alignments: delimiter.map(parseAlignment) }
   }
   return null
-}
-
-const stripFrontmatter = (lines: string[]): string[] => {
-  if (lines[0]?.trim() !== '---') return lines
-  const closingIndex = lines.slice(1, 101).findIndex(line => line.trim() === '---')
-  if (closingIndex < 0) return lines
-  const candidate = lines.slice(1, closingIndex + 1)
-  const looksLikeFrontmatter = candidate.length > 0
-    && candidate.some(line => /^\s*[A-Za-z_][\w.-]*\s*:/.test(line))
-    && candidate.every(line => !/^\s*#{1,6}\s+/.test(line))
-  return looksLikeFrontmatter ? lines.slice(closingIndex + 2) : lines
-}
-
-const cleanMarkdownText = (value: string): string => value
-  .replace(/^\s*>\s?/, '')
-  .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
-  .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-  .replace(/<[^>]+>/g, '')
-  .replace(/[*_~`]+/g, '')
-  .replace(/\\([\\`*_[\]{}()#+\-.!|])/g, '$1')
-  .replace(/\s+/g, ' ')
-  .trim()
-
-/** Parse slide separators plus level-one/two headings into a bounded deck model. */
-export const parseBoundedMarkdownSlides = (
-  value: unknown,
-  options: ParseMarkdownSlidesOptions = {},
-): ParsedMarkdownSlide[] | null => {
-  const limits = {
-    maxCharacters: readLimit(options.maxCharacters, SLIDE_LIMITS.maxCharacters),
-    maxSlides: readLimit(options.maxSlides, SLIDE_LIMITS.maxSlides),
-    maxLinesPerSlide: readLimit(options.maxLinesPerSlide, SLIDE_LIMITS.maxLinesPerSlide),
-    maxLineCharacters: readLimit(options.maxLineCharacters, SLIDE_LIMITS.maxLineCharacters),
-    maxTitleCharacters: readLimit(options.maxTitleCharacters, SLIDE_LIMITS.maxTitleCharacters),
-  }
-  const markdown = String(value ?? '').replace(/\r\n?/g, '\n')
-  if (markdown.length > limits.maxCharacters) return null
-  const lines = stripFrontmatter(markdown.split('\n'))
-  const slides: ParsedMarkdownSlide[] = []
-  let title = ''
-  let bodyLines: string[] = []
-  let fence: '`' | '~' | null = null
-
-  const flush = (): boolean => {
-    const cleanedBody = bodyLines.map(line => {
-      const bullet = line.match(/^\s*(?:[-+*]|\d+[.)])\s+(.+)$/)
-      const cleaned = cleanMarkdownText(bullet?.[1] || line)
-      return bullet && cleaned ? `• ${cleaned}` : cleaned
-    }).filter(Boolean)
-    let cleanedTitle = cleanMarkdownText(title)
-    if (!cleanedTitle && cleanedBody.length > 0 && !/^\s*(?:[-+*]|\d+[.)])\s+/.test(bodyLines[0] || '')) {
-      cleanedTitle = cleanedBody.shift() || ''
-    }
-    if (!cleanedTitle && cleanedBody.length === 0) {
-      title = ''
-      bodyLines = []
-      return true
-    }
-    if (!cleanedTitle) cleanedTitle = `Slide ${slides.length + 1}`
-    if (cleanedTitle.length > limits.maxTitleCharacters || cleanedBody.length > limits.maxLinesPerSlide) return false
-    slides.push({ title: cleanedTitle, bodyLines: cleanedBody })
-    title = ''
-    bodyLines = []
-    return slides.length <= limits.maxSlides
-  }
-
-  for (const line of lines) {
-    if (line.length > limits.maxLineCharacters) return null
-    const fenceMarker = isFence(line)
-    if (fenceMarker) {
-      fence = fence === fenceMarker ? null : (fence || fenceMarker)
-      continue
-    }
-    if (!fence && /^\s*-{3,}\s*$/.test(line)) {
-      if (!flush()) return null
-      continue
-    }
-    const heading = !fence ? line.match(/^\s*(#{1,2})\s+(.+?)\s*#*\s*$/) : null
-    if (heading) {
-      if ((title || bodyLines.length > 0) && !flush()) return null
-      title = heading[2] || ''
-      continue
-    }
-    const subheading = !fence ? line.match(/^\s*#{3,6}\s+(.+?)\s*#*\s*$/) : null
-    const normalized = subheading?.[1] || line.trim()
-    if (normalized) bodyLines.push(normalized)
-  }
-  if (!flush()) return null
-  return slides.length > 0 ? slides : null
 }
 
 export const escapeOfficeXml = (value: unknown): string => {

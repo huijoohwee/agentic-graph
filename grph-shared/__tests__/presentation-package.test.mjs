@@ -4,8 +4,9 @@ import { posix } from 'node:path'
 import test from 'node:test'
 
 import { OFFICE_THEME_COLORS } from '../dist/office/officeTheme.js'
-import { buildSlideDeckSpec } from '../dist/presentation/index.js'
-import { build, mp4, png, shownText, TABLE, tableRows as rows } from './fixtures/presentation.mjs'
+import { buildPresentationArtifactFromDeck, buildPresentationArtifactFromMarkdown, buildSlideDeckSpec, readSlideParagraphs } from '../dist/presentation/index.js'
+import { buildPortableModule, PORTABLE_EXPORTS, portableModuleUrl } from '../src/presentation/portable/build.mjs'
+import { build, mp4, png, shownText, TABLE, tableRows as rows, unpack } from './fixtures/presentation.mjs'
 
 test('a Markdown table becomes a real table with its alignment', () => {
   const { slide } = build(['# Runway', ...TABLE])
@@ -95,6 +96,40 @@ test('the file is a reusable template with named layouts and real placeholders',
   assert.match(slide(3), /<p:ph sz="half" idx="1"\/>[\s\S]*<p:ph sz="half" idx="2"\/>/)
   assert.match(slide(4), /<p:graphicFrame>[\s\S]*<p:ph type="tbl" idx="14"\/>/)
   assert.ok(!/<a:srgbClr|<a:latin/.test([1, 2, 3, 4, 5].map(slide).join('')), 'slides must inherit colour and type from the theme')
+})
+
+test('an owner that places its own elements gets them where it put them', () => {
+  const text = 'Plain **lead**\n- first\n  - nested\n2. second\n• typed bullet\n# not a title'
+  const paragraphs = readSlideParagraphs(text)
+  assert.deepEqual(paragraphs.map(({ marker, level, ordinal }) => [marker, level, ordinal]), [['', 0, undefined], ['bullet', 0, undefined], ['bullet', 1, undefined], ['number', 0, 2], ['bullet', 0, undefined], ['', 0, undefined]])
+  const deck = { stageWidth: 960, stageHeight: 540, slides: [{ index: 0, id: 'a', layout: 'content', title: 'Placed', speakerNotes: 'private', elements: [
+    { id: 'a-title', kind: 'heading', x: 48, y: 40, width: 864, height: 64, fontSize: 28, text: 'Placed' },
+    { id: 'a-metric', kind: 'metric', x: 48, y: 120, width: 200, height: 90, fontSize: 20, text: 'Revenue\n$1' },
+    { id: 'a-body', kind: 'body', x: 100, y: 230, width: 400, height: 240, fontSize: 18, text, paragraphs },
+    { id: 'a-side', kind: 'body', x: 520, y: 230, width: 392, height: 100, fontSize: 18, text: 'Second box' },
+  ] }] }
+  const artifact = buildPresentationArtifactFromDeck({ deck, title: 'Named' }), files = unpack(artifact.bytes), xml = files['ppt/slides/slide1.xml']
+  assert.deepEqual(artifact.findings, [])
+  assert.deepEqual(shownText(xml).slice(0, 6), ['Placed', 'Revenue', '$1', 'Plain ', 'lead', 'first'])
+  for (const text of ['typed bullet', '# not a title', 'Second box']) assert.ok(shownText(xml).includes(text), text)
+  for (const [x, y] of [[48, 40], [48, 120], [100, 230], [520, 230]]) assert.ok(xml.includes(`<a:off x="${x * 12_700}" y="${y * 12_700}"/>`), `${x},${y}`)
+  assert.deepEqual(shownText(files['ppt/notesSlides/notesSlide1.xml']), ['private'])
+  assert.match(files['docProps/core.xml'], /<dc:title>Named</)
+  assert.throws(() => buildPresentationArtifactFromDeck({ deck: { ...deck, slides: [] } }), /one or more/)
+  assert.throws(() => buildPresentationArtifactFromDeck({ deck: { ...deck, slides: Array(101).fill(deck.slides[0]) } }), /limited to 100/)
+})
+
+test('the portable module is current, stands alone and writes the same file', async () => {
+  const committed = readFileSync(portableModuleUrl, 'utf8')
+  assert.ok(committed === await buildPortableModule(), 'run node grph-shared/src/presentation/portable/build.mjs --write')
+  assert.ok(committed.includes('Copyright (c)') && Buffer.byteLength(committed) < 200_000)
+  const portable = await import(portableModuleUrl)
+  assert.deepEqual(Object.keys(portable).sort(), [...PORTABLE_EXPORTS].sort())
+  const markdown = ['# One', 'body', '<!-- note -->', '---', '## Two', ...TABLE, '---', '## Three', '```mermaid', 'pie', '"A" : 3', '"B" : 1', '```'].join('\n')
+  const expected = buildPresentationArtifactFromMarkdown({ markdown }), actual = portable.buildPresentationArtifactFromDeck({ deck: portable.buildSlideDeckSpec(markdown) })
+  assert.deepEqual(actual.bytes, expected.bytes)
+  assert.deepEqual(portable.lintSlideDeck(actual.deck).findings, expected.findings)
+  assert.match(portable.renderSlideDeckSvg(actual.deck, 1), /^<svg /)
 })
 
 test('speaker notes go to the notes page and never onto the slide', () => {

@@ -9,19 +9,19 @@ import {
 } from './pptxLayouts.js'
 import { buildPresentationSlideXml, type SlidePackageContext } from './pptxSlide.js'
 import { ASSET_LIMITS, extractInlineAssets, inspectAsset, type InspectedAsset, type SlideAssets } from './slideAssets.js'
-import { buildSlideDeckSpec, type SlideDeckSpec, type SlideFinding, type SlideSpec } from './slideDeck.js'
+import { buildSlideDeckSpec, DECK_LIMITS, type SlideDeckSpec, type SlideFinding, type SlideSpec } from './slideDeck.js'
 import { lintSlideDeck } from './slideLint.js'
 import type { SlideComment } from './slideSource.js'
 
-export type PresentationArtifactInput = {
-  markdown: string
+export type PresentationDeckInput = {
+  deck: SlideDeckSpec
   title?: string
-  variables?: Record<string, string | number>
   /** Bytes for local pictures and videos, keyed by the address used in the Markdown. Nothing is downloaded. */
   assets?: SlideAssets
   /** Write open review comments into the file. Off by default, because a shared deck should not carry them. */
   includeComments?: boolean
 }
+export type PresentationArtifactInput = Omit<PresentationDeckInput, 'deck'> & { markdown: string; variables?: Record<string, string | number> }
 export type PresentationArtifact = {
   bytes: Uint8Array<ArrayBuffer>
   mimeType: typeof MARKDOWN_PRESENTATION_MIME_TYPE
@@ -198,13 +198,19 @@ const assemble = (deck: SlideDeckSpec, title: string, assets: SlideAssets, inclu
   return { '[Content_Types].xml': contentTypesXml(Object.keys(parts), CONTENT_TYPES, EXTENSION_TYPES), ...parts }
 }
 
-/** Build a deterministic, branded, editable PowerPoint file from Markdown slides. */
-export const buildPresentationArtifactFromMarkdown = (input: PresentationArtifactInput): PresentationArtifact => {
-  const { markdown, assets } = extractInlineAssets(String(input.markdown ?? ''))
-  const deck = buildSlideDeckSpec(markdown, input.variables ? { variables: input.variables } : {})
-  if (deck.slides.every(slide => slide.elements.length === 0 && !slide.speakerNotes)) throw new Error('Presentation Markdown must contain one or more bounded slides.')
+/** Build a deterministic, branded, editable PowerPoint file from a layout model, for owners that place slide elements themselves. */
+export const buildPresentationArtifactFromDeck = (input: PresentationDeckInput): PresentationArtifact => {
+  const { deck } = input
+  if (deck.slides.every(slide => slide.elements.length === 0 && !slide.speakerNotes)) throw new Error('A presentation must contain one or more bounded slides.')
+  if (deck.slides.length > DECK_LIMITS.slides) throw new Error(`A presentation is limited to ${DECK_LIMITS.slides} slides; this one has ${deck.slides.length}.`)
   const title = String(input.title || deck.slides[0]?.title || 'Presentation').trim().slice(0, 240) || 'Presentation'
   const findings = lintSlideDeck(deck).findings
-  const bytes = zipOfficePackage(assemble(deck, title, { ...input.assets, ...assets }, input.includeComments ?? false, findings))
+  const bytes = zipOfficePackage(assemble(deck, title, input.assets ?? {}, input.includeComments ?? false, findings))
   return { bytes, mimeType: MARKDOWN_PRESENTATION_MIME_TYPE, title, deck, slides: deck.slides, findings }
+}
+
+/** Build the same file from Markdown slides. */
+export const buildPresentationArtifactFromMarkdown = ({ markdown: source, variables, ...input }: PresentationArtifactInput): PresentationArtifact => {
+  const { markdown, assets } = extractInlineAssets(String(source ?? ''))
+  return buildPresentationArtifactFromDeck({ ...input, deck: buildSlideDeckSpec(markdown, variables ? { variables } : {}), assets: { ...input.assets, ...assets } })
 }
