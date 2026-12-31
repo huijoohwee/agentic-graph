@@ -1,3 +1,4 @@
+import { listStrybldrImageFiles } from '@/features/strybldr/strybldrImageFileRegistry'
 import { OCR_MAX_SOURCE_BYTES } from './ocrTypes'
 
 const RASTER_EXTENSION = /\.(?:avif|bmp|gif|jpe?g|png|webp)(?:[?#]|$)/i
@@ -117,7 +118,20 @@ export const readRasterImageBlob = async (source: string, signal: AbortSignal): 
   return readRasterResponse(resolveBrowserFetchSource(value), signal)
 }
 
+/** The site's security policy refuses to fetch data: and blob: addresses, so read what they name directly. */
+const readLocalAddress = (url: string): Blob | null => {
+  if (url.startsWith('blob:')) return listStrybldrImageFiles().find(item => item.objectUrl === url)?.file || null
+  const data = /^data:([^;,]*);base64,(.*)$/is.exec(url)
+  return data ? new Blob([Uint8Array.from(atob(data[2]!), char => char.charCodeAt(0))], { type: data[1] }) : null
+}
+
 export const readRasterResponse = async (url: string, signal: AbortSignal): Promise<Blob> => {
+  const local = readLocalAddress(url)
+  if (local) {
+    const validated = await validateRasterBlob(local)
+    signal.throwIfAborted()
+    return validated
+  }
   const response = await fetch(url, { signal, credentials: 'same-origin' })
   if (!response.ok) throw new Error(`Unable to read the image (${response.status}).`)
   const mime = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()

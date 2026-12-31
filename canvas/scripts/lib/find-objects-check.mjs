@@ -69,14 +69,23 @@ export async function assertFindObjects(context, baseUrl) {
     canvas.height = 240
     canvas.getContext('2d').fillRect(40, 40, 120, 160)
     const mediaUrl = URL.createObjectURL(await new Promise(resolve => canvas.toBlob(resolve)))
+    // Image to Sketch reads the same two kinds of address, which fetch() cannot open under this policy.
+    const registry = await import('/src/features/strybldr/strybldrImageFileRegistry.ts')
+    const file = new File([await new Promise(resolve => canvas.toBlob(resolve))], 'local.png', { type: 'image/png' })
+    const local = registry.registerStrybldrImageFiles({ files: [file],
+      sourceUnits: [{ id: 'local', mediaKind: 'image', originalName: 'local.png', workspacePath: 'local.png' }] }).local
+    const { readSource } = await import('/src/features/graph-editor/imageSketch.ts')
+    const sketched = []
+    for (const source of [local, canvas.toDataURL()]) sketched.push((await readSource(source, AbortSignal.timeout(20_000))).width)
     const { findStrybldrImageObjects } = await import('/src/features/strybldr/strybldrLocalVision.ts')
     const { elements, poseError } = await findStrybldrImageObjects({ sourceUrl: mediaUrl, sourceUnitId: 'check', signal: AbortSignal.timeout(60_000) })
-    return { poseError, policyActive: await fetchRefused(mediaUrl),
+    return { sketched, poseError, policyActive: await fetchRefused(mediaUrl),
       objects: elements.map(({ label, sourceBox }) => [label, Math.round(sourceBox.xmin * 100), Math.round(sourceBox.ymax * 100)]) }
   })
   assert.equal(result.policyActive, true, 'the security policy was not applied')
   assert.deepEqual(result.objects, [['person', 30, 90], ['chair', 10, 90]])
   assert.equal(result.poseError, null)
+  assert.deepEqual(result.sketched, [320, 320], 'a local image could not be opened for sketching')
   assert.deepEqual(outside, [], 'finding objects requested files from an unexpected address')
   await page.close()
 }

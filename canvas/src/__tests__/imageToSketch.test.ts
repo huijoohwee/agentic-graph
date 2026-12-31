@@ -4,6 +4,8 @@ import { traceImage } from '../features/graph-editor/imageSketchTrace'
 import { connectAll, initialReview, projectReview, stageImageSketch } from '../features/graph-editor/imageSketch'
 import { similarRegions } from '../features/graph-editor/imageSketchFigures'
 import { readSketchStyle, restyleMarks, shapeMark, defaultStyle } from '../features/graph-editor/canvasSketchFigures'
+import { registerStrybldrImageFiles } from '../features/strybldr/strybldrImageFileRegistry'
+import { readRasterResponse } from '../lib/ocr/ocrSource'
 import { isImageSketchCommand } from '../features/graph-editor/imageSketchAction'
 import { createStroke, packSketchRings, readNodeSketch, type SketchPoint } from '../lib/graph/canvasSketch'
 import { readAuthoringFlow } from '../features/graph-editor/canvasAuthoringFlow'
@@ -22,6 +24,26 @@ function fixture() {
   for (let d = 1; d <= 8; d++) { dot(143-d, 40-d); dot(143-d, 40+d) }
   return { width, height, data }
 }
+
+test('local image addresses are read without fetch, which the live security policy refuses', async () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
+  const file = new File([png], 'local.png', { type: 'image/png' })
+  const urls = registerStrybldrImageFiles({ files: [file],
+    sourceUnits: [{ id: 'local', mediaKind: 'image', originalName: 'local.png', workspacePath: 'local.png' } as never] })
+  const realFetch = globalThis.fetch
+  globalThis.fetch = async () => { throw new Error('fetch must not be used') }
+  try {
+    for (const url of [urls.local!, 'data:image/png;base64,' + Buffer.from(png).toString('base64')]) {
+      const read = await readRasterResponse(url, AbortSignal.timeout(5000))
+      assert.deepEqual(new Uint8Array(await read.arrayBuffer()), png)
+      assert.equal(read.type, 'image/png')
+    }
+    await assert.rejects(readRasterResponse('data:text/html;base64,' + Buffer.from('<p>').toString('base64'), AbortSignal.timeout(5000)), /raster image/)
+  } finally {
+    globalThis.fetch = realFetch
+    URL.revokeObjectURL(urls.local!)
+  }
+})
 
 test('local image syntax never consumes ordinary drawing prompts', () => {
   assert.ok(isImageSketchCommand('/canvas.project @image @canvas #canvas #sketch'))
