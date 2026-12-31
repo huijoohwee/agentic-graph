@@ -50,12 +50,15 @@ export type XrV2TransformersModule = Readonly<{
     options: Readonly<{
       local_files_only: true
       dtype: 'q4f16'
+      session_options: Readonly<{ graphOptimizationLevel: 'extended' }>
     }>,
   ) => Promise<DepthPipeline>
   env?: {
+    allowLocalModels?: boolean
+    localModelPath?: string
     backends?: {
       onnx?: {
-        wasm?: { wasmPaths?: string }
+        wasm?: { wasmPaths?: string | Readonly<{ mjs: string; wasm: string }> }
       }
     }
   }
@@ -90,6 +93,24 @@ function assertSameOriginRoot(label: string, value: string): string {
     throw new Error(`${label} cannot resolve through a remote URL`)
   }
   return root
+}
+
+/** The dev server rewrites an imported path that starts with a slash and then refuses it, so name the page's own origin. */
+const pageUrl = (path: string) => globalThis.location ? new URL(path, globalThis.location.origin).href : path
+
+/**
+ * Browsers refuse local models unless a page-wide setting allows them. It is on only while this model loads.
+ * Other models that load meanwhile get a local path that cannot be fetched, so they still come from their own source.
+ */
+async function withLocalModels<T>(env: XrV2TransformersModule['env'], load: () => Promise<T>): Promise<T> {
+  if (!env) return load()
+  const { allowLocalModels, localModelPath } = env
+  Object.assign(env, { allowLocalModels: true, localModelPath: 'blob:' })
+  try {
+    return await load()
+  } finally {
+    Object.assign(env, { allowLocalModels, localModelPath })
+  }
 }
 
 function validateRgbaFrame(frame: XrV2RgbaFrame): void {
@@ -163,11 +184,17 @@ export function createXrV2LocalDepthInferenceAdapter(options: Readonly<{
           // local_files_only is true, so the hub loader can only issue
           // same-origin file requests. No shared remote-model flag is changed.
           const wasm = transformers.env?.backends?.onnx?.wasm
-          if (wasm) wasm.wasmPaths = wasmRoot
-          const loaded = await transformers.pipeline('depth-estimation', modelRoot, {
+          // A folder alone would make the runtime ask for its larger GPU build, which this app does not publish.
+          if (wasm) wasm.wasmPaths = {
+            mjs: pageUrl(`${wasmRoot}ort-wasm-simd-threaded.mjs`),
+            wasm: pageUrl(`${wasmRoot}ort-wasm-simd-threaded.wasm`),
+          }
+          const loaded = await withLocalModels(transformers.env, () => transformers.pipeline('depth-estimation', modelRoot, {
             local_files_only: true,
             dtype: 'q4f16',
-          })
+            // The default level crashes this runtime on the model's half-precision layers.
+            session_options: { graphOptimizationLevel: 'extended' },
+          }))
           if (typeof loaded !== 'function') throw new Error('Depth pipeline did not initialize')
           if (disposed) {
             await loaded.dispose?.()
