@@ -5,24 +5,26 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { applySheetsSync, planSheetsSync, verifySheetsRoute, SHEETS_CSP, sheetsRedirects } from '../production-sheets.mjs'
+import { applySheetsSync, createSheetsArtifact, loadSheetsPin, officeFiles, onDemandFiles, planSheetsSync, resolveSheetsSource, verifySheetsRoute, SHEETS_CSP, sheetsHeaders, sheetsRedirects } from '../production-sheets.mjs'
 import { buildAgenticGraphRedirects } from '../production-pages-routing.mjs'
 import { buildAgentReadyHeaders } from '../pages-mirror-headers.mjs'
 import { productionMirrorArtifactEntries } from '../production-mirror-artifact-entries.mjs'
 const sha = b => createHash('sha256').update(b).digest('hex')
 const names = ['app.mjs', 'core.mjs', 'formula.mjs', 'index.html', 'LICENSE', 'LICENSE.design-system', 'manifest.webmanifest', 'schema.mjs', 'shared-ui-profile.css', 'storage.mjs', 'styles.css', 'sw.js']
-async function fixture(t, assetNames = names) {
+async function fixture(t, assetNames = names, { sizes = {}, ...claims } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sheets-release-'))
   t.after(() => fs.rm(root, { recursive: true, force: true }))
   const sourceRoot = path.join(root, 'source'), mirrorRoot = path.join(root, 'mirror')
   await fs.mkdir(path.join(sourceRoot, 'sheets/dist'), { recursive: true })
   const bodies = new Map(assetNames.map(name => [name, Buffer.from(name)]))
+  for (const [name, bytes] of Object.entries(sizes)) bodies.set(name, Buffer.alloc(bytes, name))
   bodies.set('index.html', Buffer.from('<html><head><link rel="manifest" href="./manifest.webmanifest"></head><body>Workbook</body></html>'))
   const files = [...bodies].map(([path, body]) => ({ path, bytes: body.length, sha256: sha(body) }))
   const inputs = [{ path: 'sheets/input.txt', bytes: 5, sha256: sha('input') }]
   const manifest = { schema: 'sheets/artifact/v1', contract: 'sheets/workbook/v1', sourceDigest: sha(JSON.stringify(inputs)), inputs,
     designSystem: { profileSha256: sha(bodies.get('shared-ui-profile.css')), licenseSha256: sha(bodies.get('LICENSE.design-system')) },
     files, artifactDigest: sha(JSON.stringify(files)), totalBytes: files.reduce((sum, row) => sum + row.bytes, 0) }
+  Object.assign(manifest, typeof claims.claim === 'function' ? claims.claim(files) : {})
   bodies.set('artifact-manifest.json', Buffer.from(JSON.stringify(manifest)))
   for (const [name, body] of bodies) await fs.writeFile(path.join(sourceRoot, 'sheets/dist', name), body)
   await fs.writeFile(path.join(sourceRoot, 'sheets/input.txt'), 'input')
@@ -89,6 +91,46 @@ test('native panel modules upgrade and roll back to the single-module panel inve
   await applySheetsSync(await plan(old))
   assert.equal((await plan(old)).hasDrift, false)
   for (const name of modules) await assert.rejects(fs.stat(path.join(upgrade.targetRoot, name)), { code: 'ENOENT' })
+})
+const installBytes = files => files.filter(({ path }) => !files.some(row => row.path === `${path}.gz`) && !onDemandFiles.includes(path.replace('.gz', '')))
+  .reduce((sum, row) => sum + row.bytes, 0)
+const claim = files => ({ installAssetBytes: installBytes(files) })
+test('the office workbook release upgrades from the panel release, recovers from a partial copy and rolls back', async t => {
+  const panel = [...names, 'collection-layout.js', 'floating-panel.js', 'floating-panel.mjs', 'icons.json', 'panel-section.js', 'skills-commands.js', 'toolbar-icons.js']
+  const old = await fixture(t, panel.sort((a, b) => a.localeCompare(b))), current = await fixture(t, officeFiles, { claim })
+  const plan = source => planSheetsSync({ ...source, graphRoot: source.sourceRoot, mirrorRoot: old.mirrorRoot })
+  await applySheetsSync(await plan(old))
+  const upgrade = await plan(current), partial = path.join(upgrade.targetRoot, 'graph-slides.mjs.gz')
+  assert.deepEqual(upgrade.obsoletePanels, [])
+  await fs.writeFile(partial, 'unowned')
+  await assert.rejects(plan(current), /ownership mismatch/)
+  await fs.writeFile(partial, current.bodies.get('graph-slides.mjs.gz'))
+  await applySheetsSync(await plan(current))
+  assert.equal((await plan(current)).hasDrift, false)
+  await applySheetsSync(await plan(old))
+  assert.equal((await plan(old)).hasDrift, false)
+  assert.equal((await fs.readdir(upgrade.targetRoot)).length, panel.length + 2)
+})
+test('the install limit counts packed copies and leaves out on-demand files', async t => {
+  const create = async (sizes, edit = claim) => { const f = await fixture(t, officeFiles, { sizes, claim: edit }); return createSheetsArtifact({ ...f, graphRoot: f.sourceRoot }) }
+  // Raw files and on-demand files may take the total well past the install limit.
+  const { manifest } = await create({ 'browser-data-view.js': 434_000, 'workbench.mjs': 60_000, 'graph-slides.mjs.gz': 300_000 })
+  assert.ok(manifest.totalBytes > 700_000 && manifest.installAssetBytes < 400_000)
+  await assert.rejects(create({ 'browser-data-view.js.gz': 399_000 }), /byte budget exceeded/)
+  await assert.rejects(create({}, files => ({ installAssetBytes: installBytes(files) - 1 })), /install size mismatch/)
+  await assert.rejects(create({ 'app.mjs': 500_000 }), /artifact drift/)
+})
+test('the pinned Sheets release matches the accepted files and limits', async t => {
+  const pin = await loadSheetsPin(), root = path.resolve(import.meta.dirname, '../..')
+  let sourceRoot
+  try { sourceRoot = resolveSheetsSource(root); execFileSync('git', ['cat-file', '-e', `${pin.revision}^{commit}`], { cwd: sourceRoot, stdio: 'ignore' }) }
+  catch { return t.skip('the pinned agentic-sheets commit is not available here') }
+  const { files, route } = await createSheetsArtifact({ graphRoot: root, sourceRoot })
+  assert.equal(route.sourceRevision, pin.revision)
+  assert.deepEqual([...files.keys()].sort(), [...officeFiles, 'artifact-manifest.json', 'sheets-route.json'].sort())
+  const onDemand = JSON.parse(/const ON_DEMAND = (.*);/.exec(files.get('sw.js'))[1])
+  assert.deepEqual(Object.keys(onDemand).sort(), [...onDemandFiles].sort())
+  for (const name of files.keys()) if (/^LICENSE/.test(name)) assert.ok(sheetsHeaders.includes(`/agentic-sheets/${name}`), `${name} needs a text type`)
 })
 test('route verifier checks every byte, MIME, CSP, worker scope and negative paths', async t => {
   const f = await fixture(t), plan = await planSheetsSync({ ...f, graphRoot: f.sourceRoot }); await applySheetsSync(plan)
