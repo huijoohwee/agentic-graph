@@ -206,7 +206,7 @@ test('canonical contract is valid and selects deduplicated affected checks', asy
     'package.json',
     'README.md',
   ], contract)
-  assert.deepEqual(plan.scopes, ['data_view_browser_adapter', 'evidence_analysis', 'agent_mission_control', 'dependencies', 'canvas', 'storage_parent_child_browser', 'runtime', 'xrpl_paid_resource', 'release_tests', 'documentation'])
+  assert.deepEqual(plan.scopes, ['data_view_browser_adapter', 'evidence_analysis', 'agent_mission_control', 'dependencies', 'canvas', 'storage_parent_child_browser', 'runtime', 'xrpl_paid_resource', 'release_tests', 'presentation_export', 'documentation'])
   assert.deepEqual(plan.unmatchedPaths, [])
   assert.deepEqual(plan.commands, [
     ...contract.ci_scopes.data_view_browser_adapter.commands,
@@ -216,7 +216,7 @@ test('canonical contract is valid and selects deduplicated affected checks', asy
     ...runtimeCommands,
     ['npm', '--prefix', 'canvas', 'run', 'test:storage-parent-child-browser-smoke'],
     ['node', 'canvas/scripts/run_storage_auth_browser_smoke.mjs'],
-    ['npm', 'run', 'payment:x402:xrpl:source-check'], ...contract.ci_scopes.release_tests.commands,
+    ['npm', 'run', 'payment:x402:xrpl:source-check'], ...contract.ci_scopes.release_tests.commands, ...contract.ci_scopes.presentation_export.commands,
   ])
 })
 test('XRPL paid-resource owners require source proof without live payment or unrelated expansion', async () => {
