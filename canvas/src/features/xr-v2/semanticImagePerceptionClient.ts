@@ -13,7 +13,7 @@ export async function perceiveImportedImage(sourceUrl: string, signal: AbortSign
 }
 
 /** Reads an already chosen import; never starts capture, uploads pixels or loads a model. */
-async function loadSourceImage(sourceUrl: string, signal: AbortSignal) {
+export async function loadSourceImage(sourceUrl: string, signal: AbortSignal) {
   signal.throwIfAborted()
   const image = new Image()
   image.decoding = 'async'

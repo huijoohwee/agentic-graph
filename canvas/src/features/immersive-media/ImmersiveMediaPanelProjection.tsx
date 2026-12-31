@@ -35,6 +35,7 @@ import { readSemanticSpace, subscribeSemanticSpace } from '@/features/xr-v2/sema
 import { useMarkdownExplorerStore } from '@/features/markdown-explorer/store'
 import { listStrybldrImageFiles } from '@/features/strybldr/strybldrImageFileRegistry'
 import { createStoryboardForImportedImage, readImportedImageChoice, subscribeImportedImageChoice } from './importedImageChoiceRuntime'
+import ImportedImageObjects from './ImportedImageObjects'
 import type { ImmersiveMediaSourceKind } from './immersiveMediaModel'
 import { ImmersiveMediaMarkerProjections } from './ImmersiveMediaMarkerProjections'
 import {
@@ -183,6 +184,7 @@ function SemanticSpaceMediaSource() {
         setOpenError(String((error as Error).message || error))
       }).finally(() => setOpening(false))
     }}>{opening ? 'Opening…' : presentation === 'objects' ? 'View 3D objects' : 'Show space image on Canvas'}</button>)}
+    {imported ? <ImportedImageObjects key={imported.mediaUrl} choice={imported} /> : null}
     {imported ? <button type="button" className="App-toolbar__btn min-h-11" disabled={creatingStoryboard || !!imported.storyboardPath} onClick={() => {
       setCreatingStoryboard(true)
       setOpenError(null)

@@ -249,7 +249,7 @@ export async function testMotionControlRuntimeIsLiteRtInvocableAndXrReady() {
   const rejectedStructured = await controlLocalMotionControl({ operation: 'open', extra: true } as never)
   if (rejectedStructured.ok !== false) throw new Error('expected unknown structured fields to fail closed')
 
-  const runtimeSource = [source('src', 'features', 'three', 'motionControlRuntime.ts'), source('src', 'features', 'three', 'motionControlCaptureResources.ts')].join('\n')
+  const runtimeSource = [source('src', 'features', 'three', 'motionControlRuntime.ts'), source('src', 'features', 'three', 'motionControlCaptureResources.ts'), source('src', 'features', 'three', 'motionControlPoseInference.ts')].join('\n')
   const assetScript = source('scripts', 'prepare-litert-assets.mjs')
   const panelSource = [source('src', 'features', 'three', 'MotionControlFloatingPanelView.tsx'), source('src', 'features', 'three', 'MotionCapturePlatformProjection.tsx')].join('\n')
   const targetCardsSource = source('src', 'features', 'three', 'MotionControlTargetCards.tsx')
@@ -375,6 +375,7 @@ export async function testMotionControlRuntimeIsLiteRtInvocableAndXrReady() {
   for (const path of [
     ['src', 'features', 'three', 'motionControlRuntime.ts'],
     ['src', 'features', 'three', 'motionControlPose.ts'],
+    ['src', 'features', 'three', 'motionControlPoseInference.ts'],
     ['src', 'features', 'three', 'motionControlConfig.ts'],
     ['src', 'features', 'three', 'MotionControlFloatingPanelView.tsx'],
     ['src', 'features', 'three', 'MotionControlTargetCards.tsx'],

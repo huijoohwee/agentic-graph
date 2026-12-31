@@ -34,6 +34,8 @@ const LEFT_HIP = 23
 const RIGHT_HIP = 24
 const LEFT_KNEE = 25
 const RIGHT_KNEE = 26
+const LEFT_ANKLE = 27
+const RIGHT_ANKLE = 28
 const CONTROLLER_REQUIRED_LANDMARKS = Object.freeze([
   LEFT_SHOULDER,
   RIGHT_SHOULDER,
@@ -143,6 +145,19 @@ export function resolveMotionControlTrackingBoundingBox(landmarks: readonly Moti
   const x = clamp((minX + maxX - size) / 2, 0, 1 - size)
   const y = clamp((minY + maxY - size) / 2, 0, 1 - size)
   return Object.freeze({ x, y, width: size, height: size })
+}
+
+/** Plain words for how much of a person shows and which arms are up, or null when the pose is not reliable. */
+export function describeMotionControlPosture(pose: Pick<MotionControlPoseFrame, 'confidence' | 'landmarks'>): string | null {
+  const { confidence, landmarks } = pose
+  if (confidence < MOTION_CONTROL_MIN_CONFIDENCE || !reliableIndexes(landmarks, [LEFT_SHOULDER, RIGHT_SHOULDER])) return null
+  const shows = (indexes: readonly number[]) => indexes.some(index => reliable(landmarks[index]))
+  const extent = shows([LEFT_ANKLE, RIGHT_ANKLE]) ? 'full body visible'
+    : shows([LEFT_KNEE, RIGHT_KNEE]) ? 'visible to the knees'
+      : shows([LEFT_HIP, RIGHT_HIP]) ? 'visible from the waist up' : 'head and shoulders visible'
+  const raised = (wrist: number, shoulder: number) => reliable(landmarks[wrist]) && landmarks[wrist]!.y < landmarks[shoulder]!.y
+  const left = raised(LEFT_WRIST, LEFT_SHOULDER), right = raised(RIGHT_WRIST, RIGHT_SHOULDER)
+  return extent + (left && right ? ', both arms raised' : left ? ', left arm raised' : right ? ', right arm raised' : '')
 }
 
 function armAngles(shoulder: MotionControlLandmark, elbow: MotionControlLandmark, side: -1 | 1) {

@@ -5,7 +5,7 @@ id: "agentic-graph-strybldr-prd-tad"
 version: "0.2.2"
 status: "implementation-contract"
 created: "2026-05-29"
-updated: "2026-06-15"
+updated: "2026-12-31"
 author: "airvio / joohwee"
 domain: "agentic-graph"
 lang: "en-US"
@@ -77,7 +77,7 @@ Strybldr converts one imported image into a source-backed storyboard and video-g
 The AI-native harness order is:
 
 1. Local FOSS object detection with `transformers.js` and `Xenova/detr-resnet-50`.
-2. Local privacy-safe human geometry with `@vladmandic/human`.
+2. Local privacy-safe human geometry with the pose model that Motion Control already ships.
 3. Optional BytePlus ModelArk Visual Grounding for ambiguous elements only.
 4. Existing BytePlus ModelArk video task generation after user approval.
 
@@ -108,7 +108,7 @@ If agentic-graph can import one image, produce editable element-level storyboard
 |---|---|---|---|---|
 | Trigger | User has a reference image. | Toolbar -> Launch | Manual reverse engineering is slow. | Import one image as source truth. |
 | Ingest | User imports the image. | Source Files | Image metadata alone is not storyboard-ready. | Start a Strybldr run from the source unit. |
-| Detect | System extracts local visual evidence. | Strybldr panel | Raw labels vary in confidence. | Expose confidence and source boxes. |
+| Detect | User chooses Find objects; the system extracts local visual evidence. | Media panel | Raw labels vary in confidence. | Expose confidence and source boxes. |
 | Storyboard | System creates cards. | Strybldr Mode | One-shot prompts are hard to trust. | Project element cards into Storyboard. |
 | Update | User edits cards and order. | Storyboard cards | Generation often happens too early. | Require approval before video handoff. |
 | Generate | System compiles one bounded video request. | BytePlus run owner | Video APIs can be slow or costly. | Reuse existing provider settings and fallback. |
@@ -188,7 +188,7 @@ Acceptance criteria:
 - Add Floating Panel -> Strybldr.
 - Generate a Strybldr Markdown source artifact from imported image source units.
 - Parse Strybldr Markdown into Storyboard-compatible graph cards.
-- Use `transformers.js`, `Xenova/detr-resnet-50`, and `@vladmandic/human` harness owners.
+- Offer **Find objects** in Media for an imported image, using `transformers.js` with `Xenova/detr-resnet-50` and the shared Motion Control pose model.
 - Reuse existing BytePlus video-generation owners for final handoff.
 
 ### Should
@@ -224,7 +224,7 @@ Hackathon estimate:
 | Feature | Impact | Reach | Build Hours | Monthly TCO | Token Cost | ROI Posture |
 |---|---:|---:|---:|---:|---:|---|
 | Import Image -> Strybldr cards | 5 | 1 | 1.5 | 0 | 0 | High |
-| Local DETR/Human analysis | 4 | 1 | 1.0 | 0 | 0 | High |
+| Local DETR and pose analysis | 4 | 1 | 1.0 | 0 | 0 | High |
 | BytePlus video handoff | 4 | 1 | 0.5 | 0 fixed | per run | Medium, user-approved |
 
 The base loop remains TCO-zero. Paid spend is opt-in and visible.
@@ -277,7 +277,7 @@ flowchart LR
 Input:
 
 ```ts
-type Input = { input: File | Blob | string; sourceUnitId: string; threshold?: number }
+type Input = { image: HTMLCanvasElement; sourceUnitId: string; threshold?: number }
 ```
 
 Output:
@@ -294,13 +294,19 @@ type Output = Array<{
 }>
 ```
 
-Fallback: return existing source-metadata cards and log no detected objects.
+Action: **Find objects** in Media lists up to 12 objects for review. **Create storyboard** then makes one card for each. A storyboard that was already created keeps its cards and edits.
+
+Runtime: the model engine loads from this site and the image is read through an image element, because the site's security policy blocks CDN scripts and `blob:` fetches. The pinned 43 MB model comes from huggingface.co on first use. The image is never uploaded.
+
+Fallback: report that no objects were found and keep the source-metadata cards. A failed model download can be retried.
 
 #### Human Geometry Harness
 
-Input: browser image/canvas/video element plus source-unit ID.
+Input: the same image plus the detected `person` boxes.
 
-Output: privacy-safe person geometry cards only.
+Output: the person's existing card with posture words added (how much of the body shows, which arms are raised), `evidenceKind: "local-human-geometry"` and `provider: "litert-blazepose"`. Body points are not stored.
+
+Fallback: keep the plain detected person when the pose is uncertain or its model is unavailable.
 
 Forbidden output: face descriptors, identity matches, age, gender, race, emotion, demographic fields, or biometric embeddings.
 

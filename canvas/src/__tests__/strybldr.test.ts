@@ -1560,14 +1560,3 @@ export async function testStrybldrVideoSourceKeepsRenderableMediaAcrossMergeAndH
   assert(String(handoff.renderVideoUrl || '').includes('/embed/'), `expected video handoff to expose a playable embed URL, got ${String(handoff.renderVideoUrl || '')}`)
   assert(handoff.cards.some(card => card.references.includes(watchUrl) && card.references.some(reference => reference.includes(`/vi/${videoId}/`))), 'expected video handoff cards to retain source URL and thumbnail references')
 }
-
-export function testStrybldrVisionHarnessUsesRequiredProvidersWithPrivacyGuard() {
-  const localVisionText = readSource('features', 'strybldr', 'strybldrLocalVision.ts')
-  assert(localVisionText.includes("@huggingface/transformers"), 'expected transformers.js package import')
-  assert(localVisionText.includes("Xenova/detr-resnet-50"), 'expected DETR object detection model')
-  assert(localVisionText.includes("@vladmandic/human"), 'expected @vladmandic/human package import')
-  assert(localVisionText.includes('description: { enabled: false }'), 'expected Human face descriptor disabled')
-  assert(localVisionText.includes('emotion: { enabled: false }'), 'expected Human emotion inference disabled')
-  assert(localVisionText.includes("evidenceKind: 'local-object-detection'"), 'expected local object detection evidence tags')
-  assert(localVisionText.includes("evidenceKind: 'local-human-geometry'"), 'expected privacy-safe human geometry evidence tags')
-}

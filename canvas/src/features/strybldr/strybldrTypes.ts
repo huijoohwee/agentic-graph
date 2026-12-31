@@ -19,6 +19,7 @@ export type StrybldrDetectionProvider =
   | 'fallback'
   | 'transformers-detr'
   | 'human'
+  | 'litert-blazepose'
   | 'byteplus-modelark'
 
 export type StrybldrSource = {

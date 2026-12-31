@@ -1,4 +1,5 @@
 import type { XrV2DepthEstimator } from './captureContracts'
+import { TRANSFORMERS_WASM_ROOT, setOwnTransformersEngine } from '@/lib/transformersRuntime'
 import type { XrV2NormalizedDepthMap, XrV2RgbaFrame } from './stereoSynthesis'
 
 export const XR_V2_DEPTH_MODEL_ID = 'onnx-community/depth-anything-v2-small' as const
@@ -8,7 +9,7 @@ export const XR_V2_DEPTH_MODEL_ONNX_SHA256 =
   'eca72971aea64216d767c70c534160de53b5435b588d362bac6dbd5a73f9bf1e' as const
 export const XR_V2_DEPTH_MODEL_ONNX_BYTES = 19_126_267 as const
 export const XR_V2_DEPTH_MODEL_ROOT = '/xr-v2/models/depth-anything-v2-small/' as const
-export const XR_V2_TRANSFORMERS_WASM_ROOT = '/xr-v2/wasm/' as const
+export const XR_V2_TRANSFORMERS_WASM_ROOT = TRANSFORMERS_WASM_ROOT
 
 export const XR_V2_DEPTH_MODEL_MANIFEST = Object.freeze({
   modelId: XR_V2_DEPTH_MODEL_ID,
@@ -95,9 +96,6 @@ function assertSameOriginRoot(label: string, value: string): string {
   return root
 }
 
-/** The dev server rewrites an imported path that starts with a slash and then refuses it, so name the page's own origin. */
-const pageUrl = (path: string) => globalThis.location ? new URL(path, globalThis.location.origin).href : path
-
 /**
  * Browsers refuse local models unless a page-wide setting allows them. It is on only while this model loads.
  * Other models that load meanwhile get a local path that cannot be fetched, so they still come from their own source.
@@ -183,12 +181,7 @@ export function createXrV2LocalDepthInferenceAdapter(options: Readonly<{
           // The model root itself is passed as an invalid HF repository id and
           // local_files_only is true, so the hub loader can only issue
           // same-origin file requests. No shared remote-model flag is changed.
-          const wasm = transformers.env?.backends?.onnx?.wasm
-          // A folder alone would make the runtime ask for its larger GPU build, which this app does not publish.
-          if (wasm) wasm.wasmPaths = {
-            mjs: pageUrl(`${wasmRoot}ort-wasm-simd-threaded.mjs`),
-            wasm: pageUrl(`${wasmRoot}ort-wasm-simd-threaded.wasm`),
-          }
+          setOwnTransformersEngine(transformers.env, wasmRoot)
           const loaded = await withLocalModels(transformers.env, () => transformers.pipeline('depth-estimation', modelRoot, {
             local_files_only: true,
             dtype: 'q4f16',

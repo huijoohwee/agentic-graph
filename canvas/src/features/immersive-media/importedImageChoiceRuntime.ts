@@ -1,9 +1,11 @@
 import type { CorpusSourceUnit } from '@/features/queryable-corpus/corpusGraph'
+import type { StrybldrElement } from '@/features/strybldr/strybldrTypes'
 
 export type ImportedImageChoice = Readonly<{
   sourceUnit: CorpusSourceUnit
   mediaUrl: string
   storyboardPath: string | null
+  objects: readonly StrybldrElement[]
 }>
 
 let choice: ImportedImageChoice | null = null
@@ -17,7 +19,17 @@ export const subscribeImportedImageChoice = (listener: () => void): (() => void)
 }
 
 export function selectImportedImageChoice(input: { sourceUnit: CorpusSourceUnit; mediaUrl: string }): void {
-  choice = Object.freeze({ ...input, storyboardPath: null })
+  choice = Object.freeze({ ...input, storyboardPath: null, objects: [] })
+  for (const listener of listeners) listener()
+}
+
+/**
+ * The next storyboard starts from these objects. One that was already created keeps its cards and edits.
+ * Detection stays with the panel, because chat shares this module and must not bundle the model library.
+ */
+export function setImportedImageObjects(sourceUnit: CorpusSourceUnit, objects: readonly StrybldrElement[]): void {
+  if (choice?.sourceUnit !== sourceUnit) return
+  choice = Object.freeze({ ...choice, objects, storyboardPath: null })
   for (const listener of listeners) listener()
 }
 
@@ -42,6 +54,7 @@ export async function createStoryboardForImportedImage(): Promise<string> {
     const doc = story.buildStrybldrStoryboardDocument({
       sourceUnits: [selected.sourceUnit],
       mediaUrlBySourceUnitId: { [selected.sourceUnit.id]: selected.mediaUrl },
+      elements: selected.objects,
     })
     const name = story.buildStrybldrWorkspaceDocumentName(doc.sources[0]!)
     const path = await fs.createFile({ parentPath: WORKSPACE_ROOT_PATH, name,
