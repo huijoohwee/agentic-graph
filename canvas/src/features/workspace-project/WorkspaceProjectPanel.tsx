@@ -40,8 +40,8 @@ export default function WorkspaceProjectPanel({ projectId, filePath }: { project
     })
     return () => { panel.dispose(); root.replaceChildren(); window.dispatchEvent(new window.Event('workspace-project:changed')) }
   }, [projectId, filePath])
-  return <div className="workspace-project" aria-label="Project workspace">
+  return <section className="workspace-project" aria-label="Project workspace">
     <div ref={host} />
     <WorkspaceTaskSnapshotView />
-  </div>
+  </section>
 }

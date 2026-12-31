@@ -1,4 +1,5 @@
 import { resolveRepoSourcePath } from '@/tests/lib/repoTestData'
+import { serializeMarkdownPipeTable } from '@/features/markdown/ui/markdownDataViewSerialize'
 import fs from 'node:fs'
 import path from 'node:path'
 import { loadGraphDataFromTextViaParser } from '@/features/parsers/loader'
@@ -265,8 +266,8 @@ export const testWorkspaceInitializationDocsRenderableThroughYamlFrontmatterPipe
   if (!readmeText.includes('kgFrontmatterModeEnabled: true') || !readmeText.includes('index:')) {
     throw new Error('Expected discovered docs markdown to declare a YAML-frontmatter canvas seed')
   }
-  if (!placesText.includes('kgCanvasSurfaceMode: "geospatial"') || !placesText.includes('Coordinates (`lat, lng`)')) {
-    throw new Error('Expected agentic-graph-maps-places.md to declare a geospatial YAML-frontmatter seed with coordinates data')
+  if (!placesText.includes('kgCanvasSurfaceMode: "geospatial"') || !placesText.includes('"type": "FeatureCollection"')) {
+    throw new Error('Expected agentic-graph-maps-places.md to declare a geospatial YAML-frontmatter seed with embedded GeoJSON')
   }
 
   const readmeResult = await loadGraphDataFromTextViaParser(readmeCandidate.name, readmeText, { applyToStore: false })
@@ -281,12 +282,24 @@ export const testWorkspaceInitializationDocsRenderableThroughYamlFrontmatterPipe
     throw new Error('Expected agentic-graph-maps-places.md to materialize into a non-empty document graph')
   }
 
+  // The places seed now embeds GeoJSON (covered by localPoiDirectory.test), so table extraction has its own fixture.
+  const candidateTables = [
+    ...serializeMarkdownPipeTable({
+      columns: ['#', 'Area', 'Coordinates (`lat, lng`)', 'Nearest MRT'],
+      rows: [['**A**', '**Punggol**', '`1.4053, 103.9070`', 'Punggol MRT (NEL)']],
+    }),
+    '',
+    ...serializeMarkdownPipeTable({
+      columns: ['Rank', 'Area', '**C\\*** = D⁻/(D⁺+D⁻)'],
+      rows: [['**🥈 2**', '**Punggol**', '**0.7124**']],
+    }),
+  ].join('\n')
   const poiExtraction = extractGrabMapsPoiFeatureCollectionsFromMarkdown({
-    markdownText: placesText,
-    sourceDocumentPath: 'workspace:/agentic-graph-maps-places.md',
+    markdownText: candidateTables,
+    sourceDocumentPath: 'workspace:/candidate-areas.md',
   })
   if (!poiExtraction.featureCollections.length || (poiExtraction.featureCollections[0]?.featureCollection.features?.length || 0) === 0) {
-    throw new Error('Expected agentic-graph-maps-places.md to expose geospatial POI overlay features from markdown tables')
+    throw new Error('Expected markdown tables to expose geospatial POI overlay features')
   }
   if (poiExtraction.featureCollections[0]?.sourceDescriptor.kind !== 'table') {
     throw new Error('Expected markdown POI extraction to attach canonical table source descriptors upstream')
@@ -297,14 +310,14 @@ export const testWorkspaceInitializationDocsRenderableThroughYamlFrontmatterPipe
   })
   const punggol = candidateCollection?.featureCollection.features.find(feature => String(feature.properties?.name || '') === 'Punggol')
   if (!punggol) {
-    throw new Error('Expected agentic-graph-maps-places.md to expose canonical candidate location features upstream')
+    throw new Error('Expected markdown tables to expose candidate location features upstream')
   }
   const punggolScore = Number.parseFloat(String(punggol.properties?.['C*'] || '').replace(/[^\d.]+/g, ''))
   if (!Number.isFinite(punggolScore) || punggolScore <= 0 || punggolScore >= 1) {
-    throw new Error('Expected agentic-graph-maps-places.md to merge a canonical numeric C* score into candidate geo features upstream')
+    throw new Error('Expected a numeric C* score to be merged into candidate geo features upstream')
   }
   if (!String(punggol.properties?.Rank || '').trim()) {
-    throw new Error('Expected agentic-graph-maps-places.md to merge candidate ranking metadata into canonical geo features upstream')
+    throw new Error('Expected candidate ranking metadata to be merged into geo features upstream')
   }
   if (String(punggol.properties?.['Best residential catchment'] || '') !== '' && String(punggol.properties?.['Best residential catchment'] || '') !== 'Punggol') {
     throw new Error('Expected merged markdown geo metadata to preserve canonical candidate labels without doc-specific remapping')

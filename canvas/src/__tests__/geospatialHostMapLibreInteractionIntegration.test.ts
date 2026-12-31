@@ -1,7 +1,7 @@
 import path from 'node:path'
 import assert from 'node:assert/strict'
-import { buildGraphFeatureSearchBounds } from '../../../gympgrph/src/features/geospatial/mapPoiHitTesting'
-import { pickNearestPointFeature } from '../../../gympgrph/src/features/geospatial/pickNearestPointFeature'
+import { buildGraphFeatureSearchBounds } from 'gympgrph/testkit/features/geospatial/mapPoiHitTesting'
+import { pickNearestPointFeature } from 'gympgrph/testkit/features/geospatial/pickNearestPointFeature'
 import { buildGrabMapsPoiRichMediaPreviewPayload, readGraphNodePoiDetail } from '@/features/geospatial/grabMapsPoiRichMedia'
 
 import { readUtf8 } from './geospatialHostIntegrationTestUtils'

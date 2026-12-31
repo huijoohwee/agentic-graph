@@ -192,10 +192,10 @@ export function TimelineBottomPanelView({ compact = false }: { compact?: boolean
   </React.Suspense>
   if (xrTimelineContext && !stageAuthority) return <LiveGeoXrSimulationTimeline />
   if (xrTimelineContext) return (
-    <div className="min-w-0">
+    <section className="min-w-0">
       <XrSubjectTransformEditor />
       <XrCameraMotionSection />
-    </div>
+    </section>
   )
   if (sequenceContext) return <React.Suspense fallback={<p className="agentic-panel-section-description" role="status">Opening sequence timeline…</p>}><SequenceTimeline /></React.Suspense>
   return <MediaTimelineBottomPanelView compact={compact} />

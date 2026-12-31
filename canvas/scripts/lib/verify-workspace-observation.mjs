@@ -2,6 +2,7 @@ import { setButtonPressed } from './set-button-pressed.mjs'
 import { selectMenuOption } from './select-menu-option.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { showMissionFace, openEditorWorkspace } from './mission-card-face.mjs'
 
@@ -175,8 +176,7 @@ export async function verifyWorkspaceObservation(page, openDashboard) {
     await page.clock.fastForward(15000); assert.equal(reads, 2, 'Paused stream performs no reads')
     await showMissionFace(mission, false)
     await openEditorWorkspace(page)
-    const content = ['## Task Rows', '| id | title | status | cycle |', '|---|---|---|---|',
-      '| TASK-1 | Project task | ready | sprint-fixture |', '', '## Ledger Projection', ''].join('\n')
+    const content = readFileSync(new URL('./fixtures/workspace-observation-kanban.md', import.meta.url), 'utf8')
     const snapshot = { schema: 'agentic-os/workspace-kanban-snapshot/v2', status: 'available',
       configRevision: 'a'.repeat(40), sourceRevision: 'b'.repeat(40), baseRevision: 'c'.repeat(40), sourceBlob: 'd'.repeat(40),
       sourcePath: '.todo/docs/kanban.md', contentSha256: digest(content), byteLength: Buffer.byteLength(content),

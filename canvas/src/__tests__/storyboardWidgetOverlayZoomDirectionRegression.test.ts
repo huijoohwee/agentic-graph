@@ -471,7 +471,7 @@ export function testStoryboardWidgetZoomInOutUsesVisibleCanvasCenterAsContextual
 export function testRuntimeZoomDispatchDoesNotGate2dZoomOnGeospatialBridge() {
   const dispatchPath = path.resolve(process.cwd(), 'src', 'lib', 'canvas', 'runtimeZoomDispatch.ts')
   const text = fs.readFileSync(dispatchPath, 'utf8')
-  const zoomBranch = text.indexOf("if (store.canvasRenderMode === '2d') {\n    store.requestZoom(type)")
+  const zoomBranch = text.indexOf("if (store.canvasRenderMode === '2d') {\n    store.requestZoom(type, options)")
   const geospatialRead = text.indexOf('const geospatialEnabled = await readGeospatialModeEnabled()')
   if (zoomBranch < 0 || geospatialRead < 0 || zoomBranch > geospatialRead) {
     throw new Error('expected 2D runtime zoom dispatch to request zoom before awaiting the geospatial bridge')

@@ -161,6 +161,26 @@
       "types": "./dist/regionalPoiMapLibre.d.ts",
       "import": "./dist/regionalPoiMapLibre.js",
       "default": "./dist/regionalPoiMapLibre.js"
+    },
+    "./testkit/gameModeGeoOverlayMapLibre": {
+      "types": "./dist/gameModeGeoOverlayMapLibre.d.ts",
+      "import": "./dist/gameModeGeoOverlayMapLibre.js",
+      "default": "./dist/gameModeGeoOverlayMapLibre.js"
+    },
+    "./testkit/features/geospatial/mapPoiHitTesting": {
+      "types": "./dist/features/geospatial/mapPoiHitTesting.d.ts",
+      "import": "./dist/features/geospatial/mapPoiHitTesting.js",
+      "default": "./dist/features/geospatial/mapPoiHitTesting.js"
+    },
+    "./testkit/features/geospatial/pickNearestPointFeature": {
+      "types": "./dist/features/geospatial/pickNearestPointFeature.d.ts",
+      "import": "./dist/features/geospatial/pickNearestPointFeature.js",
+      "default": "./dist/features/geospatial/pickNearestPointFeature.js"
+    },
+    "./testkit/useSourceGeospatialLayers": {
+      "types": "./dist/useSourceGeospatialLayers.d.ts",
+      "import": "./dist/useSourceGeospatialLayers.js",
+      "default": "./dist/useSourceGeospatialLayers.js"
     }
   },
   "dependencies": {

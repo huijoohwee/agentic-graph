@@ -59,7 +59,7 @@ export default function PythonLearningSmokePage({ catalogText }: { catalogText?:
       setDocumentPath(useMarkdownExplorerStore.getState().activePath!)
       setSource(state.markdownDocumentText); setLoaded(true)
     }} /></>
-  return <div style={{ position: 'relative', height: '100dvh', minWidth: 0 }}>
+  return <section style={{ position: 'relative', height: '100dvh', minWidth: 0 }}>
     <CanvasViewport variant="workspace" geospatialModeEnabled={false} canvasRenderMode="3d" canvas3dMode="xr" canvas2dRenderer="d3" workspaceEditorOverlayOpen={view === 'editor'} />
     {/* Mirror the production workspace editor overlay layer in Canvas.tsx. */}
     <section hidden={view !== 'editor'} data-kg-workspace-left-pane="1" style={{ position: 'absolute', zIndex: 300, inset: '0 auto 0 0', width: 'min(100%,420px)', background: '#fff', display: view === 'editor' ? 'flex' : 'none' }}>
@@ -71,5 +71,5 @@ export default function PythonLearningSmokePage({ catalogText }: { catalogText?:
       showInViewer={() => {}} showInPresentation={() => {}} showInGallery={() => {}} editorUri={`workspace://${documentPath}`}
       editorLanguage="python" editorRef={editorRef} /> : <p role="status">Loading native workspace storage…</p>}
     </section>
-  </div>
+  </section>
 }

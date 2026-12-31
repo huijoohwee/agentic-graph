@@ -9,7 +9,6 @@ export function testFloatingPanelScrollBodiesUseSharedResponsiveOwner() {
   const consumerPaths = [
     'src/features/chat/FloatingPanelChat.tsx',
     'src/components/StoryboardWidget/WidgetEditorForm.tsx',
-    'src/features/panels/ui/MainPanelSettingsPanelShell.tsx',
     'src/features/storyboard-widget-manager/StoryboardWidgetMappingSettingsPanel.tsx',
     'src/features/panels/views/graph-fields/GraphFieldsListPanelBody.tsx',
     'src/features/panels/views/graph-fields/FieldSamplesPanel.tsx',
@@ -20,6 +19,10 @@ export function testFloatingPanelScrollBodiesUseSharedResponsiveOwner() {
     if (!source.includes('<WidgetEditorFormContent') || !source.includes("from '@/components/StoryboardWidget/WidgetEditorFormContent'")) throw new Error('expected WidgetEditorForm to render its shared content owner')
     return source + readUtf8('src/components/StoryboardWidget/WidgetEditorFormContent.tsx')
   })
+
+  if (!readUtf8('src/features/panels/ui/MainPanelSettingsPanelShell.tsx').includes('<SettingsPanelShell ')) {
+    throw new Error('expected the settings tab to leave its scroll body to the shared settings shell')
+  }
 
   const controller = readUtf8('src/lib/toolbar/ToolbarToolMenu.impl.tsx')
   const catalog = readUtf8('src/lib/ui/floatingPanelCatalogLayout.tsx')
@@ -37,7 +40,7 @@ export function testFloatingPanelScrollBodiesUseSharedResponsiveOwner() {
     'src/features/markdown-workspace/main/viewer/WorkspaceDataViewSettingsPanel.tsx',
   ]) {
     const source = readUtf8(owner)
-    if (!source.includes('agentic-panel-tab-layout') || !source.includes('className="agentic-panel-tab-body"')) {
+    if (!source.includes('agentic-panel-tab-layout') || !/className="agentic-panel-tab-body[ "]/.test(source)) {
       throw new Error(`Expected shared tab layout and body in ${owner}`)
     }
   }

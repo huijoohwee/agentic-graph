@@ -19,12 +19,14 @@ export function testStoryboardWidgetOverlayZoomUsesProportionalScreenProjection(
   const placementProjectionPath = path.resolve(process.cwd(), 'src', 'components', 'StoryboardWidget', 'widgetPlacementRuntimeProjection.ts')
   const overlaySurfacePath = path.resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'runtime', 'useStoryboardWidgetOverlaySurface.tsx')
   const runtimeScenePath = path.resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'runtime', 'useStoryboardWidgetRuntimeScene.ts')
+  const seedPlacementPath = path.resolve(process.cwd(), 'src', 'components', 'StoryboardWidgetCanvas', 'runtime', 'storyboardWidgetCollectiveSeedPlacement.ts')
   const mediaLoopPath = path.resolve(process.cwd(), 'src', 'lib', 'render', 'mediaOverlayLayoutLoop2d.ts')
   const mediaOverlaysPath = path.resolve(process.cwd(), 'src', 'components', 'FlowCanvas', 'FlowCanvasMediaOverlays.tsx')
   const placementText = fs.readFileSync(placementPath, 'utf8')
   const placementProjectionText = fs.readFileSync(placementProjectionPath, 'utf8')
   const overlaySurfaceText = fs.readFileSync(overlaySurfacePath, 'utf8')
   const runtimeSceneText = fs.readFileSync(runtimeScenePath, 'utf8')
+  const seedPlacementText = fs.readFileSync(seedPlacementPath, 'utf8')
   const mediaLoopText = fs.readFileSync(mediaLoopPath, 'utf8')
   const mediaOverlaysText = fs.readFileSync(mediaOverlaysPath, 'utf8')
 
@@ -55,10 +57,10 @@ export function testStoryboardWidgetOverlayZoomUsesProportionalScreenProjection(
     "if (String(storyboardWidgetSurfaceId || '').trim() !== 'storyboard') return renderGraphDataOverride",
     'graphData: overlayLayoutGraphData',
   ], 'expected Storyboard Widget overlay surface to render from the shared Card placement graph')
-  if (!runtimeSceneText.includes("if (bucketId === viewportBucketId) return `${bucketId}:visible-viewport`")) {
+  if (!seedPlacementText.includes("if (bucketId === viewportBucketId) return `${bucketId}:visible-viewport`")) {
     throw new Error('expected storyboard widget runtime scene to keep viewport auto-seed signatures stable across zoom changes')
   }
-  if (!runtimeSceneText.includes('const currentLayoutSignature = `${args.overlayNodeLayoutSignature}|${visibleViewport.left},${visibleViewport.top},${visibleViewport.width}x${visibleViewport.height}|${bucketSignature}`')) {
+  if (!seedPlacementText.includes('const currentLayoutSignature = `${overlayNodeLayoutSignature}|${visibleViewport.left},${visibleViewport.top},${visibleViewport.width}x${visibleViewport.height}|${bucketSignature}`')) {
     throw new Error('expected storyboard widget runtime scene layout signature to exclude zoom-key churn for overlay auto-seeding')
   }
   if (!mediaLoopText.includes('const previousTransform = lastTransform') || !mediaLoopText.includes('const scaleChanged = !!previousTransform && Math.abs(previousTransform.k - rawK) > 1e-6')) {

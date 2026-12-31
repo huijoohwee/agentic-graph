@@ -1075,7 +1075,7 @@ export function GeospatialOverlayHost(props: GeospatialOverlayHostProps): React.
       style={{ width: '100%', height: '100%' }}
       data-kg-geo-xr-aerial-geography-boundary={flightOverlayActive ? 'not-rendered' : undefined}
     >
-      <span ref={paletteRef} className="agentic-map-panel" style={{display:'none'}} aria-hidden="true" />
+      <span ref={paletteRef} className="agentic-map-panel" style={{display:'none'}} />
       {showSvgFallback && directory ? (
         <SvgSceneMap
           featureCollection={graphFeatureCollection}

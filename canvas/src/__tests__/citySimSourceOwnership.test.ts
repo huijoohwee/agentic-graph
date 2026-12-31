@@ -71,7 +71,10 @@ export function testCitySimGeoXrUsesOneSemanticMapLibreSurfaceWithRetainedInacti
     'the viewport surfaces must reuse semantic figures for the direct Three and MapLibre media owners',
   )
   assert.ok(xrPhysicsMediaSurface.includes(
-    'const semanticActive = active && physicsRunReady',
+    'const semanticActive = active',
+  ))
+  assert.ok(xrPhysicsMediaSurface.includes(
+    'activeDataAttributes={physicsRunReady ? XR_PHYSICS_MEDIA_STAGE_DATA_ATTRIBUTES : undefined}',
   ))
   assert.equal(
     viewport.match(/<CanvasViewportGeospatialOverlayLazy\b/g)?.length,
@@ -86,9 +89,9 @@ export function testCitySimGeoXrUsesOneSemanticMapLibreSurfaceWithRetainedInacti
   )
   assert.ok(
     viewport.includes(
-      'threeOverlayComposed={cityMapLibreSurfaceRequested ? false : geospatialXrModeEnabled}',
+      'threeOverlayComposed={geospatialXrModeEnabled}',
     ),
-    'City source intent must not compose a Three overlay above the MapLibre owner',
+    'City must compose through the shared Geo+XR overlay gate',
   )
   assert.ok(
     xrPhysicsMediaSurface.includes(
@@ -169,7 +172,7 @@ export function testCitySimGeoXrUsesOneSemanticMapLibreSurfaceWithRetainedInacti
   assert.equal(/<(?:div)\b|aria-hidden|on(?:Click|Mouse|Pointer)/.test(mediaFigure), false)
   assert.ok(mediaSurface.includes('CITY_SIM_MEDIA_STAGE_LABEL'))
   assert.ok(xrPhysicsMediaSurface.includes('semanticMediaOwner={semanticActive ? {'))
-  assert.ok(xrPhysicsMediaSurface.includes('label: XR_PHYSICS_MEDIA_STAGE_LABEL'))
+  assert.ok(xrPhysicsMediaSurface.includes('const label = resolveThreeCanvasSemanticLabel(mode, physicsRunReady)'))
   assert.ok(viewport.includes('selectionTarget="descendant"'))
   assert.ok(viewport.includes('MEDIA_PREVIEW_SELECTABLE_SURFACE_ATTR'))
   assert.ok(
@@ -202,15 +205,15 @@ export function testCitySimGeoXrUsesOneSemanticMapLibreSurfaceWithRetainedInacti
     'the SVG fallback must reuse the outer semantic media figure',
   )
   assert.ok(
-    geospatialHost.includes('{showSvgFallback ? (')
+    geospatialHost.includes('{showSvgFallback && directory ? (')
       && geospatialHost.includes(
         'semanticMediaOwner={props.semanticMediaOwner}',
       ),
     'the semantic SVG fallback must mount only while it owns the visible fallback surface',
   )
   assert.ok(
-    geospatialHost.includes(
-      'getCanvas: () => semanticSurfaceRef.current',
+    readGympgrphSource('features/geospatial/SvgSceneMap.tsx').includes(
+      'bindMapLibreCanvasSemanticOwner({ getCanvas: () => svg }, semanticMediaOwner)',
     ),
     'the active SVG fallback must reuse the shared selectable media binder directly',
   )

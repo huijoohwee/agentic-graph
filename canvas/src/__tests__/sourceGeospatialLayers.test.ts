@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { JSDOM } from 'jsdom'
-import { createSourceGeospatialLayerController, validateSourceGeospatialSnapshot, SOURCE_GEOSPATIAL_SOURCE_ID, SOURCE_GEOSPATIAL_LAYER_IDS } from '../../../gympgrph/src/useSourceGeospatialLayers'
-import { acquireMapLibreMapDisposalPreparation } from '../../../gympgrph/src/features/geospatial/mapLibreHostLease'
+import { createSourceGeospatialLayerController, validateSourceGeospatialSnapshot, SOURCE_GEOSPATIAL_SOURCE_ID, SOURCE_GEOSPATIAL_LAYER_IDS } from 'gympgrph/testkit/useSourceGeospatialLayers'
+import { acquireMapLibreMapDisposalPreparation } from 'gympgrph/testkit/features/geospatial/mapLibreHostLease'
 
 const time = '2026-10-04T02:26:00.000Z'
 const properties = (role: string) => ({ role, label: 'Source observation', color: '#28b8ff', sourceId: 'permitted-source', sourceHash: 'a'.repeat(64), sourcePointer: '/observations/0' })

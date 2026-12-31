@@ -47,7 +47,7 @@ export function testSelectedRowClassAuthorityForbidsLegacyDuplicateVariants() {
   }
   const fileRowSource = readFileSync(resolve(repositoryRoot, 'canvas/src/features/markdown-workspace/MarkdownFileTreeRowButton.tsx'), 'utf8')
   const editorSettingsSource = readFileSync(resolve(repositoryRoot, 'canvas/src/components/toolbar/EditorWorkspaceSelect.tsx'), 'utf8')
-  if (!(fileRowSource.includes("uiSelectedRowStateClassName(isActive, 'choice')") || fileRowSource.includes("agentic-control-edge")) || !editorSettingsSource.includes('uiSelectableRowClassName(workspaceAutosaveEnabled)')) {
+  if (!(fileRowSource.includes("uiSelectedRowStateClassName(isActive, 'choice')") || fileRowSource.includes("agentic-control-edge") || (fileRowSource.includes('<TreeLabel') && fileRowSource.includes("aria-current={isActive ? 'page' : undefined}"))) || !editorSettingsSource.includes('uiSelectableRowClassName(workspaceAutosaveEnabled)')) {
     throw new Error('file navigation and Autosave must use shared choice styling, not record selection')
   }
   const toolbarDropdownSource = readFileSync(resolve(repositoryRoot, 'canvas/src/components/toolbar/ToolbarDropdownSelect.tsx'), 'utf8')

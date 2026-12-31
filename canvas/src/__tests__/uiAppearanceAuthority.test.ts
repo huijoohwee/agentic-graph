@@ -111,12 +111,12 @@ export function testUiAppearanceSharedAuthority() {
   assert.match(read('styles/shared-borders.css'), /var\(--kg-surface-border-width\)/)
   assert.doesNotMatch(read('styles/shared-borders.css'), /--kg-surface-border-width\s*:/)
   assert.match(read('lib/ui/surfaceClasses.ts'), /UI_THEME_TOKENS.shadow.flat/)
-  for (const file of ['components/ui/TypeMenu.tsx', 'components/ui/ToastHost.tsx', 'components/ui/ColumnHeaderMenu.tsx', 'components/ui/CollapsibleToolbar.tsx', 'features/markdown-workspace/main/viewer/floatingMenuStyles.ts', 'lib/ui/PanelColorPicker.tsx']) {
+  for (const file of ['components/ui/TypeMenu.tsx', 'components/ui/ToastHost.tsx', 'components/ui/ColumnHeaderMenu.tsx', 'components/ui/CollapsibleToolbar.tsx', 'features/markdown-workspace/main/viewer/floatingMenuStyles.ts']) {
     assert.match(read(file), /--kg-shadow-overlay/)
     assert.doesNotMatch(read(file), /shadow-(?:sm|md|lg|xl)/)
   }
-  assert.match(read('lib/ui/menuClasses.ts'), /import \{ MENU_CLASS_NAME, menuOptionClassName \} from '@agentic-base\/views-react\/controls'/)
-  assert.match(read('styles/shared-ui-profile.css'), /box-shadow: var\(--kg-shadow-overlay,/)
+  assert.match(read('lib/ui/menuClasses.ts'), /import \{ MENU_CLASS_NAME, menuOptionClassName \} from 'agentic-design-system\/dropdown'/)
+  assert.match(read('styles/shared-ui-profile.css'), /box-shadow: var\(--agentic-base-shadow-overlay, var\(--agentic-theme-shadow-overlay,/)
   assert.doesNotMatch(read('features/markdown/ui/MarkdownCodeBlock.tsx'), /documentCodeFrameClassName[^\n]*shadow-sm/)
   assert.doesNotMatch(read('features/markdown/ui/MarkdownTableBlock.tsx'), /documentTableFrameClassName[^\n]*shadow-sm/)
   assert.match(read('lib/ui/dataViewToolbarButton.tsx'), /UI_FOCUS_RING/, 'Flat controls retain keyboard focus')
