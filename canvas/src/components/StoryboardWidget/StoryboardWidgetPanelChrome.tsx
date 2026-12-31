@@ -80,6 +80,7 @@ export function StoryboardWidgetPanelChromeHeader(props: {
   return (
     <WidgetCardHeader
       title={titleContent || (typeof title === 'string' ? title : <h3 className={STORYBOARD_WIDGET_PANEL_TITLE_CLASS_NAME}>{title}</h3>)}
+      aria-label="Node editor header"
       dragHandle={dragHandle}
       data-kg-flow-node-drag-handle={dragHandle ? 'true' : undefined}
       data-kg-canvas-overlay-drag-handle={dragHandle ? 'true' : undefined}
