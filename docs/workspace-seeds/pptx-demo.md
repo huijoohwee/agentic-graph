@@ -1,5 +1,5 @@
 ---
-title: "PowerPoint Presentation Demo (PPTX)"
+title: "Agentic Office: PowerPoint Presentation Demo (PPTX)"
 doc_type: "Workspace Seed"
 status: "runtime-ready"
 publish_scope: "local-only"
@@ -12,7 +12,7 @@ layout: cover
 Sample board update
 
 <!--
-This is a PowerPoint demo. Every figure is made up.
+This is the Agentic Office demo for PowerPoint. Every figure is made up.
 Press Presentation in the toolbar to show it, and use the slide bar to change it.
 Export, PowerPoint (.pptx) saves it with native charts, notes and motion.
 -->
