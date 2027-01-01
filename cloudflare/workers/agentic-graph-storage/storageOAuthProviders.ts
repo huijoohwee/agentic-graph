@@ -110,14 +110,17 @@ const boundedJson = async (response: Response, provider: OAuthProvider): Promise
   if (!response.ok) throw new OAuthFailure(response.status === 403 ? 429 : 502, 'Sign-in provider unavailable. Try again later.')
   return value
 }
+const refuseRedirect = async (response: Response) => {
+  if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+    await response.body?.cancel()
+    throw new OAuthFailure(502, 'Sign-in provider attempted an unsafe redirect.')
+  }
+  return response
+}
 const providerJson = async (url: string, init: RequestInit, fetcher: OAuthFetch, provider: OAuthProvider): Promise<Record<string, unknown>> => {
   try {
     const response = await fetcher(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(5000) })
-    if (response.status >= 300 && response.status < 400) {
-      await response.body?.cancel()
-      throw new OAuthFailure(502, 'Sign-in provider attempted an unsafe redirect.')
-    }
-    return await boundedJson(response, provider)
+    return await boundedJson(await refuseRedirect(response), provider)
   } catch (error) {
     if (error instanceof OAuthFailure) throw error
     throw new OAuthFailure(502, 'Sign-in provider unavailable. Try again later.')
@@ -153,8 +156,8 @@ export const exchangeOAuthIdentity = async (state: OAuthState, code: string, con
   if (typeof token.id_token !== 'string') throw new OAuthFailure(401, 'Google identity token is missing.')
   const verified = await verifyAccessJwt(token.id_token, { issuer: OAUTH_ISSUERS.google, audience: client.id,
     jwksTimeoutMs: 5000, jwksCacheTtlMs: 300000 }, request => fetcher('https://www.googleapis.com/oauth2/v3/certs', {
-      signal: request.signal, redirect: 'error', headers: { accept: 'application/json' },
-    }), () => now)
+      signal: request.signal, redirect: 'manual', headers: { accept: 'application/json' },
+    }).then(refuseRedirect), () => now)
   if (!verified.ok) throw new OAuthFailure(401, 'Google identity could not be verified.')
   // Inspect nonce only after the existing bounded RS256 verifier authenticates all claims.
   const claims = JSON.parse(atob(token.id_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))

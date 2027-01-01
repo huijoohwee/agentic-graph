@@ -28,7 +28,8 @@ function safeRelative(value) {
 }
 
 export function validateGatewayPin(pin) {
-  exactKeys(pin, ['schema', 'repository', 'revision'])
+  exactKeys(pin, ['schema', 'repository', 'revision', 'referencePinSha256'])
+  assert.match(pin.referencePinSha256, /^[0-9a-f]{64}$/u)
   assert.equal(pin.schema, 'agentic-graph/agentic-gateway-source/v1')
   assert.equal(pin.repository, 'https://github.com/huijoohwee/agentic-gateway')
   assert.match(pin.revision, /^[0-9a-f]{40}$/u)
@@ -70,6 +71,43 @@ async function collectFiles(root) {
   }
   await visit()
   return files
+}
+
+// Pin this small root from the reviewed source tree, independently of the artifact's file list.
+function verifyReferences(files, pin) {
+  const bytes = name => {
+    const value = files.get('references/' + name + '.json')
+    assert.ok(value, 'Missing Gateway reference ' + name)
+    return value
+  }
+  const root = bytes('pin')
+  if (pin) assert.equal(digest(root), pin.referencePinSha256, 'Gateway reference pin drifted')
+  const { indexDigest, browseDigest } = JSON.parse(root.toString())
+  assert.equal(digest(bytes('index')), indexDigest, 'Gateway reference index drifted')
+  assert.equal(digest(bytes('browse')), browseDigest, 'Gateway reference browse drifted')
+  const index = JSON.parse(bytes('index').toString())
+  const browse = JSON.parse(bytes('browse').toString())
+  assert.equal(index.schema, 'gateway/reference-index/v1')
+  assert.equal(browse.schema, 'gateway/reference-browse/v1')
+  assert.equal(browse.indexDigest, indexDigest, 'Mixed Gateway reference revisions')
+  assert.ok(Array.isArray(index.entries) && index.entries.length)
+  const entries = new Map(), owners = new Map()
+  for (const entry of index.entries) {
+    assert.ok(entry.id && entry.owner && !entries.has(entry.id), 'Invalid reference identity')
+    assert.match(entry.digest, /^[a-f0-9]{64}$/u)
+    assert.match(entry.revision, /^[a-f0-9]{40}$/u)
+    assert.equal(owners.get(entry.owner) ?? entry.revision, entry.revision, 'Mixed owner revisions')
+    owners.set(entry.owner, entry.revision)
+    entries.set(entry.id, entry)
+  }
+  // Earlier pinned releases have no dependency projection. The UI reports this as unavailable.
+  if (!Object.hasOwn(browse, 'dependencies')) return
+  assert.ok(Array.isArray(browse.dependencies))
+  for (const link of browse.dependencies) {
+    const agent = entries.get(link.agent), skill = entries.get(link.skill)
+    assert.ok(agent?.kind === 'agent' && skill?.kind === 'skill' &&
+      agent.owner === skill.owner && agent.revision === skill.revision, 'Invalid Gateway role dependency')
+  }
 }
 
 async function verifyArtifact(artifactRoot, { pin, expectedRevision = pin?.revision, refreshedPaths = new Set() } = {}) {
@@ -115,6 +153,7 @@ async function verifyArtifact(artifactRoot, { pin, expectedRevision = pin?.revis
   }
   assert.equal(payloadBytes, manifest.payloadBytes, 'Gateway artifact payload size drifted')
 
+  verifyReferences(files, pin)
   const security = JSON.parse(files.get('gateway-security.json')?.toString('utf8') || 'null')
   assert.equal(security?.schema, 'agentic-gateway/pages-security/v1')
   assert.equal(security.contentSecurityPolicy, gatewayCsp, 'Gateway artifact CSP differs from the production header policy')

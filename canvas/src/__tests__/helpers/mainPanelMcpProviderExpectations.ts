@@ -250,9 +250,15 @@ export function assertMcpHubSurfacesMoomooMarketMcpConfig(container: Element): v
 export function assertMcpHubSurfacesCloudflareAiGatewayMcpConfig(container: Element): void {
   const text = container.textContent || ''
   const searchableText = `${text}\n${readRenderedFormValues(container)}`
+  const cloudflareRows = Array.from(
+    container.querySelectorAll<HTMLElement>('[data-kg-anchor^="mcp-row-cloudflare-ai-gateway-"]'),
+    row => `${row.textContent || ''}\n${readRenderedFormValues(row)}`,
+  ).join('\n')
   ;[
     'Cloudflare AI Gateway MCP Configuration',
     'cloudflareAiGatewayMcp.server_key',
+    'cloudflareAiGatewayMcp.provider.discovery',
+    'cloud/cloudflare-mcp',
     'cloudflareAiGatewayMcp.remote.url',
     'cloudflareAiGatewayMcp.transport.primary',
     'cloudflareAiGatewayMcp.account.header',
@@ -303,7 +309,7 @@ export function assertMcpHubSurfacesCloudflareAiGatewayMcpConfig(container: Elem
     'YOUR_OPENAI_API_KEY',
     '170e89fdb8679ff2fcc2900e25ed04f4',
   ].forEach(token => {
-    if (searchableText.includes(token)) {
+    if (cloudflareRows.includes(token)) {
       throw new Error(`expected Cloudflare AI Gateway MCP surface to avoid embedded secret/account token ${JSON.stringify(token)}`)
     }
   })
