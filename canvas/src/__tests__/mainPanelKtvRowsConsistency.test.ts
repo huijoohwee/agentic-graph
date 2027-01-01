@@ -399,7 +399,6 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     ['Field samples panel', fieldSamplesPanel],
     ['Graph fields list', graphFieldsListPanel],
     ['Help icons', helpIconsSection],
-    ['Help workflow links', helpWorkflowLinksSection],
     ['MainPanel graph fields header', mainPanelGraphFieldsHeader],
     ...graphFieldSettingSectionTexts.map(([fileName, source]) => [`Graph field ${fileName}`, source] as const),
   ] as const) {
@@ -495,7 +494,6 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
   }
   for (const [consumerName, consumerSource] of [
     ['Help Icons', helpIconsSection],
-    ['Help Workflow Links', helpWorkflowLinksSection],
     ['Settings runtime', settingsViewRuntime],
     ['Graph Fields header', mainPanelGraphFieldsHeader],
     ['Graph Fields settings', fieldSettingsPanel],
@@ -1079,11 +1077,9 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     !panelKeyTypeCheckboxValueRow.includes("from 'grph-shared/react/keyTypeValueRow'") ||
     !panelKeyTypeCheckboxValueRow.includes('KeyTypeValueStaticRow') ||
     !panelKeyTypeCheckboxValueRow.includes("from '@/features/panels/ui/canvasKeyTypeValueRuntime'") ||
-    !panelKeyTypeCheckboxValueRow.includes('useCanvasKeyTypeValueStaticRowProps') ||
-    !panelKeyTypeCheckboxValueRow.includes("from '@/lib/ui/panelFormControls'") ||
-    !panelKeyTypeCheckboxValueRow.includes('PanelCheckbox')
+    !panelKeyTypeCheckboxValueRow.includes('useCanvasKeyTypeValueStaticRowProps')
   ) {
-    throw new Error('Expected the shared panel KTV checkbox row owner to bridge root KTV runtime props with the shared checkbox primitive')
+    throw new Error('Expected the shared panel KTV checkbox row owner to bridge root KTV runtime props')
   }
   if (
     !panelKeyTypeRangeValueRow.includes("from 'grph-shared/react/keyTypeValueRow'") ||

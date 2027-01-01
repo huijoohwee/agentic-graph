@@ -1,7 +1,5 @@
-import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { useDesignWireframeSettings } from '@/features/toolbar/hooks/useDesignWireframeSettings'
 import { clearWebpageIframeSrcdocCaches } from '@/lib/websites/webpageIframeSrcdoc'
@@ -13,7 +11,6 @@ import {
 
 export function DesignWireframeSettings(props: { collapsed?: boolean; onToggle?: (collapsed: boolean) => void }) {
   const { settings, setSettings, resetSettings } = useDesignWireframeSettings()
-  const { fontClass: uiPanelTextFontClass, textSizeClass: uiPanelKeyValueTextSizeClass } = usePanelTypography()
   const bumpDesignWireframeCacheEpoch = useGraphStore(s => s.bumpDesignWireframeCacheEpoch)
 
   return (
@@ -32,9 +29,7 @@ export function DesignWireframeSettings(props: { collapsed?: boolean; onToggle?:
         <NumberRow label="Max edges" value={settings.maxEdges} min={0} max={5000} onChange={v => setSettings({ maxEdges: v })} />
         <NumberRow label="Max label chars" value={settings.maxLabelChars} min={8} max={140} onChange={v => setSettings({ maxLabelChars: v })} />
         <section className="pt-1 flex justify-end gap-2">
-          <button
-            type="button"
-            className={`App-toolbar__btn text-xs border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.button.hoverBg} ${UI_THEME_TOKENS.text.primary} ${uiPanelTextFontClass} ${uiPanelKeyValueTextSizeClass}`}
+          <ActionButton
             onClick={() => {
               try { clearCachedWebpageLayoutSnapshots() } catch { void 0 }
               try { clearWebpageIframeSrcdocCaches() } catch { void 0 }
@@ -42,14 +37,12 @@ export function DesignWireframeSettings(props: { collapsed?: boolean; onToggle?:
             }}
           >
             Clear cache
-          </button>
-          <button
-            type="button"
-            className={`App-toolbar__btn text-xs border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.button.hoverBg} ${UI_THEME_TOKENS.text.primary} ${uiPanelTextFontClass} ${uiPanelKeyValueTextSizeClass}`}
+          </ActionButton>
+          <ActionButton
             onClick={resetSettings}
           >
             Reset
-          </button>
+          </ActionButton>
         </section>
       </>
     </CollapsibleSection>

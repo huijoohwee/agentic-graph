@@ -296,12 +296,6 @@
     flex-wrap: wrap;
   }
 
-  .kg-toolbar-settings-panel-text-action {
-    min-height: var(--kg-toolbar-settings-panel-text-action-min-height, var(--kg-control-height, 28px));
-    min-block-size: var(--kg-toolbar-settings-panel-text-action-min-height, var(--kg-control-height, 28px));
-    padding-inline: var(--kg-toolbar-settings-panel-text-action-padding-inline, 0.5rem);
-    padding-block: var(--kg-toolbar-settings-panel-text-action-padding-block, 0.25rem);
-  }
 
   .kg-responsive-toolbar-field {
     min-width: 0;
@@ -1263,12 +1257,6 @@
     justify-content: flex-end;
   }
 
-  .kg-responsive-control-toggle-button {
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
 
   .kg-responsive-control-value-row {
     min-width: 0;
@@ -2239,10 +2227,6 @@
       --kg-responsive-toolbar-field-height: var(--kg-touch-target, 44px);
     }
 
-    .kg-toolbar-settings-panel-text-action {
-      --kg-toolbar-settings-panel-text-action-min-height: var(--kg-touch-target, 44px);
-      --kg-toolbar-settings-panel-text-action-padding-inline: 0.75rem;
-    }
 
     .kg-responsive-panel-text-action-button {
       --kg-responsive-panel-text-action-button-height: var(--kg-touch-target, 44px);

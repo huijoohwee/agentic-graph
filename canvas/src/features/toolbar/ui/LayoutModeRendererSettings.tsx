@@ -1,5 +1,5 @@
 import React from 'react'
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton } from 'agentic-design-system/react/panels'
 import {
   FLOW_FRONTMATTER_INITIAL_FIT_FILL_RATIO,
   FLOW_FRONTMATTER_INITIAL_FIT_FILL_RATIO_MAX,
@@ -13,8 +13,7 @@ import {
 } from '@/components/FlowCanvas/frontmatterLayoutConfig'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import type { GraphSchema } from '@/lib/graph/schema'
-import { readLayoutMode2d, type LayoutMode2d } from '@/lib/graph/layoutMode'
+import type { LayoutMode2d } from '@/lib/graph/layoutMode'
 import { resolveFitReferenceFrame } from '@/components/FlowCanvas/fitRuntime'
 import {
   ResponsiveControlInput,
@@ -30,20 +29,15 @@ import {
   uiToolbarSettingsPanelActionGroupClassName,
   uiToolbarSettingsPanelFooterClassName,
   uiToolbarSettingsPanelSubsectionClassName,
-  uiToolbarSettingsPanelTextActionClassName,
 } from '@/features/toolbar/ui/toolbarStyles'
 import { LayoutModeSelect } from './LayoutModeSelect'
 
 export function LayoutModeRendererSettings(props: {
-  selectedLayoutMode?: LayoutMode2d
-  onSelectLayoutMode?: (next: LayoutMode2d) => void
+  selectedLayoutMode: LayoutMode2d
+  onSelectLayoutMode: (next: LayoutMode2d) => void
   disabled?: boolean
-  embedded?: boolean
   inspection?: boolean
 }) {
-  const onSelectLayoutModeProp = props.onSelectLayoutMode
-  const schema = useGraphStore(s => s.schema)
-  const setSchema = useGraphStore(s => s.setSchema)
   const canvas2dRenderer = useGraphStore(s => s.canvas2dRenderer)
   const frontmatterModeEnabled = useGraphStore(s => s.frontmatterModeEnabled === true)
   const frontmatterFlowInitialFitFillRatio = useGraphStore(s => s.frontmatterFlowInitialFitFillRatio)
@@ -62,8 +56,6 @@ export function LayoutModeRendererSettings(props: {
   const setFrontmatterFlowOverlayFitProxyScaleLaptop = useGraphStore(s => s.setFrontmatterFlowOverlayFitProxyScaleLaptop)
   const frontmatterFlowOverlayFitProxyScaleDesktop = useGraphStore(s => s.frontmatterFlowOverlayFitProxyScaleDesktop)
   const setFrontmatterFlowOverlayFitProxyScaleDesktop = useGraphStore(s => s.setFrontmatterFlowOverlayFitProxyScaleDesktop)
-  const layoutMode = readLayoutMode2d(schema)
-  const selectedLayoutMode = props.selectedLayoutMode ?? layoutMode
   const disabled = props.disabled === true
   const showFrontmatterFlowControls = !props.inspection && (canvas2dRenderer === 'storyboard' || frontmatterModeEnabled)
   const fitReferenceFrame = React.useMemo(() => resolveFitReferenceFrame({
@@ -114,29 +106,9 @@ export function LayoutModeRendererSettings(props: {
     setFrontmatterFlowOverlayFitProxyScaleTablet,
   ])
 
-  const setLayoutMode = React.useCallback((next: LayoutMode2d) => {
-    const current = useGraphStore.getState().schema as GraphSchema
-    const layout = current.layout || {}
-    setSchema({
-      ...current,
-      layout: {
-        ...layout,
-        mode: next,
-      },
-    })
-  }, [setSchema])
-
-  const onSelectLayoutMode = React.useCallback((next: LayoutMode2d) => {
-    if (onSelectLayoutModeProp) {
-      onSelectLayoutModeProp(next)
-      return
-    }
-    setLayoutMode(next)
-  }, [onSelectLayoutModeProp, setLayoutMode])
-
-  const controls = (
+  return (
       <>
-        <LayoutModeSelect value={selectedLayoutMode} disabled={disabled} onChange={onSelectLayoutMode}
+        <LayoutModeSelect value={props.selectedLayoutMode} disabled={disabled} onChange={props.onSelectLayoutMode}
           description={props.inspection
             ? 'Layout mode for the retained read-only D3 inspection.'
             : 'Global layout mode shared across 2D/3D renderers and semantic views.'} />
@@ -214,9 +186,7 @@ export function LayoutModeRendererSettings(props: {
                 Adaptive frontmatter defaults
               </span>
               <section className={uiToolbarSettingsPanelActionGroupClassName}>
-                <button
-                  type="button"
-                  className={`${uiToolbarSettingsPanelTextActionClassName} text-xs ${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.secondary}`}
+                <ActionButton
                   disabled={disabled}
                   onClick={() => {
                     setFrontmatterFlowInitialFitFillRatio(FLOW_FRONTMATTER_INITIAL_FIT_FILL_RATIO)
@@ -227,12 +197,11 @@ export function LayoutModeRendererSettings(props: {
                   }}
                 >
                   Reset frontmatter
-                </button>
+                </ActionButton>
               </section>
             </section>
           </section>
         ) : null}
       </>
   )
-  return props.embedded ? controls : <CollapsibleSection title="Layout" defaultCollapsed={false} stickyHeader={false} headingAs="h3">{controls}</CollapsibleSection>
 }

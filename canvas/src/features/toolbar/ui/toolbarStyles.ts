@@ -69,8 +69,6 @@ export const uiToolbarSettingsPanelFooterClassName = 'kg-toolbar-settings-panel-
 
 export const uiToolbarSettingsPanelActionGroupClassName = 'kg-toolbar-settings-panel-action-group flex items-center justify-end'
 
-export const uiToolbarSettingsPanelTextActionClassName = 'App-toolbar__btn kg-toolbar-settings-panel-text-action rounded'
-
 export const uiPrimaryLinkClassName = `${UI_COLOR_PRIMARY_BLUE} hover:underline`
 
 export const uiPrimaryLinkSmallClassName = `${UI_COLOR_PRIMARY_BLUE} hover:underline`

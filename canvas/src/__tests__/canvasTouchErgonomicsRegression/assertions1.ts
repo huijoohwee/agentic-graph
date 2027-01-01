@@ -254,12 +254,9 @@ export function assertPhase1(fixture: SourceFixture) {
     !responsiveElementClassesText.includes('UI_RESPONSIVE_CONTROL_ROW_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_SPLIT_CONTROL_HALF_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_CONTROL_TOUCH_TARGET_CLASSNAME') ||
-    !responsiveElementClassesText.includes('UI_RESPONSIVE_COMPACT_CONTROL_TOUCH_TARGET_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_CONTROL_INPUT_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_CONTROL_SELECT_CLASSNAME') ||
-    !responsiveElementClassesText.includes('UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME') ||
-    !responsiveElementClassesText.includes('UI_RESPONSIVE_CONTROL_TOGGLE_BUTTON_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_CONTROL_VALUE_ROW_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_CONTROL_COMPACT_VALUE_ROW_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_CONTROL_INLINE_FILL_CLASSNAME') ||

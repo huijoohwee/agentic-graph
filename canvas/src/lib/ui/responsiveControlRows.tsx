@@ -2,15 +2,13 @@ import { usePanelTypography } from '@/lib/ui/panelTypography'
 import { MainPanelTypeIcon } from '@/features/panels/ui/mainPanelHelpIconLibrary'
 import { PanelSelect, PanelTextInput } from '@/lib/ui/panelFormControls'
 import React from 'react'
+import { Switch } from 'agentic-design-system/react/field'
 import { CanvasKeyTypeValueStaticRow } from '@/features/panels/ui/canvasKeyTypeValueStaticRow'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import {
   UI_RESPONSIVE_CONTROL_INPUT_CLASSNAME,
-  UI_RESPONSIVE_CONTROL_TOGGLE_BUTTON_CLASSNAME,
-  UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_CLASSNAME,
   UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 
 type ControlRowAlign = 'center' | 'start'
 
@@ -57,6 +55,13 @@ export type ResponsiveToggleRowProps = {
 
 export type ResponsiveControlInputProps = React.InputHTMLAttributes<HTMLInputElement>
 
+// The control decides the type icon, so a number never shows the text glyph.
+const controlTypeNode = (children: React.ReactNode): React.ReactNode => {
+  const isNumber = React.Children.toArray(children).some(child =>
+    React.isValidElement<{ type?: string }>(child) && child.type === ResponsiveControlInput && child.props.type === 'number')
+  return isNumber ? <MainPanelTypeIcon iconKey="setting.number" /> : undefined
+}
+
 export function ResponsiveControlRow({
   label,
   children,
@@ -71,7 +76,7 @@ export function ResponsiveControlRow({
   return (
     <CanvasKeyTypeValueStaticRow
       align={align}
-      typeNode={typeNode}
+      typeNode={typeNode ?? controlTypeNode(children)}
       density={compact ? 'compact' : 'default'}
       className={rowClassName}
       keyNode={<label id={labelId} className={labelClassName}>{label}</label>}
@@ -79,7 +84,7 @@ export function ResponsiveControlRow({
         <section className={`w-full min-w-0 ${valueClassName || ''}`}>
           {React.Children.map(children, child => {
             if (!React.isValidElement<Record<string, unknown>>(child) || child.props['aria-label'] || child.props['aria-labelledby']) return child
-            const isField = child.type === PanelSelect || child.type === ResponsiveControlInput || child.type === 'input' || child.type === 'select'
+            const isField = child.type === PanelSelect || child.type === ResponsiveControlInput || child.type === Switch || child.type === 'input' || child.type === 'select'
             return isField ? React.cloneElement(child, { 'aria-labelledby': labelId }) : child
           })}
         </section>
@@ -113,7 +118,7 @@ export function ResponsiveNumberRow({
   onChange,
 }: ResponsiveNumberRowProps) {
   return (
-    <ResponsiveControlRow label={label} compact={compact} typeNode={<MainPanelTypeIcon iconKey="setting.number" />}>
+    <ResponsiveControlRow label={label} compact={compact}>
       <ResponsiveControlInput
         type="number"
         min={min}
@@ -142,12 +147,9 @@ export function ResponsiveSelectRow({
   disabled,
   onChange,
 }: ResponsiveSelectRowProps) {
-  const { textSizeClass: uiPanelKeyValueTextSizeClass, fontClass: uiPanelTextFontClass } = usePanelTypography()
-
   return (
     <ResponsiveControlRow label={label} compact={compact} typeNode={<MainPanelTypeIcon iconKey="setting.text" />}>
       <PanelSelect
-        className={`${UI_THEME_TOKENS.border.outline} ${UI_THEME_TOKENS.button.hoverBg} ${UI_THEME_TOKENS.text.primary} ${uiPanelTextFontClass} ${uiPanelKeyValueTextSizeClass}`}
         value={value}
         disabled={disabled}
         onValueChange={selectedValueInput => onChange(String(selectedValueInput || ''))}
@@ -169,32 +171,14 @@ export function ResponsiveToggleRow({
   disabled,
   onChange,
 }: ResponsiveToggleRowProps) {
-  const { textSizeClass: uiPanelKeyValueTextSizeClass, fontClass: uiPanelTextFontClass } = usePanelTypography()
-  const toggleGroupClassName = compact ? UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_CLASSNAME : UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME
-
   return (
     <ResponsiveControlRow
       label={label}
       compact={compact}
       typeNode={<MainPanelTypeIcon iconKey="setting.boolean" />}
-      valueClassName={toggleGroupClassName}
+      valueClassName={UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME}
     >
-      <button
-        type="button"
-        disabled={disabled}
-        className={`${UI_RESPONSIVE_CONTROL_TOGGLE_BUTTON_CLASSNAME} ${uiPanelTextFontClass} ${uiPanelKeyValueTextSizeClass} border ${UI_THEME_TOKENS.input.border} ${!value ? `${UI_THEME_TOKENS.button.activeBg} ${UI_THEME_TOKENS.button.activeText}` : `${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.primary}`}`}
-        onClick={() => onChange(false)}
-      >
-        Off
-      </button>
-      <button
-        type="button"
-        disabled={disabled}
-        className={`${UI_RESPONSIVE_CONTROL_TOGGLE_BUTTON_CLASSNAME} ${uiPanelTextFontClass} ${uiPanelKeyValueTextSizeClass} border ${UI_THEME_TOKENS.input.border} ${value ? `${UI_THEME_TOKENS.button.activeBg} ${UI_THEME_TOKENS.button.activeText}` : `${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.primary}`}`}
-        onClick={() => onChange(true)}
-      >
-        On
-      </button>
+      <Switch checked={value} disabled={disabled} onCheckedChange={onChange} />
     </ResponsiveControlRow>
   )
 }

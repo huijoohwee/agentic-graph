@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
+import { testRendererPanelUsesOneControlPerSetting } from './rendererPanelConsistency.test'
 import { ToolbarToolMenuRendererView } from '@/features/toolbar/ToolbarToolMenuRendererView'
 import { FloatingPanelBlockLibraryView } from '@/features/toolbar/FloatingPanelBlockLibraryView'
 import { CollapsibleSection, ExpandCollapseAllButton, PanelDisclosure, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
@@ -46,6 +47,7 @@ function assertSharedPanelOwnership() {
 
 export async function testFloatingPanelSectionHeadingsAndBulkToggle() {
   assertSharedPanelOwnership()
+  await testRendererPanelUsesOneControlPerSetting()
   const { restore } = initJsdomHarness()
   const host = document.createElement('main')
   document.body.append(host)

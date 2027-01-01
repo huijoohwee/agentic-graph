@@ -7,7 +7,6 @@ import {
   RightAlignedValueCell,
 } from 'grph-shared/react/keyTypeValueRow';
 import Tooltip from 'agentic-design-system/react/hover';
-import { useGraphStore } from '@/hooks/useGraphStore';
 import { MVP_COLOR_PALETTE } from '@/lib/graph/schema';
 import { useRendererPalette } from '@/features/toolbar/hooks/useRendererPalette';
 import {
@@ -22,22 +21,28 @@ import {
   UI_RESPONSIVE_CONTROL_VALUE_ROW_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses';
 
+const PALETTE_ENTRIES = [
+  { kind: 'node', type: 'idea', label: 'Idea nodes' },
+  { kind: 'node', type: 'hypothesis', label: 'Hypothesis nodes' },
+  { kind: 'node', type: 'execution', label: 'Execution nodes' },
+  { kind: 'node', type: 'pivot', label: 'Pivot nodes' },
+  { kind: 'node', type: 'alert', label: 'Alert nodes' },
+  { kind: 'edge', type: 'critical', label: 'Critical edges' },
+  { kind: 'edge', type: 'neutral', label: 'Neutral edges' },
+] as const;
+
 export function RendererPaletteSettings() {
   const typography = usePanelTypography()
   const uiPanelKeyValueInputClass = typography.keyValueInputClass
   const { palette, handleUpdatePaletteColor } = useRendererPalette();
 
-  const nodeTypes = [
-    { key: 'idea', label: 'Idea nodes' },
-    { key: 'hypothesis', label: 'Hypothesis nodes' },
-    { key: 'execution', label: 'Execution nodes' },
-    { key: 'pivot', label: 'Pivot nodes' },
-    { key: 'alert', label: 'Alert nodes' },
-  ] as const;
-  const edgeTypes = [
-    { key: 'critical', label: 'Critical edges' },
-    { key: 'neutral', label: 'Neutral edges' },
-  ] as const;
+  const nodeDefaults: Record<string, string> = MVP_COLOR_PALETTE.nodes
+  const edgeDefaults: Record<string, string> = MVP_COLOR_PALETTE.edges
+  const nodeColors: Record<string, string | undefined> = palette.nodes
+  const edgeColors: Record<string, string | undefined> = palette.edges
+  const entries = PALETTE_ENTRIES.map(entry => entry.kind === 'node'
+    ? { ...entry, value: nodeColors[entry.type], fallback: nodeDefaults[entry.type]! }
+    : { ...entry, value: edgeColors[entry.type], fallback: edgeDefaults[entry.type]! })
 
   return (
     <>
@@ -54,13 +59,13 @@ export function RendererPaletteSettings() {
         </Tooltip>
       </section>
       <section>
-      {nodeTypes.map(({ key: type, label }) => (
+      {entries.map(({ kind, type, label, value, fallback }) => (
         <KeyTypeValueStaticRow
-          key={`node-${type}`}
+          key={`${kind}-${type}`}
           layout="keyIconValue"
           keyNode={
             <Tooltip
-              content={`${label} · renderer:palette.nodes.${type}. ${RENDERER_PALETTE_ENTRY_KEY_TOOLTIP}`}
+              content={`${label} · renderer:palette.${kind}s.${type}. ${RENDERER_PALETTE_ENTRY_KEY_TOOLTIP}`}
               maxWidthPx={260}
               contentClassName={`${UI_THEME_TOKENS.tooltip.bg} ${UI_THEME_TOKENS.tooltip.text}`}
               className="break-words"
@@ -81,61 +86,16 @@ export function RendererPaletteSettings() {
               >
                 <section className={UI_RESPONSIVE_CONTROL_VALUE_ROW_CLASSNAME}>
                   <PanelColorPicker
-
-                    value={palette.nodes[type] || MVP_COLOR_PALETTE.nodes[type as keyof typeof MVP_COLOR_PALETTE.nodes]} aria-label={`${type} colour`}
-                    onValueChange={nextColor => handleUpdatePaletteColor('node', type, nextColor)}
+                    value={value || fallback}
+                    aria-label={`${type} colour`}
+                    onValueChange={nextColor => handleUpdatePaletteColor(kind, type, nextColor)}
                   />
                   <PlainTextInputEditor
                     ariaLabel={`${label} colour value`}
                     className={`${UI_RESPONSIVE_CONTROL_INLINE_FILL_CLASSNAME} ${uiPanelKeyValueInputClass} ${UI_THEME_TOKENS.text.primary}`}
-                    value={String(palette.nodes[type] || '')}
-                    onChange={(next) => handleUpdatePaletteColor('node', type, next)}
-                    placeholder={MVP_COLOR_PALETTE.nodes[type as keyof typeof MVP_COLOR_PALETTE.nodes]}
-                  />
-                </section>
-              </Tooltip>
-            </RightAlignedValueCell>
-          }
-        />
-      ))}
-
-      {edgeTypes.map(({ key: type, label }) => (
-        <KeyTypeValueStaticRow
-          key={`edge-${type}`}
-          layout="keyIconValue"
-          keyNode={
-            <Tooltip
-              content={`${label} · renderer:palette.edges.${type}. ${RENDERER_PALETTE_ENTRY_KEY_TOOLTIP}`}
-              maxWidthPx={260}
-              contentClassName={`${UI_THEME_TOKENS.tooltip.bg} ${UI_THEME_TOKENS.tooltip.text}`}
-              className="break-words"
-            >
-              <span className={`${UI_THEME_TOKENS.text.primary} break-words`}>
-                {label}
-              </span>
-            </Tooltip>
-          }
-          typeNode={<MainPanelTypeIcon iconKey="ktv.type.color" />}
-          valueNode={
-            <RightAlignedValueCell>
-              <Tooltip
-                content={RENDERER_PALETTE_ENTRY_VALUE_TOOLTIP}
-                maxWidthPx={260}
-                contentClassName={`${UI_THEME_TOKENS.tooltip.bg} ${UI_THEME_TOKENS.tooltip.text}`}
-                className="w-full"
-              >
-                <section className={UI_RESPONSIVE_CONTROL_VALUE_ROW_CLASSNAME}>
-                  <PanelColorPicker
-
-                    value={palette.edges[type] || MVP_COLOR_PALETTE.edges[type as keyof typeof MVP_COLOR_PALETTE.edges]} aria-label={`${type} colour`}
-                    onValueChange={nextColor => handleUpdatePaletteColor('edge', type, nextColor)}
-                  />
-                  <PlainTextInputEditor
-                    ariaLabel={`${label} colour value`}
-                    className={`${UI_RESPONSIVE_CONTROL_INLINE_FILL_CLASSNAME} ${uiPanelKeyValueInputClass} ${UI_THEME_TOKENS.text.primary}`}
-                    value={String(palette.edges[type] || '')}
-                    onChange={(next) => handleUpdatePaletteColor('edge', type, next)}
-                    placeholder={MVP_COLOR_PALETTE.edges[type as keyof typeof MVP_COLOR_PALETTE.edges]}
+                    value={value || ''}
+                    onChange={(next) => handleUpdatePaletteColor(kind, type, next)}
+                    placeholder={fallback}
                   />
                 </section>
               </Tooltip>

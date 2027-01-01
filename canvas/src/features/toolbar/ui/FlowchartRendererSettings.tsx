@@ -1,10 +1,6 @@
 import React from 'react'
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import {
-  UI_RESPONSIVE_COMPACT_CONTROL_TOUCH_TARGET_CLASSNAME,
-  UI_RESPONSIVE_CONTROL_TOUCH_TARGET_CLASSNAME,
-} from '@/lib/ui/responsiveElementClasses'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { buildFlowchartApiMetaUrl } from '@/lib/flowchart/source'
 import { useShallow } from 'zustand/react/shallow'
@@ -126,8 +122,7 @@ export function FlowchartRendererSettings(props: { collapsed?: boolean; onToggle
   const preferStackedControls = mobilePwa?.prefer_stacked_controls !== false
   const compactControls = useCompactControls(preferStackedControls, compactControlsBreakpointPx)
   const safeAreaAware = mobilePwa?.safe_area_aware === true
-  const compactButtonGroupClass = compactControls ? 'flex flex-col gap-1' : 'flex flex-wrap gap-1 justify-end'
-  const compactButtonClass = compactControls ? 'w-full justify-center' : ''
+  const compactButtonGroupClass = compactControls ? 'flex flex-col items-stretch gap-1' : 'flex flex-wrap gap-1 justify-end'
 
   const {
     dataSource,
@@ -402,14 +397,10 @@ export function FlowchartRendererSettings(props: { collapsed?: boolean; onToggle
         {dataSource === 'api' && featuredPresetSummaries.length > 0 ? (
           <section className={compactButtonGroupClass}>
             {featuredPresetSummaries.map(item => (
-              <button
+              <ActionButton
                 key={item.id}
-                type="button"
-                className={`App-toolbar__btn ${UI_RESPONSIVE_COMPACT_CONTROL_TOUCH_TARGET_CLASSNAME} text-xs border ${compactButtonClass} ${UI_THEME_TOKENS.input.border} ${
-                  effectiveBuilderPresetId === item.id
-                    ? `${UI_THEME_TOKENS.button.activeBg} ${UI_THEME_TOKENS.button.activeText}`
-                    : `${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.primary}`
-                }`}
+                aria-pressed={effectiveBuilderPresetId === item.id}
+                tone={effectiveBuilderPresetId === item.id ? 'primary' : 'default'}
                 onClick={() => {
                   const nextPreset = presetById[item.id] || null
                   setBuilderPresetId(item.id)
@@ -417,7 +408,7 @@ export function FlowchartRendererSettings(props: { collapsed?: boolean; onToggle
                 }}
               >
                 {item.title}
-              </button>
+              </ActionButton>
             ))}
           </section>
         ) : null}
@@ -457,30 +448,25 @@ export function FlowchartRendererSettings(props: { collapsed?: boolean; onToggle
         {dataSource === 'api' && currentPresetRuns.length > 1 ? (
           <section className={compactButtonGroupClass}>
             {currentPresetRuns.slice(0, 6).map(run => (
-              <button
+              <ActionButton
                 key={run.id}
-                type="button"
-                className={`App-toolbar__btn ${UI_RESPONSIVE_COMPACT_CONTROL_TOUCH_TARGET_CLASSNAME} text-xs border ${compactButtonClass} ${UI_THEME_TOKENS.input.border} ${
-                  effectiveApiRunId === run.id
-                    ? `${UI_THEME_TOKENS.button.activeBg} ${UI_THEME_TOKENS.button.activeText}`
-                    : `${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.primary}`
-                }`}
+                aria-pressed={effectiveApiRunId === run.id}
+                tone={effectiveApiRunId === run.id ? 'primary' : 'default'}
                 onClick={() => setApiRunId(run.id)}
               >
                 {run.title || run.id}
-              </button>
+              </ActionButton>
             ))}
           </section>
         ) : null}
         {dataSource === 'api' && matchingPublishedRun && matchingPublishedRun.id !== effectiveApiRunId ? (
-          <section className={compactControls ? 'flex' : 'flex justify-end'}>
-            <button
-              type="button"
-              className={`App-toolbar__btn ${UI_RESPONSIVE_CONTROL_TOUCH_TARGET_CLASSNAME} text-xs border ${compactControls ? 'w-full justify-center' : ''} ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.button.activeBg} ${UI_THEME_TOKENS.button.activeText}`}
+          <section className={compactButtonGroupClass}>
+            <ActionButton
+              tone="primary"
               onClick={() => setApiRunId(matchingPublishedRun.id)}
             >
               Use builder match
-            </button>
+            </ActionButton>
           </section>
         ) : null}
         {dataSource === 'api' && apiRuns.length > 0 ? (
