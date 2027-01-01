@@ -427,7 +427,7 @@ export async function testFloatingPanelChatFooterShowsRelayStatusSeparatelyFromE
     if (!String(relayStatus.textContent || '').includes('relay is not enabled for this workspace')) {
       throw new Error(`expected footer relay status row to expose the workspace policy detail, got ${JSON.stringify(relayStatus.textContent)}`)
     }
-    if (!relayStatus.className.includes('text-yellow-700')) {
+    if (!relayStatus.className.includes('--agentic-intent-warning-text')) {
       throw new Error(`expected blocked relay status to use warning styling, got ${relayStatus.className}`)
     }
   } finally {

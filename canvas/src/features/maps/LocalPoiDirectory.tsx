@@ -313,7 +313,7 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
       </PanelDisclosure>
 
       {loading ? <p className="agentic-panel-section-description" role="status">Reading and validating locally…</p> : null}
-      {error ? <p role="alert" className="agentic-panel-section-content text-red-700 dark:text-red-300">{error}</p> : null}
+      {error ? <p role="alert" className="agentic-panel-section-content text-[color:var(--agentic-intent-danger-text)]">{error}</p> : null}
 
       {featureCollection ? (
         <section className="agentic-panel-section-content space-y-[var(--agentic-panel-gap)]">
@@ -342,7 +342,7 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
           <div className={`max-h-40 overflow-auto rounded border ${UI_THEME_TOKENS.panel.border}`} aria-label="Search results">
             {visibleMatches.length > 0 ? visibleMatches.map(feature => feature.properties.localPoiRole === 'region' ? (
               <div key={String(feature.id)} className={`border-b px-2 py-2 ${UI_THEME_TOKENS.panel.border}`}>
-                <span className="block font-medium">{feature.properties.name}</span>
+                <span className="block">{feature.properties.name}</span>
                 <span className={UI_THEME_TOKENS.text.secondary}>Coarse region context · not a selectable place</span>
               </div>
             ) : (
@@ -353,7 +353,7 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
                 onClick={() => selectFeature(feature.id ?? null)}
                 className={`block w-full border-b px-2 py-2 text-left ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.button.hoverBg} ${selectedId === feature.id ? uiSelectedRowStateClassName(true) : ''}`}
               >
-                <span className="block font-medium">{feature.properties.name}</span>
+                <span className="block">{feature.properties.name}</span>
                 <span className={UI_THEME_TOKENS.text.secondary}>{feature.properties.category} · place</span>
               </button>
             )) : <p className={`p-2 ${UI_THEME_TOKENS.text.secondary}`}>No local matches.</p>}

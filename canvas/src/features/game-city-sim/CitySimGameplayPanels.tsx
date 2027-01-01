@@ -64,7 +64,7 @@ export function CitySimGeoXrGameplayPanels({
   return <>
         <section
           className={cn(
-            'grid grid-cols-3 gap-2 rounded border p-2 text-xs',
+            'grid grid-cols-3 gap-2 rounded border p-2',
             UI_THEME_TOKENS.panel.border,
             UI_THEME_TOKENS.panel.bg,
           )}
@@ -79,7 +79,7 @@ export function CitySimGeoXrGameplayPanels({
         </section>
 
         <section
-          className={cn('grid gap-2 rounded border p-2 text-xs', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}
+          className={cn('grid gap-2 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}
           aria-label="City activity on Geo+XR"
           data-kg-city-gameplay-overlay="1"
           data-kg-city-gameplay-player={snapshot.gameplay?.playerPoiId ?? ''}
@@ -99,7 +99,7 @@ export function CitySimGeoXrGameplayPanels({
             <button
               type="button"
               className={cn(
-                'App-toolbar__btn inline-flex min-h-10 w-full justify-start rounded border px-3 py-2 text-sm font-semibold shadow-[var(--kg-shadow-raised)] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                'App-toolbar__btn inline-flex min-h-10 w-full justify-start rounded border px-3 py-2 font-semibold shadow-[var(--kg-shadow-raised)] transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                 UI_THEME_TOKENS.button.activeBorder,
                 UI_THEME_TOKENS.button.activeBg,
                 UI_THEME_TOKENS.button.activeText,
@@ -123,7 +123,7 @@ export function CitySimGeoXrGameplayPanels({
                 <button
                   type="button"
                   className={cn(
-                    'App-toolbar__btn inline-flex min-h-10 w-full justify-start rounded border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                    'App-toolbar__btn inline-flex min-h-10 w-full justify-start rounded border px-3 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                     UI_THEME_TOKENS.panel.border,
                     UI_THEME_TOKENS.panel.bg,
                     UI_THEME_TOKENS.text.primary,
@@ -146,13 +146,13 @@ export function CitySimGeoXrGameplayPanels({
           </p>
           <details
             className={cn(
-              'rounded border p-2 text-xs',
+              'rounded border p-2',
               UI_THEME_TOKENS.panel.border,
               UI_THEME_TOKENS.panel.bg,
             )}
             data-kg-city-gameplay-controls="1"
           >
-            <summary className="cursor-pointer font-medium">How to travel</summary>
+            <summary className="cursor-pointer">How to travel</summary>
             <ul className={cn('mt-2 grid list-disc gap-1 pl-4', UI_THEME_TOKENS.text.secondary)}>
               <li>Choose a destination by selecting a POI on the map or from Regional POI.</li>
               <li>Choose Go to {nextGoal} to reach the marked goal and reveal the next one.</li>
@@ -174,7 +174,7 @@ export function CitySimGeoXrGameplayPanels({
         </section>
 
         <section
-          className={cn('grid gap-2 rounded border p-2 text-xs', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}
+          className={cn('grid gap-2 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}
           aria-label="Cooperative City planning"
           data-kg-city-coop-role={coop.role}
         >
@@ -186,7 +186,7 @@ export function CitySimGeoXrGameplayPanels({
             {coop.message}
           </p>
           {coop.role === 'host' && coop.pendingProposal ? (
-            <section className="grid gap-1 rounded border p-2" aria-label="Pending co-planner proposal" data-kg-city-coop-pending-proposal={coop.pendingProposal.proposalId}>
+            <section className="grid gap-1 rounded border p-2 border-[color:var(--kg-border)]" aria-label="Pending co-planner proposal" data-kg-city-coop-pending-proposal={coop.pendingProposal.proposalId}>
               <p><b>{coop.pendingProposal.parcelId}</b> · suggested {ZONE_LABELS[coop.pendingProposal.zone]}</p>
               <div className="flex flex-wrap gap-1">
                 <ActionButton disabled={busy || !coop.connected} onClick={() => onDecision(coop.pendingProposal!.proposalId, true)} data-kg-city-coop-decision="accept">Accept proposal</ActionButton>
@@ -210,11 +210,11 @@ export function CitySimGeoXrGameplayPanels({
           )}
           aria-label="City simulation runtime status"
         >
-          <p className="flex items-center gap-1 text-xs font-semibold">
+          <p className="flex items-center gap-1 font-semibold">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Browser-local · explicit persistence · no deployment
           </p>
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>
+          <p className={cn(UI_THEME_TOKENS.text.secondary)}>
             {snapshot.message}
           </p>
           <span
@@ -228,7 +228,7 @@ export function CitySimGeoXrGameplayPanels({
           </span>
           <p
             className={cn(
-              'text-xs',
+              '',
               defaultPathIsZeroCost
                 ? UI_THEME_TOKENS.status.success
                 : UI_THEME_TOKENS.status.warning,
@@ -240,13 +240,13 @@ export function CitySimGeoXrGameplayPanels({
               : `${snapshot.modelCallCount} model calls · $${snapshot.estimatedCostUsd.toFixed(4)} estimated cost`}
           </p>
           {snapshot.costLog ? (
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+            <p className={cn(UI_THEME_TOKENS.text.tertiary)}>
               Last cost log · {snapshot.costLog.model} · {snapshot.costLog.prompt_tokens} prompt · {snapshot.costLog.completion_tokens} completion
             </p>
           ) : null}
           {runtimeError ? (
             <p
-              className={cn('break-words text-xs', UI_THEME_TOKENS.status.error)}
+              className={cn('break-words', UI_THEME_TOKENS.status.error)}
               role="alert"
               data-kg-city-sim-error="1"
             >

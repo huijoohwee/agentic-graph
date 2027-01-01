@@ -22,7 +22,7 @@ function SelectedBoxImpl({ name, idText, lines = [], statusOk, statusMsg, counts
   const failText = `Fail${(statusMsg || '').trim() ? ` — ${statusMsg}` : ''}`
   return (
     <section
-      className={`mb-2 rounded border px-2 py-1 text-xs ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.primary} ${className || ''}`}
+      className={`mb-2 rounded border px-2 py-1 ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.primary} ${className || ''}`}
     >
       <section><span className="font-semibold">Selected:</span> {displayName}{(idText || '').trim() ? ` (${idText})` : ''}</section>
       {typeof countsText === 'string' && countsText.trim() && (
@@ -32,10 +32,10 @@ function SelectedBoxImpl({ name, idText, lines = [], statusOk, statusMsg, counts
         <section key={idx}>{ln}</section>
       ))}
       {statusOk === true && (
-        <section className="mt-1 inline-flex items-center text-green-600"><CheckCircle className={`${iconSizeClass} mr-1`} strokeWidth={uiIconStrokeWidth} aria-hidden="true" />{statusMsg || 'Success'}</section>
+        <section className="mt-1 inline-flex items-center text-[color:var(--agentic-intent-success-text)]"><CheckCircle className={`${iconSizeClass} mr-1`} strokeWidth={uiIconStrokeWidth} aria-hidden="true" />{statusMsg || 'Success'}</section>
       )}
       {statusOk === false && (
-        <section className="mt-1 inline-flex items-center text-red-600"><XCircle className={`${iconSizeClass} mr-1`} strokeWidth={uiIconStrokeWidth} aria-hidden="true" />{failText}</section>
+        <section className="mt-1 inline-flex items-center text-[color:var(--agentic-intent-danger-text)]"><XCircle className={`${iconSizeClass} mr-1`} strokeWidth={uiIconStrokeWidth} aria-hidden="true" />{failText}</section>
       )}
     </section>
   )

@@ -32,7 +32,7 @@ export default function PreviewMediaCatalog({ items, models = false }: { items: 
               aria-current={activeKey === item.key ? 'true' : undefined}
               className="agentic-collection-item w-full" data-layout={layout}>
               {thumbnail && layout !== 'list' ? <img src={thumbnail} alt={item.alt || item.label} className={cn("h-20 w-full rounded object-contain", layout === "card" && "agentic-collection-preview")} loading="lazy" decoding="async" /> : <span className={layout === 'list' ? 'agentic-collection-leading' : layout === 'card' ? 'agentic-collection-preview' : undefined}><Icon className="size-5" role="img" aria-label={item.kind} /></span>}
-              <span className="grid min-w-0 gap-1"><span className="line-clamp-2 font-medium">{item.label}</span><span className="text-xs">{item.kind} · {item.source === 'markdown' ? `Line ${item.startLine}` : 'Selected node'}</span></span>
+              <span className="grid min-w-0 gap-1"><span className="line-clamp-2">{item.label}</span><span>{item.kind} · {item.source === 'markdown' ? `Line ${item.startLine}` : 'Selected node'}</span></span>
             </button>
           </li>
         })}

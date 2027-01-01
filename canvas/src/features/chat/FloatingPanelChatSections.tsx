@@ -241,7 +241,7 @@ export function FloatingPanelChatMessagesSection({
 
   return (
     <section data-kg-chat-thread-viewport="true" className="flex min-h-full flex-col gap-2">
-      <header className="flex items-center justify-between rounded border px-2 py-1.5">
+      <header className="flex items-center justify-between rounded border px-2 py-1.5 border-[color:var(--kg-border)]">
         <section className={[uiPanelTextFontClass, uiPanelMicroLabelTextSizeClass, UI_THEME_TOKENS.text.tertiary].join(' ')}>
           {UI_COPY.chatHistoryCountStatus(messages.length)}
         </section>
@@ -283,7 +283,7 @@ export function FloatingPanelChatMessagesSection({
                   title={`${item.label}: ${item.value}`}
                   className={getFloatingPanelChatContextChipClassName(item.tone || 'neutral', [uiPanelTextFontClass, uiPanelMicroLabelTextSizeClass].join(' '))}
                 >
-                  <span className="shrink-0 font-medium">{item.label}:</span>
+                  <span className="shrink-0">{item.label}:</span>
                   {' '}
                   <span data-kg-chat-context-chip-value="true" className="min-w-0 truncate">
                     {item.value}
@@ -316,7 +316,7 @@ export function FloatingPanelChatMessagesSection({
                     className={getFloatingPanelChatContextChipClassName(tone, [uiPanelTextFontClass, uiPanelMicroLabelTextSizeClass, 'flex-col items-start gap-0.5 text-left'].join(' '))}
                     onClick={() => onPipelineStageAction?.(stage.prompt)}
                   >
-                    <span className="font-medium">{stage.label}</span>
+                    <span>{stage.label}</span>
                     <span className="w-full truncate opacity-80">{stage.detail}</span>
                   </button>
                 </li>
@@ -370,7 +370,7 @@ export function FloatingPanelChatMessagesSection({
       ) : null}
 
       {messages.length > 0 && !isLoading && <section className="grid gap-1">
-        <button type="button" aria-expanded={presetThread === historyKey} className="justify-self-start text-xs underline" onClick={() => setPresetThread(presetThread === historyKey ? null : historyKey)}>{presetThread === historyKey ? 'Hide prompt presets' : 'Prompt presets'}</button>
+        <button type="button" aria-expanded={presetThread === historyKey} className="justify-self-start underline" onClick={() => setPresetThread(presetThread === historyKey ? null : historyKey)}>{presetThread === historyKey ? 'Hide prompt presets' : 'Prompt presets'}</button>
         {presetThread === historyKey && presets}
       </section>}
       <FloatingPanelChatStreamingStatus
@@ -470,7 +470,7 @@ export function FloatingPanelChatFooter({
   return (
     <section className={`border-t ${UI_THEME_TOKENS.panel.border} p-2 space-y-1.5`} data-kg-chat-footer="compact">
       {errorText && (
-        <section className={[uiPanelTextFontClass, uiPanelMicroLabelTextSizeClass, 'text-red-700 dark:text-red-400'].join(' ')}>
+        <section className={[uiPanelTextFontClass, uiPanelMicroLabelTextSizeClass, 'text-[color:var(--agentic-intent-danger-text)]'].join(' ')}>
           {errorText}
         </section>
       )}
@@ -480,7 +480,7 @@ export function FloatingPanelChatFooter({
           className={[
             uiPanelTextFontClass,
             uiPanelMicroLabelTextSizeClass,
-            connectivity === 'ok' ? 'text-green-700 dark:text-green-400' : 'text-yellow-700 dark:text-yellow-400',
+            connectivity === 'ok' ? 'text-[color:var(--agentic-intent-success-text)]' : 'text-[color:var(--agentic-intent-warning-text)]',
           ].join(' ')}
         >
           {connectivity === 'ok' ? UI_COPY.chatEndpointOkStatus : connectivityDetail || UI_COPY.chatEndpointUnreachableStatus}
@@ -493,9 +493,9 @@ export function FloatingPanelChatFooter({
             uiPanelTextFontClass,
             uiPanelMicroLabelTextSizeClass,
             relayStatus.tone === 'ok'
-              ? 'text-green-700 dark:text-green-400'
+              ? 'text-[color:var(--agentic-intent-success-text)]'
               : relayStatus.tone === 'error'
-                ? 'text-yellow-700 dark:text-yellow-400'
+                ? 'text-[color:var(--agentic-intent-warning-text)]'
                 : UI_THEME_TOKENS.text.secondary,
           ].join(' ')}
         >

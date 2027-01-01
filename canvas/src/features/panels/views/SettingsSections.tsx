@@ -152,8 +152,8 @@ export function SettingsSections({
         <ul>
           {areaIntro}
           {showDensityPresets ? (
-            <li className={`mb-1 flex flex-wrap items-center gap-1 text-xs ${UI_THEME_TOKENS.text.secondary}`}>
-              <span className={`font-semibold ${UI_THEME_TOKENS.text.primary}`}>Presets</span>
+            <li className={`mb-1 flex flex-wrap items-center gap-1 ${UI_THEME_TOKENS.text.secondary}`}>
+              <span className={UI_THEME_TOKENS.text.primary}>Presets</span>
               <button
                 type="button"
                 className={getUiSectionActionClassName('primary')}

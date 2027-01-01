@@ -1,18 +1,16 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import { Eraser } from 'lucide-react'
 import type { JSONValue } from '@/lib/graph/types'
 import { isJsonValue } from '@/lib/graph/jsonValue'
 import type { GraphFieldDateTimeFormat, GraphFieldSettingsResolved } from '@/features/graph-fields/graphFields'
-import { useGraphStore } from '@/hooks/useGraphStore'
 import {
-  KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME,
   KTV_STATUS_TEXT_SIZE_CLASS_NAME,
 } from 'grph-shared/ui/keyTypeValueRows'
 import { UI_COPY, UI_LABELS } from '@/lib/config'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import type { UpdateSettings } from '@/features/panels/views/graph-fields/FieldSettingsSections.types'
 import { MonacoTextEditor } from '@/features/monaco/MonacoTextEditor'
-import { PANEL_TYPOGRAPHY_DEFAULTS } from 'grph-shared/ui/panelTypography'
 import {
   UI_RESPONSIVE_GRAPH_FIELDS_DEFAULT_JSON_EDITOR_CLASSNAME,
   UI_RESPONSIVE_GRAPH_FIELDS_DEFAULT_TEXT_EDITOR_CLASSNAME,
@@ -33,17 +31,7 @@ export function DefaultValueSection({
 }) {
   const [jsonDefaultDraft, setJsonDefaultDraft] = React.useState('')
   const [longTextDefaultExpanded, setLongTextDefaultExpanded] = React.useState(false)
-  const uiPanelKeyValueInputClass = useGraphStore(
-    s =>
-      s.uiPanelKeyValueInputClass ||
-      PANEL_TYPOGRAPHY_DEFAULTS.keyValueInputClass,
-  )
-  const uiPanelMonospaceTextClass = useGraphStore(
-    s => s.uiPanelMonospaceTextClass || 'font-mono text-xs',
-  )
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME,
-  )
+  const { keyValueInputClass: uiPanelKeyValueInputClass, monospaceTextClass: uiPanelMonospaceTextClass, textSizeClass: uiPanelKeyValueTextSizeClass } = usePanelTypography()
   const neutralToolbarButtonClassName = `App-toolbar__btn ${KTV_STATUS_TEXT_SIZE_CLASS_NAME} border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.button.neutralSubtle} ${UI_THEME_TOKENS.button.hoverBg}`
   const selectedToolbarButtonClassName = `App-toolbar__btn ${KTV_STATUS_TEXT_SIZE_CLASS_NAME} border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.button.primarySolid}`
   const panelClassName = `rounded border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} p-3`

@@ -64,7 +64,6 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
   const {
     textSizeClass: uiPanelKeyValueTextSizeClass,
     fontClass: uiPanelTextFontClass,
-    monospaceTextClass: uiPanelMonospaceTextClass,
   } = usePanelTypography()
 
   const voxelApplicable = isVoxelModeApplicable({
@@ -365,19 +364,16 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
             />
 
           </KeyTypeValueSectionStack>
-          <section>
-            <section className={`${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} font-semibold ${UI_THEME_TOKENS.text.primary}`}>
-              Spacing and labels
-            </section>
+          <CollapsibleSection headingAs="h4" title="Spacing and labels" defaultCollapsed={false}>
             <KeyTypeValueSectionStack>
-              <ResponsiveControlRow label={<span className={uiPanelMonospaceTextClass}>graph.layout.fitPadding</span>}>
+              <ResponsiveControlRow label={<span title="graph.layout.fitPadding">Fit padding</span>}>
                 <ResponsiveControlInput
                   type="number" step={1} min={0}
                   value={schema.layout?.fitPadding ?? 80}
                   onChange={e => setFitPadding(parseFloat(e.target.value || '80'))}
                 />
               </ResponsiveControlRow>
-              <ResponsiveControlRow label={<span className={uiPanelMonospaceTextClass}>graph.layout.forces.bboxCollidePadding</span>}>
+              <ResponsiveControlRow label={<span title="graph.layout.forces.bboxCollidePadding">Node spacing</span>}>
                 <ResponsiveControlInput
                   type="number" step={1} min={0}
                   value={
@@ -388,7 +384,7 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
                   onChange={e => setBboxCollidePadding(parseFloat(e.target.value || String(DEFAULT_BBOX_COLLIDE_PADDING)))}
                 />
               </ResponsiveControlRow>
-              <ResponsiveControlRow label={<span className={uiPanelMonospaceTextClass}>graph.layout.forces.groupBboxCollidePadding</span>}>
+              <ResponsiveControlRow label={<span title="graph.layout.forces.groupBboxCollidePadding">Group spacing</span>}>
                 <ResponsiveControlInput
                   type="number" step={1} min={0}
                   value={
@@ -399,7 +395,7 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
                   onChange={e => setGroupBboxCollidePadding(parseFloat(e.target.value || String(DEFAULT_GROUP_BBOX_COLLIDE_PADDING)))}
                 />
               </ResponsiveControlRow>
-              <ResponsiveControlRow label={<span className={uiPanelMonospaceTextClass}>graph.layout.rectNodes.maxZoomMinimapWidthRatio</span>}>
+              <ResponsiveControlRow label={<span title="graph.layout.rectNodes.maxZoomMinimapWidthRatio">Max zoom width ratio</span>}>
                 <ResponsiveControlInput
                   type="number" step={0.5} min={1}
                   max={50}
@@ -423,7 +419,7 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
                   }}
                 />
               </ResponsiveControlRow>
-              <ResponsiveControlRow label={<span className={uiPanelMonospaceTextClass}>graph.layout.rectNodes.maxZoomMinimapHeightRatio</span>}>
+              <ResponsiveControlRow label={<span title="graph.layout.rectNodes.maxZoomMinimapHeightRatio">Max zoom height ratio</span>}>
                 <ResponsiveControlInput
                   type="number" step={0.5} min={0.5}
                   max={25}
@@ -447,21 +443,21 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
                   }}
                 />
               </ResponsiveControlRow>
-              <ResponsiveControlRow label={<span className={uiPanelMonospaceTextClass}>graph.performance.lod.hideLabelsBelowScale</span>}>
+              <ResponsiveControlRow label={<span title="graph.performance.lod.hideLabelsBelowScale">Hide labels below scale</span>}>
                 <ResponsiveControlInput
                   type="number" step={0.05} min={0}
                   value={schema.performance?.lod?.hideLabelsBelowScale ?? 0}
                   onChange={e => setHideLabelsBelowScale(parseFloat(e.target.value || '0'))}
                 />
               </ResponsiveControlRow>
-              <ResponsiveControlRow label={<span className={uiPanelMonospaceTextClass}>graph.performance.labelRelax.maxNodesForRelax</span>}>
+              <ResponsiveControlRow label={<span title="graph.performance.labelRelax.maxNodesForRelax">Label spacing node limit</span>}>
                 <ResponsiveControlInput
                   type="number" step={100} min={0}
                   value={schema.performance?.labelRelax?.maxNodesForRelax ?? 3600}
                   onChange={e => setLabelRelaxMaxNodesForRelax(parseFloat(e.target.value || '3600'))}
                 />
               </ResponsiveControlRow>
-              <ResponsiveControlRow label={<span className={uiPanelMonospaceTextClass}>graph.performance.labelRelax.maxNodeLabels</span>}>
+              <ResponsiveControlRow label={<span title="graph.performance.labelRelax.maxNodeLabels">Max node labels</span>}>
                 <ResponsiveControlInput
                   type="number" step={20} min={0}
                   value={schema.performance?.labelRelax?.maxNodeLabels ?? 420}
@@ -469,7 +465,7 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
                 />
               </ResponsiveControlRow>
             </KeyTypeValueSectionStack>
-          </section>
+          </CollapsibleSection>
         </section>
         <RenderPresetSection
           inspection={inspection}

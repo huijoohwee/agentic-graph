@@ -1,5 +1,5 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
-import { useGraphStore } from '@/hooks/useGraphStore'
 import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import {
   SCHEMA_STEP_COPY,
@@ -32,17 +32,15 @@ function SchemaTabContent({
   step332Collapsed,
   onToggleStep332,
 }: SchemaTabContentProps) {
-  const uiPanelMicroLabelTextSizeClass = useGraphStore(
-    s => s.uiPanelMicroLabelTextSizeClass || 'text-xs',
-  )
+  const { microLabelTextSizeClass: uiPanelMicroLabelTextSizeClass } = usePanelTypography()
   const schemaSidebarItems = getSchemaSidebarItems()
   const step321 = SCHEMA_STEP_COPY['3.2.1']
   const step331 = SCHEMA_STEP_COPY['3.3.1']
   const step311 = SCHEMA_STEP_COPY['3.1.1']
   const step332 = SCHEMA_STEP_COPY['3.3.2']
-  const titleClassName = `text-xs font-semibold ${UI_THEME_TOKENS.text.primary}`
+  const titleClassName = `font-semibold ${UI_THEME_TOKENS.text.primary}`
   const descriptionClassName = `${uiPanelMicroLabelTextSizeClass} ${UI_THEME_TOKENS.text.secondary}`
-  const sectionHeadingClassName = `text-xs font-semibold ${UI_THEME_TOKENS.text.primary}`
+  const sectionHeadingClassName = `agentic-panel-title ${UI_THEME_TOKENS.text.primary}`
 
   const getStepTitle = (step: SchemaSectionCopy, opts?: { showDescription?: boolean }) => (
     <section className="flex flex-col">
@@ -84,7 +82,7 @@ function SchemaTabContent({
             </section>
           )}
           {schemaError && (
-            <section className={`${uiPanelMicroLabelTextSizeClass} text-red-600 shrink-0 mt-1`}>
+            <section className={`${uiPanelMicroLabelTextSizeClass} text-[color:var(--agentic-intent-danger-text)] shrink-0 mt-1`}>
               {schemaError}
             </section>
           )}

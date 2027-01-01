@@ -414,7 +414,7 @@ export default function CommunitiesStatsSection({
                                   : `${UI_THEME_TOKENS.button.hoverBg} ${UI_THEME_TOKENS.text.tertiary}`
                               }
                               return excluded
-                                ? `bg-red-50 dark:bg-red-900/20 ${UI_THEME_TOKENS.text.tertiary} border-red-200 dark:border-red-800 line-through`
+                                ? `bg-[color:var(--agentic-intent-danger-bg)] ${UI_THEME_TOKENS.text.tertiary} border-[color:var(--agentic-intent-danger-border)] line-through`
                                 : `${UI_THEME_TOKENS.button.hoverBg} ${UI_THEME_TOKENS.text.primary}`
                             })(),
                           ].join(' ')}

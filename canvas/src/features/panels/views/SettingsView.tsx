@@ -453,7 +453,7 @@ export default function SettingsView({
           {flowDetailsRuntime.status === 'unavailable' && (
             <section
               role="status"
-              className={`flex items-center justify-between gap-2 p-2 border-b border-amber-400/40 text-xs ${UI_THEME_TOKENS.text.primary}`}
+              className={`flex items-center justify-between gap-2 p-2 border-b border-[color:var(--agentic-intent-warning-border)] ${UI_THEME_TOKENS.text.primary}`}
             >
               <span title={flowDetailsRuntime.error || undefined}>
                 Responsibility details are unavailable. Settings remain editable.
@@ -468,7 +468,7 @@ export default function SettingsView({
           {mode === 'payments' && (
             <section className={`p-2 border-b ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.text.secondary}`}>
               <section className="flex flex-wrap items-center gap-1">
-                <span className={`text-xs font-semibold ${UI_THEME_TOKENS.text.primary}`}>Providers</span>
+                <span className={`font-semibold ${UI_THEME_TOKENS.text.primary}`}>Providers</span>
                 {paymentsProviders.map(provider => (
                   <button
                     key={provider.id}
@@ -476,8 +476,8 @@ export default function SettingsView({
                     data-main-panel-no-drag="true"
                     className={
                       provider.id === activePaymentsProvider.id
-                        ? `App-toolbar__btn text-xs ${uiToolbarToggleActiveClassName}`
-                        : `App-toolbar__btn text-xs border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`
+                        ? `App-toolbar__btn ${uiToolbarToggleActiveClassName}`
+                        : `App-toolbar__btn border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`
                     }
                     onClick={() => {
                       setPaymentsProviderId(provider.id)
@@ -488,7 +488,7 @@ export default function SettingsView({
                 ))}
                 {activePaymentsProvider.docsUrl && (
                   <a
-                    className={`App-toolbar__btn text-xs border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}
+                    className={`App-toolbar__btn border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}
                     href={activePaymentsProvider.docsUrl}
                     target="_blank"
                     rel="noreferrer"
@@ -527,7 +527,7 @@ export default function SettingsView({
               defaultCollapsed={false}
               className={UI_COLOR_DANGER_RED_BORDER}
             >
-              <section className={`space-y-1 text-xs ${UI_THEME_TOKENS.text.primary}`}>
+              <section className={`space-y-1 ${UI_THEME_TOKENS.text.primary}`}>
                 <section>
                   Reset all settings to defaults and clear canvas data. This action cannot be undone.
                 </section>
@@ -539,7 +539,7 @@ export default function SettingsView({
                   Global Reset
                 </button>
               </section>
-              <section className={`mt-3 space-y-1 text-xs ${UI_THEME_TOKENS.text.primary}`}>
+              <section className={`mt-3 space-y-1 ${UI_THEME_TOKENS.text.primary}`}>
                 <section>
                   Restore default workspace seed files after clearing all workspace files in Source Files.
                 </section>

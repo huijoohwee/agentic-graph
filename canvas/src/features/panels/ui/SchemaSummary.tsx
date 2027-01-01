@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import { PanelSelect } from '@/lib/ui/panelFormControls'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import Tooltip from 'agentic-design-system/react/hover'
@@ -38,9 +39,7 @@ export default function SchemaSummary({
   const lintExamplePath = useGraphStore(s => s.schemaLintExamplePath)
   const lintExamplePaths = useGraphStore(s => s.schemaLintExamplePaths)
   const setSchemaLintActivePath = useGraphStore(s => s.setSchemaLintActivePath)
-  const uiPanelMicroLabelTextSizeClass = useGraphStore(
-    s => s.uiPanelMicroLabelTextSizeClass || 'text-xs',
-  )
+  const { microLabelTextSizeClass: uiPanelMicroLabelTextSizeClass } = usePanelTypography()
 
   const resolvedShowTitle = showTitle ?? variant === 'full'
   const resolvedShowSchemaSummary = showSchemaSummary ?? true
@@ -105,7 +104,7 @@ export default function SchemaSummary({
           <>
             Lint: {lintCount} metadata {label}{' '}
             <PanelSelect
-              className={`ml-1 px-1 py-0.5 text-xs border ${UI_THEME_TOKENS.input.border} rounded ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} ${UI_THEME_TOKENS.focus.primaryBorderRing}`}
+              className={`ml-1 px-1 py-0.5 border ${UI_THEME_TOKENS.input.border} rounded ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} ${UI_THEME_TOKENS.focus.primaryBorderRing}`}
               value={currentValue}
               onValueChange={selectedValueInput => {
                 const nextPath = selectedValueInput
@@ -152,7 +151,7 @@ export default function SchemaSummary({
 
   const sections: Array<JSX.Element> = []
   if (resolvedShowTitle) {
-    sections.push(<section key="title" className={`font-semibold uppercase tracking-normal ${UI_THEME_TOKENS.text.tertiary}`}>SCHEMA SUMMARY</section>)
+    sections.push(<section key="title" className={`font-semibold ${UI_THEME_TOKENS.text.tertiary}`}>SCHEMA SUMMARY</section>)
   }
   if (resolvedShowSchemaSummary) {
     sections.push(
@@ -166,7 +165,7 @@ export default function SchemaSummary({
         maxWidthPx={260}
 
       >
-        <span className={hasSchema ? '' : `${UI_THEME_TOKENS.status.warning} font-medium`}>
+        <span className={hasSchema ? '' : `${UI_THEME_TOKENS.status.warning}`}>
           {hasSchema ? (
             <>
               Schema: {nodeTypes} node types · {edgeLabels} edge labels · Import: {schemaImportFileName || 'none'}
@@ -198,7 +197,7 @@ export default function SchemaSummary({
         maxWidthPx={260}
 
       >
-        <span className={hasData ? '' : `${UI_THEME_TOKENS.status.warning} font-medium`}>
+        <span className={hasData ? '' : `${UI_THEME_TOKENS.status.warning}`}>
           {hasData ? (
             <>Data: {nodesCount} nodes · {edgesCount} edges</>
           ) : (

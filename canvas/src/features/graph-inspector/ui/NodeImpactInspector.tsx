@@ -33,19 +33,19 @@ export default function NodeImpactInspector({ nodeId }: { nodeId: string | null 
   const showModules = native && ranking === 'modules'
   const selected = ranked.find(row => row.node.id === nodeId)
   const buttonClass = `App-toolbar__btn ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`
-  if (error) return <p role="alert" className="px-3 py-2 text-xs">{error}</p>
+  if (error) return <p role="alert" className="px-3 py-2">{error}</p>
   if (!lookup) return null
   const selectNode = (id: string) => {
     useGraphStore.getState().selectNode(id)
     useGraphStore.getState().requestZoom('selection')
   }
-  return <><section aria-label="Find a node" className="min-w-0 px-3 py-2 text-xs">
+  return <><section aria-label="Find a node" className="min-w-0 px-3 py-2">
     <label className="block font-semibold" htmlFor={searchId}>{showModules ? 'Find a module' : 'Find a node'}</label>
     <input id={searchId} type="search" value={query} onChange={event => setQuery(event.target.value)}
       className={`mt-2 w-full min-w-0 rounded border p-2 ${UI_THEME_TOKENS.panel.border}`}
       placeholder={showModules ? 'Path, kind:module path:src/ prov:extracted' : 'Name, kind:function path:src/ prov:extracted'} />
     <p className="mt-1">Filter by kind, path, or provenance using kind:, path:, prov:.</p>
-    <h3 className="mt-2 font-semibold">Most connected</h3>
+    <h3 className="mt-2 agentic-panel-title">Most connected</h3>
     {native && <div role="group" aria-label="Rank by" className="my-2 flex gap-2">
       {(['modules', 'nodes'] as const).map(value => <button key={value} type="button" className={buttonClass}
         aria-pressed={ranking === value} onClick={() => setRanking(value)}>{value === 'modules' ? 'Modules' : 'Nodes'}</button>)}
@@ -71,9 +71,9 @@ export default function NodeImpactInspector({ nodeId }: { nodeId: string | null 
     {found.length > 8 && <p>Showing the 8 most connected matches.</p>}</>}
     {native && <p>Loaded projections may be partial; rankings and sizes are lower-bound views of captured relationships.</p>}
     <NodeEvidenceLegend graph={lookup.graphData} />
-  </section>{impact && <section aria-label="Blast radius" className={`min-w-0 border-b px-3 py-2 text-xs ${UI_THEME_TOKENS.panel.divider}`}>
+  </section>{impact && <section aria-label="Blast radius" className={`min-w-0 border-b px-3 py-2 ${UI_THEME_TOKENS.panel.divider}`}>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-semibold">Blast radius</h3>
+      <h3 className="agentic-panel-title">Blast radius</h3>
       <button className={buttonClass} type="button" onClick={() => {
         useGraphStore.getState().selectNodesExpanded({ nodeIds: impact.nodeIds, edgeIds: impact.edgeIds, activeNodeId: nodeId, forceMulti: true })
         useGraphStore.getState().requestZoom('selection')

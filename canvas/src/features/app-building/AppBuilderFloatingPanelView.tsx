@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { FloatingPanelCatalogHeader, floatingPanelCatalogBodyClassName, floatingPanelCatalogSurfaceClassName } from '@/lib/ui/floatingPanelCatalogLayout'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -275,16 +276,16 @@ export function AppBuilderFloatingPanelView() {
     <section aria-label="Build app" className={floatingPanelCatalogSurfaceClassName()}>
       <FloatingPanelCatalogHeader title="Build app" subtitle="Local full-stack PWA · provider off · no deployment" actionsLabel="App builder controls" />
       <div className={floatingPanelCatalogBodyClassName()}>
-        <p className="text-xs text-muted-foreground">Use the existing Canvas map and optional typed app spec. Drafts include device-local profile auth, an IndexedDB database, and a fixed local backend. Imported content stays untrusted reference text.</p>
-        <label className="mt-3 block text-sm font-medium" htmlFor="app-builder-brief">App brief</label>
+        <p className="text-muted-foreground">Use the existing Canvas map and optional typed app spec. Drafts include device-local profile auth, an IndexedDB database, and a fixed local backend. Imported content stays untrusted reference text.</p>
+        <label className="mt-3 block" htmlFor="app-builder-brief">App brief</label>
         <textarea id="app-builder-brief" value={brief} onChange={event => changeBrief(event.target.value)} maxLength={APP_BUILDER_MAX_BRIEF_BYTES}
-          className="mt-1 min-h-24 w-full rounded border bg-background p-2 text-sm" placeholder="What should the app help someone do?" />
-        <p className="text-right text-xs text-muted-foreground">{briefBytes.toLocaleString()} / {APP_BUILDER_MAX_BRIEF_BYTES} UTF-8 bytes</p>
+          className="mt-1 min-h-24 w-full rounded border bg-background p-2 border-[color:var(--kg-border)]" placeholder="What should the app help someone do?" />
+        <p className="text-right text-muted-foreground">{briefBytes.toLocaleString()} / {APP_BUILDER_MAX_BRIEF_BYTES} UTF-8 bytes</p>
 
-        <section className="mt-4 rounded border p-3" aria-label="Optional source page">
+        <section className="mt-4 rounded border p-3 border-[color:var(--kg-border)]" aria-label="Optional source page">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Optional source page</h3>
-            <button type="button" className="rounded border px-2 py-1 text-xs" onClick={() => void refreshPages()} disabled={busy}>Refresh workspace</button>
+            <h3 className="agentic-panel-title">Optional source page</h3>
+            <ActionButton onClick={() => void refreshPages()} disabled={busy}>Refresh workspace</ActionButton>
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
             <SemanticSelect aria-label="Select an optional local source page" className="min-w-0 basis-full" value={sourcePath}
@@ -293,57 +294,57 @@ export function AppBuilderFloatingPanelView() {
               {/* The popup is as wide as its trigger and clips long labels, so the file name leads and the folder follows. */}
               {entries.map(entry => <option key={entry.path} value={entry.path}>{entry.path.slice(entry.path.lastIndexOf('/') + 1)} · {entry.path.slice(0, entry.path.lastIndexOf('/')) || '/'}{entry.sourceUrl ? ' · imported URL' : ''}</option>)}
             </SemanticSelect>
-            <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void acceptSource()} disabled={busy || !sourcePath}>Accept page</button>
+            <ActionButton onClick={() => void acceptSource()} disabled={busy || !sourcePath}>Accept page</ActionButton>
           </div>
-          {sourceRef && <p className="mt-2 break-all text-xs text-muted-foreground">Bound: {sourceRef.workspacePath} · SHA-256 {sourceRef.digest.slice(0, 12)}{sourceRef.sourceUrl ? ` · ${sourceRef.sourceUrl}${sourceRef.fetchedAt ? ` · fetched ${sourceRef.fetchedAt}` : ''}` : ' · local source'}</p>}
+          {sourceRef && <p className="mt-2 break-all text-muted-foreground">Bound: {sourceRef.workspacePath} · SHA-256 {sourceRef.digest.slice(0, 12)}{sourceRef.sourceUrl ? ` · ${sourceRef.sourceUrl}${sourceRef.fetchedAt ? ` · fetched ${sourceRef.fetchedAt}` : ''}` : ' · local source'}</p>}
         </section>
 
-        <section className="mt-4 rounded border p-3" aria-label="Canvas app map">
-          <h3 className="text-sm font-semibold">Editable app map</h3>
-          <p className="mt-1 break-all text-xs text-muted-foreground">Current Canvas document: {activeMapPath || 'none open'}</p>
+        <section className="mt-4 rounded border p-3 border-[color:var(--kg-border)]" aria-label="Canvas app map">
+          <h3 className="agentic-panel-title">Editable app map</h3>
+          <p className="mt-1 break-all text-muted-foreground">Current Canvas document: {activeMapPath || 'none open'}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className="rounded border px-3 py-2 text-sm" onClick={openProviderFreePath} disabled={busy}>Open local flow in Chat</button>
-            <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void acceptDiagram()} disabled={busy || !activeMapPath}>Accept current map</button>
+            <ActionButton onClick={openProviderFreePath} disabled={busy}>Open local flow in Chat</ActionButton>
+            <ActionButton onClick={() => void acceptDiagram()} disabled={busy || !activeMapPath}>Accept current map</ActionButton>
           </div>
-          {diagramRef && <p className="mt-2 break-all text-xs text-muted-foreground">Bound: {diagramRef.workspacePath}{diagramRef.groupId ? ` · Chat group ${diagramRef.groupId}` : ''} · SHA-256 {diagramRef.digest.slice(0, 12)}</p>}
-          <p className="mt-2 text-xs text-muted-foreground">The connected-step flow is handled locally in Canvas Chat. Model-backed process prompts stay outside this zero-token path because a hard $0 provider cap is not available here.</p>
+          {diagramRef && <p className="mt-2 break-all text-muted-foreground">Bound: {diagramRef.workspacePath}{diagramRef.groupId ? ` · Chat group ${diagramRef.groupId}` : ''} · SHA-256 {diagramRef.digest.slice(0, 12)}</p>}
+          <p className="mt-2 text-muted-foreground">The connected-step flow is handled locally in Canvas Chat. Model-backed process prompts stay outside this zero-token path because a hard $0 provider cap is not available here.</p>
         </section>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <button type="button" className="rounded bg-emerald-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={() => void buildDraft()} disabled={draftLocked}>{busy ? 'Working…' : 'Build local app'}</button>
-          {requestActive && <button type="button" className="rounded border px-3 py-2 text-sm" onClick={cancelRequest}>Cancel request</button>}
-          <span className="text-xs text-muted-foreground">0 tokens · $0 · ≤8 app modules · ≤80,000 bytes</span>
+          <ActionButton tone="primary" onClick={() => void buildDraft()} disabled={draftLocked}>{busy ? 'Working…' : 'Build local app'}</ActionButton>
+          {requestActive && <ActionButton onClick={cancelRequest}>Cancel request</ActionButton>}
+          <span className="text-muted-foreground">0 tokens · $0 · ≤8 app modules · ≤80,000 bytes</span>
         </div>
 
-        {message && <p role="status" className="mt-3 break-words text-sm text-emerald-800">{message}</p>}
-        {error && <p role="alert" className="mt-3 break-words text-sm text-red-700">{error}</p>}
-        {failure && <p className="mt-1 break-all text-xs text-muted-foreground">Failure: <code>{failure.code}</code>{failure.requestKey ? ` · request ${failure.requestKey}` : ''}{failure.retryable ? ' · retry allowed for the same request' : ''}</p>}
+        {message && <p role="status" className="mt-3 break-words text-[color:var(--agentic-intent-success-text)]">{message}</p>}
+        {error && <p role="alert" className="mt-3 break-words text-[color:var(--agentic-intent-danger-text)]">{error}</p>}
+        {failure && <p className="mt-1 break-all text-muted-foreground">Failure: <code>{failure.code}</code>{failure.requestKey ? ` · request ${failure.requestKey}` : ''}{failure.retryable ? ' · retry allowed for the same request' : ''}</p>}
 
-        {draft && <section className="mt-5 rounded border p-3" aria-label="Review generated app">
+        {draft && <section className="mt-5 rounded border p-3 border-[color:var(--kg-border)]" aria-label="Review generated app">
           <header className="flex flex-wrap items-start justify-between gap-2">
-            <div><h3 className="text-sm font-semibold">Review: {draft.title}</h3><p className="text-xs text-muted-foreground">{draft.moduleCount} modules · {draft.bytes.toLocaleString()} bytes · SHA-256 {draft.digest.slice(0, 12)}</p></div>
+            <div><h3 className="agentic-panel-title">Review: {draft.title}</h3><p className="text-muted-foreground">{draft.moduleCount} modules · {draft.bytes.toLocaleString()} bytes · SHA-256 {draft.digest.slice(0, 12)}</p></div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void exportDraft().catch(cause => setError(cause instanceof Error ? cause.message : String(cause)))} disabled={busy || draft.lifecycleState !== 'reviewed' || reviewedDraftDigest !== draft.digest}>Export source ZIP</button>
-              <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => void applyDraft()} disabled={busy || draft.lifecycleState !== 'reviewed' || reviewedDraftDigest !== draft.digest}>Apply to local workspace</button>
+              <ActionButton onClick={() => void exportDraft().catch(cause => setError(cause instanceof Error ? cause.message : String(cause)))} disabled={busy || draft.lifecycleState !== 'reviewed' || reviewedDraftDigest !== draft.digest}>Export source ZIP</ActionButton>
+              <ActionButton onClick={() => void applyDraft()} disabled={busy || draft.lifecycleState !== 'reviewed' || reviewedDraftDigest !== draft.digest}>Apply to local workspace</ActionButton>
             </div>
           </header>
-          <p className="mt-2 text-xs text-muted-foreground">Every output file is shown below as an addition. The opaque preview exercises the UI with temporary in-memory data; the exported app uses its local worker backend and IndexedDB on localhost or HTTPS. No hosted account or service is created.</p>
+          <p className="mt-2 text-muted-foreground">Every output file is shown below as an addition. The opaque preview exercises the UI with temporary in-memory data; the exported app uses its local worker backend and IndexedDB on localhost or HTTPS. No hosted account or service is created.</p>
           <nav className="mt-3 flex gap-2" aria-label="App source review">
-            <button type="button" className="rounded border px-3 py-1.5 text-sm" aria-pressed={reviewTab === 'preview'} onClick={() => { setReviewTab('preview'); setVisitedReviewTabs(previous => new Set([...previous, 'preview'])) }}>360 px preview</button>
-            <button type="button" className="rounded border px-3 py-1.5 text-sm" aria-pressed={reviewTab === 'diff'} onClick={() => { setReviewTab('diff'); setVisitedReviewTabs(previous => new Set([...previous, 'diff'])) }}>Full source diff</button>
+            <button type="button" className="rounded border px-3 py-1.5 border-[color:var(--kg-border)]" aria-pressed={reviewTab === 'preview'} onClick={() => { setReviewTab('preview'); setVisitedReviewTabs(previous => new Set([...previous, 'preview'])) }}>360 px preview</button>
+            <button type="button" className="rounded border px-3 py-1.5 border-[color:var(--kg-border)]" aria-pressed={reviewTab === 'diff'} onClick={() => { setReviewTab('diff'); setVisitedReviewTabs(previous => new Set([...previous, 'diff'])) }}>Full source diff</button>
           </nav>
-          <button type="button" className="mt-3 rounded border px-3 py-2 text-sm" disabled={busy || !visitedReviewTabs.has('preview') || !visitedReviewTabs.has('diff') || previewReceipt?.requestKey !== draft.requestKey || previewReceipt?.draftDigest !== draft.digest || draft.lifecycleState === 'applied' || draft.lifecycleState === 'exported'}
+          <ActionButton disabled={busy || !visitedReviewTabs.has('preview') || !visitedReviewTabs.has('diff') || previewReceipt?.requestKey !== draft.requestKey || previewReceipt?.draftDigest !== draft.digest || draft.lifecycleState === 'applied' || draft.lifecycleState === 'exported'}
             onClick={() => { setDraft({ ...draft, lifecycleState: 'reviewed' }); setReviewedDraftDigest(draft.digest) }}>
             {draft.lifecycleState === 'reviewed' ? 'Review confirmed' : 'Confirm preview and full diff review'}
-          </button>
-          {previewReceipt?.requestKey === draft.requestKey && previewReceipt.draftDigest === draft.digest && <p role="status" className="mt-2 text-xs text-muted-foreground">Preview receipt · {previewReceipt.viewportWidthCssPx} CSS px · opaque origin · network denied · {previewReceipt.renderedAt}</p>}
-          {reviewTab === 'preview' ? <div className="mx-auto mt-3 max-w-full overflow-x-auto rounded-xl border bg-white">
+          </ActionButton>
+          {previewReceipt?.requestKey === draft.requestKey && previewReceipt.draftDigest === draft.digest && <p role="status" className="mt-2 text-muted-foreground">Preview receipt · {previewReceipt.viewportWidthCssPx} CSS px · opaque origin · network denied · {previewReceipt.renderedAt}</p>}
+          {reviewTab === 'preview' ? <div className="mx-auto mt-3 max-w-full overflow-x-auto rounded-xl border bg-white border-[color:var(--kg-border)]">
             <iframe title="Sandboxed local app preview" sandbox={APP_BUILDER_PREVIEW_SANDBOX} referrerPolicy="no-referrer"
               srcDoc={buildAppBuilderPreviewSrcDoc(draft.files)}
               onLoad={() => { if (activeDraftRequestKey.current === draft.requestKey) setPreviewReceipt({ requestKey: draft.requestKey, draftDigest: draft.digest, viewportWidthCssPx: 360, origin: 'opaque', networkPolicy: 'deny-all', renderedAt: new Date().toISOString() }) }}
               className="block h-[620px] w-[360px] border-0" />
-          </div> : <pre className="mt-3 max-h-[28rem] overflow-auto rounded bg-slate-950 p-3 text-xs leading-5 text-slate-100" aria-label="Complete generated source diff">{buildAppBuilderFullDiff(draft)}</pre>}
-          {appliedPath && <p className="mt-3 text-sm">Local project: <code>{appliedPath}</code></p>}
+          </div> : <pre className="mt-3 max-h-[28rem] overflow-auto rounded bg-slate-950 p-3 text-slate-100" aria-label="Complete generated source diff">{buildAppBuilderFullDiff(draft)}</pre>}
+          {appliedPath && <p className="mt-3">Local project: <code>{appliedPath}</code></p>}
         </section>}
       </div>
     </section>

@@ -112,7 +112,7 @@ function AnimationInvocationChips({
     <code
       className={cn(
         UI_INLINE_CHIP_GROUP_CLASSNAME,
-        'min-w-0 overflow-hidden font-mono text-xs',
+        'min-w-0 overflow-hidden font-mono',
         surface === 'action' ? 'max-h-11 basis-full' : '',
         active ? UI_THEME_TOKENS.text.secondary : UI_THEME_TOKENS.text.tertiary,
       )}
@@ -167,17 +167,17 @@ function AnimationPresetCard({
           <section className="agentic-panel-section-content grid gap-1" data-kg-animation-card-details={preset.id}>
             <p className={UI_THEME_TOKENS.text.secondary}>Compatible: {preset.compatibleAssetIds.length ? preset.compatibleAssetIds.join(', ') : preset.compatibleCategories.join(', ') || 'graph cast'}</p>
             <p className={UI_THEME_TOKENS.text.tertiary}>Deterministic procedural pose/path · native agentic-graph runtime · no external animation asset.</p>
-            {!compatible ? <p className="text-amber-700 dark:text-amber-300">Choose a compatible cast target to apply this preset.</p> : null}
+            {!compatible ? <p className="text-[color:var(--agentic-intent-warning-text)]">Choose a compatible cast target to apply this preset.</p> : null}
             <AnimationInvocationChips active={active} invocation={invocation} surface="details" />
           </section>
         </CollapsibleSection>
         <section className="grid min-w-0 gap-0.5" data-kg-animation-card-row="meta">
-          <p className={cn('m-0 line-clamp-2 text-xs', UI_THEME_TOKENS.text.secondary)}>{preset.description}</p>
-          <p className={cn('m-0 truncate text-xs uppercase tracking-normal', UI_THEME_TOKENS.text.tertiary)}>{preset.kind.replace('-', ' ')} · {preset.cycleSeconds}s · {preset.loop ? 'loop' : 'one shot'}</p>
+          <p className={cn('m-0 line-clamp-2', UI_THEME_TOKENS.text.secondary)}>{preset.description}</p>
+          <p className={cn('m-0 truncate', UI_THEME_TOKENS.text.tertiary)}>{preset.kind.replace('-', ' ')} · {preset.cycleSeconds}s · {preset.loop ? 'loop' : 'one shot'}</p>
         </section>
         <footer className="flex min-w-0 flex-wrap items-center gap-1" data-kg-animation-card-row="action">
           <ActionButton disabled={disabled || !compatible} onClick={onApply} data-kg-animation-card-apply={preset.id}>Apply</ActionButton>
-          {appliedTo ? <output className="text-xs text-emerald-700 dark:text-emerald-300" aria-label={`${preset.label} assignment`}>Applied to {appliedTo}</output> : null}
+          {appliedTo ? <output className="text-[color:var(--agentic-intent-success-text)]" aria-label={`${preset.label} assignment`}>Applied to {appliedTo}</output> : null}
           <AnimationInvocationChips invocation={invocation} surface="action" />
         </footer>
       </section>
@@ -309,10 +309,10 @@ export function XrAnimationFloatingPanelView({ children }: React.PropsWithChildr
       />
       <CinematicControlModeSelect />
       {!sceneReady || !nativeInvocationReady || !sourceMetadataReady ? <section className={cn('mb-2 grid gap-2 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} data-kg-animation-runtime-status="shared-xr">
-        {!sceneReady ? <p className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950/60 dark:text-amber-100">Open or create a graph document to persist animation.</p> : null}
-        {!nativeInvocationReady ? <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Native Animation invocation runtime unavailable.</p> : null}
+        {!sceneReady ? <p className="rounded bg-[color:var(--agentic-intent-warning-bg)] px-2 py-1 text-[color:var(--agentic-intent-warning-text)]">Open or create a graph document to persist animation.</p> : null}
+        {!nativeInvocationReady ? <p className={cn(UI_THEME_TOKENS.text.tertiary)}>Native Animation invocation runtime unavailable.</p> : null}
         {!sourceMetadataReady ? (
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>
             {sourceMetadataLoading
               ? `ACOS Animation invocation metadata is loading.${nativeInvocationReady ? ' Native Animation controls remain ready.' : ''}`
               : `ACOS Animation invocation metadata is unavailable.${nativeInvocationReady ? ' Native Animation controls remain ready.' : ''}`}
@@ -334,7 +334,7 @@ export function XrAnimationFloatingPanelView({ children }: React.PropsWithChildr
         </XrChoreographyInspector>
         {visibleCharacter.length ? <section className="grid gap-2" aria-label="Character motions" data-kg-animation-group="character-motion"><SettingsSectionHeader headingAs="h2" title="Character motions" actions={<output>{visibleCharacter.length}</output>} /><PresetGroup collapsedKeys={collapsedKeys} disabled={panelDisabled} onApply={applyPreset} onToggle={setCollapsed} presets={visibleCharacter} runtime={runtime} selectedActorId={selectedActorId} /></section> : null}
 
-        {!visiblePresets.length ? <p className={cn('p-3 text-xs', UI_THEME_TOKENS.text.tertiary)}>No animation presets match this search.</p> : null}
+        {!visiblePresets.length ? <p className={cn('p-3', UI_THEME_TOKENS.text.tertiary)}>No animation presets match this search.</p> : null}
         {xrV2DemoActive ? <XrV2AuthoringStatusPanel sceneReady={sceneReady} /> : null}
         {xrV2DemoActive ? <XrV2WorkspaceReadinessPanel /> : null}
         <FlightSimTrainingSurfaceProjection surface="animation" />

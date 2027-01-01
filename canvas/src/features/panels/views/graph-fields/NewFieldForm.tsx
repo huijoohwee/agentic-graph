@@ -42,7 +42,7 @@ export function NewFieldForm({
 }: NewFieldFormProps) {
   const sectionClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_PANEL_STRIP_CLASSNAME} border-b ${UI_THEME_TOKENS.panel.divider} ${UI_THEME_TOKENS.panel.bg}`
   const labelClassName = `${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.text.secondary}`
-  const inputShellClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_INLINE_FIELD_SHELL_CLASSNAME} mt-1 flex items-center gap-2 rounded border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} focus-within:border-blue-500 dark:focus-within:border-blue-400 focus-within:ring-1 focus-within:ring-blue-500 dark:focus-within:ring-blue-400`
+  const inputShellClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_INLINE_FIELD_SHELL_CLASSNAME} mt-1 flex items-center gap-2 rounded border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} focus-within:border-[color:var(--agentic-control-focus)] focus-within:ring-1 focus-within:ring-[color:var(--agentic-control-focus)]`
   const textInputClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_INLINE_FIELD_CLASSNAME} placeholder:text-[color:var(--kg-text-tertiary)]`
   const selectClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_INLINE_FIELD_CLASSNAME} text-left`
   const actionButtonClassName = `${UI_RESPONSIVE_PANEL_TEXT_ACTION_BUTTON_CLASSNAME} App-toolbar__btn rounded border ${uiPanelKeyValueTextSizeClass}`

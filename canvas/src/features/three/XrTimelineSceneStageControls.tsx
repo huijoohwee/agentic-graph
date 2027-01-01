@@ -66,15 +66,15 @@ export function XrTimelineSceneStageControls({
       >
         {beatLabel}
       </output>
-      <button type="button" className="App-toolbar__btn px-2 text-xs" style={{ flexShrink: 0 }} disabled={saveDisabled} aria-busy={savingScene} onClick={savePlan} data-kg-xr-motion-save="1">
+      <button type="button" className="App-toolbar__btn px-2" style={{ flexShrink: 0 }} disabled={saveDisabled} aria-busy={savingScene} onClick={savePlan} data-kg-xr-motion-save="1">
         {savingScene ? 'Saving…' : 'Save'}
       </button>
-      <button type="button" className="App-toolbar__btn px-2 text-xs" style={{ flexShrink: 0 }} disabled={!graphReady} onClick={exportPackage} data-kg-xr-motion-export="1">
+      <button type="button" className="App-toolbar__btn px-2" style={{ flexShrink: 0 }} disabled={!graphReady} onClick={exportPackage} data-kg-xr-motion-export="1">
         Export
       </button>
       <label className="xr-timeline-control-field" data-kg-xr-timeline-playhead-control="scene-clip">
         <PanelTextInput
-          className="w-16 px-1 py-0 text-xs"
+          className="w-16 px-1 py-0"
           type="number"
           min={0}
           max={durationSeconds}

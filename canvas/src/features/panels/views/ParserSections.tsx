@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import Tooltip from 'agentic-design-system/react/hover'
@@ -40,18 +41,13 @@ export function ParserSelectionSection({
   const hasSelectedSpec = detection.hasSelectedSpec
 
   const copy = PARSER_STEP_COPY.parserSelection
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || 'text-sm',
-  )
-  const uiPanelTextFontClass = useGraphStore(
-    s => s.uiPanelTextFontClass || 'font-sans',
-  )
+  const { textSizeClass: uiPanelKeyValueTextSizeClass, fontClass: uiPanelTextFontClass } = usePanelTypography()
   const badgeClassName = [
     uiPanelKeyValueTextSizeClass,
     uiPanelTextFontClass,
     `font-semibold ${UI_THEME_TOKENS.text.tertiary}`,
   ].join(' ')
-  const titleClassName = `text-xs font-semibold ${UI_THEME_TOKENS.text.primary}`
+  const titleClassName = `font-semibold ${UI_THEME_TOKENS.text.primary}`
   const descriptionClassName = [
     uiPanelKeyValueTextSizeClass,
     uiPanelTextFontClass,
@@ -61,11 +57,11 @@ export function ParserSelectionSection({
   const info = (
     <>
       {!hasSelectedSpec && parserMessage && (
-        <section className={`text-xs mb-2 px-2 py-1 rounded border ${UI_THEME_TOKENS.status.warning}`}>
+        <section className={`mb-2 px-2 py-1 rounded border ${UI_THEME_TOKENS.status.warning}`}>
           {parserMessage}
         </section>
       )}
-      {warningText && <section className="text-xs text-amber-700">{warningText}</section>}
+      {warningText && <section className="text-[color:var(--agentic-intent-warning-text)]">{warningText}</section>}
     </>
   )
 
@@ -126,21 +122,13 @@ export function ParserDataSection({
   const data = useGraphStore(s => s.graphData)
   const setGraphData = useGraphStore(s => s.setGraphData)
   const uiIconPillBadgeTextSizeClass = useGraphStore(s => s.uiIconPillBadgeTextSizeClass)
-  const uiPanelMonospaceTextClass = useGraphStore(
-    s => s.uiPanelMonospaceTextClass || 'font-mono text-xs',
-  )
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || 'text-sm',
-  )
-  const uiPanelTextFontClass = useGraphStore(
-    s => s.uiPanelTextFontClass || 'font-sans',
-  )
+  const { monospaceTextClass: uiPanelMonospaceTextClass, textSizeClass: uiPanelKeyValueTextSizeClass, fontClass: uiPanelTextFontClass } = usePanelTypography()
   const badgeClassName = [
     uiPanelKeyValueTextSizeClass,
     uiPanelTextFontClass,
     `font-semibold ${UI_THEME_TOKENS.text.tertiary}`,
   ].join(' ')
-  const titleClassName = `text-xs font-semibold ${UI_THEME_TOKENS.text.primary}`
+  const titleClassName = `font-semibold ${UI_THEME_TOKENS.text.primary}`
   const descriptionClassName = [
     uiPanelKeyValueTextSizeClass,
     uiPanelTextFontClass,
@@ -319,7 +307,7 @@ export function ParserDataSection({
                       const baseClass = `focus-visible:outline-none ${UI_THEME_TOKENS.focus.primaryRing}`
                       const variantClassOptions = checked
                         ? {
-                            textColorClass: 'text-blue-700',
+                            textColorClass: 'text-[color:var(--agentic-intent-info-text)]',
                             extraClassName: uiPrimaryToggleActiveClassName,
                           }
                         : {
@@ -427,7 +415,7 @@ export function ParserDataSection({
                   className={[
                     uiPanelKeyValueTextSizeClass,
                     uiPanelTextFontClass,
-                    'text-red-600',
+                    'text-[color:var(--agentic-intent-danger-text)]',
                   ].join(' ')}
                 >
                   Errors:
@@ -441,7 +429,7 @@ export function ParserDataSection({
                   className={[
                     uiPanelKeyValueTextSizeClass,
                     uiPanelTextFontClass,
-                    'text-amber-700',
+                    'text-[color:var(--agentic-intent-warning-text)]',
                   ].join(' ')}
                 >
                   Warnings:

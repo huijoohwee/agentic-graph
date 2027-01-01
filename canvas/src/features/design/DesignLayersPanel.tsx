@@ -227,14 +227,14 @@ export default function DesignLayersPanel({ active }: { active: boolean }) {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder={UI_COPY.searchNodesPlaceholder}
-            className={cn('w-full bg-transparent outline-none text-xs', UI_THEME_TOKENS.input.text)}
+            className={cn('w-full bg-transparent outline-none', UI_THEME_TOKENS.input.text)}
           />
         </span>
       </label>
 
       <section aria-label="Layers list">
         {filtered.length === 0 ? (
-          <span className={cn(UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME, 'text-xs', UI_THEME_TOKENS.text.tertiary)}>No layers match.</span>
+          <span className={cn(UI_RESPONSIVE_DESIGN_PANEL_EMPTY_ROW_CLASSNAME, UI_THEME_TOKENS.text.tertiary)}>No layers match.</span>
         ) : (
           <ul className="m-0 p-0 list-none" aria-label="Layers">
             {filtered.map(n => {
@@ -271,10 +271,10 @@ export default function DesignLayersPanel({ active }: { active: boolean }) {
                       title={label}
                       disabled={!active}
                     >
-                      <span className={cn('block min-w-0 truncate text-xs font-semibold', hidden ? 'opacity-50' : '')}>
+                      <span className={cn('block min-w-0 truncate font-semibold', hidden ? 'opacity-50' : '')}>
                         {renderMarkdownSigilInlineText(n.label)}
                       </span>
-                      <span className={cn('block min-w-0 truncate text-xs font-mono', UI_THEME_TOKENS.text.tertiary, hidden ? 'opacity-50' : '')}>
+                      <span className={cn('block min-w-0 truncate font-mono', UI_THEME_TOKENS.text.tertiary, hidden ? 'opacity-50' : '')}>
                         {n.type ? `${n.type} · ${n.id}` : n.id}
                       </span>
                     </button>

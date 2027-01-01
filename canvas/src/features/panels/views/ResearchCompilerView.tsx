@@ -140,7 +140,7 @@ export default function ResearchCompilerView({ searchQuery = '' }: { searchQuery
             {observed('Candidates', `${resultSummary.candidateNodeCount} nodes / ${resultSummary.candidateEdgeCount} edges`)}
             {observed('Cache hits', resultSummary.cacheHits, 'number')}
             {observed('Active graph mutated', String(resultSummary.activeGraphMutated), 'boolean')}
-            {resultSummary.error ? <p role="alert" className="agentic-panel-section-content text-red-600">{resultSummary.error}</p> : null}
+            {resultSummary.error ? <p role="alert" className="agentic-panel-section-content text-[color:var(--agentic-intent-danger-text)]">{resultSummary.error}</p> : null}
           </section>
         </CollapsibleSection>
         {candidateNodes.length > 0 ? <CollapsibleSection headingAs="h3" title="Review" defaultCollapsed={false} actions={<MainPanelIconButton iconKey="action.review" label="Stage" onClick={buildReview} />}>

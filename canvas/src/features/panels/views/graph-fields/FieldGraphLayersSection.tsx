@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import type { GraphSchema } from '@/lib/graph/schema'
 import type { JSONValue } from '@/lib/graph/types'
@@ -5,7 +6,6 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { PanelTextInput } from '@/lib/ui/panelFormControls'
 import { GRAPH_FIELDS_COMPACT_FIELD_GRID_CLASS_NAME, GRAPH_FIELDS_TRIPLE_FIELD_GRID_CLASS_NAME } from '@/features/panels/views/graph-fields/graphFieldResponsiveClasses'
-import { PANEL_TYPOGRAPHY_DEFAULTS } from 'grph-shared/ui/panelTypography'
 
 type GraphLayerStyleMeta = {
   fill?: string
@@ -45,11 +45,7 @@ export function FieldGraphLayersSection({
   uiPanelKeyValueTextSizeClass,
 }: FieldGraphLayersSectionProps) {
   const setSchema = useGraphStore(s => s.setSchema)
-  const uiPanelKeyValueInputClass = useGraphStore(
-    s =>
-      s.uiPanelKeyValueInputClass ||
-      PANEL_TYPOGRAPHY_DEFAULTS.keyValueInputClass,
-  )
+  const { keyValueInputClass: uiPanelKeyValueInputClass } = usePanelTypography()
 
   const hasOwner = Boolean(String(ownerKey || '').trim())
   const hasFieldKey = Boolean(String(fieldKey || '').trim())
@@ -226,11 +222,7 @@ export function GraphLayerMetadataPresetsSection({
   uiPanelKeyValueTextSizeClass,
 }: GraphLayerMetadataPresetsSectionProps) {
   const setSchema = useGraphStore(s => s.setSchema)
-  const uiPanelKeyValueInputClass = useGraphStore(
-    s =>
-      s.uiPanelKeyValueInputClass ||
-      PANEL_TYPOGRAPHY_DEFAULTS.keyValueInputClass,
-  )
+  const { keyValueInputClass: uiPanelKeyValueInputClass } = usePanelTypography()
 
   const metadata = schema && schema.metadata && isRecord(schema.metadata) ? schema.metadata : null
   const hasGraphLayersMeta =

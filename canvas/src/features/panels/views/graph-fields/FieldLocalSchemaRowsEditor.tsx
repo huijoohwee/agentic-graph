@@ -251,7 +251,7 @@ export default function FieldLocalSchemaRowsEditor({
                         setLocalSchemaRows(next)
                       }}
                       className={inputClassName}
-                      textSizeClassName="text-xs"
+                      textSizeClassName=""
                       placeholder="key"
                       list={
                         localSchemaFacet === 'properties'
@@ -266,7 +266,7 @@ export default function FieldLocalSchemaRowsEditor({
                       const next = localSchemaRows.filter(r => r.id !== row.id)
                       setLocalSchemaRows(next)
                     }}
-                    className={`${actionButtonClassName} text-xs`}
+                    className={`${actionButtonClassName}`}
                   >
                     {UI_LABELS.delete}
                   </button>
@@ -283,7 +283,7 @@ export default function FieldLocalSchemaRowsEditor({
                       setLocalSchemaRows(next)
                     }}
                     className={`${inputClassName} ${uiPanelMonospaceTextClass}`}
-                    textSizeClassName="text-xs"
+                    textSizeClassName=""
                     placeholder={
                       localSchemaFacet === 'localRules'
                         ? '{"target":"node"}'
@@ -296,7 +296,7 @@ export default function FieldLocalSchemaRowsEditor({
                       {hasDefaultSuggestion ? (
                         <button
                           type="button"
-                          className={`${actionButtonClassName} text-xs`}
+                          className={`${actionButtonClassName}`}
                           onClick={() => applySuggestedSpec('default')}
                         >
                           Use default
@@ -306,7 +306,7 @@ export default function FieldLocalSchemaRowsEditor({
                         <button
                           key={v}
                           type="button"
-                          className={`${actionButtonClassName} text-xs`}
+                          className={`${actionButtonClassName}`}
                           onClick={() => applySuggestedSpec('enum', String(v))}
                         >
                           {v}
@@ -315,7 +315,7 @@ export default function FieldLocalSchemaRowsEditor({
                       {hasSampleSuggestion ? (
                         <button
                           type="button"
-                          className={`${actionButtonClassName} text-xs`}
+                          className={`${actionButtonClassName}`}
                           onClick={() => applySuggestedSpec('sample')}
                         >
                           Use sample
@@ -365,7 +365,7 @@ export default function FieldLocalSchemaRowsEditor({
               ])
             }
           }}
-          className={`${actionButtonClassName} text-xs`}
+          className={`${actionButtonClassName}`}
         >
           {localSchemaFacet === 'localRules' ? 'Add rule' : 'Add key'}
         </button>

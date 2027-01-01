@@ -586,7 +586,7 @@ export function LaunchDropdown({
           ) : null}
 
           {!canExport ? (
-            <li className={cn('px-2 py-1 text-xs', UI_THEME_TOKENS.text.tertiary)}>Exports available in Workspace</li>
+            <li className={cn('px-2 py-1', UI_THEME_TOKENS.text.tertiary)}>Exports available in Workspace</li>
           ) : null}
         </menu>
       </DropdownPanel>

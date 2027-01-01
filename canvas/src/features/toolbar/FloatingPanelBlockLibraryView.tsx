@@ -60,13 +60,13 @@ export function FloatingPanelBlockLibraryView() {
                 style={{ background: `color-mix(in srgb, ${tone} 8%, var(--agentic-panel-background))`,
                   outline: selectedId === item.id ? undefined : `1px solid color-mix(in srgb, ${tone} 45%, transparent)` }}>
                 <span className="flex min-w-0 items-start gap-2">
-                  <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white" style={{ background: tone }}>{category[0]}</span>
+                  <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-semibold text-white" style={{ background: tone }}>{category[0]}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-semibold leading-4">{item.title}</span>
-                    <span className="mt-0.5 block text-xs leading-4 opacity-75">{item.description}</span>
+                    <span className="block font-semibold">{item.title}</span>
+                    <span className="mt-0.5 block opacity-75">{item.description}</span>
                   </span>
                 </span>
-                <span aria-hidden="true" className="kg-block-preview mt-2 font-mono text-xs leading-4" data-shape={blockDefinitionShape(item.id)}
+                <span aria-hidden="true" className="kg-block-preview mt-2 font-mono" data-shape={blockDefinitionShape(item.id)}
                   style={{ '--block-tone': tone } as React.CSSProperties}>
                   {item.snippet.split('\n').map((line, index) => <span key={index} className="block truncate">{line || ' '}</span>)}
                 </span>
@@ -80,13 +80,13 @@ export function FloatingPanelBlockLibraryView() {
     </section>
     <section className={`agentic-panel-section-content grid shrink-0 gap-[var(--agentic-menu-gap)] border-t py-2 ${UI_THEME_TOKENS.panel.border}`} aria-label="Block insertion">
       <p className="truncate" title={session?.documentId || ''}>{session ? `File: ${session.documentId.split('/').pop()} · Target: ${target?.title || 'none'}` : 'Open Block in Editor Workspace to select a target.'}</p>
-      {selected ? <><p className="font-semibold">{selected.title} · {selected.category}</p><pre className="max-h-24 overflow-auto rounded border p-1.5 text-xs">{selected.snippet}</pre></> : <p>Select a block to preview it.</p>}
+      {selected ? <><p className="font-semibold">{selected.title} · {selected.category}</p><pre className="max-h-24 overflow-auto rounded border p-1.5 border-[color:var(--kg-border)]">{selected.snippet}</pre></> : <p>Select a block to preview it.</p>}
       <div className="flex items-center gap-1">
         <label htmlFor="block-insert-position">Place</label>
         <PanelSelect id="block-insert-position" value={position} onValueChange={selectedValueInput => setPosition(selectedValueInput as BlockInsertPosition)} className="min-w-0 flex-1">
           <option value="inside">Inside</option><option value="before">Before</option><option value="after">After</option>
         </PanelSelect>
-        <button type="button" disabled={!selected || !canInsert} onClick={insert} className="rounded border px-2 py-1 font-semibold disabled:opacity-50">Insert</button>
+        <button type="button" disabled={!selected || !canInsert} onClick={insert} className="rounded border px-2 py-1 font-semibold disabled:opacity-50 border-[color:var(--kg-border)]">Insert</button>
       </div>
       {feedback ? <p role="status" className="break-words">{feedback}</p> : null}
       {!canInsert && session ? <p className="opacity-70">{selected && selectedGeneration !== session.generation

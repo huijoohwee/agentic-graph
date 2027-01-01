@@ -49,7 +49,7 @@ export function StrybldrCameraOpticsSection({ settings, onSettingsChange }: Stry
         <span className="agentic-panel-title flex items-center gap-1">
           <Aperture className="size-3.5" aria-hidden /> Real optics
         </span>
-        <span className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Camera-owned · keyframable</span>
+        <span className={cn(UI_THEME_TOKENS.text.tertiary)}>Camera-owned · keyframable</span>
       </header>
 
       <section className="grid grid-cols-2 gap-2">
@@ -88,7 +88,7 @@ export function StrybldrCameraOpticsSection({ settings, onSettingsChange }: Stry
               onChange={event => update({ focalLengthMm: Number(event.target.value) })}
               data-kg-strybldr-camera-lens="1"
             />
-            <span className={cn('text-xs font-semibold', UI_THEME_TOKENS.text.tertiary)}>mm</span>
+            <span className={UI_THEME_TOKENS.text.tertiary}>mm</span>
             <datalist id={lensListId}>{CAMERA_PRIME_FOCAL_LENGTHS_MM.map(value => <option key={value} value={value} />)}</datalist>
           </section>
         </PanelField>
@@ -104,12 +104,12 @@ export function StrybldrCameraOpticsSection({ settings, onSettingsChange }: Stry
               onChange={event => update({ focusDistanceMeters: Number(event.target.value) })}
               data-kg-camera-focus-distance="1"
             />
-            <span className={cn('text-xs font-semibold', UI_THEME_TOKENS.text.tertiary)}>m</span>
+            <span className={UI_THEME_TOKENS.text.tertiary}>m</span>
           </section>
         </PanelField>
       </section>
 
-      <output className={cn('grid gap-0.5 text-xs', UI_THEME_TOKENS.text.tertiary)} data-kg-camera-optics-readout="1">
+      <output className={cn('grid gap-0.5', UI_THEME_TOKENS.text.tertiary)} data-kg-camera-optics-readout="1">
         <span>{sensor.widthMm} × {sensor.heightMm}mm · {horizontalFov.toFixed(1)}° H × {verticalFov.toFixed(1)}° V</span>
         <span>{equivalentFocalLength}mm horizontal Full Frame equivalent</span>
         <span>Lens zoom and rack focus interpolate between Camera marks; aspect cuts at the mark.</span>

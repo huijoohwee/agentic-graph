@@ -1,8 +1,8 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import type { GraphFieldSettingsResolved } from '@/features/graph-fields/graphFields'
 import { normalizeSelectOptionsAndDefaultValue } from '@/features/graph-fields/graphFields'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import { KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME } from 'grph-shared/ui/keyTypeValueRows'
 import { UI_COPY, UI_LABELS } from '@/lib/config'
 import { getIconSizeClass } from '@/lib/ui'
 import { reorderList } from '@/lib/reorder'
@@ -50,9 +50,7 @@ export function SelectOptionsSection({
 }) {
   const uiIconScale = useGraphStore(s => s.uiIconScale)
   const uiIconStrokeWidth = useGraphStore(s => s.uiIconStrokeWidth)
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME,
-  )
+  const { textSizeClass: uiPanelKeyValueTextSizeClass } = usePanelTypography()
   const iconSizeClass = getIconSizeClass(uiIconScale)
   const [draggingSelectOptionIndex, setDraggingSelectOptionIndex] = React.useState<number | null>(null)
   const [pendingFocusSelectOptionIndex, setPendingFocusSelectOptionIndex] = React.useState<number | null>(null)

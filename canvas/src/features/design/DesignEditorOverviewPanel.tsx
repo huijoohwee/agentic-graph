@@ -66,19 +66,19 @@ export function DesignEditorOverviewPanel(props: {
       <section className="agentic-panel-metric-grid" aria-label="Design editor state" hidden={props.hideSummary}>
         <section className={statClass}>
           <section className={cn(panelTypography.microLabelClass, UI_THEME_TOKENS.text.tertiary)}>Mode</section>
-          <section className={cn('mt-0.5 truncate font-mono text-xs', UI_THEME_TOKENS.text.primary)}>
+          <section className={cn('mt-0.5 truncate font-mono', UI_THEME_TOKENS.text.primary)}>
             {props.active ? 'design' : props.sketching ? 'canvas' : 'inactive'}
           </section>
         </section>
         <section className={statClass}>
           <section className={cn(panelTypography.microLabelClass, UI_THEME_TOKENS.text.tertiary)}>Selected</section>
-          <section className={cn('mt-0.5 truncate font-mono text-xs', UI_THEME_TOKENS.text.primary)}>{selectedCount}</section>
+          <section className={cn('mt-0.5 truncate font-mono', UI_THEME_TOKENS.text.primary)}>{selectedCount}</section>
         </section>
         <section className={statClass}>
           <section className={cn(panelTypography.microLabelClass, UI_THEME_TOKENS.text.tertiary)}>Layers</section>
           <button
             type="button"
-            className={cn('mt-0.5 flex max-w-full items-center gap-1 truncate font-mono text-xs', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
+            className={cn('mt-0.5 flex max-w-full items-center gap-1 truncate font-mono', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
             onClick={props.onOpenLayers}
             disabled={!props.onOpenLayers}
           >
@@ -88,7 +88,7 @@ export function DesignEditorOverviewPanel(props: {
         </section>
         <section className={statClass}>
           <section className={cn(panelTypography.microLabelClass, UI_THEME_TOKENS.text.tertiary)}>Snap</section>
-          <section className={cn('mt-0.5 truncate font-mono text-xs', snapGrid.enabled ? UI_THEME_TOKENS.text.primary : UI_THEME_TOKENS.text.tertiary)}>
+          <section className={cn('mt-0.5 truncate font-mono', snapGrid.enabled ? UI_THEME_TOKENS.text.primary : UI_THEME_TOKENS.text.tertiary)}>
             {snapGrid.enabled ? 'on' : 'off'}
           </section>
         </section>
@@ -116,7 +116,7 @@ export function DesignEditorOverviewPanel(props: {
               ].map(([label, value]) => (
                 <section key={String(label)} className={cn('agentic-panel-section-content rounded border py-[var(--agentic-control-padding-block)]', UI_THEME_TOKENS.panel.border)}>
                   <dt className={UI_THEME_TOKENS.text.tertiary}>{label}</dt>
-                  <dd className={cn('m-0 mt-0.5 font-mono text-xs', UI_THEME_TOKENS.text.primary)}>{value}</dd>
+                  <dd className={cn('m-0 mt-0.5 font-mono', UI_THEME_TOKENS.text.primary)}>{value}</dd>
                 </section>
               ))}
             </dl>

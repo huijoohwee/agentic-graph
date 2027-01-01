@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 
 import { Trash2 } from 'lucide-react'
@@ -48,14 +49,12 @@ export default function FlowMappingRowsTable({
 }) {
   const uiIconScale = useGraphStore(s => s.uiIconScale)
   const uiIconStrokeWidth = useGraphStore(s => s.uiIconStrokeWidth)
-  const uiPanelKeyValueInputClass = useGraphStore(s => s.uiPanelKeyValueInputClass)
-  const uiPanelTextFontClass = useGraphStore(s => s.uiPanelTextFontClass)
-  const uiPanelKeyValueTextSizeClass = useGraphStore(s => s.uiPanelKeyValueTextSizeClass)
+  const { keyValueInputClass: uiPanelKeyValueInputClass, fontClass: uiPanelTextFontClass, textSizeClass: uiPanelKeyValueTextSizeClass } = usePanelTypography()
   const iconSizeClass = getIconSizeClass(uiIconScale)
   const tableFieldClassName = `${UI_RESPONSIVE_FLOW_MANAGER_TABLE_FIELD_CLASSNAME} rounded ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.text} ${uiPanelKeyValueInputClass}`
   const selectionControlClassName = `rounded ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.selectionControl}`
-  const tableHeaderCellClassName = `${UI_RESPONSIVE_FLOW_MANAGER_TABLE_HEADER_CELL_CLASSNAME} text-xs font-semibold ${UI_THEME_TOKENS.text.secondary}`
-  const tableActionHeaderCellClassName = `${UI_RESPONSIVE_FLOW_MANAGER_TABLE_ACTION_HEADER_CELL_CLASSNAME} text-xs font-semibold ${UI_THEME_TOKENS.text.secondary}`
+  const tableHeaderCellClassName = `${UI_RESPONSIVE_FLOW_MANAGER_TABLE_HEADER_CELL_CLASSNAME} font-semibold ${UI_THEME_TOKENS.text.secondary}`
+  const tableActionHeaderCellClassName = `${UI_RESPONSIVE_FLOW_MANAGER_TABLE_ACTION_HEADER_CELL_CLASSNAME} font-semibold ${UI_THEME_TOKENS.text.secondary}`
   const tableCellClassName = `${UI_RESPONSIVE_FLOW_MANAGER_TABLE_CELL_CLASSNAME} ${UI_THEME_TOKENS.panel.border}`
   const tableActionCellClassName = `${UI_RESPONSIVE_FLOW_MANAGER_TABLE_ACTION_CELL_CLASSNAME} ${UI_THEME_TOKENS.panel.border}`
 

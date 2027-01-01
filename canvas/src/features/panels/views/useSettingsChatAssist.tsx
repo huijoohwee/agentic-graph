@@ -156,7 +156,7 @@ export function useSettingsChatAssist({
 
   const buildChatAssistNodes = React.useCallback((rowKey: string): React.ReactNode[] => {
     const sectionActionClassName = getUiSectionActionClassName('primary')
-    const activeSectionActionClassName = `App-toolbar__btn text-xs ${uiToolbarToggleActiveClassName}`
+    const activeSectionActionClassName = `App-toolbar__btn ${uiToolbarToggleActiveClassName}`
 
     if (rowKey === CHAT_KTV_ROW_KEYS.apiKey) {
       return [

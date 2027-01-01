@@ -182,7 +182,7 @@ export default function PreviewPanelView({ items, clearOnUnmount = true }: { ite
           <section className="flex-1 min-h-0 overflow-hidden flex flex-col">
             <header className={previewPanelHeaderClassName}>
               <section className="px-2 py-1 flex items-center justify-between">
-                <section className={['font-medium', UI_THEME_TOKENS.text.primary, typography.panelTextClass].join(' ')}>
+                <section className={['', UI_THEME_TOKENS.text.primary, typography.panelTextClass].join(' ')}>
                   Selected media
                 </section>
                 <section className={`${typography.microLabelClass} ${UI_THEME_TOKENS.text.tertiary}`}>

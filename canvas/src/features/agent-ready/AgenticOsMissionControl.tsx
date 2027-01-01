@@ -246,7 +246,7 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
   const workflow = record(trace?.profile.workflow), workflowUrl = trace ? workflowSourceLink(trace) : null
   const context = trace?.context, planUrl = sourceLink(context ?? null), resources = trace?.resources
   const sourceConfiguration = <>
-    <section aria-label="Run source" className="space-y-2"><h4 className="font-semibold">Run source</h4>
+    <section aria-label="Run source" className="space-y-2"><h4 className="agentic-panel-title">Run source</h4>
     <header className="flex flex-wrap items-center justify-between gap-2 pb-3">
 
       <label className={button}>Import local file<input type="file" accept=".json,application/json" className="sr-only" aria-label="Import local file"
@@ -256,33 +256,33 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
       <button type="button" className={button} disabled={local && !workspaceFeed || busy || !online} onClick={() => {
         if (preview) { activateAgentRunWorkspace('tree'); onOpenWorkspace?.() } else void refresh()
       }}>{preview ? 'Connect runtime' : 'Refresh runs'}</button>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={preview || local && !workspaceFeed} checked={live} onChange={e => setLive(e.target.checked)} />Live · ≥5 s</label>
+      <label className="flex items-center gap-2"><input type="checkbox" disabled={preview || local && !workspaceFeed} checked={live} onChange={e => setLive(e.target.checked)} />Live · ≥5 s</label>
       <label className={button}>Import validation report<input type="file" accept=".json,application/json" className="sr-only"
         aria-label="Import validation report" onChange={event => { void importReport(event.target.files?.[0]); event.target.value = '' }} /></label>
       {local && <button className={button} onClick={() => { stop(); clear() }}>Close local report</button>}
     </header>
-    <p role="status" className="pb-2 text-xs">{preview ? 'Import a local observation to begin · no runtime connection' : workspaceFeed ? (!online ? '.workspace · offline' : !visible ? '.workspace · paused while hidden' : live ? '.workspace · SSE snapshots every 15 s' : '.workspace · stream paused') : local ? 'Local file · read only · no polling' : !online ? trace || index ? 'Offline · cached inspection only' : 'Offline · connect to read authorized runs' : !visible ? 'Paused while hidden' : busy ? index ? 'Reading runtime…' : 'Connecting to runtime…' : live ? `Live · next refresh after ${backoff / 1000} s` : 'Manual refresh'}
+    <p role="status" className="pb-2">{preview ? 'Import a local observation to begin · no runtime connection' : workspaceFeed ? (!online ? '.workspace · offline' : !visible ? '.workspace · paused while hidden' : live ? '.workspace · SSE snapshots every 15 s' : '.workspace · stream paused') : local ? 'Local file · read only · no polling' : !online ? trace || index ? 'Offline · cached inspection only' : 'Offline · connect to read authorized runs' : !visible ? 'Paused while hidden' : busy ? index ? 'Reading runtime…' : 'Connecting to runtime…' : live ? `Live · next refresh after ${backoff / 1000} s` : 'Manual refresh'}
       {index ? ` · observed ${new Date(index.observedAt).toLocaleTimeString()} · snapshot expires ${new Date(expiry).toLocaleTimeString()}` : ''}</p>
-    {trace?.localImport && <p className="py-2 text-xs">Imported local trace: {trace.localImport.fileName} · read-only · original observation {new Date(trace.observedAt).toLocaleString()} · runtime actions disabled</p>}
-    {error && <div role="alert" className="rounded border p-2"><p>{local ? "Observation unavailable" : "Runtime unavailable"} · {error}</p><p className="text-xs">Check the existing runtime connection and signed session, then refresh. No run data is inferred.</p></div>}
-    {workspace && !trace && <p className="pb-3 text-sm">Select an authorized run to inspect spans, timing, source, allocation and evaluation. JSON, Markdown and Viewer open from the selected evidence.</p>}
-    {notice && <p className="py-2 text-xs">{notice}</p>}
+    {trace?.localImport && <p className="py-2">Imported local trace: {trace.localImport.fileName} · read-only · original observation {new Date(trace.observedAt).toLocaleString()} · runtime actions disabled</p>}
+    {error && <div role="alert" className="rounded border p-2 border-[color:var(--kg-border)]"><p>{local ? "Observation unavailable" : "Runtime unavailable"} · {error}</p><p>Check the existing runtime connection and signed session, then refresh. No run data is inferred.</p></div>}
+    {workspace && !trace && <p className="pb-3">Select an authorized run to inspect spans, timing, source, allocation and evaluation. JSON, Markdown and Viewer open from the selected evidence.</p>}
+    {notice && <p className="py-2">{notice}</p>}
     {!preview && (!workspace || !trace) && <form aria-label="Run filters" className="flex flex-wrap items-end gap-2 py-2" onSubmit={event => {
       event.preventDefault(); const data = new FormData(event.currentTarget), next: Record<string, unknown> = { limit: 32 }
       for (const key of ['projectId', 'agentId', 'status']) { const value = String(data.get(key) ?? '').trim(); if (value) next[key] = value }
       if (data.get('window') === '15') { next.to = Date.now(); next.from = Number(next.to) - 900000 }
       setQuery(next)
     }}>
-      <label className="grid min-w-0 flex-1 text-xs">Project<input name="projectId" maxLength={128} className={UI_THEME_TOKENS.control.singleLine} style={inputStyle} /></label>
-      <label className="grid min-w-0 flex-1 text-xs">Agent<input name="agentId" maxLength={128} className={UI_THEME_TOKENS.control.singleLine} style={inputStyle} /></label>
-      <label className="grid text-xs">State<PanelSelect name="status" className={UI_THEME_TOKENS.control.singleLine} style={inputStyle}>
+      <label className="grid min-w-0 flex-1">Project<input name="projectId" maxLength={128} className={UI_THEME_TOKENS.control.singleLine} style={inputStyle} /></label>
+      <label className="grid min-w-0 flex-1">Agent<input name="agentId" maxLength={128} className={UI_THEME_TOKENS.control.singleLine} style={inputStyle} /></label>
+      <label className="grid">State<PanelSelect name="status" className={UI_THEME_TOKENS.control.singleLine} style={inputStyle}>
         <option value="">All</option>{['running', 'completed', 'failed', 'canceled'].map(s => <option key={s}>{s}</option>)}
       </PanelSelect></label>
-      <label className="grid text-xs">Window<PanelSelect name="window" className={UI_THEME_TOKENS.control.singleLine} style={inputStyle}><option value="retained">Retention window</option><option value="15">Last 15 minutes</option></PanelSelect></label>
+      <label className="grid">Window<PanelSelect name="window" className={UI_THEME_TOKENS.control.singleLine} style={inputStyle}><option value="retained">Retention window</option><option value="15">Last 15 minutes</option></PanelSelect></label>
       <button className={button} disabled={busy || !online}>Apply filters</button>
     </form>}
     {index && <>
-      <p className="text-xs">{index.items.length} rows · {index.total} retained matches · {index.partial ? 'Partial retention or trace coverage' : 'Retained snapshot; full historical population unknown'}</p>
+      <p>{index.items.length} rows · {index.total} retained matches · {index.partial ? 'Partial retention or trace coverage' : 'Retained snapshot; full historical population unknown'}</p>
       <div className="max-h-64 overflow-auto" aria-label="Agent runs">
         <GraphDataTableDomTableView tableId="nodes" columns={RUN_COLUMNS} rows={runRows(index)} selectedRowIds={selection.runId ? [selection.runId] : []}
           columnVisibilityById={{}} filterMatch="all" filterClauses={[]} groupBy="" sortRules={[]} rowHeightPreset="comfortable" columnWidthsPxById={{}}
@@ -296,46 +296,46 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
   </>
   if (viewSettings.visible === false) return null
   return <section aria-label="Agent Mission" data-agent-mission-mode={preview ? 'preview' : workspace ? 'workspace' : 'panel'} className="min-w-0" style={{ overflowWrap: 'anywhere' }}>
-    <DashboardWidgetFlip widgetId="mission:tree" template="tree" title={viewSettings.title ?? 'Span tree'} defaults={viewSettings} configuration={retained ? <p className="text-xs">Historical report. Data comes from its saved input snapshot.</p> : sourceConfiguration}>
+    <DashboardWidgetFlip widgetId="mission:tree" template="tree" title={viewSettings.title ?? 'Span tree'} defaults={viewSettings} configuration={retained ? <p>Historical report. Data comes from its saved input snapshot.</p> : sourceConfiguration}>
     <DashboardCardView card={{ id: 'agent-tree', title: viewSettings.title ?? 'Span tree', subtitle: viewSettings.subtitle ?? 'Agent Mission · selected run', footnote: viewSettings.footnote, kind: 'table', tone: viewSettings.tone ?? 'blue', series: [], rows: [] }}>
 
-    {!trace && <section aria-label="Observation dashboard" className="py-3 text-sm">
+    {!trace && <section aria-label="Observation dashboard" className="py-3">
       {busy ? 'Loading observations…' : error || `${index ? `${index.items.length} runs available. ` : 'No observation selected. '}Select this card, then Flip to configure its run source.`}
     </section>}
     {trace && <section aria-label="Selected run evidence" className="min-w-0">
 
-      {retained && <p className="pb-2 text-xs" role="status">Saved observation · read only · offline</p>}
-      {!retained && workspaceFeed && <p className="pb-2 text-xs" role="status">.workspace stream · {!online ? 'offline' : !visible ? 'paused while hidden' : error ? 'refresh unavailable' : live ? 'live' : 'paused'}</p>}
-      <h3 className="font-semibold">Run {trace.runId}</h3>
-      <p className="text-xs">Selected span: {selection.spanId || "Whole run"}</p>
-      <p className="text-xs">Observed state: {trace.status} · {trace.spans.length}/{trace.total} retained spans on this page · expected {numberLabel(trace.expected)} · dropped {numberLabel(trace.dropped)}{trace.partial ? ' · Partial trace' : ''}</p>
-      <p className="py-2 text-sm">{trace.localObservation ? 'Local validation · selected owner checks' : workflowUrl ? 'Local workflow · source-bound phase receipts' : context ? `${context.taskId} → ${context.projectId} → ${context.goalId}` : 'Legacy run · no plan context recorded'}</p>
-      <details className="my-2"><summary className="cursor-pointer text-xs">Run measurements</summary>
-      {trace.localObservation && <section aria-label="Validation economics" className="my-3 rounded border p-3">
-        <div className="grid grid-cols-2 gap-3 text-sm"><div>Wall time<strong className="block text-xl">{durationLabel(trace.localObservation.elapsedMs)}</strong></div>
+      {retained && <p className="pb-2" role="status">Saved observation · read only · offline</p>}
+      {!retained && workspaceFeed && <p className="pb-2" role="status">.workspace stream · {!online ? 'offline' : !visible ? 'paused while hidden' : error ? 'refresh unavailable' : live ? 'live' : 'paused'}</p>}
+      <h3 className="agentic-panel-title">Run {trace.runId}</h3>
+      <p>Selected span: {selection.spanId || "Whole run"}</p>
+      <p>Observed state: {trace.status} · {trace.spans.length}/{trace.total} retained spans on this page · expected {numberLabel(trace.expected)} · dropped {numberLabel(trace.dropped)}{trace.partial ? ' · Partial trace' : ''}</p>
+      <p className="py-2">{trace.localObservation ? 'Local validation · selected owner checks' : workflowUrl ? 'Local workflow · source-bound phase receipts' : context ? `${context.taskId} → ${context.projectId} → ${context.goalId}` : 'Legacy run · no plan context recorded'}</p>
+      <details className="my-2"><summary className="cursor-pointer">Run measurements</summary>
+      {trace.localObservation && <section aria-label="Validation economics" className="my-3 rounded border p-3 border-[color:var(--kg-border)]">
+        <div className="grid grid-cols-2 gap-3"><div>Wall time<strong className="block text-xl">{durationLabel(trace.localObservation.elapsedMs)}</strong></div>
           <div>Observed output<strong className="block text-xl">{numberLabel(trace.localObservation.resources.observedOutputBytes, ' bytes')}</strong></div>
           <div>Emitted diagnostics<strong className="block">{numberLabel(trace.localObservation.resources.emittedDiagnosticBytes, ' bytes')}</strong></div>
           </div>
-        <p className="pt-2 text-xs">Captured {new Date(trace.localObservation.exportedAt).toLocaleString()} · {trace.localObservation.source.dirty === null ? 'Historical working state unknown' : trace.localObservation.source.dirty ? 'Working tree had changes' : 'Clean source observation'} · process outcomes are not release approval.</p>
-        <a className="text-xs underline" target="_blank" rel="noreferrer" href={`https://${trace.localObservation.source.repository}/tree/${trace.localObservation.source.revision}`}>Source revision {trace.localObservation.source.revision.slice(0, 12)}</a>
-        <details className="pt-2 text-xs"><summary>Stage output and reuse</summary><ul>{trace.localObservation.stages.slice(trace.offset, trace.offset + 32).map(stage => <li key={stage.id} className="py-1">{stage.id} · {stage.status} · {numberLabel(stage.observedOutputBytes, ' output bytes')}{stage.outputTruncated ? ' · bounded log tail' : ''}</li>)}</ul></details>
+        <p className="pt-2">Captured {new Date(trace.localObservation.exportedAt).toLocaleString()} · {trace.localObservation.source.dirty === null ? 'Historical working state unknown' : trace.localObservation.source.dirty ? 'Working tree had changes' : 'Clean source observation'} · process outcomes are not release approval.</p>
+        <a className="underline" target="_blank" rel="noreferrer" href={`https://${trace.localObservation.source.repository}/tree/${trace.localObservation.source.revision}`}>Source revision {trace.localObservation.source.revision.slice(0, 12)}</a>
+        <details className="pt-2"><summary>Stage output and reuse</summary><ul>{trace.localObservation.stages.slice(trace.offset, trace.offset + 32).map(stage => <li key={stage.id} className="py-1">{stage.id} · {stage.status} · {numberLabel(stage.observedOutputBytes, ' output bytes')}{stage.outputTruncated ? ' · bounded log tail' : ''}</li>)}</ul></details>
       </section>}
       <section aria-label="Observed resources" className="min-w-0">
-        {!span && trace.profile.workflow && <p className="pb-2 text-xs">Reported usage across loaded evidence · unmeasured phases excluded · nested measurements counted once</p>}
-        {span && <p className="pb-2 text-xs">{span.status === 'reused' ? 'Original check measurements · excluded from current consumption' : 'Selected span measurements'} · Model: {span.model || 'Not recorded by source'}</p>}
+        {!span && trace.profile.workflow && <p className="pb-2">Reported usage across loaded evidence · unmeasured phases excluded · nested measurements counted once</p>}
+        {span && <p className="pb-2">{span.status === 'reused' ? 'Original check measurements · excluded from current consumption' : 'Selected span measurements'} · Model: {span.model || 'Not recorded by source'}</p>}
         <DashboardMetricGrid metrics={Object.entries(resourceLabels(traceResources(trace, span))).map(([label, value]) => ({ id: label, label, value, detail: span ? 'Selected span' : 'Whole run', tone: 'blue' }))} />
-        <p className="pt-2 text-xs">Peak process RSS is the maximum observed process peak. Model cost is estimated; actual cash and machine charges are unknown. Reused stages are excluded from current consumption.</p>
-        {trace.localObservation?.resources.coverage && <p className="pt-1 text-xs">Measured stages: {Object.entries(trace.localObservation.resources.coverage).filter(([key]) => key !== 'expectedStages').map(([key, count]) => `${key} ${count}/${trace.localObservation?.resources.coverage?.expectedStages}`).join(' · ')}</p>}
-        {trace.localObservation?.ci && <p className="pt-2 text-sm">Initial CI wait: {durationLabel(trace.localObservation.ci.queueWaitMs)} · <a className="underline" target="_blank" rel="noreferrer" href={trace.localObservation.ci.url}>Run {trace.localObservation.ci.runId}, attempt {trace.localObservation.ci.attempt}</a></p>}
-        {trace.localObservation?.reuseEvidence && <p className="pt-2 text-sm">Recorded source-check reuse · <a className="underline" target="_blank" rel="noreferrer" href={trace.localObservation.reuseEvidence.runUrl}>Original run {trace.localObservation.reuseEvidence.runId}, attempt {trace.localObservation.reuseEvidence.runAttempt}</a>. Historical resource usage is excluded from current consumption.</p>}
-        {trace.localObservation?.feedbackUnavailable && <p role="status" className="pt-2 text-xs">Feedback capture unavailable; execution observations remain intact.</p>}
-        {trace.localObservation?.feedback && <details className="pt-2 text-xs" open><summary>Optimization feedback</summary>
+        <p className="pt-2">Peak process RSS is the maximum observed process peak. Model cost is estimated; actual cash and machine charges are unknown. Reused stages are excluded from current consumption.</p>
+        {trace.localObservation?.resources.coverage && <p className="pt-1">Measured stages: {Object.entries(trace.localObservation.resources.coverage).filter(([key]) => key !== 'expectedStages').map(([key, count]) => `${key} ${count}/${trace.localObservation?.resources.coverage?.expectedStages}`).join(' · ')}</p>}
+        {trace.localObservation?.ci && <p className="pt-2">Initial CI wait: {durationLabel(trace.localObservation.ci.queueWaitMs)} · <a className="underline" target="_blank" rel="noreferrer" href={trace.localObservation.ci.url}>Run {trace.localObservation.ci.runId}, attempt {trace.localObservation.ci.attempt}</a></p>}
+        {trace.localObservation?.reuseEvidence && <p className="pt-2">Recorded source-check reuse · <a className="underline" target="_blank" rel="noreferrer" href={trace.localObservation.reuseEvidence.runUrl}>Original run {trace.localObservation.reuseEvidence.runId}, attempt {trace.localObservation.reuseEvidence.runAttempt}</a>. Historical resource usage is excluded from current consumption.</p>}
+        {trace.localObservation?.feedbackUnavailable && <p role="status" className="pt-2">Feedback capture unavailable; execution observations remain intact.</p>}
+        {trace.localObservation?.feedback && <details className="pt-2" open><summary>Optimization feedback</summary>
           <p>Ranked observed stage cost; required checks and budgets remain unchanged. New observations refresh the baseline.</p>
           <ol>{trace.localObservation.feedback.ranking.map(row => <li className="py-1" key={row.id}>{row.id}: {durationLabel(row.meanMs)} mean · {row.samples} samples · {row.samples < 3 ? 'cold baseline' : 'repeated observations'} · {(row.resourceMeans.queueWaitMs ?? 0) > row.meanMs / 2 ? 'Inspect CI queue' : 'Profile expensive stage'}
             {row.sourceRevision && <a className="ml-1 underline" target="_blank" rel="noreferrer" href={`https://${trace.localObservation!.source.repository}/tree/${row.sourceRevision}`}>Source {row.sourceRevision.slice(0, 12)}</a>}</li>)}</ol>
         </details>}
       </section></details>
-      <section aria-label="Span view controls" className="flex min-w-0 flex-wrap items-center gap-2 py-2 text-xs">
+      <section aria-label="Span view controls" className="flex min-w-0 flex-wrap items-center gap-2 py-2">
         <label className="flex min-w-0 max-w-full items-center gap-1"><span className="shrink-0">Inspect</span> <PanelSelect aria-label="Inspect run details" title={views.find(item => item.key === view)?.label} value={view} onValueChange={selectedValueInput => setView(selectedValueInput)} className={UI_THEME_TOKENS.control.singleLine} style={inputStyle}>{views.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</PanelSelect></label>
         {view === 'tree' && <AgentRunMetricSelector value={spanMetrics} onToggle={metric => setSpanMetrics(current => toggleSpanMetric(current, metric))} />}
         <input aria-label="Search spans by name, kind or status" title={search || "Search spans by name, kind or status"} placeholder="Search spans by name, kind or status" value={search} onChange={event => setSearch(event.target.value)} className={UI_THEME_TOKENS.control.singleLine} style={inputStyle} />
@@ -343,40 +343,40 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
       <div id={`agent-run-view-${view}-panel`} role="region" aria-label={views.find(item => item.key === view)!.label} className="min-w-0 py-2">
       {context && ((!workspace && !retained) || view === "source") && <details open={workspace || undefined}><summary>Source ownership</summary><p>{context.plan.continuityId}</p>
         {planUrl ? <a href={planUrl} target="_blank" rel="noreferrer" className="underline">{context.plan.path} @ {context.plan.revision}</a> : <p>{context.plan.repository} / {context.plan.path} @ {context.plan.revision}</p>}
-        <p className="text-xs">Digest {context.plan.digest}</p><pre className="overflow-auto text-xs">{JSON.stringify(context.plan.revisions, null, 2)}</pre>
-        <p className="text-xs">Receipt reference: {JSON.stringify(context.receipt)}</p>
+        <p>Digest {context.plan.digest}</p><pre className="overflow-auto">{JSON.stringify(context.plan.revisions, null, 2)}</pre>
+        <p>Receipt reference: {JSON.stringify(context.receipt)}</p>
       </details>}
-      {workflowUrl && ((!workspace && !retained) || view === 'source') && <section aria-label="Workflow receipt sources" className="my-3 rounded border p-3">
+      {workflowUrl && ((!workspace && !retained) || view === 'source') && <section aria-label="Workflow receipt sources" className="my-3 rounded border p-3 border-[color:var(--kg-border)]">
         <a className="underline" target="_blank" rel="noreferrer" href={workflowUrl}>Workflow source revision</a>
-        <p className="text-xs">Receipt coverage is observation only; it grants no release or payment authority.</p>
-        <p className="text-xs">Missing phases: {Array.isArray(workflow.missing) && workflow.missing.length ? workflow.missing.map(String).join(', ') : 'None reported'}</p>
-        <pre className="max-h-72 overflow-auto text-xs">{JSON.stringify({ phases: workflow.phases, measurementScope: workflow.measurementScope }, null, 2)}</pre>
+        <p>Receipt coverage is observation only; it grants no release or payment authority.</p>
+        <p>Missing phases: {Array.isArray(workflow.missing) && workflow.missing.length ? workflow.missing.map(String).join(', ') : 'None reported'}</p>
+        <pre className="max-h-72 overflow-auto">{JSON.stringify({ phases: workflow.phases, measurementScope: workflow.measurementScope }, null, 2)}</pre>
       </section>}
-      {((!workspace && !retained) || view === "allocation") && (resources ? <div aria-label="Resource allocation" className="my-3 rounded border p-3">
-        <h4 className="font-semibold">Project allocation · {String(resources.status)}</h4>
-        <p className="text-xs">{String(record(resources.policy).windowId)} · zero incremental provider spend required · machine cost unknown</p>
+      {((!workspace && !retained) || view === "allocation") && (resources ? <div aria-label="Resource allocation" className="my-3 rounded border p-3 border-[color:var(--kg-border)]">
+        <h4 className="agentic-panel-title">Project allocation · {String(resources.status)}</h4>
+        <p>{String(record(resources.policy).windowId)} · zero incremental provider spend required · machine cost unknown</p>
         <GraphDataTableDomTableView tableId="nodes" columns={['Resource', 'Limit', 'Used', 'Reserved', 'Remaining'].map((name, order) => ({ ...RUN_COLUMNS[0]!, pk: `agentic-os/allocation/${name}`, columnId: name, name, order }))}
           rows={['inputTokens', 'outputTokens', 'attempts', 'elapsedMs'].map((unit, order) => ({ id: unit, __order: order + 1, Resource: unit,
             Limit: numberLabel(known(record(record(resources.policy).project)[unit])), Used: numberLabel(known(record(resources.used)[unit])),
             Reserved: numberLabel(known(record(resources.reserved)[unit])), Remaining: numberLabel(known(record(resources.remaining)[unit])) }))}
           selectedRowIds={[]} columnVisibilityById={{}} filterMatch="all" filterClauses={[]} groupBy="" sortRules={[]}
           rowHeightPreset="comfortable" columnWidthsPxById={{}} onRowClicked={() => undefined} onSelectionChanged={() => undefined} />
-        <p className="text-xs">{resources.status === 'held' ? 'Usage is uncertain. The host must reconcile it before further execution.' : 'The host rechecks all project, agent and run limits before execution.'}</p>
-      </div> : <p className="py-2 text-xs">Allocation unavailable for this observation.</p>)}
+        <p>{resources.status === 'held' ? 'Usage is uncertain. The host must reconcile it before further execution.' : 'The host rechecks all project, agent and run limits before execution.'}</p>
+      </div> : <p className="py-2">Allocation unavailable for this observation.</p>)}
         {view === 'table' && <AgentRunTable runId={trace.runId} spans={spans.map(row => row.span)} selectedId={selection.spanId} onSelect={chooseSpan} />}
         {view === 'tree' && <AgentRunSpanViews key={trace.runId} rows={spans} selectedId={selection.spanId} onSelect={chooseSpan} search={search} metrics={spanMetrics} />}
-        {view === 'topology' && topology && <><label className="flex items-center gap-2 text-xs">Topology detail<PanelSelect aria-label="Topology detail" className={UI_THEME_TOKENS.control.singleLine} style={inputStyle} value={topologyDetail} onValueChange={selectedValueInput => setTopologyDetail(selectedValueInput as 'all' | 'agents')}><option value="agents">Agents</option><option value="all">All spans</option></PanelSelect></label><p className="py-1 text-xs">Agent view shows containment and direct agent links. Runs without agent spans show all checks.</p><React.Suspense fallback={<p>Loading topology…</p>}><GraphCanvasInspection graph={topology}
+        {view === 'topology' && topology && <><label className="flex items-center gap-2">Topology detail<PanelSelect aria-label="Topology detail" className={UI_THEME_TOKENS.control.singleLine} style={inputStyle} value={topologyDetail} onValueChange={selectedValueInput => setTopologyDetail(selectedValueInput as 'all' | 'agents')}><option value="agents">Agents</option><option value="all">All spans</option></PanelSelect></label><p className="py-1">Agent view shows containment and direct agent links. Runs without agent spans show all checks.</p><React.Suspense fallback={<p>Loading topology…</p>}><GraphCanvasInspection graph={topology}
           selectedNodeId={selection.spanId ? spanNodeId(trace.runId, selection.spanId) : null}
           onSelect={id => { const item = trace.spans.find(s => spanNodeId(trace.runId, s.spanId) === id); if (item) chooseSpan(item.spanId) }} /></React.Suspense></>}
         {view === 'evidence' && <><p>Candidate: {trace.candidate.id} @ {trace.candidate.revision}</p>
-          {evaluated?.suiteSummary && <section aria-label="Evaluation suite summary" className="my-2 rounded border p-3">
-            <h4 className="font-semibold">Suite {evaluated.suiteSummary.suiteId} · {evaluated.suiteSummary.status}</h4>
-            <p role="note" className="text-xs">{evaluationScopeNotice}</p>
-            <p className="text-xs">Snapshot {trace.expiresAt <= Date.now() ? 'stale' : 'within retention'} · {trace.partial ? 'partial trace' : 'complete trace'}</p>
-            <p className="text-xs">{evaluated.suiteSummary.coverage.scored}/{evaluated.suiteSummary.caseTotal} cases scored · {evaluated.suiteSummary.trust} · evidence digest {evaluated.suiteSummary.digest}</p>
-            <p className="break-all text-xs">Target {evaluated.suiteSummary.targetDigest} · adapter {evaluated.suiteSummary.adapterDigest} · evaluator {evaluated.suiteSummary.evaluatorDigest}</p>
-            <p className="break-all text-xs">Dataset {evaluated.suiteSummary.datasetDigest} · metric {evaluated.suiteSummary.metricDigest}</p>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 py-2 text-xs sm:grid-cols-4">
+          {evaluated?.suiteSummary && <section aria-label="Evaluation suite summary" className="my-2 rounded border p-3 border-[color:var(--kg-border)]">
+            <h4 className="agentic-panel-title">Suite {evaluated.suiteSummary.suiteId} · {evaluated.suiteSummary.status}</h4>
+            <p role="note">{evaluationScopeNotice}</p>
+            <p>Snapshot {trace.expiresAt <= Date.now() ? 'stale' : 'within retention'} · {trace.partial ? 'partial trace' : 'complete trace'}</p>
+            <p>{evaluated.suiteSummary.coverage.scored}/{evaluated.suiteSummary.caseTotal} cases scored · {evaluated.suiteSummary.trust} · evidence digest {evaluated.suiteSummary.digest}</p>
+            <p className="break-all">Target {evaluated.suiteSummary.targetDigest} · adapter {evaluated.suiteSummary.adapterDigest} · evaluator {evaluated.suiteSummary.evaluatorDigest}</p>
+            <p className="break-all">Dataset {evaluated.suiteSummary.datasetDigest} · metric {evaluated.suiteSummary.metricDigest}</p>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 py-2 sm:grid-cols-4">
               <dt>Passed</dt><dd>{evaluated.suiteSummary.statusCounts.passed}</dd><dt>Failed</dt><dd>{evaluated.suiteSummary.statusCounts.failed}</dd>
               <dt>Blocked</dt><dd>{evaluated.suiteSummary.statusCounts.blocked}</dd><dt>Unscored</dt><dd>{evaluated.suiteSummary.statusCounts.unscored}</dd>
               <dt>Error</dt><dd>{evaluated.suiteSummary.statusCounts.error}</dd><dt>Timeout</dt><dd>{evaluated.suiteSummary.statusCounts.timeout}</dd>
@@ -392,8 +392,8 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
               <dt>Baseline delta</dt><dd>{evaluated.suiteSummary.baselineDelta ?? 'Unknown'}</dd>
               <dt>Actual USD</dt><dd>{evaluated.suiteSummary.actualUsd ?? 'Unknown'}</dd>
             </dl>
-            <ol aria-label="Suite case outcomes" className="space-y-2 py-2 text-xs">
-              {evaluated.suiteSummary.cases.map(item => <li key={item.caseId} className="rounded border p-2">
+            <ol aria-label="Suite case outcomes" className="space-y-2 py-2">
+              {evaluated.suiteSummary.cases.map(item => <li key={item.caseId} className="rounded border p-2 border-[color:var(--kg-border)]">
                 <strong>{item.caseId}</strong> · {item.category} · {item.severity} · {item.status} · {item.observedClass}
                 {item.reasonCode && <span> · {item.reasonCode}</span>}
                 <span> · metric {item.metricStatus}{item.metricStatus === 'reported' && item.score !== null ? ` (${item.score})` : ''}</span>
@@ -401,7 +401,7 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
               </li>)}
             </ol>
           </section>}
-          <pre className="max-h-72 overflow-auto text-xs">{JSON.stringify({ profile: trace.profile, subjectDigest, evaluation: evaluated, component: span?.component, links: span?.links, timing: span?.timing, usage: span?.cost, resources: span?.resources }, null, 2)}</pre></>}
+          <pre className="max-h-72 overflow-auto">{JSON.stringify({ profile: trace.profile, subjectDigest, evaluation: evaluated, component: span?.component, links: span?.links, timing: span?.timing, usage: span?.cost, resources: span?.resources }, null, 2)}</pre></>}
       </div>
 
       <div className="flex flex-wrap gap-2 py-2">
@@ -413,16 +413,16 @@ export default function AgenticOsMissionControl({ onOpenWorkspace, workspace = f
         <button className={button} onClick={exportMetadata}>Export metadata</button>
         {!workspace && !retained && <button className={button} disabled={expiry <= Date.now()} onClick={openWorkspace}>Open in Editor Workspace</button>}
       </div>
-      {shouldRenderSubjectEvaluationPanel(Boolean(retained), workspace, view) && <section aria-label="Subject evaluation" className="rounded border p-3">
-        <h4 className="font-semibold">{selection.spanId ? `Span ${selection.spanId}` : 'Whole run'} · {evaluated?.status ?? 'unevaluated'}</h4>
-        <p className="text-xs">{selection.spanId && !span ? 'Selected span is outside this page; return to its page to evaluate.' : `Score: ${evaluated?.score ?? 'Unknown'} ${evaluated?.reason ?? ''}`}</p>
+      {shouldRenderSubjectEvaluationPanel(Boolean(retained), workspace, view) && <section aria-label="Subject evaluation" className="rounded border p-3 border-[color:var(--kg-border)]">
+        <h4 className="agentic-panel-title">{selection.spanId ? `Span ${selection.spanId}` : 'Whole run'} · {evaluated?.status ?? 'unevaluated'}</h4>
+        <p>{selection.spanId && !span ? 'Selected span is outside this page; return to its page to evaluate.' : `Score: ${evaluated?.score ?? 'Unknown'} ${evaluated?.reason ?? ''}`}</p>
         <div className="flex flex-wrap gap-2 py-2">
           <button className={button} disabled={!mayWrite || !subjectDigest || ['running', 'in_doubt', 'reported'].includes(evaluated?.status ?? '')} onClick={evaluate}>Evaluate selected subject</button>
           <button className={button} disabled={!trace.subjectDigest} onClick={() => { setBaseline(trace); setComparison(null) }}>Use run as baseline</button>
           <button className={button} disabled={!mayWrite || !comparable(baseline, trace)} onClick={compare}>Compare candidate</button>
         </div>
-        <p className="text-xs">{baseline ? `Baseline ${baseline.candidate.revision}. Select a different candidate with the same cohort and profile.` : 'Select a completed run as baseline, then a different candidate.'}</p>
-        {comparison !== null && <pre className="max-h-72 overflow-auto text-xs" aria-label="Comparison evidence">{JSON.stringify(comparison, null, 2)}</pre>}
+        <p>{baseline ? `Baseline ${baseline.candidate.revision}. Select a different candidate with the same cohort and profile.` : 'Select a completed run as baseline, then a different candidate.'}</p>
+        {comparison !== null && <pre className="max-h-72 overflow-auto" aria-label="Comparison evidence">{JSON.stringify(comparison, null, 2)}</pre>}
       </section>}
     </section>}
     </DashboardCardView>

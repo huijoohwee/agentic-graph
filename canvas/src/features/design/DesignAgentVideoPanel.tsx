@@ -138,7 +138,7 @@ export function DesignAgentVideoPanel({ active }: { active: boolean }) {
           ].map(([label, value]) => (
             <section key={String(label)} className={cn('agentic-panel-section-content rounded border py-[var(--agentic-control-padding-block)]', UI_THEME_TOKENS.panel.border)}>
               <dt className={UI_THEME_TOKENS.text.tertiary}>{label}</dt>
-              <dd className={cn('m-0 mt-0.5 truncate font-mono text-xs', UI_THEME_TOKENS.text.primary)}>{value}</dd>
+              <dd className={cn('m-0 mt-0.5 truncate font-mono', UI_THEME_TOKENS.text.primary)}>{value}</dd>
             </section>
           ))}
         </dl>
@@ -148,9 +148,9 @@ export function DesignAgentVideoPanel({ active }: { active: boolean }) {
             <ol className="agentic-panel-section-content grid min-w-0 gap-1" aria-label="Design video workspace files">
               {stagedArtifact.manifest.workspaceFiles.map(file => (
                 <li key={file.path} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-                  <span className={cn('font-mono text-xs uppercase', UI_THEME_TOKENS.text.tertiary)}>{file.kind}</span>
-                  <span className={cn('truncate font-mono text-xs', UI_THEME_TOKENS.text.primary)}>{file.path}</span>
-                  <span className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>{file.role}</span>
+                  <span className={cn('font-mono', UI_THEME_TOKENS.text.tertiary)}>{file.kind}</span>
+                  <span className={cn('truncate font-mono', UI_THEME_TOKENS.text.primary)}>{file.path}</span>
+                  <span className={cn(UI_THEME_TOKENS.text.tertiary)}>{file.role}</span>
                 </li>
               ))}
             </ol>
@@ -160,9 +160,9 @@ export function DesignAgentVideoPanel({ active }: { active: boolean }) {
             <ol className="agentic-panel-section-content grid min-w-0 gap-1" aria-label="Design video compositions">
               {stagedArtifact.manifest.compositions.slice(0, 6).map(composition => (
                 <li key={composition.id} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-                  <span className={cn('font-mono text-xs', UI_THEME_TOKENS.text.tertiary)}>{composition.trackIndex}</span>
-                  <span className={cn('truncate text-xs', UI_THEME_TOKENS.text.primary)}>{composition.label}</span>
-                  <span className={cn('font-mono text-xs', UI_THEME_TOKENS.text.tertiary)}>
+                  <span className={cn('font-mono', UI_THEME_TOKENS.text.tertiary)}>{composition.trackIndex}</span>
+                  <span className={cn('truncate', UI_THEME_TOKENS.text.primary)}>{composition.label}</span>
+                  <span className={cn('font-mono', UI_THEME_TOKENS.text.tertiary)}>
                     {formatTimelineSeconds(composition.startMs)}
                   </span>
                 </li>
@@ -174,8 +174,8 @@ export function DesignAgentVideoPanel({ active }: { active: boolean }) {
             <ol className="agentic-panel-section-content grid min-w-0 gap-1" aria-label="Design video assets">
               {stagedArtifact.manifest.assets.slice(0, 6).map(asset => (
                 <li key={asset.id} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
-                  <span className={cn('font-mono text-xs', UI_THEME_TOKENS.text.tertiary)}>{asset.kind}</span>
-                  <span className={cn('truncate text-xs', UI_THEME_TOKENS.text.primary)}>{asset.label}</span>
+                  <span className={cn('font-mono', UI_THEME_TOKENS.text.tertiary)}>{asset.kind}</span>
+                  <span className={cn('truncate', UI_THEME_TOKENS.text.primary)}>{asset.label}</span>
                 </li>
               ))}
             </ol>
@@ -185,9 +185,9 @@ export function DesignAgentVideoPanel({ active }: { active: boolean }) {
             <ol className="agentic-panel-section-content grid min-w-0 gap-1" aria-label="Design video timeline tracks">
               {stagedArtifact.manifest.timelineLanes.flatMap(lane => lane.tracks.slice(0, 6).map(track => (
                 <li key={`${lane.id}:${track.id}`} className={cn('grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded border px-2 py-1', UI_THEME_TOKENS.panel.border)}>
-                  <span className={cn('font-mono text-xs', UI_THEME_TOKENS.text.tertiary)}>{track.trackIndex}</span>
-                  <span className={cn('truncate text-xs', UI_THEME_TOKENS.text.primary)}>{track.label}</span>
-                  <span className={cn('font-mono text-xs', UI_THEME_TOKENS.text.tertiary)}>
+                  <span className={cn('font-mono', UI_THEME_TOKENS.text.tertiary)}>{track.trackIndex}</span>
+                  <span className={cn('truncate', UI_THEME_TOKENS.text.primary)}>{track.label}</span>
+                  <span className={cn('font-mono', UI_THEME_TOKENS.text.tertiary)}>
                     {formatTimelineSeconds(track.startMs)}
                   </span>
                 </li>
@@ -197,8 +197,8 @@ export function DesignAgentVideoPanel({ active }: { active: boolean }) {
         </section>
         {previewUrl ? (
           <figure className="mt-2">
-            <video className="block aspect-video w-full rounded border object-cover" src={previewUrl} controls={true} playsInline={true} />
-            <figcaption className={cn('mt-1 truncate font-mono text-xs', UI_THEME_TOKENS.text.tertiary)}>
+            <video className="block aspect-video w-full rounded border object-cover border-[color:var(--kg-border)]" src={previewUrl} controls={true} playsInline={true} />
+            <figcaption className={cn('mt-1 truncate font-mono', UI_THEME_TOKENS.text.tertiary)}>
               {artifact?.semanticKey || 'design-agent-video'}
             </figcaption>
           </figure>

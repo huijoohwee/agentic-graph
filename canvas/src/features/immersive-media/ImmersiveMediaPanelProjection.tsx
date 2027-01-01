@@ -88,7 +88,7 @@ function MediaSourceControls() {
     setKind(snapshot.source.kind)
     setUrl(snapshot.source.url)
   }, [snapshot.source.kind, snapshot.source.url])
-  if (snapshot.source.photo) return <p className="m-0 text-xs">Source image · select an object on the image to inspect it.</p>
+  if (snapshot.source.photo) return <p className="m-0">Source image · select an object on the image to inspect it.</p>
   return (
     <form
       className="grid grid-cols-[80px_1fr_auto] gap-1"
@@ -99,7 +99,7 @@ function MediaSourceControls() {
       aria-label="Immersive media source"
     >
       <PanelSelect
-        className="App-toolbar__select min-w-0 text-xs"
+        className="App-toolbar__select min-w-0"
         value={kind}
         onValueChange={selectedValueInput => setKind(selectedValueInput as ImmersiveMediaSourceKind)}
         aria-label="Source kind"
@@ -109,7 +109,7 @@ function MediaSourceControls() {
         <option value="video">Video</option>
       </PanelSelect>
       <input
-        className="App-toolbar__input min-w-0 text-xs"
+        className="App-toolbar__input min-w-0"
         value={url}
         disabled={kind === 'procedural'}
         onChange={event => setUrl(event.target.value)}
@@ -147,10 +147,10 @@ function SemanticSpaceMediaSource() {
   const displayedImageUrl = imported?.mediaUrl || selectedSourceImage || (media.source.kind === 'image' ? media.source.url : '') || imageUrl
   React.useEffect(() => () => openingRef.current?.abort(), [displayedImageUrl])
   if (!displayedImageUrl) return null
-  return <section className="grid gap-1 rounded border p-1 text-xs" aria-label="Current local image">
+  return <section className="grid gap-1 rounded border p-1 border-[color:var(--kg-border)]" aria-label="Current local image">
     {imported ? <strong>Image imported. Choose the next step.</strong> : null}
     <img className="max-h-28 w-full rounded object-contain" src={displayedImageUrl} alt="Current local space evidence" />
-    <label className="grid gap-1">Open 3D view as<PanelSelect aria-label="Photo object presentation" className="min-h-11 w-full rounded border bg-transparent px-2"
+    <label className="grid gap-1">Open 3D view as<PanelSelect aria-label="Photo object presentation" className="min-h-11 w-full rounded border bg-transparent px-2 border-[color:var(--kg-border)]"
       value={objectPresentation} onValueChange={selectedValueInput => setObjectPresentation(selectedValueInput as 'photo' | 'layout' | 'models')}>
       <option value="layout">Solid scene · orbit and select</option><option value="photo">Compare with photo</option><option value="models">Photo-aligned meshes only</option>
     </PanelSelect></label>
@@ -220,7 +220,7 @@ function SurfaceControls({ surface }: { surface: ImmersiveMediaProjectionSurface
   }
   if (surface === 'animation') {
     return (
-      <span className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+      <span className={cn(UI_THEME_TOKENS.text.tertiary)}>
         {snapshot.transitionDurationMs} ms · revision {snapshot.transitionRevision}
       </span>
     )
@@ -244,7 +244,7 @@ function SurfaceControls({ surface }: { surface: ImmersiveMediaProjectionSurface
             <MousePointer2 className={iconClass} aria-hidden="true" /> Double click
           </ToggleButton>
         </ToggleButtonGroup>
-        <span className={cn('self-center text-xs', UI_THEME_TOKENS.text.tertiary)}>
+        <span className={cn('self-center', UI_THEME_TOKENS.text.tertiary)}>
           Drag to look · WASD/arrows · +/- · 0 · I
         </span>
       </section>
@@ -262,7 +262,7 @@ function SurfaceControls({ surface }: { surface: ImmersiveMediaProjectionSurface
             <Focus className={iconClass} aria-hidden="true" /> Fisheye
           </ToggleButton>
         </ToggleButtonGroup>
-        <span className={cn('self-center text-xs', UI_THEME_TOKENS.text.tertiary)}>
+        <span className={cn('self-center', UI_THEME_TOKENS.text.tertiary)}>
           {Math.round(snapshot.view.fieldOfViewDegrees)}° · yaw {Math.round(snapshot.view.yawDegrees)}°
         </span>
       </section>

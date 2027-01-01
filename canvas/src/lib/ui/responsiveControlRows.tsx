@@ -131,7 +131,6 @@ export function ResponsiveNumberRow({
           if (!Number.isFinite(raw)) return
           onChange(Math.max(min, Math.min(max, raw)))
         }}
-        className="text-right"
       />
     </ResponsiveControlRow>
   )

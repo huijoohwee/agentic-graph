@@ -348,7 +348,7 @@ export function GraphRecordInspector({
   const headerLabel = row ? row.rowId : SELECTION_INSPECTOR_EMPTY_TEXT
   const headerDisplayLabel = readMarkdownSigilDisplayText(headerLabel)
   const impactInspector = (
-    <Suspense fallback={<p className="px-3 py-2 text-xs">Loading graph inspection…</p>}>
+    <Suspense fallback={<p className="px-3 py-2">Loading graph inspection…</p>}>
       <NodeImpactInspector nodeId={row?.tableId === 'nodes' ? row.rowId : null} />
     </Suspense>
   )
