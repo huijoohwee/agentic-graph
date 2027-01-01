@@ -22,12 +22,11 @@ agent_id: "claude"
 runtime_readiness_policy: "fail-closed"
 lifecycle_status: "proposed"
 load_policy: "on-demand"
-guideline_revision: "2.7.0"
-guideline_source: "https://github.com/huijoohwee/huijoohwee.github.io/blob/61e52bec2e72dfa0d4c1ed4451ae3406ac1f450a/guidelines/prd-tad-adr-mvp-gtm-guidelines.md"
 source_docs:
+  - "Reference implementation: authoring guidelines 2.7.0 at 61e52bec2e72dfa0d4c1ed4451ae3406ac1f450a:guidelines/prd-tad-adr-mvp-gtm-guidelines.md"
   - "agentic-graph@b53343caa7b4d145ef347bdf49c419c4389f60bc:docs/documents/agentic-graph-docs-sheets-slides-prd-tad-adr-mvp-gtm.md"
   - "agentic-graph@b53343caa7b4d145ef347bdf49c419c4389f60bc:docs/documents/agentic-graph-docs-sheets-slides-runtime-readiness.md"
-  - "huijoohwee.github.io@61e52bec2e72dfa0d4c1ed4451ae3406ac1f450a:docs/documents/prd-tad-adr-mvp-gtm-agentic-sheets.md"
+  - "Reference implementation: Agentic Sheets at 61e52bec2e72dfa0d4c1ed4451ae3406ac1f450a:docs/documents/prd-tad-adr-mvp-gtm-agentic-sheets.md"
   - "agentic-base@324d71c0b7e853663349998a0aeea0c232144d50:prd-tad-adr-mvp-gtm-agentic-base.md"
 ---
 
