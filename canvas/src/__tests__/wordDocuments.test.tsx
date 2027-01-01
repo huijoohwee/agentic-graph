@@ -5,8 +5,9 @@ import { buildDocumentFromMarkdown, checkDocument, openDocument, readDocumentAsM
 import { replaceMarkdownLineRange } from 'grph-shared/markdown/lineEditing'
 import { setTrackedChangeRecording } from '@/features/markdown/ui/trackedChangeMode'
 import { MarkdownWorkspaceViewerSurface } from '@/features/markdown-workspace/main/viewer/MarkdownWorkspaceViewerSurface'
-import { replaceChangedLines, useTrackedEdits } from '@/features/markdown-workspace/main/viewer/WorkspaceReviewBar'
-import { convertWordFiles } from '@/features/markdown-workspace/workspaceImport/localImportDocx'
+import { replaceChangedLines } from '@/features/markdown/ui/replaceChangedLines'
+import { useTrackedEdits } from '@/features/markdown-workspace/main/viewer/WorkspaceReviewBar'
+import { convertOfficeFiles } from '@/features/markdown-workspace/workspaceImport/localImportOffice'
 import { isSupportedWorkspaceImportFile } from '@/features/markdown-workspace/workspaceImport/localImportFormats'
 import { readFastInlineMarkdownDraft } from '@/lib/markdown-core/ui/markdownBlockContainerCore.inlineDraftSerialization'
 import { hasLaunchDropdownExportActions } from '@/lib/toolbar/LaunchDropdownExportMenu'
@@ -103,7 +104,7 @@ export async function testWordFilesImportAsEditableMarkdown() {
   const word = new File([built.bytes], 'Offer letter.docx'), folder = new File([built.bytes], 'b.docx'), other = new File(['x'], 'notes.md'), broken = new File(['x'], 'broken.docx')
   Object.defineProperty(folder, 'webkitRelativePath', { value: 'team/b.docx' })
   assert.ok(isSupportedWorkspaceImportFile(word))
-  const { files, failed } = await convertWordFiles([word, other, broken, folder])
+  const { files, failed } = await convertOfficeFiles([word, other, broken, folder])
   assert.deepEqual(files.map(file => file.name), ['Offer letter.md', 'notes.md', 'b.md'])
   assert.equal(files[2]!.webkitRelativePath, 'team/b.md')
   assert.deepEqual(failed.map(entry => entry.name), ['broken.docx'])

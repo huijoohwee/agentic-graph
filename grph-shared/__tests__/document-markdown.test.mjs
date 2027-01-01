@@ -118,3 +118,9 @@ test('columns fit their longest word, and a very wide table gets smaller type in
   assert.match(part(many.bytes, 'word/document.xml'), /<w:sz w:val="1[2-9]"\/>/)
   assert.doesNotMatch(part(few.bytes, 'word/document.xml'), /<w:tbl>[\s\S]*<w:sz /)
 })
+
+test('a slide deck saved as a document leaves its slide settings behind', () => {
+  const { markdown } = readDocumentAsMarkdown(buildDocumentFromMarkdown({ markdown: '---\ntitle: D\n---\n\n---\nlayout: cover\n---\n\n# One\n\nWords\n\n---\ntransition: wipe\n---\n\n# Two' }).bytes)
+  assert.ok(!/layout|transition/.test(markdown), markdown)
+  assert.deepEqual(markdown.match(/^# .*/gm), ['# One', '# Two'])
+})

@@ -10,6 +10,12 @@ import { normalizeStandaloneHtmlLayoutBlocksToMarkdown } from './sanitizeImporte
 import { normalizeLeadingStrongTitleToH1, normalizeMarkdownDecorationResidue, normalizeMarkdownImageProseAdjacency, normalizeVerticalCjkHeadingRuns } from './sanitizeImportedMarkdownStructure'
 import { serializeMarkdownPipeTable } from '@/features/markdown/ui/markdownDataViewSerialize'
 
+/**
+ * Only text taken from a web page needs cleaning when it opens. The cleaner drops rules, renumbers headings and blanks
+ * embedded pictures, which would destroy a slide deck or document that someone wrote or converted from an Office file.
+ */
+export const isImportedWebpageMarkdown = (text: string): boolean => /^\s*kgWebpageUrl\s*:/m.test(text)
+
 export function sanitizeImportedMarkdownText(raw: string, opts?: SanitizeImportedMarkdownOptions): SanitizeMarkdownResult {
   const sourceUrl = String(opts?.sourceUrl || '').trim()
   const decodeHtmlEntitiesBasic = (text: string): string => {

@@ -5,7 +5,7 @@ import { OFFICE_CODE_FONT, OFFICE_THEME_COLORS } from '../office/officeTheme.js'
 import { inspectAsset, type SlideAssets } from '../presentation/slideAssets.js'
 import { abstractListXml, baseCommentsXml, baseNotesXml, baseNumberingXml, baseStylesXml, DEFAULT_STYLES } from './documentDefaults.js'
 import { addPart, editPart, ensureRolePart, freePartName, readPart, relate, takeId, type WordDocument } from './documentPackage.js'
-import { attribute, elements, first, parseFragment, type XmlElement } from './xmlTree.js'
+import { attribute, elements, first, parseFragment, type XmlElement } from '../office/xmlTree.js'
 
 /** Plain text, or styled runs. */
 export type DocumentContent = string | readonly DocumentRun[]

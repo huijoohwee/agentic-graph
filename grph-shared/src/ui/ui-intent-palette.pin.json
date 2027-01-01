@@ -1,7 +1,7 @@
 {
   "schema": "agentic-design-system/consumer-pin/v1",
   "owner": "github.com/huijoohwee/agentic-design-system",
-  "sourceRevision": "ad5cbc2314a287edb757c98c577785e1328e7c48",
+  "sourceRevision": "a9a812507f1e4ab6ed6668071f869a60a069d6c4",
   "sourcePath": "site/ui-intent-palette.json",
   "sourceSha256": "sha256:a8ac8032592d0937d2a32294be09f0d171708ae8eb7554a880690f6cc06ac50b"
 }

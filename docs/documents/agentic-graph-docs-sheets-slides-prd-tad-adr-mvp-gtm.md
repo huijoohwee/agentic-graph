@@ -146,9 +146,13 @@ as live proof.
 - deterministic Markdown table → XLSX and Markdown slides → PPTX conversion
 - one slide grammar for the on-screen viewer, PDF, PPTX and Google Slides, owned by
   `grph-shared/src/presentation/slideSource.ts`
-- native slide tables, charts with an embedded workbook, pictures, video, speaker notes, review comments,
-  transitions and click steps, plus filling a finished brand template
-- PPTX download from the Canvas export menu and a local `npm run export:deck` command, without an account
+- native slide tables, charts with an embedded workbook (bars, lines, pies, and stacked, area, doughnut and scatter
+  forms), pictures, video, speaker notes, review comments, transitions, timed advance, hidden slides and click steps
+  with entrance effects, plus filling a finished brand template
+- opening a PPTX: read as slide Markdown or as the layout model, checked, previewed, and its slides copied, moved,
+  hidden, annotated or removed while every part this code does not know stays as it was
+- PPTX download from the Canvas export menu and dashboards, `.pptx` import, a slide bar that edits the deck source,
+  and a local `npm run export:deck` command, without an account
 - one Word engine, owned by `grph-shared/src/document`, for export, import, tracked changes, comments and the page
   preview, with a DOCX download, a `.docx` import and a local `npm run export:document` command
 - Microsoft personal-account delegated OAuth and Graph DriveItem upload/read-back
@@ -314,17 +318,19 @@ while preserving the same hash-chain verification path.
 | Conversion | Word files: open, edit, check and save; Markdown both ways; page preview | `grph-shared/src/document/` | Implemented |
 | Conversion | The same document code as one browser module without imports | `grph-shared/src/document/portable/document.mjs` | Implemented; Agentic Sheets is the first consumer |
 | Review | Tracked changes in Markdown as plain `<ins>` and `<del>` elements | `grph-shared/src/markdown/trackedChanges.ts` | Implemented |
-| Conversion | Slide grammar, layout model, lint, preview, PPTX and template filling | `grph-shared/src/presentation/` | Implemented |
+| Conversion | Slide grammar, layout model, lint, preview, PPTX reading, writing, checking and template filling | `grph-shared/src/presentation/` | Implemented |
+| Conversion | Office packages and their XML, shared by slides and documents | `grph-shared/src/office/officeParts.ts`, `grph-shared/src/office/xmlTree.ts` | Implemented |
 | Conversion | The same slide code as one browser module without imports | `grph-shared/src/presentation/portable/presentation.mjs` | Implemented; Agentic Sheets is the first consumer |
 | Conversion | One deck file for both providers, with its header keys, media and findings | `mcp/export-deck.js` | Implemented |
 | Ledger | Hash chain, lock, append, identity lookup | `mcp/export-ledger.js` | Implemented |
 | CLI | Ledger verify/list commands | `scripts/fleet.js` | Implemented |
-| CLI | Local deck export and template filling, offline | `scripts/export-deck.mjs` | Implemented |
+| CLI | Decks from Markdown, back to Markdown, checked, cut down or filled, offline | `scripts/export-deck.mjs` | Implemented |
 | CLI | Word files from Markdown, back to Markdown, filled or settled, offline | `scripts/export-document.mjs` | Implemented |
 | Canvas | Word item in the export menu and on the Mission and project dashboards | `canvas/src/features/markdown-workspace/main/exports/exportDocx.ts` | Implemented |
-| Canvas | Word files open as Markdown | `canvas/src/features/markdown-workspace/workspaceImport/localImportDocx.ts` | Implemented |
+| Canvas | Word and PowerPoint files open as Markdown | `canvas/src/features/markdown-workspace/workspaceImport/localImportOffice.ts` | Implemented |
 | Canvas | Review bar for tracked changes in the Viewer | `canvas/src/features/markdown-workspace/main/viewer/WorkspaceReviewBar.tsx` | Implemented |
-| Canvas | PowerPoint item in the export menu | `canvas/src/features/markdown-workspace/main/exports/exportPptx.ts` | Implemented |
+| Canvas | PowerPoint item in the export menu and on the Mission and project dashboards | `canvas/src/features/markdown-workspace/main/exports/exportPptx.ts`, `canvas/src/components/DashboardCanvas/dashboardDeck.ts` | Implemented |
+| Canvas | Slide bar that edits the deck source in the Presentation view | `canvas/src/features/markdown/ui/PresentationSlideBar.tsx` | Implemented |
 | CLI | Single publication and bounded live verifier | `scripts/export-publish.mjs`, `scripts/verify-export-live.mjs` | Implemented; live blocked without credentials |
 | MCP registry | Tool metadata and stdio execution route | `mcp/local-tool-contract.js`, `mcp/server.js` | Implemented |
 | Canvas | Separate Rich Media deliverables + optional external MCP | `canvas/src/components/StoryboardWidgetCanvas/runtime/storyboardWidgetWorkflowRichMediaDeliverablesRun.ts` | Existing integration retained and hardened |
@@ -400,7 +406,7 @@ store and is outside this increment.
 **Status:** Accepted in 1.3.0.
 
 `grph-shared/src/presentation/` is the only owner of slide layout, lint, preview and
-PowerPoint writing. Agentic Sheets needs the same code offline, but a package dependency
+of reading and writing PowerPoint files. Agentic Sheets needs the same code offline, but a package dependency
 would be a cycle: this repository depends on Agentic Base, which embeds Agentic Sheets.
 The code is therefore also committed as one module without imports. A consumer pins it by
 revision and SHA-256 digest and never edits it. A test rebuilds the file and fails when it

@@ -2,7 +2,7 @@ import { escapeOfficeXml } from '../office/markdownOfficeModel.js'
 import { listBlocks, type DocumentBlock } from './documentBlocks.js'
 import { changeAttributes } from './documentContent.js'
 import { bodyOf, editPart, readPart, rolePart, storyParts, type WordDocument } from './documentPackage.js'
-import { attribute, descendants, elements, first, isElement, parseFragment, setAttribute, textOf, type XmlElement } from './xmlTree.js'
+import { attribute, descendants, elements, first, isElement, parseFragment, setAttribute, textOf, type XmlElement } from '../office/xmlTree.js'
 
 /** Which side of tracked changes to read: after accepting them, before them, or both. */
 export type TextView = 'final' | 'original' | 'all'

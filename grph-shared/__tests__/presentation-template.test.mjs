@@ -30,7 +30,7 @@ test('a mark that an editor split over several runs is still filled', () => {
     return files
   })
   const xml = slide(fillPresentationTemplate({ template: split, values: { Company: 'Northwind' } }), 1)
-  assert.equal(shownText(xml).slice(0, 3).join(''), 'To Northwind team')
+  assert.ok(shownText(xml).join('').startsWith('To Northwind team'))
   assert.match(xml, /<a:rPr lang="en-US" b="1"\/>/)
 })
 
@@ -48,7 +48,7 @@ test('named shapes and pictures are replaced in place', () => {
   const files = unpack(result.bytes), filled = files['ppt/slides/slide2.xml']
   assert.deepEqual(shownText(filled).slice(1, 3), ['first', 'second & last'])
   assert.match(filled, /descr="New &quot;photo&quot;"/)
-  assert.match(filled, /<a:blip r:embed="rIdFilled1"\/><a:srcRect l="37500" r="37500"\/>/, 'a wide picture is cropped, not stretched')
+  assert.match(filled, /<a:blip r:embed="rId\d+"\/><a:srcRect l="37500" r="37500"\/>/, 'a wide picture is cropped, not stretched')
   assert.deepEqual(files['ppt/media/filled-1.png'], png(800, 200))
   assert.ok(files['ppt/media/image1.png'], 'the old picture stays in case another slide uses it')
 })
@@ -60,6 +60,6 @@ test('mistakes and unsafe files are refused with a reason', () => {
   assert.throws(run({ pictures: [{ slide: 2, shape: 'Picture 3', bytes: strToU8('nope') }] }), /not a PNG, JPEG or GIF/)
   assert.throws(() => fillPresentationTemplate({ template: strToU8('hello') }), /not a \.pptx/)
   assert.throws(() => fillPresentationTemplate({ template: zipSync({ 'a.txt': strToU8('x') }) }), /not a presentation/)
-  assert.throws(() => fillPresentationTemplate({ template: template(files => ({ ...files, 'ppt/vbaProject.bin': strToU8('x') })) }), /macro-enabled/)
+  assert.throws(() => fillPresentationTemplate({ template: template(files => ({ ...files, 'ppt/vbaProject.bin': strToU8('x') })) }), /contains macros/)
   assert.throws(() => fillPresentationTemplate({ template: template(files => ({ ...files, '../evil.xml': strToU8('x') })) }), /unsafe path/)
 })

@@ -48,6 +48,15 @@ const EMPHASIS = /^(\*\*\*|\*\*|__|~~|==|\*|_)(?=\S)([\s\S]*?\S)\1(?![\p{L}\p{N}
 const EMPHASIS_STYLE: Record<string, InlineStyle> = {
   '***': { bold: true, italic: true }, '**': { bold: true }, __: { bold: true }, '~~': { strike: true }, '==': {}, '*': { italic: true }, _: { italic: true },
 }
+const ENTITY = /^&(?:(amp|lt|gt|quot|nbsp)|#(\d{1,7})|#x([\da-f]{1,6}));/i
+const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: '\u00a0' }
+/** Characters written as HTML codes, such as `&amp;` and `&#47;`. */
+export const decodeEntities = (value: string): string => value.replace(new RegExp(ENTITY.source.slice(1), 'gi'), (_, name?: string, decimal?: string, hex?: string) => {
+  const code = decimal ? Number.parseInt(decimal, 10) : Number.parseInt(hex ?? '', 16)
+  return name ? NAMED[name.toLowerCase()]! : code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '\ufffd'
+})
+/** Keep `&amp;` that is text from turning into `&` when Markdown is read again. */
+export const escapeEntities = (value: string): string => value.replace(new RegExp(`&(?=${ENTITY.source.slice(2)})`, 'gi'), '&amp;')
 const SAFE_HREF = /^(?:https?:\/\/|mailto:)[^\s<>"]+$/i
 const COLOUR_CODE = /^(?:(?:bg)?#[0-9a-f]{6}(?:\|(?:bg)?#[0-9a-f]{6})?):(?=\S)/i
 
@@ -111,6 +120,18 @@ export const parseInlineRuns = (text: string, options: { html?: 'strip' | 'keep'
     if (script) {
       nested(script[2]!, { script: script[1] === '~' ? 'sub' : 'super' })
       take(script[0].length)
+      continue
+    }
+    const entity = rest[0] === '&' ? ENTITY.exec(rest) : null
+    if (entity) {
+      append(runs, { text: decodeEntities(entity[0]), ...style })
+      take(entity[0].length)
+      continue
+    }
+    const raised = options.html === 'strip' ? /^<(sub|sup)>([^<>]*)<\/\1>/i.exec(rest) : null
+    if (raised) {
+      nested(raised[2]!, { script: raised[1]!.toLowerCase() === 'sub' ? 'sub' : 'super' })
+      take(raised[0].length)
       continue
     }
     const tag = options.html === 'strip' ? /^<\/?([a-z][\w-]*)(?:\s[^<>]*)?\/?>/i.exec(rest) : null

@@ -3,7 +3,8 @@ import React from 'react'
 type SlideFrameProps = {
   frameClassName: string
   slideStyle: React.CSSProperties
-  slideTransitionStyle: React.CSSProperties
+  /** Plays once when the frame appears, so give the frame a key per slide. */
+  transition?: string
   onDoubleClick?: (e: React.MouseEvent) => void
   children: React.ReactNode
 }
@@ -12,7 +13,7 @@ export function SlideFrame(props: SlideFrameProps) {
   const {
     frameClassName,
     slideStyle,
-    slideTransitionStyle,
+    transition,
     onDoubleClick,
     children,
   } = props
@@ -20,7 +21,8 @@ export function SlideFrame(props: SlideFrameProps) {
   return (
     <article
       className={frameClassName}
-      style={{ ...slideStyle, ...slideTransitionStyle }}
+      style={slideStyle}
+      data-agentic-slide-transition={transition || undefined}
       onDoubleClick={onDoubleClick}
     >
       {children}

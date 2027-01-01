@@ -1,8 +1,11 @@
 import { readMermaidDiagramDeclaration } from '../markdown/mermaidInput.js'
 
 export type SlideChartSeries = { name: string; type: 'bar' | 'line'; values: number[] }
+/** How the same figures are drawn: bars on top of each other, filled lines, a ring, or points on two number axes. */
+export type SlideChartStyle = { stacked?: 'sum' | 'percent'; area?: boolean; ring?: boolean; scatter?: boolean }
 export type SlideChart = {
   kind: 'xy' | 'pie'
+  style?: SlideChartStyle
   title: string
   horizontal: boolean
   xTitle: string
@@ -87,13 +90,33 @@ const readXy = (header: string, lines: readonly string[]): SlideChart | null => 
   return chart
 }
 
+const STYLE = /^\s*%%\s*chart\s*:\s*([a-z %]+?)\s*$/im
+/**
+ * Read `%% chart: stacked area`. It is a comment to Mermaid, so other viewers still draw the same figures as plain bars,
+ * lines or a pie. A style that does not fit the figures is ignored.
+ */
+const readStyle = (code: string, chart: SlideChart): SlideChart => {
+  const words = new Set((STYLE.exec(code)?.[1] ?? '').toLowerCase().split(/\s+/))
+  const style: SlideChartStyle = {}
+  if (chart.kind === 'pie') { if (words.has('doughnut') || words.has('ring')) style.ring = true }
+  else if (words.has('scatter')) { if (!chart.horizontal && chart.categories.every(category => category.trim() !== '' && Number.isFinite(Number(category)))) style.scatter = true }
+  else {
+    if (words.has('area') && !chart.horizontal) style.area = true
+    if (words.has('percent')) style.stacked = 'percent'
+    else if (words.has('stacked')) style.stacked = 'sum'
+    if (style.stacked && chart.series.length < 2) delete style.stacked
+  }
+  return Object.keys(style).length > 0 ? { ...chart, style } : chart
+}
+
 /** Read the bar, line and pie charts the on-screen viewer already draws. Anything unclear returns null and stays text. */
 export const parseSlideChart = (code: string): SlideChart | null => {
   const declaration = readMermaidDiagramDeclaration(code)
   if (!declaration || (declaration.kind !== 'pie' && declaration.kind !== 'xychart')) return null
   const lines = code.split('\n').slice(declaration.lineIndex + 1).map(line => line.trim()).filter(line => line && !line.startsWith('%%'))
   const header = declaration.line.replace(/\s+/g, ' ')
-  return declaration.kind === 'pie' ? readPie(header, lines) : readXy(header, lines)
+  const chart = declaration.kind === 'pie' ? readPie(header, lines) : readXy(header, lines)
+  return chart && readStyle(code, chart)
 }
 
 /** A text alternative that carries the figures, for readers who cannot see the chart. */
@@ -101,6 +124,20 @@ export const describeSlideChart = (chart: SlideChart): string => {
   const total = chart.kind === 'pie' ? chart.series[0]!.values.reduce((sum, value) => sum + value, 0) : 0
   const series = chart.series.map(item => `${item.name}: ${item.values.map((value, index) =>
     `${chart.categories[index]} ${value}${total ? ` (${Math.round(value / total * 100)}%)` : ''}`).join(', ')}`)
-  const kind = chart.kind === 'pie' ? 'Pie chart' : chart.series.every(item => item.type === 'line') ? 'Line chart' : chart.series.some(item => item.type === 'line') ? 'Bar and line chart' : 'Bar chart'
+  const { style = {} } = chart
+  const kind = style.ring ? 'Doughnut chart' : style.scatter ? 'Scatter chart' : style.area ? `${style.stacked ? 'Stacked area' : 'Area'} chart` : style.stacked && chart.series.every(item => item.type === 'bar') ? `${style.stacked === 'percent' ? '100% stacked' : 'Stacked'} bar chart`
+    : chart.kind === 'pie' ? 'Pie chart' : chart.series.every(item => item.type === 'line') ? 'Line chart' : chart.series.some(item => item.type === 'line') ? 'Bar and line chart' : 'Bar chart'
   return `${kind}${chart.title ? `: ${chart.title}` : ''}. ${series.join('. ')}`.slice(0, 1_000)
+}
+
+const quote = (value: string): string => `"${value.replace(/"/g, "'").replace(/[\r\n]+/g, ' ').trim()}"`
+/** Write a chart back as the fence `parseSlideChart` reads. */
+export const slideChartFence = (chart: SlideChart): string => {
+  const { style = {} } = chart, words = [style.stacked === 'percent' ? 'percent' : style.stacked ? 'stacked' : '', style.area ? 'area' : '', style.ring ? 'doughnut' : '', style.scatter ? 'scatter' : ''].filter(Boolean)
+  const note = words.length > 0 ? [`%% chart: ${words.join(' ')}`] : []
+  if (chart.kind === 'pie') return ['```mermaid', `pie${chart.title ? ` title ${chart.title.replace(/[\r\n]+/g, ' ')}` : ''}`, ...note, ...chart.categories.map((category, at) => `  ${quote(category)} : ${Math.max(0, chart.series[0]?.values[at] ?? 0)}`), '```'].join('\n')
+  const range = chart.yMin !== null && chart.yMax !== null ? ` ${chart.yMin} --> ${chart.yMax}` : ''
+  return ['```mermaid', `xychart-beta${chart.horizontal ? ' horizontal' : ''}`, ...note, ...(chart.title ? [`  title ${quote(chart.title)}`] : []),
+    `  x-axis${chart.xTitle ? ` ${quote(chart.xTitle)}` : ''} [${chart.categories.map(quote).join(', ')}]`, ...(chart.yTitle || range ? [`  y-axis${chart.yTitle ? ` ${quote(chart.yTitle)}` : ''}${range}`] : []),
+    ...chart.series.map(series => `  ${series.type} ${quote(series.name)} [${series.values.join(', ')}]`), '```'].join('\n')
 }

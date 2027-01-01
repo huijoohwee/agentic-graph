@@ -126,6 +126,9 @@ function MarkdownListRow(props: {
     return first.tokens as Token[]
   })()
   const useHtmlInlineRow = !!ownParagraph
+  // An item that is one click step waits with its marker, and keeps its place so the rest does not move.
+  const wholeStep = fragmentsEnabled ? /^<v-click\b[^>]*\bat="(\d+)"[^>]*>(?:(?!<\/v-click>)[\s\S])*<\/v-click>$/i.exec((ownParagraph ?? []).map(token => String(token.raw ?? '')).join('').trim())?.[1] : undefined
+  const waiting = wholeStep !== undefined && Number(wholeStep) > (fragmentStep || 0)
   const ownEditRange = (() => {
     if (!editRange || nestedLists.length === 0) return editRange
     const source = opts.markdownSourceLines || []
@@ -170,7 +173,8 @@ function MarkdownListRow(props: {
       data-kg-list-item-index={itemIndex}
       data-kg-list-item-start-line={resolvedRowRange.startLine}
       data-kg-list-item-end-line={resolvedRowRange.endLine}
-      className={rowClassName}
+      className={waiting ? `${rowClassName} invisible` : rowClassName}
+      data-kg-step-waiting={waiting || undefined}
       onDragOver={rowCanReorder ? rowDnd.handleDragOver : undefined}
       onDragLeave={rowCanReorder ? rowDnd.handleDragLeave : undefined}
       onDrop={rowCanReorder ? rowDnd.handleDrop : undefined}
@@ -223,6 +227,7 @@ function MarkdownListRow(props: {
               markdownCardPreviewMode: opts.markdownCardPreviewMode,
               markdownViewerMediaMode: opts.markdownViewerMediaMode,
               markdownVariablePreviewByKey: opts.markdownVariablePreviewByKey,
+              fragmentOptions: { enabled: fragmentsEnabled, currentStep: fragmentStep, classNames: fragmentClassNames, tags: fragmentTags },
             })}
           </span>
         ) : (

@@ -1,17 +1,24 @@
-import type { SlideTransition } from './slideSettings.js'
+import type { SlideStepEffect, SlideTransition } from './slideSettings.js'
 
 const TRANSITIONS: Record<SlideTransition, string> = {
   none: '', fade: '<p:fade/>', zoom: '<p:zoom dir="in"/>',
+  wipe: '<p:wipe dir="l"/>', cover: '<p:cover dir="l"/>', split: '<p:split orient="vert" dir="out"/>',
   'slide-left': '<p:push dir="l"/>', 'slide-right': '<p:push dir="r"/>', 'slide-up': '<p:push dir="u"/>', 'slide-down': '<p:push dir="d"/>',
 }
 
-export const transitionXml = (name: SlideTransition): string => TRANSITIONS[name] ? `<p:transition spd="fast">${TRANSITIONS[name]}</p:transition>` : ''
+/** The transition into a slide, and the seconds after which it moves on by itself. */
+export const transitionXml = (name: SlideTransition, advance = 0): string => TRANSITIONS[name] || advance
+  ? `<p:transition spd="fast"${advance ? ` advTm="${Math.round(advance * 1_000)}"` : ''}>${TRANSITIONS[name]}</p:transition>` : ''
 
 /** Something a click reveals: a whole shape, or one paragraph of a text shape. */
-export type StepTarget = { step: number; shapeId: number; paragraph?: number; chart?: boolean; picture?: boolean }
+export type StepTarget = { step: number; shapeId: number; paragraph?: number; chart?: boolean; picture?: boolean; effect?: SlideStepEffect }
 export type VideoTarget = { shapeId: number; autoplay: boolean; loop: boolean; muted: boolean }
 
-/** Reveal targets on click, in step order, with a plain appear effect: the same behaviour as the on-screen viewer. */
+/** PowerPoint's own number and variant for each entrance, so its animation pane names them correctly. */
+export const STEP_PRESETS: Record<SlideStepEffect, readonly [id: number, subtype: number]> = { appear: [1, 0], fade: [10, 0], 'fly-in': [2, 4], wipe: [22, 8], zoom: [23, 16] }
+const EFFECT_MILLISECONDS = 500
+
+/** Reveal targets on click, in step order, with the effects the on-screen viewer plays. */
 export const timingXml = (steps: readonly StepTarget[], videos: readonly VideoTarget[]): string => {
   if (steps.length === 0 && videos.length === 0) return ''
   let id = 2
@@ -20,8 +27,23 @@ export const timingXml = (steps: readonly StepTarget[], videos: readonly VideoTa
   const targetXml = (target: StepTarget): string => target.paragraph === undefined
     ? `<p:spTgt spid="${target.shapeId}"/>`
     : `<p:spTgt spid="${target.shapeId}"><p:txEl><p:pRg st="${target.paragraph}" end="${target.paragraph}"/></p:txEl></p:spTgt>`
+  /** What moves while the target enters; `appear` only becomes visible. */
+  const motion = (target: StepTarget): string => {
+    const behaviour = (attributes = '', names = ''): string => `<p:cBhvr${attributes}><p:cTn id="${next()}" dur="${EFFECT_MILLISECONDS}" fill="hold"/><p:tgtEl>${targetXml(target)}</p:tgtEl>${names}</p:cBhvr>`
+    const filter = (name: string): string => `<p:animEffect transition="in" filter="${name}">${behaviour()}</p:animEffect>`
+    const change = (name: string, from: string, to: string): string => `<p:anim calcmode="lin" valueType="num">${behaviour(' additive="base"', `<p:attrNameLst><p:attrName>${name}</p:attrName></p:attrNameLst>`)}<p:tavLst><p:tav tm="0"><p:val>${from}</p:val></p:tav><p:tav tm="100000"><p:val>${to}</p:val></p:tav></p:tavLst></p:anim>`
+    const word = (value: string): string => `<p:strVal val="${value}"/>`
+    switch (target.effect) {
+      case 'fade': return filter('fade')
+      case 'wipe': return filter('wipe(left)')
+      case 'fly-in': return change('ppt_x', word('#ppt_x'), word('#ppt_x')) + change('ppt_y', word('1+#ppt_h/2'), word('#ppt_y'))
+      case 'zoom': return change('ppt_w', '<p:fltVal val="0"/>', word('#ppt_w')) + change('ppt_h', '<p:fltVal val="0"/>', word('#ppt_h'))
+      default: return ''
+    }
+  }
+  const presetXml = (target: StepTarget): string => { const [preset, subtype] = STEP_PRESETS[target.effect ?? 'appear']; return `presetID="${preset}" presetClass="entr" presetSubtype="${subtype}"` }
   const reveal = (target: StepTarget, first: boolean): string =>
-    `<p:par><p:cTn id="${next()}" presetID="1" presetClass="entr" presetSubtype="0" fill="hold"${target.picture ? '' : ' grpId="0"'} nodeType="${first ? 'clickEffect' : 'withEffect'}">${start('0')}<p:childTnLst><p:set><p:cBhvr><p:cTn id="${next()}" dur="1" fill="hold">${start('0')}</p:cTn><p:tgtEl>${targetXml(target)}</p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set></p:childTnLst></p:cTn></p:par>`
+    `<p:par><p:cTn id="${next()}" ${presetXml(target)} fill="hold"${target.picture ? '' : ' grpId="0"'} nodeType="${first ? 'clickEffect' : 'withEffect'}">${start('0')}<p:childTnLst><p:set><p:cBhvr><p:cTn id="${next()}" dur="1" fill="hold">${start('0')}</p:cTn><p:tgtEl>${targetXml(target)}</p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set>${motion(target)}</p:childTnLst></p:cTn></p:par>`
   const group = (startXml: string, content: () => string): string =>
     `<p:par><p:cTn id="${next()}" fill="hold">${startXml}<p:childTnLst><p:par><p:cTn id="${next()}" fill="hold">${start('0')}<p:childTnLst>${content()}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>`
   const autoplay = videos.filter(video => video.autoplay)

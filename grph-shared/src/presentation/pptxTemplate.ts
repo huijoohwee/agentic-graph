@@ -1,7 +1,7 @@
-import { strFromU8, strToU8 } from 'fflate'
-
 import { escapeOfficeXml, MARKDOWN_PRESENTATION_MIME_TYPE } from '../office/markdownOfficeModel.js'
-import { OFFICE_REL, openOfficeArchive, zipOfficePackage } from '../office/officePackage.js'
+import { addPart, editPart, failOffice, freePartName, readPart, relate, relatedPart } from '../office/officeParts.js'
+import { attribute, descendants, elements, first, parseFragment, removeNamed, serializeNode, setAttribute, textOf, type XmlElement, type XmlNode } from '../office/xmlTree.js'
+import { openPresentation, savePresentation, slideParts } from './pptxFile.js'
 import { inspectAsset } from './slideAssets.js'
 
 export type TemplateShapeText = { slide: number; shape: string; text: string }
@@ -26,117 +26,81 @@ export type FilledPresentationTemplate = {
 }
 
 const MARK = /\{\{\s*([^{}]+?)\s*\}\}/g
-const fail = (message: string): never => { throw new Error(`Presentation template: ${message}`) }
-const unescapeXml = (value: string): string => value.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(x?)([0-9a-f]+);/gi, (_, hex: string, code: string) => String.fromCodePoint(parseInt(code, hex ? 16 : 10))).replace(/&amp;/g, '&')
-
-const openArchive = (bytes: Uint8Array): Record<string, Uint8Array> => {
-  const files = openOfficeArchive(bytes, 'Presentation template', '.pptx or .potx')
-  if (!files['[Content_Types].xml'] || !files['ppt/presentation.xml']) fail('the file is not a presentation.')
-  return files
-}
-
-/** Slide parts in the order they are shown, which is not always their file-name order. */
-const slidePaths = (files: Record<string, Uint8Array>): string[] => {
-  const rels = new Map([...strFromU8(files['ppt/_rels/presentation.xml.rels'] ?? new Uint8Array()).matchAll(/<Relationship\b[^>]*>/g)].map(([tag]) =>
-    [/\bId="([^"]+)"/.exec(tag)?.[1] ?? '', /\bTarget="([^"]+)"/.exec(tag)?.[1] ?? '']))
-  return [...strFromU8(files['ppt/presentation.xml']!).matchAll(/<p:sldId\b[^>]*\br:id="([^"]+)"/g)].map(([, id]) => {
-    const target = rels.get(id!) ?? ''
-    const path = target.startsWith('/') ? target.slice(1) : `ppt/${target}`
-    return files[path] ? path : fail(`slide "${id}" has no part.`)
-  })
-}
-
-const lineBreaks = (value: string, run: string, properties: string): string =>
-  value.split('\n').map(line => `<a:t>${escapeOfficeXml(line)}</a:t>`).join(`</a:r><a:br>${properties}</a:br>${run}${properties}`)
+const fail = (message: string): never => failOffice({ label: 'Presentation template' }, message)
+const copyOf = (node: XmlElement | undefined): XmlNode[] => node ? [parseFragment(serializeNode(node))[0]!] : []
+/** A run per line, with the line breaks PowerPoint uses between them. */
+const runsOf = (text: string, properties: XmlElement | undefined, name = 'a:r', attributes: Array<[string, string]> = []): XmlElement[] => text.split('\n').flatMap((line, index) => [
+  ...(index > 0 ? [{ kind: 'element' as const, name: 'a:br', attributes: [], children: copyOf(properties) }] : []),
+  { kind: 'element' as const, name, attributes, children: [...copyOf(properties), ...parseFragment(`<a:t>${escapeOfficeXml(line)}</a:t>`)] },
+])
 
 /** Replace marks inside one paragraph, even when an editor has split a mark over several runs. */
-const fillParagraph = (paragraph: string, values: Record<string, string>, onPlace: (name: string) => void, onMiss: (name: string) => void): string => {
-  const runs = [...paragraph.matchAll(/(<a:(?:r|fld)\b[^>]*>)((?:<a:rPr\b(?:[^>]*\/>|[\s\S]*?<\/a:rPr>))?)([\s\S]*?)<a:t(?:\s[^>]*)?>([^<]*)<\/a:t>/g)]
-    .map(match => ({ at: match.index + match[0].lastIndexOf('<a:t'), end: match.index + match[0].length, open: match[1]!, properties: match[2]!, text: unescapeXml(match[4]!) }))
-  const joined = runs.map(run => run.text).join('')
-  if (!joined.includes('{{')) return paragraph
-  const pieces: string[] = runs.map(run => run.text)
-  const starts = runs.map((_, index) => pieces.slice(0, index).reduce((sum, piece) => sum + piece.length, 0))
+const fillParagraph = (paragraph: XmlElement, values: Record<string, string>, onPlace: (name: string) => void, onMiss: (name: string) => void): boolean => {
+  const runs = elements(paragraph).filter(run => (run.name === 'a:r' || run.name === 'a:fld') && first(run, 'a:t')), pieces = runs.map(run => textOf(first(run, 'a:t'))), original = [...pieces], joined = pieces.join('')
+  const starts = pieces.map((_, index) => original.slice(0, index).reduce((sum, piece) => sum + piece.length, 0))
   for (const match of [...joined.matchAll(MARK)].reverse()) {
     const name = match[1]!
-    if (!Object.prototype.hasOwnProperty.call(values, name)) { onMiss(name); continue }
+    if (!Object.hasOwn(values, name)) { onMiss(name); continue }
     onPlace(name)
     const from = match.index, to = from + match[0].length
     for (let index = runs.length - 1; index >= 0; index -= 1) {
-      const start = starts[index]!, length = runs[index]!.text.length
+      const start = starts[index]!, length = original[index]!.length
       if (start + length <= from || start >= to) continue
-      const cutFrom = Math.max(0, from - start), cutTo = Math.min(length, to - start)
-      pieces[index] = pieces[index]!.slice(0, cutFrom) + (start <= from ? values[name]! : '') + pieces[index]!.slice(cutTo)
+      pieces[index] = pieces[index]!.slice(0, Math.max(0, from - start)) + (start <= from ? values[name]! : '') + pieces[index]!.slice(Math.min(length, to - start))
     }
   }
-  let result = paragraph
-  for (let index = runs.length - 1; index >= 0; index -= 1) {
-    const run = runs[index]!
-    if (pieces[index] !== run.text) result = result.slice(0, run.at) + lineBreaks(pieces[index]!, run.open, run.properties) + result.slice(run.end)
-  }
-  return result
+  if (pieces.every((piece, index) => piece === original[index])) return false
+  paragraph.children = paragraph.children.flatMap((node): XmlNode[] => {
+    const index = runs.indexOf(node as XmlElement)
+    return index < 0 || pieces[index] === original[index] ? [node] : runsOf(pieces[index]!, first(runs[index], 'a:rPr'), runs[index]!.name, runs[index]!.attributes)
+  })
+  return true
 }
 
-const findShape = (xml: string, tag: 'sp' | 'pic', name: string): { start: number; end: number; xml: string } | null => {
-  for (const match of xml.matchAll(new RegExp(`<p:${tag}>[\\s\\S]*?</p:${tag}>`, 'g')))
-    if (unescapeXml(/<p:cNvPr\b[^>]*\bname="([^"]*)"/.exec(match[0])?.[1] ?? '') === name) return { start: match.index, end: match.index + match[0].length, xml: match[0] }
-  return null
-}
+const findShape = (root: XmlElement, tag: 'p:sp' | 'p:pic', name: string): XmlElement | undefined =>
+  descendants(root, tag).find(shape => attribute(first(elements(shape)[0], 'p:cNvPr'), 'name') === name)
 
-const setShapeText = (shape: string, text: string): string => shape.replace(/(<p:txBody>[\s\S]*?(?:<a:lstStyle\/>|<\/a:lstStyle>))([\s\S]*?)(<\/p:txBody>)/, (_, head: string, body: string, tail: string) => {
-  const first = /<a:p>[\s\S]*?<\/a:p>|<a:p\/>/.exec(body)?.[0] ?? ''
-  const paragraph = /<a:pPr\b(?:[^>]*\/>|[\s\S]*?<\/a:pPr>)/.exec(first)?.[0] ?? ''
-  const properties = /<a:rPr\b(?:[^>]*\/>|[\s\S]*?<\/a:rPr>)/.exec(first)?.[0] ?? (/<a:endParaRPr\b(?:[^>]*\/>|[\s\S]*?<\/a:endParaRPr>)/.exec(first)?.[0] ?? '').replace(/a:endParaRPr/g, 'a:rPr')
-  return head + text.split('\n').map(line => `<a:p>${paragraph}${line ? `<a:r>${properties}<a:t>${escapeOfficeXml(line)}</a:t></a:r>` : ''}</a:p>`).join('') + tail
-})
+const setShapeText = (body: XmlElement, text: string): void => {
+  const paragraph = first(body, 'a:p'), run = descendants(paragraph, 'a:rPr')[0], end = first(paragraph, 'a:endParaRPr'), properties = run ?? (end && { ...end, name: 'a:rPr' }), layout = first(paragraph, 'a:pPr')
+  removeNamed(body, 'a:p')
+  for (const line of text.split('\n')) body.children.push({ kind: 'element', name: 'a:p', attributes: [], children: [...copyOf(layout), ...(line ? runsOf(line, properties) : [])] })
+}
 
 /**
  * Fill a finished template: only the named marks, shapes and pictures change, and every other part keeps its bytes.
  * Macro-enabled files are refused, because filling one would pass its code on.
  */
 export const fillPresentationTemplate = (input: FillPresentationTemplateInput): FilledPresentationTemplate => {
-  const files = openArchive(input.template)
-  const types = strFromU8(files['[Content_Types].xml']!)
-  if (/macroEnabled|vbaProject/i.test(types) || Object.keys(files).some(path => /vbaProject\.bin$/i.test(path))) fail('macro-enabled files are not accepted.')
-  let contentTypes = types.replace('presentationml.template.main+xml', 'presentationml.presentation.main+xml')
+  const file = openPresentation(input.template), slides = slideParts(file)
   const values = Object.fromEntries(Object.entries(input.values ?? {}).map(([name, value]) => [name, String(value)]))
-  const placed: Record<string, number> = Object.fromEntries(Object.keys(values).map(name => [name, 0]))
-  const slides = slidePaths(files), unfilled: Array<{ slide: number; name: string }> = []
+  const placed: Record<string, number> = Object.fromEntries(Object.keys(values).map(name => [name, 0])), unfilled: Array<{ slide: number; name: string }> = []
   const slideAt = (slide: number): string => slides[slide - 1] ?? fail(`slide ${slide} does not exist; the template has ${slides.length}.`)
 
   for (const { slide, shape, text } of input.shapes ?? []) {
-    const path = slideAt(slide), xml = strFromU8(files[path]!), found = findShape(xml, 'sp', shape)
-    if (!found) return fail(`slide ${slide} has no text shape named "${shape}".`)
-    if (!found.xml.includes('<p:txBody>')) return fail(`shape "${shape}" on slide ${slide} holds no text.`)
-    files[path] = strToU8(xml.slice(0, found.start) + setShapeText(found.xml, text) + xml.slice(found.end))
+    const found = findShape(readPart(file, slideAt(slide))!, 'p:sp', shape) ?? fail(`slide ${slide} has no text shape named "${shape}".`)
+    const body = first(found, 'p:txBody') ?? fail(`shape "${shape}" on slide ${slide} holds no text.`)
+    editPart(file, slideAt(slide))
+    setShapeText(body, text)
   }
-  ;(input.pictures ?? []).forEach(({ slide, shape, bytes, alt }, index) => {
+  for (const { slide, shape, bytes, alt } of input.pictures ?? []) {
     const asset = inspectAsset(bytes)
     if (asset?.kind !== 'image') return fail(`the picture for "${shape}" is not a PNG, JPEG or GIF.`)
-    const path = slideAt(slide), xml = strFromU8(files[path]!), found = findShape(xml, 'pic', shape)
-    if (!found) return fail(`slide ${slide} has no picture named "${shape}".`)
-    const name = `filled-${index + 1}.${asset.extension}`, relsPath = path.replace(/([^/]+)$/, '_rels/$1.rels')
-    const rels = strFromU8(files[relsPath] ?? fail(`slide ${slide} has no relationships.`)), id = `rIdFilled${index + 1}`
-    files[relsPath] = strToU8(rels.replace('</Relationships>', `<Relationship Id="${id}" Type="${OFFICE_REL}/image" Target="../media/${name}"/></Relationships>`))
-    files[`ppt/media/${name}`] = bytes
-    if (!new RegExp(`<Default\\b[^>]*Extension="${asset.extension}"`, 'i').test(contentTypes)) contentTypes = contentTypes.replace(/(<Types\b[^>]*>)/, `$1<Default Extension="${asset.extension}" ContentType="${asset.mimeType}"/>`)
-    const [, width = '1', height = '1'] = /<a:ext cx="(\d+)" cy="(\d+)"/.exec(found.xml) ?? [], frame = Number(width) / Number(height), natural = asset.width / asset.height
+    const path = slideAt(slide), found = findShape(readPart(file, path)!, 'p:pic', shape) ?? fail(`slide ${slide} has no picture named "${shape}".`), fill = first(found, 'p:blipFill')!
+    const id = relate(file, path, 'image', addPart(file, freePartName(file, 'ppt/media/filled-', asset.extension), bytes)), size = descendants(first(found, 'p:spPr'), 'a:ext')[0]
+    const frame = Number(attribute(size, 'cx') ?? 1) / Number(attribute(size, 'cy') ?? 1), natural = asset.width / asset.height
     const crop = Math.round(50_000 * (1 - (natural > frame ? frame / natural : natural / frame)))
     const source = crop > 0 ? `<a:srcRect ${natural > frame ? `l="${crop}" r="${crop}"` : `t="${crop}" b="${crop}"`}/>` : ''
-    let picture = found.xml.replace(/<p:blipFill\b([^>]*)>[\s\S]*?<\/p:blipFill>/, `<p:blipFill$1><a:blip r:embed="${id}"/>${source}<a:stretch><a:fillRect/></a:stretch></p:blipFill>`)
-    if (alt !== undefined) picture = picture.replace(/<p:cNvPr\b[^>]*?(\/?)>/, tag => tag.replace(/\sdescr="[^"]*"/, '').replace(/\/?>$/, end => ` descr="${escapeOfficeXml(alt)}"${end}`))
-    files[path] = strToU8(xml.slice(0, found.start) + picture + xml.slice(found.end))
-  })
+    editPart(file, path)
+    fill.children = parseFragment(`<a:blip r:embed="${id}"/>${source}<a:stretch><a:fillRect/></a:stretch>`)
+    if (alt !== undefined) setAttribute(first(elements(found)[0], 'p:cNvPr')!, 'descr', alt)
+  }
   slides.forEach((path, index) => {
-    const notes = [...strFromU8(files[path.replace(/([^/]+)$/, '_rels/$1.rels')] ?? new Uint8Array()).matchAll(/Target="\.\.\/(notesSlides\/[^"]+)"/g)].map(match => `ppt/${match[1]}`)
-    for (const part of [path, ...notes].filter(name => files[name])) {
-      const xml = strFromU8(files[part]!)
-      const filled = xml.replace(/<a:p>[\s\S]*?<\/a:p>/g, paragraph => fillParagraph(paragraph, values, name => { placed[name]! += 1 }, name => {
+    for (const part of [path, relatedPart(file, path, 'notesSlide')]) for (const paragraph of part ? descendants(readPart(file, part), 'a:p') : []) {
+      const filled = fillParagraph(paragraph, values, name => { placed[name]! += 1 }, name => {
         if (!unfilled.some(item => item.slide === index + 1 && item.name === name)) unfilled.push({ slide: index + 1, name })
-      }))
-      if (filled !== xml) files[part] = strToU8(filled)
+      })
+      if (filled) editPart(file, part!)
     }
   })
-  files['[Content_Types].xml'] = strToU8(contentTypes)
-  return { bytes: zipOfficePackage(files), mimeType: MARKDOWN_PRESENTATION_MIME_TYPE, slideCount: slides.length, placed, unfilled }
+  return { bytes: savePresentation(file), mimeType: MARKDOWN_PRESENTATION_MIME_TYPE, slideCount: slides.length, placed, unfilled }
 }

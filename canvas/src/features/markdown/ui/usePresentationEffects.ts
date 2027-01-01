@@ -2,10 +2,7 @@ import React from 'react'
 import { lsBool, lsSetBool } from '@/lib/persistence'
 import { LS_KEYS } from '@/lib/config'
 import { isEditableTarget } from '@/lib/canvas/arrangeShortcuts'
-import { resolveSlideTransition } from 'grph-shared/presentation/slideSettings'
-
-const prefersReducedMotion = (): boolean =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+import { resolveSlideAdvance, resolveSlideTransition } from 'grph-shared/presentation/slideSettings'
 
 type UsePresentationEffectsProps = {
   slides: Array<{ meta?: Record<string, unknown> }>
@@ -14,6 +11,8 @@ type UsePresentationEffectsProps = {
   onRegisterFullscreenHandler?: (fn: (() => void) | null) => void
   setShowSlidesSidebar: (show: boolean) => void
   showSlidesSidebar: boolean
+  /** Called when a presented slide has been up for the time its settings give it. */
+  onAdvance?: () => void
 }
 
 export function usePresentationEffects(props: UsePresentationEffectsProps) {
@@ -24,13 +23,13 @@ export function usePresentationEffects(props: UsePresentationEffectsProps) {
     onRegisterFullscreenHandler,
     setShowSlidesSidebar,
     showSlidesSidebar,
+    onAdvance,
   } = props
 
   const [isSlidesFullscreenOpen, setIsSlidesFullscreenOpen] = React.useState(false)
   const [showSpeakerNotes, setShowSpeakerNotes] = React.useState<boolean>(() =>
     lsBool(LS_KEYS.previewSlidesShowNotes, false),
   )
-  const [slideTransitionPhase, setSlideTransitionPhase] = React.useState<'from' | 'to'>('to')
   const [isSidebarHovered, setIsSidebarHovered] = React.useState(false)
 
   const sidebarHoverTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -62,7 +61,7 @@ export function usePresentationEffects(props: UsePresentationEffectsProps) {
     if (!currentSlide) return ''
     const slideMeta = (currentSlide.meta || {}) as Record<string, unknown>
     const headMetaRecord = headMeta as Record<string, unknown>
-    return prefersReducedMotion() ? 'none' : resolveSlideTransition(slideMeta.transition || headMetaRecord.transition)
+    return resolveSlideTransition(slideMeta.transition || headMetaRecord.transition)
   }, [activeSlideId, headMeta, slides])
 
   React.useEffect(() => {
@@ -71,27 +70,14 @@ export function usePresentationEffects(props: UsePresentationEffectsProps) {
     }
   }, [isSlidesFullscreenOpen, setShowSlidesSidebar])
 
+  const advanceSeconds = isSlidesFullscreenOpen ? resolveSlideAdvance(slides[activeSlideId]?.meta?.advance || headMeta.advance) : 0
+  const advanceRef = React.useRef(onAdvance)
+  advanceRef.current = onAdvance
   React.useEffect(() => {
-    if (!isSlidesFullscreenOpen) return
-    if (!activeTransitionKey || activeTransitionKey === 'none') {
-      setSlideTransitionPhase('to')
-      return
-    }
-    setSlideTransitionPhase('from')
-    if (typeof window === 'undefined') {
-      setSlideTransitionPhase('to')
-      return
-    }
-    let frame = 0
-    frame = window.requestAnimationFrame(() => {
-      setSlideTransitionPhase('to')
-    })
-    return () => {
-      if (frame) {
-        window.cancelAnimationFrame(frame)
-      }
-    }
-  }, [activeSlideId, activeTransitionKey, isSlidesFullscreenOpen])
+    if (!advanceSeconds) return
+    const timer = window.setTimeout(() => advanceRef.current?.(), advanceSeconds * 1000)
+    return () => window.clearTimeout(timer)
+  }, [activeSlideId, advanceSeconds])
 
   React.useEffect(() => {
     if (!onRegisterFullscreenHandler) return
@@ -164,7 +150,6 @@ export function usePresentationEffects(props: UsePresentationEffectsProps) {
     setIsSlidesFullscreenOpen,
     showSpeakerNotes,
     setShowSpeakerNotes,
-    slideTransitionPhase,
     isSidebarHovered,
     handleSidebarMouseEnter,
     handleSidebarMouseLeave,

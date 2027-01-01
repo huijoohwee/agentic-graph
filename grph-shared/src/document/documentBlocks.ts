@@ -4,7 +4,7 @@ import { OFFICE_THEME_COLORS } from '../office/officeTheme.js'
 import { bookmarkName, changeAttributes, fieldXml, hexColor, paragraphXml, pictureXml, runsXml, startList, styleId, twips, type DocumentContent, type ParagraphFormat, type WriteContext } from './documentContent.js'
 import { baseSettingsXml, TABLE_EDGES } from './documentDefaults.js'
 import { addPart, bodyOf, editBody, editPart, ensureRolePart, failDocument, freePartName, hasPart, readPart, relate, relationshipsOf, rolePart, type WordDocument } from './documentPackage.js'
-import { attribute, descendants, elements, first, isElement, parseFragment, putOrdered, removeNamed, setAttribute, type XmlElement } from './xmlTree.js'
+import { attribute, descendants, elements, first, isElement, parseFragment, putOrdered, removeNamed, setAttribute, type XmlElement } from '../office/xmlTree.js'
 
 /** One paragraph, table or other block of the body, in reading order. */
 export type DocumentBlock = { kind: 'paragraph' | 'table' | 'other'; element: XmlElement }

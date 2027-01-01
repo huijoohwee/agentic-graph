@@ -1,6 +1,6 @@
 import { inspectAsset } from '../presentation/slideAssets.js'
 import { addPart, editPart, failDocument, freePartName, readPart, relate, relationshipsOf, storyParts, type WordDocument } from './documentPackage.js'
-import { attribute, descendants, setAttribute } from './xmlTree.js'
+import { attribute, descendants, setAttribute } from '../office/xmlTree.js'
 
 export type DocumentPicture = { part: string; /** Path of the picture inside the file. */ path: string; alt: string; bytes: Uint8Array }
 

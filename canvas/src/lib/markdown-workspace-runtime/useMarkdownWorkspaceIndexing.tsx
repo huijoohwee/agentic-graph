@@ -14,7 +14,7 @@ import {
 import { ensureWorkspaceFolderTreeIfMissing } from '@/features/workspace-fs/ensureFolderTreeIfMissing'
 import { getWorkspaceSeedFiles } from '@/features/workspace-fs/workspaceFs'
 import { SUPPLY_CHAIN_OVERVIEW_WORKSPACE_PATH } from '@/features/supply-chain/supplyChainOverviewSource'
-import { sanitizeImportedMarkdownText } from '@/lib/markdown/sanitizeImportedMarkdown'
+import { isImportedWebpageMarkdown, sanitizeImportedMarkdownText } from '@/lib/markdown/sanitizeImportedMarkdown'
 import {
   hydrateWorkspaceFileFromPendingLocalImport,
   isPendingLocalImportStubText,
@@ -208,8 +208,7 @@ export function useMarkdownWorkspaceIndexing(args: MarkdownWorkspaceIndexingArgs
 
           const rawNext = String(text)
           const sanitized = (() => {
-            if (!rawNext) return null
-            if (!rawNext.includes('kgWebpageUrl') && !rawNext.includes('data:image/')) return null
+            if (!isImportedWebpageMarkdown(rawNext)) return null
             const res = sanitizeImportedMarkdownText(rawNext)
             return res.changed ? res.text : null
           })()

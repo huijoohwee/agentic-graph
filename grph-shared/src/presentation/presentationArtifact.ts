@@ -5,7 +5,7 @@ import { contentTypesXml, RelationshipList, XML_HEADER, zipOfficePackage, type P
 import { officeThemeXml } from '../office/officeTheme.js'
 import { buildChartWorkbook, buildChartXml } from './pptxChart.js'
 import {
-  buildPresentationLayoutXml, buildPresentationNotesXml, PRESENTATION_LAYOUTS, PRESENTATION_NS, presentationLayoutNumber, presentationMasterXml, presentationNotesMasterXml,
+  buildPresentationLayoutXml, buildPresentationNotesXml, emu, PRESENTATION_LAYOUTS, PRESENTATION_NS, presentationLayoutNumber, presentationMasterXml, presentationNotesMasterXml,
 } from './pptxLayouts.js'
 import { buildPresentationSlideXml, type SlidePackageContext } from './pptxSlide.js'
 import { ASSET_LIMITS, extractInlineAssets, inspectAsset, type InspectedAsset, type SlideAssets } from './slideAssets.js'
@@ -29,6 +29,8 @@ export type PresentationArtifact = {
   /** The layout model the file was built from; `renderSlideDeckSvg` previews it. */
   deck: SlideDeckSpec
   slides: SlideSpec[]
+  /** The picture and video bytes it was built with, for the preview. */
+  assets: SlideAssets
   /** Layout estimates plus everything the file could not carry; empty when nothing was found. */
   findings: SlideFinding[]
 }
@@ -75,13 +77,21 @@ const plainPoster = (): Uint8Array => {
 
 const appPropertiesXml = (slides: readonly SlideSpec[], clips: number): string => {
   const titles = slides.map((slide, index) => `<vt:lpstr>${escapeOfficeXml(slide.title || `Slide ${index + 1}`)}</vt:lpstr>`).join('')
-  const notes = slides.filter(slide => slide.speakerNotes).length
-  return `${XML_HEADER}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>agentic-graph</Application><PresentationFormat>Widescreen</PresentationFormat><Slides>${slides.length}</Slides><Notes>${notes}</Notes><HiddenSlides>0</HiddenSlides><MMClips>${clips}</MMClips><ScaleCrop>false</ScaleCrop><HeadingPairs><vt:vector size="4" baseType="variant"><vt:variant><vt:lpstr>Theme</vt:lpstr></vt:variant><vt:variant><vt:i4>1</vt:i4></vt:variant><vt:variant><vt:lpstr>Slide Titles</vt:lpstr></vt:variant><vt:variant><vt:i4>${slides.length}</vt:i4></vt:variant></vt:vector></HeadingPairs><TitlesOfParts><vt:vector size="${slides.length + 1}" baseType="lpstr"><vt:lpstr>agentic-graph</vt:lpstr>${titles}</vt:vector></TitlesOfParts><Company></Company><LinksUpToDate>false</LinksUpToDate><SharedDoc>false</SharedDoc><HyperlinksChanged>false</HyperlinksChanged><AppVersion>1.0000</AppVersion></Properties>`
+  const notes = slides.filter(slide => slide.speakerNotes).length, hidden = slides.filter(slide => slide.settings?.hidden).length
+  return `${XML_HEADER}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>agentic-graph</Application><PresentationFormat>Widescreen</PresentationFormat><Slides>${slides.length}</Slides><Notes>${notes}</Notes><HiddenSlides>${hidden}</HiddenSlides><MMClips>${clips}</MMClips><ScaleCrop>false</ScaleCrop><HeadingPairs><vt:vector size="4" baseType="variant"><vt:variant><vt:lpstr>Theme</vt:lpstr></vt:variant><vt:variant><vt:i4>1</vt:i4></vt:variant><vt:variant><vt:lpstr>Slide Titles</vt:lpstr></vt:variant><vt:variant><vt:i4>${slides.length}</vt:i4></vt:variant></vt:vector></HeadingPairs><TitlesOfParts><vt:vector size="${slides.length + 1}" baseType="lpstr"><vt:lpstr>agentic-graph</vt:lpstr>${titles}</vt:vector></TitlesOfParts><Company></Company><LinksUpToDate>false</LinksUpToDate><SharedDoc>false</SharedDoc><HyperlinksChanged>false</HyperlinksChanged><AppVersion>1.0000</AppVersion></Properties>`
 }
 const corePropertiesXml = (title: string): string =>
   `${XML_HEADER}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${escapeOfficeXml(title)}</dc:title><dc:creator>agentic-graph</dc:creator><cp:lastModifiedBy>agentic-graph</cp:lastModifiedBy><dcterms:created xsi:type="dcterms:W3CDTF">${FIXED_OFFICE_TIMESTAMP}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${FIXED_OFFICE_TIMESTAMP}</dcterms:modified></cp:coreProperties>`
 
+/** One stage pixel is one point. PowerPoint accepts pages from 1 to 56 inches. */
+const sheet = (pixels: number): number => Math.min(51_206_400, Math.max(914_400, emu(pixels)))
+
 type CommentAuthor = { id: number; name: string; count: number }
+/** The stated time, or the fixed one that keeps equal input byte for byte equal. */
+const commentTime = (comment: SlideComment): string => {
+  const time = comment.date ? new Date(/T[\d:.]+$/.test(comment.date) ? `${comment.date}Z` : comment.date) : null
+  return (time && !Number.isNaN(time.getTime()) ? time.toISOString().replace(/\.\d+Z$/, 'Z') : FIXED_OFFICE_TIMESTAMP).replace('Z', '.000')
+}
 const authorOf = (comment: SlideComment): string => !comment.author || /^todo$/i.test(comment.author) ? 'Reviewer' : comment.author
 
 /** Assemble every part of the file from a layout model. */
@@ -158,7 +168,7 @@ const assemble = (deck: SlideDeckSpec, title: string, assets: SlideAssets, inclu
         const name = authorOf(comment), author = authors.get(name) ?? { id: authors.size, name, count: 0 }
         author.count += 1
         authors.set(name, author)
-        return `<p:cm authorId="${author.id}" dt="${FIXED_OFFICE_TIMESTAMP.replace('Z', '.000')}" idx="${author.count}"><p:pos x="${10 + at * 24}" y="10"/><p:text>${escapeOfficeXml(comment.text)}</p:text></p:cm>`
+        return `<p:cm authorId="${author.id}" dt="${commentTime(comment)}" idx="${author.count}"><p:pos x="${10 + at * 24}" y="10"/><p:text>${escapeOfficeXml(comment.text)}</p:text></p:cm>`
       }).join('')
       rels.add('comments', `../comments/comment${number}.xml`)
       parts[`ppt/comments/comment${number}.xml`] = `${XML_HEADER}<p:cmLst ${PRESENTATION_NS}>${items}</p:cmLst>`
@@ -186,7 +196,7 @@ const assemble = (deck: SlideDeckSpec, title: string, assets: SlideAssets, inclu
     '_rels/.rels': root.toXml(),
     'docProps/app.xml': appPropertiesXml(deck.slides, videos),
     'docProps/core.xml': corePropertiesXml(title),
-    'ppt/presentation.xml': `${XML_HEADER}<p:presentation ${PRESENTATION_NS} saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>${notesMaster}<p:sldIdLst>${slideIds}</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/><p:defaultTextStyle><a:defPPr><a:defRPr lang="en-US"/></a:defPPr><a:lvl1pPr marL="0" algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1"><a:defRPr sz="1800" kern="1200"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/></a:defRPr></a:lvl1pPr></p:defaultTextStyle></p:presentation>`,
+    'ppt/presentation.xml': `${XML_HEADER}<p:presentation ${PRESENTATION_NS} saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>${notesMaster}<p:sldIdLst>${slideIds}</p:sldIdLst><p:sldSz cx="${sheet(deck.stageWidth)}" cy="${sheet(deck.stageHeight)}"/><p:notesSz cx="6858000" cy="9144000"/><p:defaultTextStyle><a:defPPr><a:defRPr lang="en-US"/></a:defPPr><a:lvl1pPr marL="0" algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1"><a:defRPr sz="1800" kern="1200"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/></a:defRPr></a:lvl1pPr></p:defaultTextStyle></p:presentation>`,
     'ppt/_rels/presentation.xml.rels': presentation.toXml(),
     'ppt/slideMasters/slideMaster1.xml': presentationMasterXml,
     'ppt/slideMasters/_rels/slideMaster1.xml.rels': master.toXml(),
@@ -206,7 +216,7 @@ export const buildPresentationArtifactFromDeck = (input: PresentationDeckInput):
   const title = String(input.title || deck.slides[0]?.title || 'Presentation').trim().slice(0, 240) || 'Presentation'
   const findings = lintSlideDeck(deck).findings
   const bytes = zipOfficePackage(assemble(deck, title, input.assets ?? {}, input.includeComments ?? false, findings))
-  return { bytes, mimeType: MARKDOWN_PRESENTATION_MIME_TYPE, title, deck, slides: deck.slides, findings }
+  return { bytes, mimeType: MARKDOWN_PRESENTATION_MIME_TYPE, title, deck, slides: deck.slides, assets: input.assets ?? {}, findings }
 }
 
 /** Build the same file from Markdown slides. */

@@ -49,7 +49,8 @@ Cloudflare deployment.
 | Typed MCP contract | `export.publish` appears in local stdio `tools/list`, rejects invalid shapes, and returns its declared schema | Implemented; focused contract coverage available |
 | Markdown source safety | Traversal, external symlinks, malformed/secret-like frontmatter, oversize input, and source drift fail closed | Implemented; focused coverage available |
 | XLSX conversion | ZIP/OpenXML parts, typed numeric/currency/percentage cells, formula-safe text, deterministic bytes | Implemented; focused coverage available |
-| PPTX conversion | ZIP/OpenXML relationships, slide count/content, deterministic bytes; native tables, charts with an embedded workbook, pictures, video, notes pages, comments on request, transitions, click steps, six named layouts, `continuity_id@version` stamp and design-token theme; findings for anything left out | Implemented; focused coverage available. A ten-slide sample that uses every form opened in PowerPoint for Mac 16.107, read-only, without a repair prompt. Editing, saving and presenting there are unproven |
+| PPTX conversion | ZIP/OpenXML relationships, slide count/content, deterministic bytes; native tables, charts with an embedded workbook, pictures, video, notes pages, comments on request, transitions, timed advance, hidden slides, click steps with entrance effects, six named layouts, `continuity_id@version` stamp and design-token theme; findings for anything left out | Implemented; focused coverage available. A ten-slide sample that uses every form opened in PowerPoint for Mac 16.107, read-only, without a repair prompt. Editing, saving and presenting there are unproven |
+| PPTX reading | Text with inherited sizes, colours and bullets, groups, shapes, tables, charts, pictures with their crop, video, notes, both comment formats, transitions and click steps; slides copied, moved, hidden, annotated or removed; a checker for what PowerPoint would repair | Implemented; focused coverage available. Four files, one copied and reordered and one written from a read file, opened in PowerPoint for Mac without a repair prompt. Exit, emphasis and path animation, sound, 3D, and the drawing of a diagram stay in the opened file but are not written to Markdown |
 | DOCX conversion | Lossless parts, lists, merged cells, pictures, notes, headers, footers, contents, comments with replies, tracked changes, deterministic bytes, and a checker for what Word would repair | Implemented; focused coverage available. Text boxes, charts and equations stay in an opened file but are not written to Markdown |
 | Template filling | Only named marks, shapes and pictures change; every other part keeps its bytes; macro-enabled files are refused | Implemented; focused coverage available. No audience-supplied brand template has been filled |
 | Local deck export | `npm run export:deck` and the Canvas menu write a file without an account or network request | Implemented; focused coverage available |
@@ -139,6 +140,9 @@ These commands write files on this computer. They need no credentials and make n
 ```bash
 npm run export:deck -- --source deck.md --out deck.pptx --preview preview
 npm run export:deck -- --template brand.pptx --fill values.json --out deck.pptx
+npm run export:deck -- --source deck.pptx --out deck.md --preview preview
+npm run export:deck -- --source deck.pptx --out short.pptx --slides 1,4-6
+npm run export:deck -- --source deck.pptx --check
 ```
 
 ```bash

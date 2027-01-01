@@ -13,7 +13,6 @@ import {
   buildBackgroundStyle,
   buildSlideBody,
   buildSlidePreview,
-  buildSlideTransitionStyle,
   buildTwoColumnTokens,
   getSlideVisualMeta,
 } from './markdownPresentationSlides'
@@ -23,8 +22,11 @@ import { SlidesSidebar } from './SlidesSidebar'
 import type { MarkdownSourceFilesPanelIntegration } from './markdownSourceFilesPanelTypes'
 import { MARKDOWN_SLIDES_SIDEBAR_CLASS_NAME } from './markdownPresentationResponsiveClasses'
 
+import { PresentationSlideBar, useSlideEdits } from './PresentationSlideBar'
+import { nextShownPosition } from './useMarkdownPresentation'
 import { usePresentationEffects } from './usePresentationEffects'
 import { resolvePresentationFrameModel } from './markdownPresentationFrame'
+import type { ReplaceLineRange } from './replaceChangedLines'
 
 export { SlidesSidebar }
 
@@ -58,6 +60,12 @@ type MarkdownPreviewPresentationProps = {
   onPreviewClick?: (line: number) => void
   onShowInEditor?: (line: number) => void
   onSlideContextMenu?: (slideIdx: number, e: React.MouseEvent) => void
+  /** Shows the slide bar. Without `onReplaceLineRange` it only steps through the deck. */
+  showSlideBar?: boolean
+  markdownText: string
+  onReplaceLineRange?: ReplaceLineRange
+  onPrevious: () => void
+  onNext: () => void
   showSidebar: boolean
   showSlidesSidebar: boolean
   setShowSlidesSidebar: (show: boolean) => void
@@ -108,6 +116,11 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
     onPreviewClick,
     onShowInEditor,
     onSlideContextMenu,
+    showSlideBar = false,
+    markdownText,
+    onReplaceLineRange,
+    onPrevious,
+    onNext,
     showSidebar,
     showSlidesSidebar,
     setShowSlidesSidebar,
@@ -130,7 +143,6 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
     isSlidesFullscreenOpen,
     setIsSlidesFullscreenOpen,
     showSpeakerNotes,
-    slideTransitionPhase,
     isSidebarHovered,
     handleSidebarMouseEnter,
     handleSidebarMouseLeave,
@@ -143,7 +155,15 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
     onRegisterFullscreenHandler,
     setShowSlidesSidebar,
     showSlidesSidebar,
+    onAdvance: () => { const next = nextShownPosition(slides, orderedSlideIndices, orderedSlideIndices.indexOf(activeSlideId), 1); if (next >= 0) setActiveSlideIndex(next) },
   })
+
+  const editSlide = useSlideEdits(markdownText, onReplaceLineRange)
+  /** A new order is saved in the source. Without a source to write to it lasts until the deck changes. */
+  const changeSlideOrder = React.useCallback((order: number[]) => {
+    if (!editSlide) setSlideOrder(order)
+    else if (order.some((slide, at) => slide !== at)) editSlide({ type: 'order', order })
+  }, [editSlide, setSlideOrder])
 
   const baseSlideSize = React.useMemo(
     // Keep presentation viewport stable at 16:9 for consistent editor/presentation framing.
@@ -239,10 +259,6 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
   } = getSlideVisualMeta(slideMeta, headMetaRecord, uiPanelTextFontClass)
   const slideStyle = buildBackgroundStyle(activeDocumentPath, backgroundRaw, backgroundSize, backgroundPosition)
 
-  const slideTransitionStyle: React.CSSProperties = React.useMemo(
-    () => buildSlideTransitionStyle(activeTransitionKey, slideTransitionPhase),
-    [activeTransitionKey, slideTransitionPhase],
-  )
   const isAcademicTheme = themeStyle === 'academic'
   const slideContent = slideBody
 
@@ -372,6 +388,10 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
           ].join(' ')}
           data-testid="markdown-presentation-root"
         >
+          {showSlideBar ? (
+            <PresentationSlideBar slides={slides} headMeta={headMeta} activeSlideId={activeSlideId} order={orderedSlideIndices} step={activeFragmentStep}
+              steps={activeFragmentConfig.enabled ? activeFragmentConfig.steps : 0} onPrevious={onPrevious} onNext={onNext} onSelect={setActiveSlideIndex} edit={editSlide} />
+          ) : null}
           <main className="flex-1 min-h-0 flex flex-col items-center justify-center p-4">
             <MarkdownPresentationViewport
               isOpen={true}
@@ -381,7 +401,6 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
               baseFrameClass={baseFrameClass}
               slideClass={slideClass}
               slideStyle={slideStyle}
-              slideTransitionStyle={slideTransitionStyle}
               onDoubleClick={handleDoubleClick}
               disablePan={true}
               showControls={false}
@@ -426,7 +445,7 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
                   onToggleShowSlideThumbnails={() => setShowSlidesSidebar(!showSlidesSidebar)}
                   onSidebarFocusSlideIdChange={setSidebarFocusSlideId}
                   onActiveSlideIndexChange={setActiveSlideIndex}
-                  onSlideOrderChange={setSlideOrder}
+                  onSlideOrderChange={changeSlideOrder}
                   renderSlidePreview={renderSlidePreview}
                   onSlideContextMenu={onSlideContextMenu}
                   width="w-full"
@@ -442,7 +461,7 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
               baseFrameClass={baseFrameClass}
               slideClass={slideClass}
               slideStyle={slideStyle}
-              slideTransitionStyle={slideTransitionStyle}
+              slideTransition={{ key: activeSlideId, name: activeTransitionKey }}
               onDoubleClick={handleDoubleClick}
               disablePan={true}
               showControls={false}

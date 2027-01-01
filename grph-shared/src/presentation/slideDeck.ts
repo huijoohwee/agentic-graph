@@ -1,13 +1,14 @@
-import { interpolateVariables, splitLines } from '../markdown/markdownLines.js'
-import type { ParsedMarkdownPipeTable } from '../office/markdownOfficeModel.js'
+import { interpolateVariables, splitFrontmatter, splitLines } from '../markdown/markdownLines.js'
 import { describeSlideChart, type SlideChart } from './slideChart.js'
-import { paragraphText, parseSlideContent, type SlideColumn, type SlideImage, type SlideParagraph, type SlideVideo, type SlideVisual } from './slideBlocks.js'
-import { readRevisionStamp, readSlideSettings, type SlideSettings } from './slideSettings.js'
+import { paragraphText, parseSlideContent, type SlideColumn, type SlideImage, type SlideParagraph, type SlideTable, type SlideVideo, type SlideVisual } from './slideBlocks.js'
+import { readRevisionStamp, readSlideSettings, type SlideSettings, type SlideStepEffect } from './slideSettings.js'
 import { splitSlideSource, type SlideComment } from './slideSource.js'
 import { estimateTextHeight } from './slideText.js'
 
 export type SlideLayoutKind = 'title' | 'content' | 'two-column' | 'table-spotlight' | 'metrics-grid' | 'section'
-export type SlideElementKind = 'heading' | 'body' | 'table' | 'metric' | 'note' | 'chart' | 'image' | 'video'
+export type SlideElementKind = 'heading' | 'body' | 'table' | 'metric' | 'note' | 'chart' | 'image' | 'video' | 'shape'
+/** A drawn outline such as `roundRect`. Colours are RRGGBB; without a fill only the line shows. */
+export type SlideShape = { preset: string; fill?: string; line?: string }
 export type SlideElementSpec = {
   id: string
   kind: SlideElementKind
@@ -19,8 +20,14 @@ export type SlideElementSpec = {
   fontSize: number
   /** Click step that reveals the element; paragraphs may carry their own. */
   step?: number
+  effect?: SlideStepEffect
   paragraphs?: SlideParagraph[]
-  table?: ParsedMarkdownPipeTable
+  /** Where text sits inside its box; the slide layout decides when this is missing. */
+  anchor?: 'top' | 'middle' | 'bottom'
+  /** Clockwise degrees. */
+  rotation?: number
+  shape?: SlideShape
+  table?: SlideTable
   chart?: SlideChart
   image?: SlideImage
   video?: SlideVideo
@@ -31,6 +38,8 @@ export type SlideSpec = {
   layout: SlideLayoutKind
   title: string
   elements: SlideElementSpec[]
+  /** Drawn behind the elements: what an opened file's layout and master add. The checks ignore it. */
+  backdrop?: SlideElementSpec[]
   speakerNotes: string
   settings?: SlideSettings
   comments?: SlideComment[]
@@ -57,8 +66,10 @@ type Box = { x: number; y: number; width: number; height: number }
 
 const assertBounds = (markdown: string): void => {
   const fail = (detail: string): never => { throw new Error(`Presentation Markdown exceeds bounded slide limits: ${detail}.`) }
-  if (markdown.length > DECK_LIMITS.characters) fail(`${markdown.length} characters, limit ${DECK_LIMITS.characters}`)
-  const long = splitLines(markdown).findIndex(line => line.length > DECK_LIMITS.lineCharacters)
+  // A document may keep its own data in its header, which never reaches a slide.
+  const lines = splitLines(markdown), { bodyStart } = splitFrontmatter(lines), characters = lines.slice(bodyStart).reduce((total, line) => total + line.length + 1, -1)
+  if (characters > DECK_LIMITS.characters) fail(`${characters} characters, limit ${DECK_LIMITS.characters}`)
+  const long = lines.findIndex((line, index) => index >= bodyStart && line.length > DECK_LIMITS.lineCharacters)
   if (long >= 0) fail(`line ${long + 1} is longer than ${DECK_LIMITS.lineCharacters} characters`)
 }
 
@@ -101,8 +112,8 @@ export const buildSlideDeckSpec = (markdown: string, options: BuildSlideDeckSpec
     const addVisual = (visual: SlideVisual, box: Box): void => {
       const count = (counts.get(visual.kind) ?? 0) + 1
       counts.set(visual.kind, count)
-      const { step, kind, ...payload } = visual
-      add(count === 1 ? kind : `${kind}-${count}`, kind, visualText(visual), box, 15, { ...payload, ...(step ? { step } : {}) })
+      const { step, kind, effect, ...payload } = visual
+      add(count === 1 ? kind : `${kind}-${count}`, kind, visualText(visual), box, 15, { ...payload, ...(step ? { step } : {}), ...(effect ? { effect } : {}) })
     }
     /** Pictures, charts and videos share the box as a grid of equal cells. */
     const addGrid = (visuals: SlideVisual[], box: Box): void => {
@@ -154,7 +165,7 @@ export const buildSlideDeckSpec = (markdown: string, options: BuildSlideDeckSpec
       const across = metrics.length === 4 ? 2 : metrics.length <= 6 ? Math.min(3, metrics.length) : 4, down = Math.ceil(metrics.length / across)
       const width = Math.floor((848 - 24 * (across - 1)) / across), height = Math.floor((area.height - 16 - 20 * (down - 1)) / down)
       metrics.forEach((metric, at) => add(`metric-${at + 1}`, 'metric', `${metric.label}\n${metric.value}`,
-        { x: 56 + (at % across) * (width + 24), y: area.y + Math.floor(at / across) * (height + 20), width, height }, 20, metric.step ? { step: metric.step } : {}))
+        { x: 56 + (at % across) * (width + 24), y: area.y + Math.floor(at / across) * (height + 20), width, height }, 20, metric.step ? { step: metric.step, ...(metric.effect ? { effect: metric.effect } : {}) } : {}))
     } else if (visuals.length > 0 && left.paragraphs.length > 0) {
       addBody('body', left.paragraphs, { ...area, width: 408 }, 17)
       addGrid(visuals, { ...area, x: 496, width: 408 })
