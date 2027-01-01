@@ -245,6 +245,21 @@ test('Google verifies the signature, audience, nonce and issuance time using fix
   }
   const base = { iss: 'https://accounts.google.com', sub: '12345678', aud: clientId, nonce: state.nonce,
     iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 300 }
+  const signedToken = await signed(base)
+  for (const type of ['default', 'opaqueredirect']) {
+    resetAccessJwksCacheForTest()
+    let attempts = 0, cancelled = false
+    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === 'https://oauth2.googleapis.com/token') return Response.json({ id_token: signedToken })
+      assert.equal(init?.redirect, 'manual')
+      attempts++
+      const body = new ReadableStream({ cancel() { cancelled = true } })
+      return Object.defineProperty(new Response(body, { status: type === 'default' ? 302 : 200 }), 'type', { value: type })
+    }) as typeof fetch
+    await assert.rejects(exchangeOAuthIdentity(state, 'code', config, fetcher, now))
+    assert.deepEqual([attempts, cancelled], [1, true])
+  }
+  resetAccessJwksCacheForTest()
   for (const [claims, valid] of [[base, true], [{ ...base, nonce: 'wrong' }, false], [{ ...base, aud: 'wrong' }, false], [{ ...base, iat: base.iat - 100 }, false]] as const) {
     const token = await signed(claims)
     const fetcher = (async (input: RequestInfo | URL) => {

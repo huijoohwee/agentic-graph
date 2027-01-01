@@ -1,3 +1,4 @@
+import { discoverProviderProfiles } from 'agentic-gateway/provider-profiles'
 import type { FlowDetails, SettingMeta } from '@/features/settings/types'
 import type { VirtualSettingsEntry } from './byteplusSharedTextApiDocs'
 import { buildSettingsRowAnchorId } from './settingsRowAnchor'
@@ -48,6 +49,8 @@ export function buildCloudflareAiGatewayMcpRemoteConfigJson(): string {
   }, null, 2)
 }
 
+const profileId = 'cloud/cloudflare-mcp'
+const profile = discoverProviderProfiles().find(({ manifest }) => manifest.id === profileId)?.manifest
 export function buildCloudflareAiGatewayMcpReadinessManifestJson(): string {
   return JSON.stringify({
     cloudflareAiGatewayMcp: {
@@ -76,6 +79,8 @@ export function buildCloudflareAiGatewayMcpReadinessManifestJson(): string {
       },
       boundaries: {
         devOnlyUntilOperatorDeploys: true,
+        publicDataAllowsAccountOperations: false,
+        providerDiscovery: { id: profileId, available: Boolean(profile), methods: profile?.features ?? [], authority: false },
         browserStoresCloudflareTokens: false,
         providerKeysRemainHostOwned: true,
         accountAndGatewayIdsRemainOperatorOwned: true,
@@ -97,8 +102,15 @@ const CLOUDFLARE_AI_GATEWAY_MCP_DOC_ROWS: ReadonlyArray<CloudflareAiGatewayMcpDo
     typeLabel: 'url',
     value: CLOUDFLARE_AI_GATEWAY_MCP_REMOTE_URL,
     responsibility: 'Remote Cloudflare AI Gateway MCP Streamable HTTP endpoint.',
-    notes: 'Use this domain-specific server for curated AI Gateway tools; use the broader Code Mode server only when cross-product Cloudflare API coverage is needed.',
+    notes: 'Keep account logs and bodies on the approved AI Gateway host. Inference uses the model endpoint. Graph control uses agentic-mcp. Public Gateway /mcp serves open data only.',
     searchHints: ['streamable-http', 'domain-specific server', CLOUDFLARE_AI_GATEWAY_MCP_REMOTE_URL],
+  },
+  {
+    key: 'provider.discovery',
+    typeLabel: 'offline metadata',
+    value: profile ? [profileId, ...profile.features].join(' · ') : profileId + ' unavailable in the pinned Gateway',
+    responsibility: 'Read the installed Gateway catalog locally. Require host authorization, a provider hard $0 cap, quota denial and known headroom before any account call.',
+    searchHints: [profileId, 'provider discovery'],
   },
   {
     key: 'transport.primary',
