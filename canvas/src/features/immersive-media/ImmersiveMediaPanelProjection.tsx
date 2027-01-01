@@ -1,5 +1,5 @@
 import { reviewImageSketch } from '@/features/graph-editor/imageSketchAction'
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
 import { useToolbarIconClass } from '@/hooks/useToolbarIconClass'
 import { PanelSelect } from '@/lib/ui/panelFormControls'
@@ -7,11 +7,8 @@ import { ThreeRendererControls } from '@/lib/three/ThreeRendererControls'
 import React from 'react'
 import {
   Aperture,
-  Camera,
-  Clapperboard,
   Compass,
   Crop,
-  Eye,
   Film,
   Focus,
   Gamepad2,
@@ -22,12 +19,7 @@ import {
   Maximize2,
   MousePointer2,
   PanelLeft,
-  Play,
-  RotateCcw,
-  Sparkles,
-  Video,
-  ZoomIn,
-  ZoomOut,
+    Sparkles,
 } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
@@ -124,9 +116,9 @@ function MediaSourceControls() {
         placeholder={kind === 'procedural' ? 'Local procedural source' : 'Approved media URL'}
         aria-label="Media URL"
       />
-      <button type="submit" className="App-toolbar__btn">
-        <Video className="h-3.5 w-3.5" aria-hidden="true" /> Apply
-      </button>
+      <ActionButton type="submit">
+        Apply
+      </ActionButton>
     </form>
   )
 }
@@ -163,9 +155,9 @@ function SemanticSpaceMediaSource() {
       <option value="layout">Solid scene · orbit and select</option><option value="photo">Compare with photo</option><option value="models">Photo-aligned meshes only</option>
     </PanelSelect></label>
     <p>{objectPresentation === 'layout' ? 'Explore saved solid objects. Use Compose solid scene below to turn box or contour regions into buildings, terrain and other shapes.' : 'Compare source regions with their models. The photograph is reference evidence, not reconstructed surroundings.'}</p>
-    <button type="button" className="App-toolbar__btn min-h-11" disabled={opening}
-      onClick={() => void reviewImageSketch({ source: displayedImageUrl })}>Image to Sketch</button>
-    {(['objects', 'image'] as const).map(presentation => <button key={presentation} type="button" className="App-toolbar__btn min-h-11" disabled={opening} onClick={() => {
+    <ActionButton disabled={opening}
+      onClick={() => void reviewImageSketch({ source: displayedImageUrl })}>Image to Sketch</ActionButton>
+    {(['objects', 'image'] as const).map(presentation => <ActionButton key={presentation} disabled={opening} onClick={() => {
       const job = new AbortController(); openingRef.current?.abort(); openingRef.current = job
       setOpening(true)
       setOpenError(null)
@@ -183,15 +175,15 @@ function SemanticSpaceMediaSource() {
       })().catch(error => {
         setOpenError(String((error as Error).message || error))
       }).finally(() => setOpening(false))
-    }}>{opening ? 'Opening…' : presentation === 'objects' ? 'View 3D objects' : 'Show space image on Canvas'}</button>)}
+    }}>{opening ? 'Opening…' : presentation === 'objects' ? 'View 3D objects' : 'Show space image on Canvas'}</ActionButton>)}
     {imported ? <ImportedImageObjects key={imported.mediaUrl} choice={imported} /> : null}
-    {imported ? <button type="button" className="App-toolbar__btn min-h-11" disabled={creatingStoryboard || !!imported.storyboardPath} onClick={() => {
+    {imported ? <ActionButton disabled={creatingStoryboard || !!imported.storyboardPath} onClick={() => {
       setCreatingStoryboard(true)
       setOpenError(null)
       void createStoryboardForImportedImage().catch(error => {
         setOpenError(String((error as Error).message || error))
       }).finally(() => setCreatingStoryboard(false))
-    }}>{imported.storyboardPath ? 'Storyboard created' : creatingStoryboard ? 'Creating storyboard…' : 'Create storyboard'}</button> : null}
+    }}>{imported.storyboardPath ? 'Storyboard created' : creatingStoryboard ? 'Creating storyboard…' : 'Create storyboard'}</ActionButton> : null}
     <React.Suspense fallback={null}><SemanticImagePerceptionChoice key={displayedImageUrl} sourceUrl={displayedImageUrl} /></React.Suspense>
     {openStatus && !openError ? <output role="status">{openStatus}</output> : null}
     {openError ? <output role="status">Space view could not open: {openError}</output> : null}
@@ -228,17 +220,9 @@ function SurfaceControls({ surface }: { surface: ImmersiveMediaProjectionSurface
   }
   if (surface === 'animation') {
     return (
-      <section className="flex flex-wrap gap-1" aria-label="Immersive animation controls">
-        <button type="button" className="App-toolbar__btn" onClick={playImmersiveMediaIntro}>
-          <Play className={iconClass} aria-hidden="true" /> Intro
-        </button>
-        <button type="button" className="App-toolbar__btn" onClick={transitionImmersiveMedia}>
-          <Clapperboard className={iconClass} aria-hidden="true" /> Transition
-        </button>
-        <span className={cn('self-center text-xs', UI_THEME_TOKENS.text.tertiary)}>
-          {snapshot.transitionDurationMs} ms · revision {snapshot.transitionRevision}
-        </span>
-      </section>
+      <span className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+        {snapshot.transitionDurationMs} ms · revision {snapshot.transitionRevision}
+      </span>
     )
   }
   if (surface === 'motionControl') {
@@ -269,9 +253,6 @@ function SurfaceControls({ surface }: { surface: ImmersiveMediaProjectionSurface
   if (surface === 'camera') {
     return (
       <section className="flex flex-wrap gap-1" aria-label="Immersive Camera controls">
-        <button type="button" className="App-toolbar__btn" onClick={() => zoomImmersiveMedia('in')}><ZoomIn className={iconClass} aria-hidden="true" /> Zoom</button>
-        <button type="button" className="App-toolbar__btn" onClick={() => zoomImmersiveMedia('out')}><ZoomOut className={iconClass} aria-hidden="true" /> Zoom</button>
-        <button type="button" className="App-toolbar__btn" onClick={resetImmersiveMediaView}><RotateCcw className={iconClass} aria-hidden="true" /> Reset</button>
         <ToggleButtonGroup aria-label="Lens options">
           <ToggleButton
             pressed={snapshot.view.lensStrength > 0}
@@ -361,18 +342,16 @@ export function ImmersiveMediaPanelProjection({
         title={<span className="inline-flex items-center gap-1">{copy.title}<SurfaceIcon surface={surface} /></span>}
         actions={
           <span className="flex shrink-0 gap-1">
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton
+              icon={snapshot.active ? 'X' : 'Maximize2'}
               onClick={snapshot.active ? closeImmersiveMedia : openImmersiveMedia}
               data-kg-immersive-media-open={snapshot.active ? '0' : '1'}
             >
-              {snapshot.active ? <Eye className="h-3.5 w-3.5" aria-hidden="true" /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />}
               {snapshot.active ? 'Close' : 'Open'}
-            </button>
-            <button type="button" className="App-toolbar__btn" disabled={!snapshot.active || pending} onClick={() => void capture()}>
-              <Camera className="h-3.5 w-3.5" aria-hidden="true" /> Shot
-            </button>
+            </ActionButton>
+            <ActionButton icon="Camera" disabled={!snapshot.active || pending} onClick={() => void capture()}>
+              Shot
+            </ActionButton>
           </span>
         }
       >
@@ -384,56 +363,44 @@ export function ImmersiveMediaPanelProjection({
           aria-busy={transitioning}
           data-kg-immersive-media-navbar="custom"
         >
-          <button
-            type="button"
-            className={cn('App-toolbar__btn', introPending ? UI_THEME_TOKENS.status.info : '')}
+          <ActionButton icon="Play"
+            busy={introPending}
             aria-label="Play immersive intro"
             title="Play immersive intro"
             disabled={transitioning}
             onClick={playImmersiveMediaIntro}
-          >
-            <Play className="h-3 w-3" aria-hidden="true" /> Intro
-          </button>
-          <button
-            type="button"
-            className="App-toolbar__btn"
+          >Intro</ActionButton>
+          <ActionButton icon="RotateCcw"
             aria-label="Reset immersive Camera view"
             title="Reset immersive Camera view"
             disabled={transitioning}
             onClick={resetImmersiveMediaView}
           >
-            <RotateCcw className="h-3 w-3" aria-hidden="true" /> Reset
-          </button>
-          <button
-            type="button"
-            className="App-toolbar__btn"
+            Reset
+          </ActionButton>
+          <ActionButton
             aria-label="Zoom in immersive Camera"
             title="Zoom in immersive Camera"
             disabled={transitioning}
             onClick={() => zoomImmersiveMedia('in')}
           >
-            <ZoomIn className="h-3 w-3" aria-hidden="true" /> Zoom +
-          </button>
-          <button
-            type="button"
-            className="App-toolbar__btn"
+            Zoom +
+          </ActionButton>
+          <ActionButton
             aria-label="Zoom out immersive Camera"
             title="Zoom out immersive Camera"
             disabled={transitioning}
             onClick={() => zoomImmersiveMedia('out')}
           >
-            <ZoomOut className="h-3 w-3" aria-hidden="true" /> Zoom −
-          </button>
-          <button
-            type="button"
-            className={cn('App-toolbar__btn', transitionPending ? UI_THEME_TOKENS.status.info : '')}
+            Zoom −
+          </ActionButton>
+          <ActionButton icon="Clapperboard"
+            busy={transitionPending}
             aria-label="Play panorama transition"
             title="Play panorama transition"
             disabled={transitioning}
             onClick={transitionImmersiveMedia}
-          >
-            <Clapperboard className="h-3 w-3" aria-hidden="true" /> Transition
-          </button>
+          >Transition</ActionButton>
         </nav>
         <section className="agentic-panel-section-content"><SurfaceControls surface={surface} /></section>
         <p

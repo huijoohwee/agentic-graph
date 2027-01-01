@@ -1,10 +1,10 @@
+import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
 import { useMemo } from 'react'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { useStatsSelection } from '@/features/graph-stats/hooks/useStatsSelection'
 import { agentGraphSourceGroup, agentGraphGroupColor, agentGraphEdgeCertainty } from '@/features/agent-graph/agentGraphVisualEvidence'
 import { impactSourcePath } from '@/features/graph-inspector/lib/nodeImpact'
 import NodeImpactInspector from '@/features/graph-inspector/ui/NodeImpactInspector'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { normalizeAgentGraphObservation } from '../../../../../contracts/agent-graph-observation.mjs'
 
 /** Native source evidence has no inferred text communities or similarity scores. */
@@ -55,11 +55,10 @@ export default function NativeGraphStatsSection() {
         <p>CPU and memory cover the host process, may include concurrent work, and exclude parser subprocesses. Memory is sampled at the start and end; peak use is unknown. Model cost excludes adapters and infrastructure.</p>
       </> : <p>Execution measurements are unavailable for this captured import.</p>}
     </details>
-    <div role="group" aria-label="Stats scope" className="my-2 flex gap-2">
-      {(['auto', 'dataset', 'selection'] as const).map(scope => <button type="button" key={scope}
-        aria-pressed={statsScope === scope} className={`App-toolbar__btn ${UI_THEME_TOKENS.button.hoverBg}`}
-        onClick={() => setStatsScope(scope)}>{scope === 'auto' ? 'Auto' : scope === 'dataset' ? 'Loaded graph' : 'Selection'}</button>)}
-    </div>
+    <ToggleButtonGroup aria-label="Stats scope">
+      {(['auto', 'dataset', 'selection'] as const).map(scope => <ToggleButton pressed={statsScope === scope} key={scope}
+        onClick={() => setStatsScope(scope)}>{scope === 'auto' ? 'Auto' : scope === 'dataset' ? 'Loaded graph' : 'Selection'}</ToggleButton>)}
+    </ToggleButtonGroup>
     <p>Current scope: {effectiveGraph === graph ? 'Loaded graph' : 'Selection'} · {effectiveGraph.nodes.length} nodes · {effectiveGraph.edges.length} edges · {summary.modules} source-file modules · {summary.groups.length} source groups.</p>
     <details open className="mt-3"><summary>Source groups</summary>
       <p>Captured top-level directories, shared with Renderer colors and Workflow Manager layers.</p>

@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import type {
   PaymentSurfaceSnapshot,
@@ -136,14 +137,12 @@ const StraitsxInstructionView = ({
                 {row.value}
               </code>
               {onCopyInstruction ? (
-                <button
-                  type="button"
-                  className={`App-toolbar__btn shrink-0 text-xs border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.text.primary}`}
+                <ActionButton
                   onClick={() => onCopyInstruction(row.label, row.value)}
                   aria-label={`Copy ${row.label}`}
                 >
                   Copy
-                </button>
+                </ActionButton>
               ) : null}
             </dd>
           </div>
@@ -241,15 +240,13 @@ export const PaymentSurfaceView = ({
     </section>
 
     <section className="mt-3 flex max-w-full flex-wrap items-center gap-2">
-      <button
-        type="button"
-        className={`App-toolbar__btn max-w-full whitespace-normal text-xs border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}
+      <ActionButton
         onClick={onPrimaryAction}
         disabled={requestInFlight || primaryActionDisabled}
         aria-describedby="payment-state-next-action"
       >
         {requestInFlight ? 'Working...' : PAYMENT_ACTION_LABELS[snapshot.state]}
-      </button>
+      </ActionButton>
       <span
         id="payment-state-next-action"
         className={`min-w-0 flex-1 break-words ${textSizeClass} ${UI_THEME_TOKENS.text.tertiary}`}
@@ -275,13 +272,11 @@ export const PaymentSurfaceView = ({
           <h2 className={`text-sm font-semibold ${UI_THEME_TOKENS.text.primary}`}>
             Offline receipt
           </h2>
-          <button
-            type="button"
-            className={`App-toolbar__btn text-xs border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.text.primary}`}
+          <ActionButton
             onClick={onCloseReceipt}
           >
             Close receipt
-          </button>
+          </ActionButton>
         </header>
         <ul className={`mt-2 grid min-w-0 gap-2 ${textSizeClass}`}>
           {receipt.statuses.map(status => (

@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import type { GraphSchema, PropertySpec } from '@/lib/graph/schema'
 import type { JSONValue } from '@/lib/graph/types'
@@ -172,31 +173,17 @@ export default function FieldLocalSchemaSectionBody({
             </section>
           ) : null}
           <section className="mb-1 flex items-center gap-1">
-            <button
-              type="button"
+            <ActionButton
               onClick={applyLocalSchemaText}
-              className={[
-                'App-toolbar__btn',
-                UI_THEME_TOKENS.button.neutralMuted,
-                UI_THEME_TOKENS.button.hoverBg,
-                uiPanelKeyValueTextSizeClass,
-              ].join(' ')}
             >
               {UI_COPY.orchestratorApplyChangesLabel}
-            </button>
-            <button
-              type="button"
+            </ActionButton>
+            <ActionButton
               onClick={resetLocalSchemaText}
               disabled={!hasLocalSchemaOwner}
-              className={[
-                'App-toolbar__btn',
-                UI_THEME_TOKENS.button.neutralMuted,
-                UI_THEME_TOKENS.button.hoverBg,
-                uiPanelKeyValueTextSizeClass,
-              ].join(' ')}
             >
               {UI_LABELS.reset}
-            </button>
+            </ActionButton>
           </section>
 
           {localSchemaFacet === 'validation' ? (

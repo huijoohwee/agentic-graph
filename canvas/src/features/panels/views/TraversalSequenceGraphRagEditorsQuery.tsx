@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import { Eraser } from 'lucide-react'
@@ -12,7 +13,6 @@ import type {
   OrchestratorTraversalPathEditState,
 } from '@/features/panels/views/OrchestratorTraversalSectionModel'
 import { PlainTextInputEditor } from '@/components/ui/PlainTextInputEditor'
-import { uiToolbarButtonMutedClassName } from '@/features/toolbar/ui/toolbarStyles'
 import { UI_RESPONSIVE_MICRO_INLINE_CONTROL_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 
@@ -298,9 +298,7 @@ export function AddHopInputs({
           placeholder={UI_COPY.orchestratorTraversalAddExampleHopPlaceholder}
           className="flex-1"
         />
-        <button
-          type="button"
-          className={`App-toolbar__btn ${uiToolbarButtonMutedClassName}`}
+        <ActionButton
           onClick={() => {
             const trimmed = newHopText.trim()
             if (!trimmed) return
@@ -316,7 +314,7 @@ export function AddHopInputs({
           }}
         >
           {UI_COPY.orchestratorTraversalAddHopButtonLabel}
-        </button>
+        </ActionButton>
       </section>
       <section className="flex items-center gap-1">
         <PlainTextInputEditor
@@ -325,9 +323,7 @@ export function AddHopInputs({
           placeholder={UI_COPY.orchestratorTraversalAddMultiHopPlaceholder}
           className="flex-1"
         />
-        <button
-          type="button"
-          className={`App-toolbar__btn ${uiToolbarButtonMutedClassName}`}
+        <ActionButton
           onClick={() => {
             const trimmed = newMultiHopText.trim()
             if (!trimmed) return
@@ -343,7 +339,7 @@ export function AddHopInputs({
           }}
         >
           {UI_COPY.orchestratorTraversalAddMultiHopButtonLabel}
-        </button>
+        </ActionButton>
       </section>
     </section>
   )

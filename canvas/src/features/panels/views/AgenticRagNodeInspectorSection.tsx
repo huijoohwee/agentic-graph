@@ -1,4 +1,4 @@
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import {
@@ -52,19 +52,11 @@ export function AgenticRagNodeInspectorSection({
     <CollapsibleSection headingAs="h4" defaultCollapsed={false} stickyHeader={false}
       title={<span title={ORCHESTRATOR_AGENTIC_COPY.nodeInspectorTooltip}>{ORCHESTRATOR_AGENTIC_COPY.nodeInspectorTitle}</span>}
       actions={selectedAgenticNode && (
-        <button
-          type="button"
-          className={[
-            'App-toolbar__btn',
-            UI_THEME_TOKENS.button.neutralMuted,
-            UI_THEME_TOKENS.button.hoverBg,
-            uiPanelKeyValueTextSizeClass,
-            uiPanelTextFontClass,
-          ].join(' ')}
+        <ActionButton
           onClick={onCopyAgenticRagNodeJson}
         >
           {AGENTIC_RAG_NODE_JSON_COPY_LABEL}
-        </button>
+        </ActionButton>
       )}
     >
       {agenticCopyStatus && selectedAgenticNode && (

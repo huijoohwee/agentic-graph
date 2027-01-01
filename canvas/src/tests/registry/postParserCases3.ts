@@ -524,6 +524,7 @@ export const TEST_CASES_POST_PARSER_3: TestCaseTuple[] = [
   ["ui.mainPanel.sharedPresentation.accessibleControlsAndHelp","@/__tests__/mainPanelSharedPresentation.test","testMainPanelSharedPresentationKeepsAccessibleControlsAndHelp"],
   ["ui.mainPanel.sharedPresentation.pendingLoadCloseRace","@/__tests__/mainPanelSharedPresentation.test","testMainPanelPendingLoadCanCloseWithoutLateReopen"],
   ["ui.floatingPanel.sections.sharedHeadingsAndBulkToggle", "@/__tests__/floatingPanelSections.test", "testFloatingPanelSectionHeadingsAndBulkToggle"],
+  ["ui.panels.tabs.eachActionOnce", "@/__tests__/panelTabsConsistency.test", "testPanelTabsOfferEachActionOnce"],
   ...TEST_CASES_POST_PARSER_3_TAIL,
   ["ui.panels.fields.presentation", "@/__tests__/panelFieldPresentation.test", "testPanelFieldsShareOnePresentationAndKeepInteractions"],
   ["ui.panels.fields.forbidVariants", "@/__tests__/panelFieldPresentation.test", "testPanelFieldsForbidPresentationVariants"],

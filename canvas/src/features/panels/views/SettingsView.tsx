@@ -1,5 +1,5 @@
 import React from 'react'
-import { CollapsibleSection, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import {
   KeyTypeValueSectionStack,
 } from 'grph-shared/react/keyTypeValueLayout'
@@ -356,9 +356,7 @@ export default function SettingsView({
   const renderSettingsAreaIntro = React.useCallback((area: string) => {
     if (area === 'Workspace Storage Sync') return <WorkspaceStorageOwnershipRow />
     if (area === 'Themes') return (
-      <button
-        type="button"
-        className={`App-toolbar__btn text-xs border ${UI_THEME_TOKENS.panel.border}`}
+      <ActionButton
         onClick={() => {
           const store = useGraphStore.getState()
           store.setDarkThemeVariant('black')
@@ -371,7 +369,7 @@ export default function SettingsView({
         }}
       >
         Reset theme
-      </button>
+      </ActionButton>
     )
     if (area === CROSS_DEVICE_IDENTITY_SETTINGS_AREA) return <CrossDeviceIdentitySettingsRows />
     if (area === DOCUMENT_STORAGE_SYNC_SETTINGS_AREA) return <DocumentStorageSyncSettingsRows />
@@ -460,13 +458,11 @@ export default function SettingsView({
               <span title={flowDetailsRuntime.error || undefined}>
                 Responsibility details are unavailable. Settings remain editable.
               </span>
-              <button
-                type="button"
-                className={`App-toolbar__btn text-xs border ${UI_THEME_TOKENS.panel.border}`}
+              <ActionButton
                 onClick={flowDetailsRuntime.retry}
               >
                 Retry
-              </button>
+              </ActionButton>
             </section>
           )}
           {mode === 'payments' && (

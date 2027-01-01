@@ -1,16 +1,13 @@
+import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
 import React from 'react'
 import { PanelCode } from '@/features/panels/ui/PanelText';
-import { CollapsibleSection } from 'agentic-design-system/react/panels';
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels';
 import { HELP_STEP_COPY } from '@/features/panels/config';
 import {
   loadMainPanelHelpShortcutTexts,
   type MainPanelHelpShortcutText,
 } from '@/features/panels/mainPanelHelpShortcuts'
 import { UI_COPY } from '@/lib/config';
-import {
-  uiPrimaryPillActiveClassName,
-  uiToolbarButtonMutedClassName,
-} from '@/features/toolbar/ui/toolbarStyles'
 import {
   CANVAS_PRECEDENCE_RULES,
   CANVAS_SHORTCUTS,
@@ -148,33 +145,21 @@ export function HelpShortcutsSection({
           <p className="agentic-panel-section-description">
             Canvas shortcuts
           </p>
-          <nav aria-label="Shortcut categories" className="flex flex-wrap gap-1">
-            <button
-              type="button"
-              className={[
-                'App-toolbar__btn text-xs',
-                category === 'All' ? uiPrimaryPillActiveClassName : uiToolbarButtonMutedClassName,
-              ].join(' ')}
+          <ToggleButtonGroup aria-label="Shortcut categories">
+            <ToggleButton pressed={category === 'All'}
               onClick={() => setCategory('All')}
-              aria-pressed={category === 'All'}
             >
               All
-            </button>
+            </ToggleButton>
             {CANVAS_SHORTCUT_CATEGORIES.map(c => (
-              <button
+              <ToggleButton pressed={category === c}
                 key={c}
-                type="button"
-                className={[
-                  'App-toolbar__btn text-xs',
-                  category === c ? uiPrimaryPillActiveClassName : uiToolbarButtonMutedClassName,
-                ].join(' ')}
                 onClick={() => setCategory(c)}
-                aria-pressed={category === c}
               >
                 {c}
-              </button>
+              </ToggleButton>
             ))}
-          </nav>
+          </ToggleButtonGroup>
         </header>
 
         <HelpKtvRows aria-label="Canvas shortcut rows">
@@ -285,20 +270,16 @@ export function HelpShortcutsSection({
           valueNode={(
             <HelpKtvValueStack>
               <HelpKtvActionGroup>
-                <button
-                  type="button"
+                <ActionButton
                   onClick={onCopyAllShortcuts}
-                  className={`App-toolbar__btn text-xs ${uiToolbarButtonMutedClassName}`}
                 >
                   Copy All
-                </button>
-                <button
-                  type="button"
+                </ActionButton>
+                <ActionButton
                   onClick={onLaunchSpotlight}
-                  className={`App-toolbar__btn text-xs ${uiPrimaryPillActiveClassName}`}
                 >
                   Launch
-                </button>
+                </ActionButton>
               </HelpKtvActionGroup>
               <HelpKtvMutedText className={UI_THEME_TOKENS.text.tertiary}>
                 {shortcutsText.length > 0 ? UI_COPY.helpShortcutsCountStatus(shortcuts.length) : UI_COPY.helpNoShortcutsMatched}

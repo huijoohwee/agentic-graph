@@ -1,6 +1,6 @@
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import Tooltip from 'agentic-design-system/react/hover'
 import { CanvasKeyTypeValueStaticRow as KeyTypeValueRow } from '@/features/panels/ui/canvasKeyTypeValueStaticRow'
 import { PanelKeyTypeSliderNumberRow } from '@/features/panels/ui/PanelKeyTypeSliderNumberRow'
@@ -10,7 +10,6 @@ import { IGNORE_CODEBASE_PATHS_LABEL, IGNORE_CODEBASE_PATHS_TOOLTIP, WORKFLOW_IN
 import { buildNumericTooltip, buildDefaultTooltip } from 'agentic-design-system/hover/text'
 import { emitGraphTraversalFloatingPanelOpen } from '@/features/panels/utils/graphTraversalFloatingPanel'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import { uiToolbarButtonNeutralClassName } from '@/features/toolbar/ui/toolbarStyles'
 
 const DATASET_INPUT_DIR_TOOLTIP = buildDefaultTooltip({
   defaultValue: './data/raw',
@@ -373,13 +372,7 @@ export function GraphRagWorkflowIndexingSection({
             valueNode={(
               <section className="space-y-1 w-full">
                 <section className="flex items-center justify-start">
-                  <button
-                    type="button"
-                    className={[
-                      `App-toolbar__btn ${uiToolbarButtonNeutralClassName}`,
-                      uiPanelKeyValueTextSizeClass,
-                      uiPanelTextFontClass,
-                    ].join(' ')}
+                  <ActionButton
                     onClick={() => {
                       try {
                         emitGraphTraversalFloatingPanelOpen()
@@ -389,7 +382,7 @@ export function GraphRagWorkflowIndexingSection({
                     }}
                   >
                     {UI_COPY.graphRagOpenOrchestratorIgnorePathsButtonLabel}
-                  </button>
+                  </ActionButton>
                 </section>
               </section>
             )}

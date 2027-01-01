@@ -1,3 +1,4 @@
+import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
 import React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -123,18 +124,17 @@ export function SpatialAssetToolsPanel() {
             ))}
           </aside>
           <fieldset className="flex shrink-0 items-center gap-1" aria-label="3D center actions" data-kg-media-3d-center-controls="1" data-kg-media-3d-center-action-active={spatialCenterAction}>
+            <ToggleButtonGroup aria-label="3D center action">
             {(['set', 'add', 'remove'] as const).map(action => (
-              <button
+              <ToggleButton pressed={spatialCenterAction === action}
                 key={action}
-                type="button"
-                aria-pressed={spatialCenterAction === action}
-                className={cn('App-toolbar__btn capitalize', spatialCenterAction === action ? UI_THEME_TOKENS.button.activeBg : UI_THEME_TOKENS.button.hoverBg)}
                 data-kg-media-3d-center-action={action}
                 onClick={() => setSpatialCaptureCenterAction(action)}
               >
-                {action}
-              </button>
+                {action[0]!.toUpperCase() + action.slice(1)}
+              </ToggleButton>
             ))}
+            </ToggleButtonGroup>
             <output className={cn('rounded border px-2 py-1 text-xs', UI_THEME_TOKENS.panel.border)} data-kg-media-3d-center-radius="1">1</output>
             <output className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Radius</output>
           </fieldset>

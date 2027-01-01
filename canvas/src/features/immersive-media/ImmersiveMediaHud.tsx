@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { resolveMediaPreviewSelectableDataAttr } from '@/lib/cards/mediaPreviewSurfaceSelection'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
@@ -59,9 +60,9 @@ export function ImmersiveMediaHud({
         >
           <header className="mb-2 flex items-center justify-between gap-2">
             <b className="truncate text-xs">{selectedMarker.label}</b>
-            <button type="button" className="App-toolbar__btn" onClick={() => setSelectedImmersiveMediaMarker(null)}>
+            <ActionButton onClick={() => setSelectedImmersiveMediaMarker(null)}>
               Close
-            </button>
+            </ActionButton>
           </header>
           <iframe
             className="aspect-video w-full rounded"

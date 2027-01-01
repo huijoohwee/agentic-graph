@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import type { GraphData } from '@/lib/graph/types'
 import type { GraphField, GraphFieldSettingsResolved } from '@/features/graph-fields/graphFields'
@@ -188,22 +189,18 @@ export default function FieldSamplesPanel({
                   />
                   <span>{UI_LABELS.selectAll}</span>
                 </label>
-                <button
-                  type="button"
-                  className={`App-toolbar__btn ${uiPanelKeyValueTextSizeClass} border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.button.neutralSubtle} ${UI_THEME_TOKENS.button.hoverBg}`}
+                <ActionButton
                   onClick={onCopySelected}
                   disabled={selectedCount === 0}
                 >
                   {UI_LABELS.copy}
-                </button>
-                <button
-                  type="button"
-                  className={`App-toolbar__btn ${uiPanelKeyValueTextSizeClass} border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.button.neutralSubtle} ${UI_THEME_TOKENS.button.hoverBg}`}
+                </ActionButton>
+                <ActionButton
                   onClick={onClearSelection}
                   disabled={selectedCount === 0}
                 >
                   {UI_LABELS.clear}
-                </button>
+                </ActionButton>
               </section>
             </section>
             {displayedSamples.map(sample => {

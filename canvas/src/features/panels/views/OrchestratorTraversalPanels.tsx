@@ -1,3 +1,5 @@
+import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
+import { ActionButton } from 'agentic-design-system/react/panels'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import { PanelSelect } from '@/lib/ui/panelFormControls'
 import React from 'react'
@@ -23,12 +25,7 @@ import {
   UI_RESPONSIVE_MICRO_INLINE_CONTROL_CLASSNAME,
   UI_RESPONSIVE_PANEL_CODE_EDITOR_FRAME_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses'
-import {
-  uiToolbarButtonMutedClassName,
-  uiToolbarButtonPrimarySolidClassName,
-} from '@/features/toolbar/ui/toolbarStyles'
 import { KeyTypeValueStaticRow } from 'grph-shared/react/keyTypeValueRow'
-const inlineNodeButtonClassName = `${UI_RESPONSIVE_CHIP_CLASSNAME} border ${UI_THEME_TOKENS.input.border} rounded ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.text.primary} ${UI_THEME_TOKENS.button.hoverBg}`
 const helperPanelClassName = `mb-2 border ${UI_THEME_TOKENS.panel.border} rounded px-2 py-1`
 const helperTitleClassName = UI_THEME_TOKENS.text.tertiary
 const helperLabelClassName = `${UI_THEME_TOKENS.text.tertiary} break-words`
@@ -109,13 +106,7 @@ function GraphRagPathTraverseHelperSection({
           typeNode={null}
           valueNode={(
             <section className="flex flex-wrap items-center gap-1">
-              <button
-                type="button"
-                className={[
-                  `App-toolbar__btn ${uiToolbarButtonMutedClassName}`,
-                  uiPanelKeyValueTextSizeClass,
-                  uiPanelTextFontClass,
-                ].join(' ')}
+              <ActionButton
                 onClick={runGraphRagTraversal}
               >
                 <span className="inline-flex items-center gap-2">
@@ -136,19 +127,13 @@ function GraphRagPathTraverseHelperSection({
                     </span>
                   )}
                 </span>
-              </button>
+              </ActionButton>
               <Tooltip
                 content="Preset optimized for inspecting a single path via traversal."
                 maxWidthPx={260}
                 contentClassName={`${UI_THEME_TOKENS.tooltip.bg} ${UI_THEME_TOKENS.tooltip.text}`}
               >
-                <button
-                  type="button"
-                  className={[
-                    `App-toolbar__btn ${uiToolbarButtonMutedClassName}`,
-                    uiPanelKeyValueTextSizeClass,
-                    uiPanelTextFontClass,
-                  ].join(' ')}
+                <ActionButton
                   onClick={() => {
                     const ownerId = graphRagPathHelper.ownerNodeId
                     if (!ownerId) return
@@ -162,7 +147,7 @@ function GraphRagPathTraverseHelperSection({
                   }}
                 >
                   {UI_COPY.orchestratorPlayGraphRagTraversalButtonLabel}
-                </button>
+                </ActionButton>
               </Tooltip>
             </section>
           )}
@@ -188,14 +173,12 @@ function GraphRagPathTraverseHelperSection({
                   const node = graphNodesById[String(nodeId)]
                   const label = node ? node.label : String(nodeId)
                   return (
-                    <button
+                    <ActionButton
                       key={`${nodeId}-${index}`}
-                      type="button"
-                      className={inlineNodeButtonClassName}
                       onClick={() => selectNode(String(nodeId))}
                     >
                       {label}
-                    </button>
+                    </ActionButton>
                   )
                 },
               )}
@@ -298,13 +281,7 @@ function DuckDbQueryPresetsSection({
                   </PanelSelect>
                 </Tooltip>
                 {activePreset.suggestedStartNodeId && (
-                  <button
-                    type="button"
-                    className={[
-                      `App-toolbar__btn ${uiToolbarButtonMutedClassName}`,
-                      uiPanelKeyValueTextSizeClass,
-                      uiPanelTextFontClass,
-                    ].join(' ')}
+                  <ActionButton
                     onClick={() => {
                       setTraversalStartNodeId(activePreset.suggestedStartNodeId || '')
                       setTraversalLabelFilter('calls')
@@ -312,17 +289,11 @@ function DuckDbQueryPresetsSection({
                     }}
                   >
                     {UI_COPY.orchestratorDuckDbSeedTraversalButtonLabel}
-                  </button>
+                  </ActionButton>
                 )}
               </section>
               <section className="flex items-center gap-1 w-full sm:w-auto">
-                <button
-                  type="button"
-                  className={[
-                    `App-toolbar__btn ${uiToolbarButtonMutedClassName}`,
-                    uiPanelKeyValueTextSizeClass,
-                    uiPanelTextFontClass,
-                  ].join(' ')}
+                <ActionButton
                   onClick={() => {
                     const text = editableSqlById[activePresetId] || activePreset.sql
                     if (
@@ -335,7 +306,7 @@ function DuckDbQueryPresetsSection({
                   }}
                 >
                   {UI_COPY.orchestratorDuckDbCopySqlButtonLabel}
-                </button>
+                </ActionButton>
                 {activePreset.directionModes && activePreset.directionModes.length > 0 && (
                   <section className="flex flex-wrap items-center gap-1">
                     <span
@@ -347,6 +318,7 @@ function DuckDbQueryPresetsSection({
                     >
                       {UI_COPY.orchestratorDuckDbDirectionLabel}
                     </span>
+                    <ToggleButtonGroup aria-label={UI_COPY.orchestratorDuckDbDirectionLabel}>
                     {activePreset.directionModes.map(mode => {
                       const currentModeId =
                         directionModeByPresetId[activePreset.id] ||
@@ -354,15 +326,8 @@ function DuckDbQueryPresetsSection({
                         ''
                       const isActive = currentModeId === mode.id
                       return (
-                        <button
+                        <ToggleButton pressed={isActive}
                           key={mode.id}
-                          type="button"
-                          className={[
-                            'App-toolbar__btn',
-                            isActive ? uiToolbarButtonPrimarySolidClassName : uiToolbarButtonMutedClassName,
-                            uiPanelKeyValueTextSizeClass,
-                            uiPanelTextFontClass,
-                          ].join(' ')}
                           onClick={() => {
                             setDirectionModeByPresetId(prev => ({
                               ...prev,
@@ -375,9 +340,10 @@ function DuckDbQueryPresetsSection({
                           }}
                         >
                           {mode.label}
-                        </button>
+                        </ToggleButton>
                       )
                     })}
+                    </ToggleButtonGroup>
                   </section>
                 )}
               </section>

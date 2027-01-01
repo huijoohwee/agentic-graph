@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import { AlertTriangle, ShieldCheck, Users } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
@@ -188,8 +189,8 @@ export function CitySimGeoXrGameplayPanels({
             <section className="grid gap-1 rounded border p-2" aria-label="Pending co-planner proposal" data-kg-city-coop-pending-proposal={coop.pendingProposal.proposalId}>
               <p><b>{coop.pendingProposal.parcelId}</b> · suggested {ZONE_LABELS[coop.pendingProposal.zone]}</p>
               <div className="flex flex-wrap gap-1">
-                <button type="button" className="App-toolbar__btn" disabled={busy || !coop.connected} onClick={() => onDecision(coop.pendingProposal!.proposalId, true)} data-kg-city-coop-decision="accept">Accept proposal</button>
-                <button type="button" className="App-toolbar__btn" disabled={busy || !coop.connected} onClick={() => onDecision(coop.pendingProposal!.proposalId, false)} data-kg-city-coop-decision="decline">Decline</button>
+                <ActionButton disabled={busy || !coop.connected} onClick={() => onDecision(coop.pendingProposal!.proposalId, true)} data-kg-city-coop-decision="accept">Accept proposal</ActionButton>
+                <ActionButton disabled={busy || !coop.connected} onClick={() => onDecision(coop.pendingProposal!.proposalId, false)} data-kg-city-coop-decision="decline">Decline</ActionButton>
               </div>
             </section>
           ) : null}

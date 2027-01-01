@@ -1,3 +1,4 @@
+import { Switch } from 'agentic-design-system/react/field'
 import { PanelColorPicker } from '@/lib/ui/PanelColorPicker'
 import React from 'react'
 import { DesignIcon } from '@agentic-base/views-react/controls'
@@ -6,7 +7,7 @@ import {
   UI_RESPONSIVE_PANEL_CODE_EDITOR_SMALL_FRAME_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses'
 import { UI_THEME_TOKENS, UI_ICON_APPEARANCE, normalizeSingleLineControlClassName, singleLineControlDecorationClassName } from '@/lib/ui/theme-tokens'
-import { PanelCheckbox, PanelTextarea, PanelTextInput, PanelSelect } from '@/lib/ui/panelFormControls'
+import { PanelTextarea, PanelTextInput, PanelSelect } from '@/lib/ui/panelFormControls'
 import { PANEL_TYPOGRAPHY_DEFAULTS } from 'grph-shared/ui/panelTypography'
 import { renderChatContextScopeSettingInput, renderChatModelSettingInput, renderChatProviderSettingInput } from '@/features/settings/chatProviderSettingInput'
 
@@ -95,11 +96,11 @@ export const renderSettingInput = (
   }
   if (type === 'boolean') {
     return (
-      <PanelCheckbox
+      <Switch
         checked={Boolean(v)}
-        onChange={e => {
+        onCheckedChange={checked => {
           dirtyRef.current.add(key)
-          setValues(prev => ({ ...prev, [key]: e.target.checked }))
+          setValues(prev => ({ ...prev, [key]: checked }))
         }}
       />
     )

@@ -1,5 +1,5 @@
 import React from 'react';
-import { PanelDisclosureGroup } from 'agentic-design-system/react/panels';
+import { ActionButton, PanelDisclosureGroup } from 'agentic-design-system/react/panels';
 import { useHelpViewLogic } from '@/features/panels/hooks/useHelpViewLogic';
 import MainPanelBody from '@/features/panels/ui/MainPanelBody';
 import MainPanelHelpHeader from '@/features/panels/ui/MainPanelHelpHeader';
@@ -12,7 +12,6 @@ import {
   UI_ANCHORS,
   UI_COPY,
 } from '@/lib/config';
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens';
 import {
   HelpKtvActionGroup,
   HelpKtvMutedText,
@@ -95,14 +94,12 @@ export default function HelpView({ searchQuery }: HelpViewProps) {
           valueNode={(
             <HelpKtvValueStack>
               <HelpKtvActionGroup>
-                <button
-                  type="button"
-                  className={`App-toolbar__btn ${UI_THEME_TOKENS.panel.headerBg} ${UI_THEME_TOKENS.text.secondary}`}
+                <ActionButton
                   onClick={handleOpenSettingsTab}
                   data-kg-anchor={UI_ANCHORS.settingsUiIconScale}
                 >
                   {UI_COPY.openSettingsUiDensityIconsButtonCompact}
-                </button>
+                </ActionButton>
               </HelpKtvActionGroup>
               <HelpKtvMutedText>
                 {iconScalePreviewText.value || 'Icon scale preview'}

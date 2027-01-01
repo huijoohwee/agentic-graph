@@ -1,13 +1,14 @@
-import { ExpandCollapseAllButton, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
+import { Switch } from 'agentic-design-system/react/field'
+import { ActionButton, ExpandCollapseAllButton, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
-import { Camera, Cpu, ShieldCheck, VideoOff } from 'lucide-react'
+import {  Cpu, ShieldCheck } from 'lucide-react'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import {
   FloatingPanelCatalogHeader,
   floatingPanelCatalogBodyClassName,
   floatingPanelCatalogSurfaceClassName,
 } from '@/lib/ui/floatingPanelCatalogLayout'
-import { PanelCheckbox, PanelField, PanelSelect } from '@/lib/ui/panelFormControls'
+import { PanelField, PanelSelect } from '@/lib/ui/panelFormControls'
 import { resolveCssVar, UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { UI_INLINE_CHIP_GROUP_CLASSNAME } from '@/lib/ui/textLayout'
 import { renderMarkdownSigilInlineText } from '@/lib/ui/MarkdownSigilText'
@@ -389,12 +390,12 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
               XR tier: {xrCapabilityTier || 'detecting'}
             </output>
           ) : null}
-          <button type="button" className="App-toolbar__btn" disabled={!xrActionsReady || startPending || stopPending || runtimeBusy} onClick={() => void runControl('start')} data-kg-motion-control-start="1">
-            <Camera className="h-3.5 w-3.5" aria-hidden="true" /> Start
-          </button>
-          <button type="button" className="App-toolbar__btn" disabled={stopPending || !canStop} onClick={() => void runControl('stop')} data-kg-motion-control-stop="1" title={xrSpatialCaptureActive ? 'Cancels XR capture, then stops the canonical camera.' : undefined}>
-            <VideoOff className="h-3.5 w-3.5" aria-hidden="true" /> Stop
-          </button>
+          <ActionButton icon="Camera" disabled={!xrActionsReady || startPending || stopPending || runtimeBusy} onClick={() => void runControl('start')} data-kg-motion-control-start="1">
+            Start
+          </ActionButton>
+          <ActionButton disabled={stopPending || !canStop} onClick={() => void runControl('stop')} data-kg-motion-control-stop="1" title={xrSpatialCaptureActive ? 'Cancels XR capture, then stops the canonical camera.' : undefined}>
+            Stop
+          </ActionButton>
         </>}
       />
       <section className={floatingPanelCatalogBodyClassName()}>
@@ -415,10 +416,10 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
             </PanelSelect>
           </PanelField>
           <label className={cn('flex items-center gap-2 text-xs', UI_THEME_TOKENS.text.secondary)}>
-            <PanelCheckbox
+            <Switch
               checked={state.boundingBoxEnabled}
               disabled={boundingBoxPending}
-              onChange={event => void setBoundingBoxEnabled(event.currentTarget.checked)}
+              onCheckedChange={checked => void setBoundingBoxEnabled(checked)}
               data-kg-motion-control-bounding-box="1"
             />
             Bounding box · {state.boundingBoxEnabled ? 'Enabled' : 'Disabled (default)'}
@@ -434,24 +435,20 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-1 text-xs font-semibold"><Cpu className="h-3.5 w-3.5" aria-hidden="true" /> Device motion + orientation</p>
             <div className="flex flex-wrap gap-1">
-              <button
-                type="button"
-                className="App-toolbar__btn"
+              <ActionButton
                 disabled={!xrActionsReady || sensorPermissionPending || sensorState.phase === 'requesting-permission' || sensorState.phase === 'running'}
                 onClick={() => void enableDeviceSensors()}
                 data-kg-motion-control-enable-sensors="1"
               >
                 Enable Sensors
-              </button>
-              <button
-                type="button"
-                className="App-toolbar__btn"
+              </ActionButton>
+              <ActionButton
                 disabled={sensorState.phase !== 'running' && sensorState.phase !== 'requesting-permission'}
                 onClick={disableDeviceSensors}
                 data-kg-motion-control-disable-sensors="1"
               >
                 Disable Sensors
-              </button>
+              </ActionButton>
             </div>
           </div>
           <div role="status" aria-live="polite" aria-atomic="true" data-kg-motion-control-device-sensor-status="1">

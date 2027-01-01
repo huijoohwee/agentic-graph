@@ -1,14 +1,11 @@
-import { ExpandCollapseAllButton, PanelDisclosure, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
+import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
+import { ActionButton, ExpandCollapseAllButton, PanelDisclosure, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { useSourceGeospatialContext } from '@/features/evidence-analysis/geospatialSource'
 import {
   Gauge,
-  Plane,
-  RotateCcw,
-  Save,
   ShieldAlert,
-  Square,
-  View,
+    View,
 } from 'lucide-react'
 import {
   renderAgenticOsInvocationKeywordChip,
@@ -244,35 +241,29 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
         trailingActions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} /> : undefined}
         actions={<>
           {!flight.active ? (
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton icon="Plane"
               disabled={busy}
               onClick={() => void runControl('open')}
               data-kg-flight-sim-open="1"
             >
-              <Plane className="h-3.5 w-3.5" aria-hidden="true" /> Open
-            </button>
+              Open
+            </ActionButton>
           ) : (
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton icon="Plane"
               disabled={busy || !canStart}
               onClick={() => void runControl('start')}
               data-kg-flight-sim-start="1"
             >
-              <Plane className="h-3.5 w-3.5" aria-hidden="true" /> Start
-            </button>
+              Start
+            </ActionButton>
           )}
-          <button
-            type="button"
-            className="App-toolbar__btn"
+          <ActionButton icon="Square"
             disabled={busy || !missionRunning}
             onClick={() => void runControl('stop')}
             data-kg-flight-sim-stop="1"
           >
-            <Square className="h-3.5 w-3.5" aria-hidden="true" /> Stop
-          </button>
+            Stop
+          </ActionButton>
         </>}
       />
 
@@ -323,21 +314,18 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
             <View className="h-3.5 w-3.5" aria-hidden="true" />
             Camera view · {FLIGHT_SIM_CAMERA_VIEW_OPTIONS.find(option => option.id === camera.view)?.label}
           </p>
-          <div className="grid grid-cols-3 gap-1" role="group" aria-label="Flight camera views">
+          <ToggleButtonGroup aria-label="Flight camera views">
             {FLIGHT_SIM_CAMERA_VIEW_OPTIONS.map(option => (
-              <button
+              <ToggleButton pressed={option.id === camera.view}
                 key={option.id}
-                type="button"
-                className={cn('App-toolbar__btn', option.id === camera.view && 'font-bold')}
-                aria-pressed={option.id === camera.view}
                 onClick={() => selectFlightSimCameraView(option.id)}
                 data-kg-flight-sim-camera-option={option.id}
                 title={option.description}
               >
                 {option.label}
-              </button>
+              </ToggleButton>
             ))}
-          </div>
+          </ToggleButtonGroup>
           <FlightSimPresentationControls surface="panel" buttonClassName="App-toolbar__btn" />
           {presentation.navigationVisible ? <FlightSimNavigationInset flight={flight} /> : null}
           <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
@@ -432,64 +420,52 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
             <span>{Math.round(throttle * 100)}%</span>
           </label>
           <div className="grid grid-cols-3 gap-1">
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton
               disabled={busy || !missionRunning}
               onClick={() => void runControl('throttle', throttle)}
               data-kg-flight-sim-action="throttle"
             >
               Set throttle
-            </button>
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            </ActionButton>
+            <ActionButton icon="RotateCcw"
               disabled={busy || !flight.active || decisions.hydrationBlocked}
               onClick={() => void runControl('restart')}
               data-kg-flight-sim-action="restart"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Restart
-            </button>
-            <button
-              type="button"
-              className="App-toolbar__btn"
+              Restart
+            </ActionButton>
+            <ActionButton icon="Save"
               disabled={busy || !canSave || decisions.hydrationBlocked}
               onClick={() => void runControl('save')}
               data-kg-flight-sim-action="save"
             >
-              <Save className="h-3.5 w-3.5" aria-hidden="true" /> Save
-            </button>
+              Save
+            </ActionButton>
             {decisions.status === 'error' && !decisions.hydrationBlocked && decisions.retainedCount > 0 ? (
-              <button
-                type="button"
-                className="App-toolbar__btn"
+              <ActionButton
                 disabled={busy}
                 onClick={() => void runControl('save')}
                 data-kg-flight-sim-action="retry-save"
               >
                 Retry save
-              </button>
+              </ActionButton>
             ) : null}
             {decisions.hydrationBlocked ? (
-              <button
-                type="button"
-                className="App-toolbar__btn"
+              <ActionButton
                 disabled={busy}
                 onClick={() => void resetSave()}
                 data-kg-flight-sim-action="reset-save"
               >
                 Reset local save
-              </button>
+              </ActionButton>
             ) : null}
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton
               disabled={busy || !flight.active}
               onClick={() => void runControl('exit')}
               data-kg-flight-sim-action="exit"
             >
               Exit
-            </button>
+            </ActionButton>
           </div>
         </section>
 
@@ -499,22 +475,18 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
         >
           <h3 className="agentic-panel-title">Motion Control · XR Mode</h3>
           <div className="flex flex-wrap gap-1">
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton
               onClick={() => switchCompanion('motion-control')}
               data-kg-flight-sim-open-companion="motion-control"
             >
               Motion Control
-            </button>
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            </ActionButton>
+            <ActionButton
               onClick={() => switchCompanion('xr-3d')}
               data-kg-flight-sim-open-companion="xr"
             >
-              <View className="h-3.5 w-3.5" aria-hidden="true" /> XR Mode
-            </button>
+              XR Mode
+            </ActionButton>
           </div>
           <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
             Motion Control keeps the aircraft and camera capture live across the panel handoff. XR Mode exits the aircraft overlay and restores the authored scene controller.

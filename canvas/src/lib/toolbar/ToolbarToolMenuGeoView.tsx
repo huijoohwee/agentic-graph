@@ -1,4 +1,4 @@
-import { CollapsibleSection, ExpandCollapseAllButton, PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection, ExpandCollapseAllButton, PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import ErrorBoundary from '@/components/ErrorBoundary'
@@ -297,14 +297,12 @@ export const GeoView = React.memo(function GeoView(props: {
                 ? 'Enabling Geospatial Mode...'
                 : 'Enable Geospatial Mode to view this panel.'}
             </p>
-            <section className="agentic-panel-section-content"><button
-              type="button"
-              className={cn('App-toolbar__btn', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
+            <section className="agentic-panel-section-content"><ActionButton
               onClick={onEnableGeospatial}
               disabled={isEnablingGeospatial}
             >
               {isEnablingGeospatial ? 'Enabling Geo...' : 'Enable Geospatial Mode'}
-            </button></section>
+            </ActionButton></section>
             {geospatialEnableError ? (
               <p className="agentic-panel-section-content" role="alert">{geospatialEnableError}</p>
             ) : null}

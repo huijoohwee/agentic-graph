@@ -89,7 +89,7 @@ export function DesignFloatingPanelView({ active }: { active: boolean }) {
 
   return (
     <PanelDisclosureGroup group={sections.group}><section className="agentic-panel-tab-layout" aria-label="Design panel">
-      <PanelTabHeader title="2D Renderer: Design" actions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} /> : undefined} />
+      <PanelTabHeader title="Design" actions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} /> : undefined} />
       <nav className="agentic-panel-tab-toolbar" aria-label="Design panel controls" hidden={sections.hasSections && sections.allCollapsed}>
         <button type="button" className="agentic-toolbar-item" onClick={() => activateDesignEditorSurface({ openFloatingPanel: true })} aria-label="Activate Design editor" title="Activate Design editor">
           <Palette className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden />

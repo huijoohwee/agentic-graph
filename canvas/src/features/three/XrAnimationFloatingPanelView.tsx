@@ -1,4 +1,4 @@
-import { CollapsibleSection, ExpandCollapseAllButton, PanelDisclosureGroup, SettingsSectionHeader, useCollapsibleSectionGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection, ExpandCollapseAllButton, PanelDisclosureGroup, SettingsSectionHeader, useCollapsibleSectionGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { inspectXrSharedAssetControls, readXrSharedAssetControlRevision, subscribeXrSharedAssetControlRuntime } from './xrSharedAssetControlRuntime'
 import {
@@ -176,7 +176,7 @@ function AnimationPresetCard({
           <p className={cn('m-0 truncate text-xs uppercase tracking-normal', UI_THEME_TOKENS.text.tertiary)}>{preset.kind.replace('-', ' ')} · {preset.cycleSeconds}s · {preset.loop ? 'loop' : 'one shot'}</p>
         </section>
         <footer className="flex min-w-0 flex-wrap items-center gap-1" data-kg-animation-card-row="action">
-          <button type="button" className="App-toolbar__btn shrink-0" disabled={disabled || !compatible} onClick={onApply} data-kg-animation-card-apply={preset.id}>Apply</button>
+          <ActionButton disabled={disabled || !compatible} onClick={onApply} data-kg-animation-card-apply={preset.id}>Apply</ActionButton>
           {appliedTo ? <output className="text-xs text-emerald-700 dark:text-emerald-300" aria-label={`${preset.label} assignment`}>Applied to {appliedTo}</output> : null}
           <AnimationInvocationChips invocation={invocation} surface="action" />
         </footer>
@@ -299,9 +299,9 @@ export function XrAnimationFloatingPanelView({ children }: React.PropsWithChildr
         dataAttributes={{ 'data-kg-animation-header': '1' }}
         actions={(
           <>
-            <button type="button" className="App-toolbar__btn" disabled={!sceneReady || !humanControlsEnabled} onClick={() => toastResult(controlHumanAnimation({ operation: timelinePlaying ? 'pause' : 'play' }))} data-kg-animation-playback={timelinePlaying ? 'pause' : 'play'}>{timelinePlaying ? 'Pause' : 'Play'}</button>
-            <button type="button" className="App-toolbar__btn" disabled={!sceneReady || !humanControlsEnabled || !selectedTrack?.animation} onClick={clearSelectedAnimation} data-kg-animation-clear="selected-actor">Clear</button>
-            <button type="button" className="App-toolbar__btn" disabled={!sceneReady} onClick={exportPackage} data-kg-animation-export="motion-reference">Export</button>
+            <ActionButton disabled={!sceneReady || !humanControlsEnabled} onClick={() => toastResult(controlHumanAnimation({ operation: timelinePlaying ? 'pause' : 'play' }))} data-kg-animation-playback={timelinePlaying ? 'pause' : 'play'}>{timelinePlaying ? 'Pause' : 'Play'}</ActionButton>
+            <ActionButton disabled={!sceneReady || !humanControlsEnabled || !selectedTrack?.animation} onClick={clearSelectedAnimation} data-kg-animation-clear="selected-actor">Clear</ActionButton>
+            <ActionButton disabled={!sceneReady} onClick={exportPackage} data-kg-animation-export="motion-reference">Export</ActionButton>
           </>
         )}
         trailingActions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} /> : undefined}

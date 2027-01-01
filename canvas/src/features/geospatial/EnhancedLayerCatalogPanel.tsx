@@ -1,3 +1,4 @@
+import { Switch } from 'agentic-design-system/react/field'
 import React from 'react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
@@ -61,13 +62,11 @@ function EnhancedLayerCatalogRow(props: {
           </span>
         </span>
         <label className="inline-flex shrink-0 items-center gap-1 text-xs">
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             aria-label={`Toggle enhanced layer ${layer.id}`}
             checked={layer.visible}
             disabled={props.busy}
-            onChange={event => props.onToggle(event.currentTarget.checked)}
+            onCheckedChange={props.onToggle}
           />
           <span>{layer.visible ? 'On' : 'Off'}</span>
         </label>

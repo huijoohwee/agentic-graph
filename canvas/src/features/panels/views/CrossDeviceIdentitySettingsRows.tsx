@@ -1,4 +1,6 @@
 import React from 'react'
+import { ActionButton } from 'agentic-design-system/react/panels'
+import { MainPanelTypeIcon } from '@/features/panels/ui/mainPanelHelpIconLibrary'
 import { PanelCode } from '@/features/panels/ui/PanelText'
 import { refreshAgenticOsRemoteGrammarCatalog } from '@/features/agentic-os/agenticOsRemoteGrammarClient'
 import {
@@ -12,9 +14,11 @@ import {
   type AgenticGraphRuntimeIdentityGateSnapshot,
 } from '@/features/runtime-identity/runtimeIdentityAttestationStore'
 import { useCanvasKeyTypeValueStaticRowProps } from '@/features/panels/ui/canvasKeyTypeValueRuntime'
-import { getUiSectionActionClassName } from '@/lib/ui/sectionChipChrome'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { KeyTypeValueStaticRow } from 'grph-shared/react/keyTypeValueRow'
+
+// The type column holds one icon. The exact contract name stays available on hover.
+const typeIcon = (kind: string) => <span title={kind}><MainPanelTypeIcon iconKey="setting.text" /></span>
 
 const revisionText = (value: string): string => value || 'unavailable'
 
@@ -51,8 +55,8 @@ export function CrossDeviceIdentitySettingsRowsContent({
     <>
       <KeyTypeValueStaticRow
         {...staticRowProps}
-        keyNode={<span className="font-semibold">Status</span>}
-        typeNode={<PanelCode>identity/v1</PanelCode>}
+        keyNode="Status"
+        typeNode={typeIcon('identity/v1')}
         valueNode={(
           <span
             className={fresh ? 'text-emerald-400' : 'text-amber-400'}
@@ -69,21 +73,21 @@ export function CrossDeviceIdentitySettingsRowsContent({
           </span>
         )}
       />
-      <KeyTypeValueStaticRow {...staticRowProps} keyNode="Device" typeNode="runtime" valueNode={<PanelCode>{identity.device}</PanelCode>} />
-      <KeyTypeValueStaticRow {...staticRowProps} keyNode="Branch" typeNode="git" valueNode={revisionValue(identity.branch)} />
-      <KeyTypeValueStaticRow {...staticRowProps} keyNode="agentic-graph SHA" typeNode="git SHA" valueNode={revisionValue(identity.agenticGraphRevision)} />
-      <KeyTypeValueStaticRow {...staticRowProps} keyNode="Docs SHA" typeNode="git SHA" valueNode={revisionValue(identity.agenticCanvasOsRevision)} />
-      <KeyTypeValueStaticRow {...staticRowProps} keyNode="Catalog SHA" typeNode="git SHA" valueNode={revisionValue(identity.catalogRevision)} />
+      <KeyTypeValueStaticRow {...staticRowProps} keyNode="Device" typeNode={typeIcon('runtime')} valueNode={<PanelCode>{identity.device}</PanelCode>} />
+      <KeyTypeValueStaticRow {...staticRowProps} keyNode="Branch" typeNode={typeIcon('git')} valueNode={revisionValue(identity.branch)} />
+      <KeyTypeValueStaticRow {...staticRowProps} keyNode="agentic-graph SHA" typeNode={typeIcon('git SHA')} valueNode={revisionValue(identity.agenticGraphRevision)} />
+      <KeyTypeValueStaticRow {...staticRowProps} keyNode="Docs SHA" typeNode={typeIcon('git SHA')} valueNode={revisionValue(identity.agenticCanvasOsRevision)} />
+      <KeyTypeValueStaticRow {...staticRowProps} keyNode="Catalog SHA" typeNode={typeIcon('git SHA')} valueNode={revisionValue(identity.catalogRevision)} />
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode="Catalog digest"
-        typeNode="SHA-256"
+        typeNode={typeIcon('SHA-256')}
         valueNode={<PanelCode className="min-w-0 break-all">{revisionText(identity.catalogDigest)}</PanelCode>}
       />
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode={<span className="font-semibold">Agent proof</span>}
-        typeNode={<PanelCode>provider-proof/v1</PanelCode>}
+        typeNode={typeIcon('provider-proof/v1')}
         valueNode={(
           <span
             className={agentProofVerified ? 'text-emerald-400' : 'text-amber-400'}
@@ -100,7 +104,7 @@ export function CrossDeviceIdentitySettingsRowsContent({
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode="Agent proof SHA"
-        typeNode="git SHA"
+        typeNode={typeIcon('git SHA')}
         valueNode={agentProof.sourceUrl ? (
           <a className="min-w-0 break-all underline" href={agentProof.sourceUrl} target="_blank" rel="noreferrer">
             <PanelCode>{revisionText(agentProof.proofRevision)}</PanelCode>
@@ -110,7 +114,7 @@ export function CrossDeviceIdentitySettingsRowsContent({
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode="Provider usage"
-        typeNode={agentProof.model || 'provider'}
+        typeNode={typeIcon(agentProof.model || 'provider')}
         valueNode={(
           <PanelCode data-kg-agent-live-provider-proof-usage={`${agentProof.inputTokens}/${agentProof.outputTokens}/${agentProof.cachedInputTokens}`}>
             {agentProof.inputTokens} in · {agentProof.outputTokens} out · {agentProof.cachedInputTokens} cached · USD {agentProof.estimatedCostUsd.toFixed(5)}
@@ -120,7 +124,7 @@ export function CrossDeviceIdentitySettingsRowsContent({
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode="Agent ownership"
-        typeNode={agentProof.continuationContext || 'continuation'}
+        typeNode={typeIcon(agentProof.continuationContext || 'continuation')}
         valueNode={(
           <span className="min-w-0 break-words">
             delegation: {agentProof.finalAnswerOwners.delegation || 'unavailable'} · handoff: {agentProof.finalAnswerOwners.handoff || 'unavailable'}
@@ -130,7 +134,7 @@ export function CrossDeviceIdentitySettingsRowsContent({
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode={<span className="font-semibold">Progressive agents</span>}
-        typeNode={<PanelCode>readiness/v1</PanelCode>}
+        typeNode={typeIcon('readiness/v1')}
         valueNode={(
           <span
             className={progressiveAgentsVerified ? 'text-emerald-400' : 'text-amber-400'}
@@ -146,7 +150,7 @@ export function CrossDeviceIdentitySettingsRowsContent({
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode="Agents contract"
-        typeNode={progressiveAgents.contractSchema || 'contract'}
+        typeNode={typeIcon(progressiveAgents.contractSchema || 'contract')}
         valueNode={progressiveAgents.sourceUrl ? (
           <a className="min-w-0 break-all underline" href={progressiveAgents.sourceUrl} target="_blank" rel="noreferrer">
             <PanelCode>{progressiveAgents.runtimeOwner || progressiveAgents.sourcePath}</PanelCode>
@@ -156,7 +160,7 @@ export function CrossDeviceIdentitySettingsRowsContent({
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode="Agents boundary"
-        typeNode="provider / Worker / SDK"
+        typeNode={typeIcon('provider / Worker / SDK')}
         valueNode={(
           <span
             className="min-w-0 break-words"
@@ -170,7 +174,7 @@ export function CrossDeviceIdentitySettingsRowsContent({
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode="Catalog"
-        typeNode="/ · # · @"
+        typeNode={typeIcon('/ · # · @')}
         valueNode={(
           <PanelCode data-kg-runtime-catalog-counts={`${identity.catalogCounts.slash}/${identity.catalogCounts.hash}/${identity.catalogCounts.at}`}>
             / {identity.catalogCounts.slash} · # {identity.catalogCounts.hash} · @ {identity.catalogCounts.at}
@@ -180,7 +184,7 @@ export function CrossDeviceIdentitySettingsRowsContent({
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode={<span className="font-semibold">Peer gate</span>}
-        typeNode={<PanelCode>attestation/v1</PanelCode>}
+        typeNode={typeIcon('attestation/v1')}
         valueNode={(
           <span
             className={gatePassed ? 'text-emerald-400' : 'text-amber-400'}
@@ -194,19 +198,19 @@ export function CrossDeviceIdentitySettingsRowsContent({
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode="Attestation"
-        typeNode="authenticated room"
+        typeNode={typeIcon('authenticated room')}
         valueNode={<PanelCode>{gate.transportStatus}</PanelCode>}
       />
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode="Parity"
-        typeNode="exact SHA/counts"
+        typeNode={typeIcon('exact SHA/counts')}
         valueNode={<span className="min-w-0 break-words">{gate.message}</span>}
       />
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode="Proof"
-        typeNode="SHA-256"
+        typeNode={typeIcon('SHA-256')}
         valueNode={(
           <PanelCode className="min-w-0 break-all" data-kg-runtime-identity-verification-digest={gate.verificationDigest || ''}>
             {gate.verificationDigest || 'unavailable'}
@@ -216,20 +220,18 @@ export function CrossDeviceIdentitySettingsRowsContent({
       <KeyTypeValueStaticRow
         {...staticRowProps}
         keyNode="Actions"
-        typeNode="control"
+        typeNode={typeIcon('control')}
         valueNode={(
           <section className="flex min-w-0 flex-wrap items-center gap-1">
-            <button
-              type="button"
-              className={getUiSectionActionClassName('primary')}
+            <ActionButton
               disabled={identity.catalogHydration.status === 'loading'}
               onClick={() => void refreshAgenticOsRemoteGrammarCatalog()}
             >
               Refresh identity catalog
-            </button>
-            <button type="button" className={getUiSectionActionClassName('primary')} onClick={() => void copyIdentity()}>
+            </ActionButton>
+            <ActionButton onClick={() => void copyIdentity()}>
               Copy diagnostic JSON
-            </button>
+            </ActionButton>
             {copyStatus ? <output className={UI_THEME_TOKENS.text.tertiary}>{copyStatus}</output> : null}
           </section>
         )}

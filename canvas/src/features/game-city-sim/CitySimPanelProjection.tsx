@@ -1,4 +1,4 @@
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import React from 'react'
 import {
   Aperture,
@@ -7,8 +7,6 @@ import {
   Gamepad2,
   Image,
   Plane,
-  Play,
-  Square,
 } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
@@ -150,11 +148,6 @@ export function CitySimPanelProjection({
     : animationAction
     ? snapshot.phase === 'running' ? stopCitySim : startCitySim
     : openCitySimSurface
-  const ActionIcon = cameraAction
-    ? Aperture
-    : animationAction
-    ? snapshot.phase === 'running' ? Square : Play
-    : Building2
   const error = localError || snapshot.error
 
   return (
@@ -168,16 +161,13 @@ export function CitySimPanelProjection({
         headingAs="h3" defaultCollapsed={false} stickyHeader={false}
         title={<span className="inline-flex items-center gap-1">{copy.title}<ProjectionIcon surface={surface} /></span>}
         actions={
-          <button
-            type="button"
-            className="App-toolbar__btn shrink-0"
+          <ActionButton
             disabled={pending}
             onClick={() => void run(action)}
             data-kg-city-sim-projection-action={surface}
           >
-            <ActionIcon className="h-3.5 w-3.5" aria-hidden="true" />
             {actionLabel}
-          </button>
+          </ActionButton>
         }
       >
         <p className="agentic-panel-section-description">Local-only · $0 default path</p>

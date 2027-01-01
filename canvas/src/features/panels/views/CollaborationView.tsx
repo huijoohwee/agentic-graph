@@ -1,3 +1,4 @@
+import { Switch } from 'agentic-design-system/react/field'
 import { CollapsibleSection, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { MainPanelIconButton } from '../ui/MainPanelIconButton'
@@ -204,22 +205,7 @@ export default function CollaborationView({ searchQuery, onRegisterActions }: Co
         valueNode={(
           <RightAlignedValueCell>
             <section className={rowValueClassName}>
-              <button
-                type="button"
-                className={followModeEnabled ? activeButtonClassName : buttonClassName}
-                aria-pressed={followModeEnabled}
-                onClick={() => setFollowModeEnabled(true)}
-              >
-                On
-              </button>
-              <button
-                type="button"
-                className={!followModeEnabled ? activeButtonClassName : buttonClassName}
-                aria-pressed={!followModeEnabled}
-                onClick={() => setFollowModeEnabled(false)}
-              >
-                Off
-              </button>
+              <Switch aria-label="Follow Mode" checked={followModeEnabled} onCheckedChange={setFollowModeEnabled} />
               <span className={noteClassName}>
                 {followPeerId ? `Target ${followPeerId.slice(0, 8)}` : 'Select a peer below'}
               </span>

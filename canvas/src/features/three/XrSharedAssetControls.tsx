@@ -1,7 +1,7 @@
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { XrRehearsalStatus } from './XrRehearsalStatus'
-import { Clapperboard, Eraser, Hand, Keyboard, MapPin, Pause, Play, Target } from 'lucide-react'
+import {  MapPin, Pause, Play, Target } from 'lucide-react'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { emitMainPanelOpen } from '@/features/panels/utils/useMainPanelRect'
 import { PanelSelect } from '@/lib/ui/panelFormControls'
@@ -160,39 +160,33 @@ export function XrSharedAssetControls({ embedded = false, onSelectedPresetIdChan
                 <option key={preset.id} value={preset.id}>{preset.label}</option>
               ))}
             </PanelSelect>
-          </label> : surface !== 'animation' ? <button type="button" className="App-toolbar__btn justify-start" onClick={() => { const state = useGraphStore.getState(); state.setFloatingPanelView('animation'); state.setFloatingPanelOpen(true) }} data-kg-xr-animation-editor-link={surface}><Clapperboard className="size-3.5" aria-hidden /> Edit choreography and motions</button> : null}
+          </label> : surface !== 'animation' ? <ActionButton icon="Clapperboard" onClick={() => { const state = useGraphStore.getState(); state.setFloatingPanelView('animation'); state.setFloatingPanelOpen(true) }} data-kg-xr-animation-editor-link={surface}>Edit choreography and motions</ActionButton> : null}
         </section>
         <section className="flex min-w-0 flex-wrap items-center gap-1" aria-label="Shared XR asset actions">
-          <button
-            type="button"
-            className="App-toolbar__btn"
+          <ActionButton
             onClick={() => emitMainPanelOpen({ tab: 'help', searchQuery: 'WASD' })}
             title="Open MainPanel Help shortcuts for WASD, arrow, and Camera controls"
             aria-label="Open WASD and Camera shortcuts in MainPanel Help"
             data-kg-xr-shared-asset-shortcut-help={surface}
           >
-            <Keyboard className="size-3.5" aria-hidden /> Shortcuts
-          </button>
-          {authorsMotion ? <><button
-            type="button"
-            className="App-toolbar__btn"
+            Shortcuts
+          </ActionButton>
+          {authorsMotion ? <><ActionButton icon="Clapperboard"
             disabled={!canApply}
             onClick={() => run('apply-animation', { presetId: selectedPreset })}
             title="Apply animation to the selected 3D for XR target"
             data-kg-xr-shared-asset-animate={surface}
           >
-            <Clapperboard className="size-3.5" aria-hidden /> Animate
-          </button>
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            Animate
+          </ActionButton>
+            <ActionButton icon="Eraser"
               disabled={!canClear}
               onClick={() => run('clear-animation')}
               title="Clear animation from the selected 3D for XR target"
               data-kg-xr-shared-asset-clear-animation={surface}
             >
-              <Eraser className="size-3.5" aria-hidden /> Clear
-            </button></> : null}
+              Clear
+            </ActionButton></> : null}
           <button
             type="button"
             className={cn('App-toolbar__btn', snapshot.castMarkArmed ? UI_THEME_TOKENS.button.activeBg : '')}
@@ -204,16 +198,14 @@ export function XrSharedAssetControls({ embedded = false, onSelectedPresetIdChan
           >
             <MapPin className="size-3.5" aria-hidden /> Mark
           </button>
-          <button
-            type="button"
-            className="App-toolbar__btn"
+          <ActionButton icon="Hand"
             disabled={!canCaptureHandPose}
             onClick={() => run('capture-hand-pose')}
             title="Write the current hand pose into the selected cast mark"
             data-kg-xr-shared-asset-hand-keyframe={surface}
           >
-            <Hand className="size-3.5" aria-hidden /> Hand
-          </button>
+            Hand
+          </ActionButton>
           <button
             type="button"
             className="App-toolbar__btn ml-auto"
