@@ -445,4 +445,6 @@ export const TEST_CASES_POST_PARSER_8: TestCaseTuple[] = [
   ["agentReady.agenticOsInvocation.destructiveConfirmation","@/__tests__/agenticOsInvocationExecutor.test","testAgenticOsInvocationRequiresFingerprintBoundDestructiveConfirmation"],
   ["agentReady.agenticOsInvocation.selectionFence","@/__tests__/agenticOsInvocationExecutor.test","testAgenticOsInvocationFencesSelectionDriftBeforeDispatch"],
   ["agentReady.agenticOsInvocation.catalogFence","@/__tests__/agenticOsInvocationExecutor.test","testAgenticOsInvocationFencesCatalogDriftBeforeDispatch"],
+  ["markdownDataView.table.columnEdge.shared","@/__tests__/sharedSurfaceAdoption.test","testMarkdownTableUsesTheSharedColumnEdge"],
+  ["graphEditor.imageSketch.dialog.shared","@/__tests__/sharedSurfaceAdoption.test","testImageSketchUsesTheSharedDialog"],
 ]
