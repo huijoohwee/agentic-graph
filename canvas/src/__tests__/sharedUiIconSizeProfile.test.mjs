@@ -50,7 +50,7 @@ test('Graph glyph roles consume the pinned Design System icon-size projection', 
   assert.doesNotMatch(applicationCss, /@agentic-base\/views-react\/toolbar\.css/u)
   assert.match(profileCss.toString('utf8'), /--agentic-control-hover-background: light-dark\(#fffbeb, rgb\(251 191 36 \/ 0\.16\)\);/u)
   assert.match(profileCss.toString('utf8'), /\.agentic-icon \{[^}]*inline-size: var\(--agentic-icon-size-default\); block-size: var\(--agentic-icon-size-default\);/s)
-  assert.equal(pin.metrics.floatingPanelRadius, 8)
+  assert.equal(pin.metrics.panelRadius, 8)
   assert.doesNotMatch(profileCss.toString('utf8'), /--agentic-floating-panel-radius\s*:/)
   assert.match(profileCss.toString('utf8'), /--agentic-panel-radius:\s*8px;/)
   assert.doesNotMatch(applicationCss, /@import[^;]*shared-ui-profile/)
@@ -113,7 +113,7 @@ test('Graph FloatingPanel consumes the pinned Design System shell without a loca
   const sourceDirectory = new URL('../styles/', import.meta.url)
   for (const file of fs.readdirSync(sourceDirectory, { recursive: true })) {
     if (!file.endsWith('.css') || file === 'shared-ui-profile.css') continue
-    assert.doesNotMatch(fs.readFileSync(new URL(file, sourceDirectory), 'utf8'), /--agentic-floating-panel-radius\s*:/, file)
+    assert.doesNotMatch(fs.readFileSync(new URL(file, sourceDirectory), 'utf8'), /--agentic-panel-radius\s*:/, file)
   }
 })
 
@@ -302,7 +302,7 @@ test('panel views omit KTV column headers and use shared title actions', () => {
 test('History and Version Graph use shared panel content and MainPanel has no footer', () => {
   const source = file => fs.readFileSync(new URL('../features/' + file, import.meta.url), 'utf8')
   const history = source('panels/views/HistoryView.tsx')
-  assert.ok(history.includes("import { PanelTabHeader, SettingsSectionHeader } from 'agentic-design-system/react/panels'"))
+  assert.match(history, /import \{[^}]*PanelTabHeader, SettingsSectionHeader \} from 'agentic-design-system\/react\/panels'/)
   for (const name of ['Recent Files', 'Edit History', 'Chat']) assert.ok(history.includes(`title="${name}"`), name)
   assert.match(history, /SettingsSectionHeader headingAs="h3" title=\{UI_LABELS\.log\}/)
   assert.equal((history.match(/className="agentic-panel-section-description" role="status"/gu) ?? []).length, 3)
