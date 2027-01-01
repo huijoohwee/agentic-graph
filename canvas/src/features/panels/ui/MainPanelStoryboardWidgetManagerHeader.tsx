@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import { PanelTabHeader } from 'agentic-design-system/react/panels'
 import React from 'react'
 
@@ -23,9 +24,7 @@ export default function MainPanelStoryboardWidgetManagerHeader(props: {
 }) {
   const { workflowMode, activeTab, onTabChange } = props
 
-  const uiPanelMicroLabelTextSizeClass = useGraphStore(
-    s => s.uiPanelMicroLabelTextSizeClass || 'text-xs',
-  )
+  const { microLabelTextSizeClass: uiPanelMicroLabelTextSizeClass } = usePanelTypography()
   const chatProvider = useGraphStore(s => s.chatProvider)
   const chatEndpointUrl = useGraphStore(s => s.chatEndpointUrl)
   const chatModel = useGraphStore(s => s.chatModel)

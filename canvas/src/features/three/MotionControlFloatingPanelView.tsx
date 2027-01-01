@@ -122,7 +122,7 @@ function createXrV2RawClipRecorder(stream: MediaStream): XrV2RawClipRecorder {
 function MotionInvocationChip({ invocation, operation }: { invocation: string; operation: string }) {
   return (
     <code
-      className={cn(UI_INLINE_CHIP_GROUP_CLASSNAME, 'min-w-0 overflow-hidden font-mono text-xs', UI_THEME_TOKENS.text.secondary)}
+      className={cn(UI_INLINE_CHIP_GROUP_CLASSNAME, 'min-w-0 overflow-hidden font-mono', UI_THEME_TOKENS.text.secondary)}
       data-kg-motion-control-invocation={operation}
       data-kg-motion-control-invocation-chip-renderer="shared-markdown-sigil"
     >
@@ -383,7 +383,7 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
         actions={<>
           {xrV2DemoActive ? (
             <output
-              className="px-1 text-xs font-semibold"
+              className="px-1"
               aria-live="polite"
               data-kg-xr-v2-header-capability-tier={xrCapabilityTier || 'detecting'}
             >
@@ -406,7 +406,7 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
           <div className="relative aspect-square w-full overflow-hidden rounded bg-[var(--kg-canvas-bg)]">
             <video ref={videoRef} className="h-full w-full scale-x-[-1] object-cover" aria-label="Local Motion Control camera preview" />
             <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />
-            {!state.cameraActive ? <div className={cn('absolute inset-0 grid place-items-center text-center text-xs', UI_THEME_TOKENS.text.secondary)}>Camera stays off until Start.</div> : null}
+            {!state.cameraActive ? <div className={cn('absolute inset-0 grid place-items-center text-center', UI_THEME_TOKENS.text.secondary)}>Camera stays off until Start.</div> : null}
           </div>
           <PanelField label="LiteRT accelerator">
             <PanelSelect value={backend} disabled={startPending || stopPending || runtimeBusy} onValueChange={selectedValueInput => setBackend(selectedValueInput as MotionControlBackendPreference)} data-kg-motion-control-backend="1">
@@ -415,7 +415,7 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
               <option value="wasm">Wasm CPU</option>
             </PanelSelect>
           </PanelField>
-          <label className={cn('flex items-center gap-2 text-xs', UI_THEME_TOKENS.text.secondary)}>
+          <label className={cn('flex items-center gap-2', UI_THEME_TOKENS.text.secondary)}>
             <Switch
               checked={state.boundingBoxEnabled}
               disabled={boundingBoxPending}
@@ -424,16 +424,16 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
             />
             Bounding box · {state.boundingBoxEnabled ? 'Enabled' : 'Disabled (default)'}
           </label>
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Bounding box only changes this overlay. Press Start for pose input and keep one full body in frame; use the selected-object direction buttons below when you want to move it without camera input.</p>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>Bounding box only changes this overlay. Press Start for pose input and keep one full body in frame; use the selected-object direction buttons below when you want to move it without camera input.</p>
           <div role="status" aria-live="polite" aria-atomic="true" data-kg-motion-control-live-status="1">
-            <p className={cn('text-xs', state.phase === 'error' ? UI_THEME_TOKENS.status.error : UI_THEME_TOKENS.text.secondary)}>{state.message}</p>
-            {state.fallbackReason ? <p className={cn('text-xs', UI_THEME_TOKENS.status.warning)}>{state.fallbackReason}</p> : null}
+            <p className={cn(state.phase === 'error' ? UI_THEME_TOKENS.status.error : UI_THEME_TOKENS.text.secondary)}>{state.message}</p>
+            {state.fallbackReason ? <p className={cn(UI_THEME_TOKENS.status.warning)}>{state.fallbackReason}</p> : null}
           </div>
         </section>
 
         <section className={cn('grid gap-2 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} aria-label="Device sensor controls" data-kg-motion-control-device-sensor-controls="explicit">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1 text-xs font-semibold"><Cpu className="h-3.5 w-3.5" aria-hidden="true" /> Device motion + orientation</p>
+            <p className="flex items-center gap-1 agentic-panel-title"><Cpu className="h-3.5 w-3.5" aria-hidden="true" /> Device motion + orientation</p>
             <div className="flex flex-wrap gap-1">
               <ActionButton
                 disabled={!xrActionsReady || sensorPermissionPending || sensorState.phase === 'requesting-permission' || sensorState.phase === 'running'}
@@ -452,18 +452,18 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
             </div>
           </div>
           <div role="status" aria-live="polite" aria-atomic="true" data-kg-motion-control-device-sensor-status="1">
-            <p className={cn('text-xs', sensorState.phase === 'denied' || sensorState.phase === 'error' ? UI_THEME_TOKENS.status.error : UI_THEME_TOKENS.text.secondary)}>{sensorState.message}</p>
+            <p className={cn(sensorState.phase === 'denied' || sensorState.phase === 'error' ? UI_THEME_TOKENS.status.error : UI_THEME_TOKENS.text.secondary)}>{sensorState.message}</p>
           </div>
-          <div className={cn('grid grid-cols-2 gap-2 text-xs', UI_THEME_TOKENS.text.secondary)} aria-label="Device sensor telemetry">
+          <div className={cn('grid grid-cols-2 gap-2', UI_THEME_TOKENS.text.secondary)} aria-label="Device sensor telemetry">
             <span><b>Status</b><br />{sensorState.phase}</span>
             <span><b>Permission</b><br />{sensorState.permission}</span>
             <span><b>Samples</b><br />{sensorState.sampleCount}</span>
             <span><b>Orientation</b><br />{sensorState.orientation ? `${sensorState.orientation.alpha?.toFixed(1) ?? '—'}° / ${sensorState.orientation.beta?.toFixed(1) ?? '—'}° / ${sensorState.orientation.gamma?.toFixed(1) ?? '—'}°` : '—'}</span>
           </div>
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Sensors are independent from the camera. Samples remain in memory and are neither uploaded nor persisted.</p>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>Sensors are independent from the camera. Samples remain in memory and are neither uploaded nor persisted.</p>
         </section>
 
-        <section className={cn('grid grid-cols-2 gap-2 rounded border p-2 text-xs', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} aria-label="Motion Control telemetry">
+        <section className={cn('grid grid-cols-2 gap-2 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} aria-label="Motion Control telemetry">
           <span><b>Status</b><br />{state.phase}</span>
           <span><b>Permission</b><br />{state.permission}</span>
           <span><b>Backend</b><br />{state.effectiveBackend}</span>
@@ -478,7 +478,7 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
         {xrActionsReady ? (
           <MotionControlTargetCards livePoseActive={Boolean(state.pose)} onOpenTarget={openTarget} />
         ) : (
-          <p className={cn('m-0 rounded border p-2 text-xs', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.text.tertiary)} data-kg-xr-v2-actions-gated="detecting">
+          <p className={cn('m-0 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.text.tertiary)} data-kg-xr-v2-actions-gated="detecting">
             XR viewer actions unlock after exactly one capability tier is reported.
           </p>
         )}
@@ -488,7 +488,7 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
         <section className={cn('grid gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} data-kg-motion-control-invocations="shared-catalog">
           <h3 className="agentic-panel-title">MCP · / · @ · #</h3>
           {!sourceMetadataReady ? (
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+            <p className={cn(UI_THEME_TOKENS.text.tertiary)}>
               {sourceMetadataDeferred
                 ? 'ACOS Motion Control invocation metadata is deferred for offline XR. Native Motion Control remains ready.'
                 : sourceMetadataLoading
@@ -507,11 +507,11 @@ export function MotionControlFloatingPanelView({ children }: React.PropsWithChil
           <MotionInvocationChip invocation={buildMotionControlExportInvocation('csv')} operation="export-csv" />
           <MotionInvocationChip invocation={buildMotionControlShareInvocation(true)} operation="share-enable" />
           <MotionInvocationChip invocation={buildMotionControlShareInvocation(false)} operation="share-disable" />
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>WebMCP: {`agentic-graph.${MOTION_CONTROL_WEB_MCP_TOOL_IDS.control}`}</p>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>WebMCP: {`agentic-graph.${MOTION_CONTROL_WEB_MCP_TOOL_IDS.control}`}</p>
         </section>
 
-        <section className={cn('grid gap-1 rounded border p-2 text-xs', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}>
-          <p className="flex items-center gap-1 font-semibold"><Cpu className="h-3.5 w-3.5" aria-hidden="true" /> Official LiteRT.js + Google BlazePose GHUM Full</p>
+        <section className={cn('grid gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}>
+          <p className="flex items-center gap-1 agentic-panel-title"><Cpu className="h-3.5 w-3.5" aria-hidden="true" /> Official LiteRT.js + Google BlazePose GHUM Full</p>
           <p>Center one person’s full body. Pose drives the selected 3D XR subject, object, or prop and the native XR physics controller.</p>
           <p className="flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Frames are neither uploaded nor persisted.</p>
         </section>

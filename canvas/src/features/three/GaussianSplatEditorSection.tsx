@@ -142,9 +142,9 @@ export function GaussianSplatEditorSection({
       <header className="flex flex-wrap items-start justify-between gap-2">
         <section className="min-w-0">
           <h3 className="agentic-panel-title">Gaussian Splat Studio</h3>
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>{statusCopy}</p>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>{statusCopy}</p>
         </section>
-        <output className={cn('rounded border px-2 py-1 text-xs', UI_THEME_TOKENS.panel.border)}>
+        <output className={cn('rounded border px-2 py-1', UI_THEME_TOKENS.panel.border)}>
           {inspection ? `${inspection.fidelity} · ${inspection.source}` : sourceFormat.toUpperCase()}
         </output>
       </header>
@@ -152,7 +152,7 @@ export function GaussianSplatEditorSection({
       {inspection ? (
         <section aria-label="Gaussian splat inspection" data-kg-xr-gaussian-inspect="1">
           <h4 className="agentic-panel-title">Inspect</h4>
-          <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+          <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
             <dt className={UI_THEME_TOKENS.text.tertiary}>Source / loaded</dt>
             <dd>{countLabel(inspection.sourcePointCount)} / {countLabel(inspection.loadedPointCount)}</dd>
             <dt className={UI_THEME_TOKENS.text.tertiary}>Eligible / visible</dt>
@@ -168,7 +168,7 @@ export function GaussianSplatEditorSection({
       ) : null}
 
       <fieldset className="grid gap-2 sm:grid-cols-2" disabled={!editable} aria-label="Gaussian splat edits" data-kg-xr-gaussian-edit="1">
-        <legend className="col-span-full text-xs font-semibold uppercase">Edit</legend>
+        <legend className="col-span-full font-semibold">Edit</legend>
         <PanelField label="Visualization">
           <PanelSelect
             value={runtime.settings.visualization}
@@ -198,7 +198,7 @@ export function GaussianSplatEditorSection({
       </fieldset>
 
       <fieldset className="space-y-1" disabled={!editable} aria-label="Gaussian splat optimization" data-kg-xr-gaussian-optimize="1">
-        <legend className="text-xs font-semibold uppercase">Optimize</legend>
+        <legend className="font-semibold">Optimize</legend>
         <PanelField label={`Point budget ${Math.round(runtime.settings.pointBudgetRatio * 100)}% · ${countLabel(inspection?.visiblePointCount || 0)}`}>
           <PanelRangeInput min={0.05} max={1} step={0.01} value={runtime.settings.pointBudgetRatio} aria-label="Gaussian point budget" onChange={event => setting('pointBudgetRatio', Number(event.target.value))} />
         </PanelField>
@@ -212,8 +212,8 @@ export function GaussianSplatEditorSection({
           <ActionButton disabled={!editable || publishing} onClick={() => void publishOptimized()} data-kg-xr-gaussian-publish-action="1">{publishing ? 'Publishing…' : 'Publish optimized PLY'}</ActionButton>
           <ActionButton disabled={!editable} onClick={resetGaussianSplatEditorSettings} data-kg-xr-gaussian-reset="1">Reset edits</ActionButton>
         </nav>
-        {publishedUrl ? <a className="block truncate text-xs text-sky-600 underline" href={publishedUrl} target="_blank" rel="noreferrer" data-kg-xr-gaussian-published-url="1">Open published PLY</a> : null}
-        <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Publish uses configured agentic-graph storage only; otherwise the publish-ready PLY downloads locally.</p>
+        {publishedUrl ? <a className="block truncate text-[color:var(--agentic-intent-info-text)] underline" href={publishedUrl} target="_blank" rel="noreferrer" data-kg-xr-gaussian-published-url="1">Open published PLY</a> : null}
+        <p className={cn(UI_THEME_TOKENS.text.tertiary)}>Publish uses configured agentic-graph storage only; otherwise the publish-ready PLY downloads locally.</p>
       </section>
     </section>
   )

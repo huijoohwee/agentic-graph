@@ -39,8 +39,8 @@ const STORYBOARD_WIDGET_ROW_DIRECTION_ICON: Record<StoryboardWidgetPortRow['dire
 }
 
 const STORYBOARD_WIDGET_ROW_DIRECTION_CLASS: Record<StoryboardWidgetPortRow['direction'], string> = {
-  input: 'border-sky-300/70 bg-sky-50 text-sky-700 dark:border-sky-700/70 dark:bg-sky-950/30 dark:text-sky-300',
-  output: 'border-emerald-300/70 bg-emerald-50 text-emerald-700 dark:border-emerald-700/70 dark:bg-emerald-950/30 dark:text-emerald-300',
+  input: 'border-[color:var(--agentic-intent-info-border)] bg-[color:var(--agentic-intent-info-bg)] text-[color:var(--agentic-intent-info-text)]',
+  output: 'border-[color:var(--agentic-intent-success-border)] bg-[color:var(--agentic-intent-success-bg)] text-[color:var(--agentic-intent-success-text)]',
 }
 
 function DirectionChip({ direction }: { direction: StoryboardWidgetPortRow['direction'] }) {
@@ -48,7 +48,7 @@ function DirectionChip({ direction }: { direction: StoryboardWidgetPortRow['dire
   return (
     <span
       className={cn(
-        'inline-flex min-w-0 max-w-full items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-semibold leading-4',
+        'inline-flex min-w-0 max-w-full items-center gap-1 rounded border px-1.5 py-0.5 font-semibold',
         STORYBOARD_WIDGET_ROW_DIRECTION_CLASS[direction],
       )}
     >
@@ -91,21 +91,21 @@ function StoryboardWidgetPortRowView({
         activeClassName={selected ? UI_THEME_TOKENS.table.rowSelected : staticRowProps.activeClassName}
         onClick={() => onSelect(row.key)}
         keyNode={(
-          <span className="flex min-w-0 flex-col leading-4">
+          <span className="flex min-w-0 flex-col">
             <span className="truncate font-semibold">{row.nodeLabel}</span>
-            <span className={cn('truncate text-xs font-normal', UI_THEME_TOKENS.text.tertiary)}>{row.nodeType}</span>
+            <span className={cn('truncate font-normal', UI_THEME_TOKENS.text.tertiary)}>{row.nodeType}</span>
           </span>
         )}
         typeNode={(
           <span className="flex min-w-0 max-w-full items-center justify-start gap-1 overflow-hidden sm:justify-end">
             <DirectionChip direction={row.direction} />
-            <span className={cn('min-w-0 truncate text-xs', UI_THEME_TOKENS.text.secondary)}>{row.socketType}</span>
+            <span className={cn('min-w-0 truncate', UI_THEME_TOKENS.text.secondary)}>{row.socketType}</span>
           </span>
         )}
         valueNode={(
           <span className="flex min-w-0 max-w-full items-center gap-1 overflow-hidden">
-            <span className="min-w-0 truncate font-mono text-xs">{row.portKey}</span>
-            <span className={cn('shrink-0 rounded border px-1 py-0.5 text-xs leading-4', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.text.tertiary)}>
+            <span className="min-w-0 truncate font-mono">{row.portKey}</span>
+            <span className={cn('shrink-0 rounded border px-1 py-0.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.text.tertiary)}>
               {row.connectedEdgeCount}
             </span>
           </span>
@@ -152,13 +152,13 @@ function StoryboardWidgetPortDetailRows({ row }: { row: StoryboardWidgetPortRow 
           {...compactStaticRowProps}
           keyNode="Node ID"
           typeNode="id"
-          valueNode={<span className="min-w-0 truncate font-mono text-xs">{row.nodeId}</span>}
+          valueNode={<span className="min-w-0 truncate font-mono">{row.nodeId}</span>}
         />
         <KeyTypeValueStaticRow
           {...compactStaticRowProps}
           keyNode="Port"
           typeNode={<DirectionChip direction={row.direction} />}
-          valueNode={<span className="min-w-0 truncate font-mono text-xs">{row.portKey}</span>}
+          valueNode={<span className="min-w-0 truncate font-mono">{row.portKey}</span>}
         />
         <KeyTypeValueStaticRow
           {...compactStaticRowProps}
@@ -171,7 +171,7 @@ function StoryboardWidgetPortDetailRows({ row }: { row: StoryboardWidgetPortRow 
           align="start"
           keyNode="Edges"
           typeNode={`${row.connectedEdgeCount}`}
-          valueNode={<span className="min-w-0 truncate font-mono text-xs" title={connectedText}>{connectedText}</span>}
+          valueNode={<span className="min-w-0 truncate font-mono" title={connectedText}>{connectedText}</span>}
         />
       </KeyTypeValueSectionStack>
     </section>
@@ -317,7 +317,7 @@ export function StoryboardWidgetFloatingPanelView() {
               data-kg-storyboard-widget-port-detail-panel="1"
             >
               <CollapsibleSection headingAs="h3" title="Details" defaultCollapsed={false} actions={
-                selectedRow && <output className={cn('truncate text-xs', UI_THEME_TOKENS.text.secondary)}>
+                selectedRow && <output className={cn('truncate', UI_THEME_TOKENS.text.secondary)}>
                   {selectedRow.connectedEdgeCount} edges
                 </output>
               }>

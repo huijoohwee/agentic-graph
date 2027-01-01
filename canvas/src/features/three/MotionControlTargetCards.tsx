@@ -54,7 +54,7 @@ const MOTION_TARGET_GRAMMAR_SIGILS = ['/', '#', '@'] as const
 function TargetInvocation({ invocation }: { invocation: string }) {
   return (
     <code
-      className={cn(UI_INLINE_CHIP_GROUP_CLASSNAME, 'min-w-0 overflow-hidden font-mono text-xs', UI_THEME_TOKENS.text.secondary)}
+      className={cn(UI_INLINE_CHIP_GROUP_CLASSNAME, 'min-w-0 overflow-hidden font-mono', UI_THEME_TOKENS.text.secondary)}
       data-kg-motion-control-target-invocation="shared-canonical"
     >
       {renderMarkdownSigilInlineText(invocation, {
@@ -175,7 +175,7 @@ export const MotionControlTargetCards = React.memo(function MotionControlTargetC
           <h3 className="agentic-panel-title">3D for XR</h3>
           <button type="button" className="App-toolbar__btn ml-auto" onClick={() => onOpenTarget('xr-3d')} data-kg-motion-control-open-target="xr-3d">Open</button>
         </header>
-        <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>
+        <p className={cn(UI_THEME_TOKENS.text.secondary)}>
           {xr3d.sceneReady
             ? `${objectIdentification.counts.total} identified · ${objectIdentification.counts.physicsAttached} physics bodies · controller ${xr3d.controllerPhase} (${xr3d.controllerMode})`
             : 'Open or create a graph document to control the XR scene.'}
@@ -201,21 +201,21 @@ export const MotionControlTargetCards = React.memo(function MotionControlTargetC
             </PanelSelect>
           </PanelField>
           {selectedObject ? (
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)} data-kg-motion-control-selected-object={selectedObject.id}>
+            <p className={cn(UI_THEME_TOKENS.text.tertiary)} data-kg-motion-control-selected-object={selectedObject.id}>
               {selectedObject.category} · catalog size {selectedObject.catalogDimensionsMeters.join(' × ')} m · {selectedObject.physicsBodyAttached ? `${selectedObject.physicsBodyMode} body` : 'physics not attached'}
             </p>
           ) : null}
           {selectedObject ? (
             <>
               <section className="grid gap-1" aria-label="Move selected object" data-kg-motion-control-object-nudges="0.04m">
-                <p className={cn('m-0 text-xs font-medium', UI_THEME_TOKENS.text.secondary)}>Move selected object · 0.04 m per tap</p>
+                <p className={cn('m-0', UI_THEME_TOKENS.text.secondary)}>Move selected object · 0.04 m per tap</p>
                 <div className="grid grid-cols-2 gap-1" role="group" aria-label="Move selected object">
                   <ActionButton onClick={() => nudgeSelectedObject({ label: 'forward', moveX: 0, moveZ: -1 })} data-kg-motion-control-object-nudge="forward">↑ Forward</ActionButton>
                   <ActionButton onClick={() => nudgeSelectedObject({ label: 'backward', moveX: 0, moveZ: 1 })} data-kg-motion-control-object-nudge="backward">↓ Backward</ActionButton>
                   <ActionButton onClick={() => nudgeSelectedObject({ label: 'left', moveX: -1, moveZ: 0 })} data-kg-motion-control-object-nudge="left">← Left</ActionButton>
                   <ActionButton onClick={() => nudgeSelectedObject({ label: 'right', moveX: 1, moveZ: 0 })} data-kg-motion-control-object-nudge="right">→ Right</ActionButton>
                 </div>
-                <p className={cn('m-0 text-xs', UI_THEME_TOKENS.text.tertiary)} aria-live="polite" data-kg-motion-control-object-nudge-status="1">{movementFeedback || 'Select an object, then tap a direction to move it.'}</p>
+                <p className={cn('m-0', UI_THEME_TOKENS.text.tertiary)} aria-live="polite" data-kg-motion-control-object-nudge-status="1">{movementFeedback || 'Select an object, then tap a direction to move it.'}</p>
               </section>
               <PanelField label="Object movement speed">
                 <PanelSelect
@@ -230,7 +230,7 @@ export const MotionControlTargetCards = React.memo(function MotionControlTargetC
                 </PanelSelect>
               </PanelField>
               <p
-                className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}
+                className={cn(UI_THEME_TOKENS.text.tertiary)}
                 aria-live="polite"
                 data-kg-motion-control-precision-active-mode={precisionMode}
               >
@@ -248,9 +248,9 @@ export const MotionControlTargetCards = React.memo(function MotionControlTargetC
             Fine-tune physics
           </button>
         </section>
-        <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>For live pose, press Start and keep one full body in frame. The bounding box only changes the overlay; use the direction buttons to move the selected object without pose input.</p>
+        <p className={cn(UI_THEME_TOKENS.text.tertiary)}>For live pose, press Start and keep one full body in frame. The bounding box only changes the overlay; use the direction buttons to move the selected object without pose input.</p>
         <TargetInvocation invocation={xr3d.invocation} />
-        <p className={cn('truncate text-xs', UI_THEME_TOKENS.text.tertiary)}>WebMCP · {xr3d.webMcpTool}</p>
+        <p className={cn('truncate', UI_THEME_TOKENS.text.tertiary)}>WebMCP · {xr3d.webMcpTool}</p>
       </article>
 
       <article className={cn('grid gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} data-kg-motion-control-target="animation">
@@ -259,10 +259,10 @@ export const MotionControlTargetCards = React.memo(function MotionControlTargetC
           <h3 className="agentic-panel-title">Animation</h3>
           <button type="button" className="App-toolbar__btn ml-auto" onClick={() => onOpenTarget('animation')} data-kg-motion-control-open-target="animation">Open</button>
         </header>
-        <p className={cn('text-xs', animation.sceneReady && animationTarget.compatible ? UI_THEME_TOKENS.text.secondary : UI_THEME_TOKENS.status.warning)}>{animationStatus}</p>
-        <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Vehicles, props, and other compatible assets retain authored motion. Live pose overrides only a selected compatible humanoid; assigned presets and path marks resume after Stop.</p>
+        <p className={cn(animation.sceneReady && animationTarget.compatible ? UI_THEME_TOKENS.text.secondary : UI_THEME_TOKENS.status.warning)}>{animationStatus}</p>
+        <p className={cn(UI_THEME_TOKENS.text.tertiary)}>Vehicles, props, and other compatible assets retain authored motion. Live pose overrides only a selected compatible humanoid; assigned presets and path marks resume after Stop.</p>
         <TargetInvocation invocation={animation.invocation} />
-        <p className={cn('truncate text-xs', UI_THEME_TOKENS.text.tertiary)}>WebMCP · {animation.webMcpTool}</p>
+        <p className={cn('truncate', UI_THEME_TOKENS.text.tertiary)}>WebMCP · {animation.webMcpTool}</p>
       </article>
 
       <XrSharedAssetControls surface="motion-control" />
@@ -273,14 +273,14 @@ export const MotionControlTargetCards = React.memo(function MotionControlTargetC
           <h3 className="agentic-panel-title">Game Mode</h3>
           <button type="button" className="App-toolbar__btn ml-auto" onClick={() => onOpenTarget('game-mode')} data-kg-motion-control-open-target="game-mode">Open</button>
         </header>
-        <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>
+        <p className={cn(UI_THEME_TOKENS.text.secondary)}>
           {gameMode.active
             ? `${gameMode.phase} · ${gameMode.simulationStatus} · ${gameMode.enemiesAlive} NPC remaining · ${gameMode.surfaceMode}`
             : 'Open the deterministic ECS mission inside the shared XR Canvas.'}
         </p>
-        <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>The authored XR scene stays visible and paused under gameplay. The existing pose adapter arms movement, sprint, and rising-edge fire without adding another camera or inference pipeline.</p>
+        <p className={cn(UI_THEME_TOKENS.text.tertiary)}>The authored XR scene stays visible and paused under gameplay. The existing pose adapter arms movement, sprint, and rising-edge fire without adding another camera or inference pipeline.</p>
         <TargetInvocation invocation={gameMode.invocation} />
-        <p className={cn('truncate text-xs', UI_THEME_TOKENS.text.tertiary)}>WebMCP · {gameMode.webMcpTool}</p>
+        <p className={cn('truncate', UI_THEME_TOKENS.text.tertiary)}>WebMCP · {gameMode.webMcpTool}</p>
       </article>
     </section>
   )

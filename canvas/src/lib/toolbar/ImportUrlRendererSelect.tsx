@@ -47,7 +47,7 @@ export function ImportUrlRendererSelect(props: {
     <PanelSelect
       className={cn(
         UI_RESPONSIVE_IMPORT_URL_FIELD_CLASSNAME,
-        'w-full min-h-11 rounded border text-xs',
+        'w-full min-h-11 rounded border',
         UI_THEME_TOKENS.input.border,
         UI_THEME_TOKENS.input.bg,
         UI_THEME_TOKENS.input.text,

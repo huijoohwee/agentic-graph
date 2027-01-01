@@ -145,7 +145,6 @@ export default function GraphRagCentralityStatsSection({
         <GraphRagCentralityToggleGroup
           cfg={cfg}
           onChange={update}
-          className="text-xs"
           options={[
             { key: 'hits', label: 'HITS (Hubs/Authorities)' },
             { key: 'closeness', label: 'Closeness' },

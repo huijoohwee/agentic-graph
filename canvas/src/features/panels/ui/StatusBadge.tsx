@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import { CheckCircle, XCircle } from 'lucide-react'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -21,9 +22,7 @@ const StatusBadge = React.memo(function StatusBadge({ ok, msg, details, below }:
   const uiIconScale = useGraphStore(s => s.uiIconScale)
   const uiIconStrokeWidth = useGraphStore(s => s.uiIconStrokeWidth)
   const uiIconPillClass = useGraphStore(s => s.uiIconPillClass)
-  const uiPanelMicroLabelTextSizeClass = useGraphStore(
-    s => s.uiPanelMicroLabelTextSizeClass || 'text-xs',
-  )
+  const { microLabelTextSizeClass: uiPanelMicroLabelTextSizeClass } = usePanelTypography()
   const iconSizeClass = getIconSizeClass(uiIconScale)
   const classes = React.useMemo(() => {
     if (ok === true) return UI_THEME_TOKENS.status.success
@@ -33,7 +32,7 @@ const StatusBadge = React.memo(function StatusBadge({ ok, msg, details, below }:
   return (
     <section className="min-w-0 max-w-full overflow-hidden">
       <section
-        className={`${uiIconPillClass} ${UI_RESPONSIVE_STATUS_BADGE_CLASSNAME} inline-flex h-[var(--kg-status-pill-height,24px)] max-w-full items-center justify-center gap-1 overflow-hidden box-border px-2 text-xs ${classes}`}
+        className={`${uiIconPillClass} ${UI_RESPONSIVE_STATUS_BADGE_CLASSNAME} inline-flex h-[var(--kg-status-pill-height,24px)] max-w-full items-center justify-center gap-1 overflow-hidden box-border px-2 ${classes}`}
       >
         {ok === true ? (
           <CheckCircle className={iconSizeClass} strokeWidth={uiIconStrokeWidth} aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import { PanelColorPicker } from '@/lib/ui/PanelColorPicker'
 import React from 'react'
 import type { EdgeMarkerShape, GraphSchema } from '@/lib/graph/schema'
@@ -5,7 +6,6 @@ import { useGraphStore } from '@/hooks/useGraphStore'
 import { useCanvasKeyTypeValueStaticRowProps } from '@/features/panels/ui/canvasKeyTypeValueRuntime'
 import { PanelSelect, PanelTextInput } from '@/lib/ui/panelFormControls'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import { PANEL_TYPOGRAPHY_DEFAULTS } from 'grph-shared/ui/panelTypography'
 import {
   KeyTypeValueStaticRow,
   RightAlignedValueCell,
@@ -33,14 +33,7 @@ export default function FieldStylesSection({
     setLabelStyles,
     setLabelOffset,
   } = useGraphStore()
-  const uiPanelKeyValueInputClass = useGraphStore(
-    s =>
-      s.uiPanelKeyValueInputClass ||
-      PANEL_TYPOGRAPHY_DEFAULTS.keyValueInputClass,
-  )
-  const uiPanelMonospaceTextClass = useGraphStore(
-    s => s.uiPanelMonospaceTextClass || 'font-mono text-xs',
-  )
+  const { keyValueInputClass: uiPanelKeyValueInputClass, monospaceTextClass: uiPanelMonospaceTextClass } = usePanelTypography()
 
   const hasOwner = Boolean(String(ownerKey || '').trim())
 
@@ -62,7 +55,7 @@ export default function FieldStylesSection({
   const keyLabelClassName = `${UI_THEME_TOKENS.text.secondary} break-words`
   const ownerValueClassName = `${uiPanelMonospaceTextClass} ${UI_THEME_TOKENS.text.secondary} break-all`
   const colorInputClassName = `${uiPanelKeyValueInputClass} min-w-0 flex-1 ${uiPanelMonospaceTextClass} disabled:opacity-50`
-  const sectionHeadingClassName = `${uiPanelKeyValueTextSizeClass} font-semibold ${UI_THEME_TOKENS.text.primary}`
+  const sectionHeadingClassName = `agentic-panel-title ${UI_THEME_TOKENS.text.primary}`
   const staticRowProps = useCanvasKeyTypeValueStaticRowProps('default')
 
   return (

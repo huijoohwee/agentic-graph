@@ -399,7 +399,7 @@ export function CitySimFloatingPanelView() {
           )}
           aria-label="Selected regional POI"
         >
-          <header className="flex items-center justify-between gap-2 text-xs">
+          <header className="flex items-center justify-between gap-2">
             <b className="flex items-center gap-1">
               <MapPinned className="h-3.5 w-3.5" aria-hidden="true" />
               Selected POI
@@ -407,19 +407,19 @@ export function CitySimFloatingPanelView() {
             <span>{selectedParcel?.id ?? 'None'}</span>
           </header>
           {selectedParcel ? (
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>
+            <p className={cn(UI_THEME_TOKENS.text.secondary)}>
               {ZONE_LABELS[selectedParcel.zone]} · land value {formatTreasuryCents(selectedParcel.landValueCents)}
               {' · '}population {formatMetric(selectedParcel.population)}
               {' · '}pollution {formatMetric(selectedParcel.pollution)}
             </p>
           ) : (
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+            <p className={cn(UI_THEME_TOKENS.text.tertiary)}>
               Select a regional POI before assigning a zone.
             </p>
           )}
           {snapshot.lastInput ? (
             <p
-              className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}
+              className={cn(UI_THEME_TOKENS.text.tertiary)}
               data-kg-city-sim-last-input="1"
             >
               {describeCityInputSnapshot(snapshot.lastInput)}
@@ -456,7 +456,7 @@ export function CitySimFloatingPanelView() {
               <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
               Zoning advisor
             </h3>
-            <span className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+            <span className={cn(UI_THEME_TOKENS.text.tertiary)}>
               2 rounds maximum
             </span>
           </header>
@@ -488,7 +488,7 @@ export function CitySimFloatingPanelView() {
               ))}
             </section>
           ) : (
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+            <p className={cn(UI_THEME_TOKENS.text.tertiary)}>
               No proposal is pending. Advice uses the deterministic local heuristic.
             </p>
           )}
@@ -533,14 +533,14 @@ export function CitySimFloatingPanelView() {
               Save locally
             </ActionButton>
           </div>
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>
             WorkspaceFs status · {snapshot.saveStatus}. Open reads the one local document;
             Save is explicit, and simulation ticks never auto-save.
           </p>
         </section>
         <section
           className={cn(
-            'grid grid-cols-2 gap-2 rounded border p-2 text-xs',
+            'grid grid-cols-2 gap-2 rounded border p-2',
             UI_THEME_TOKENS.panel.border,
             UI_THEME_TOKENS.panel.bg,
           )}

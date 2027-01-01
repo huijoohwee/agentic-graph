@@ -199,10 +199,10 @@ export function XrShootCameraSection() {
           <Clapperboard className="size-4 shrink-0" aria-hidden />
           <section>
             <h3 className="agentic-panel-title">SHOOT</h3>
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Scene/object links, cast marks, rig, camera track.</p>
+            <p className={cn(UI_THEME_TOKENS.text.tertiary)}>Scene/object links, cast marks, rig, camera track.</p>
           </section>
         </section>
-        <output className={cn('text-right text-xs', UI_THEME_TOKENS.text.tertiary)}>
+        <output className={cn('text-right', UI_THEME_TOKENS.text.tertiary)}>
           {runtime.playheadSeconds.toFixed(2)}s<br />{runtime.plan.camera.length} camera marks
         </output>
       </header>
@@ -212,7 +212,7 @@ export function XrShootCameraSection() {
       <section className="grid gap-1" aria-label="Camera motion playback">
         <button
           type="button"
-          className={cn('App-toolbar__btn flex w-full items-center justify-center gap-2 font-semibold', uiSelectedRowStateClassName(cameraPlaybackActive))}
+          className={cn('App-toolbar__btn flex w-full items-center justify-center gap-2', uiSelectedRowStateClassName(cameraPlaybackActive))}
           aria-label={cameraPlaybackActive ? 'Pause camera motion' : 'Play camera motion'}
           aria-pressed={cameraPlaybackActive}
           disabled={!hasTimelineCamera}
@@ -223,12 +223,12 @@ export function XrShootCameraSection() {
           {cameraPlaybackActive ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
           {cameraPlaybackActive ? 'Pause camera' : 'Play camera'}
         </button>
-        <span className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+        <span className={cn(UI_THEME_TOKENS.text.tertiary)}>
           {hasTimelineCamera ? 'Uses the shared XR timeline for linked object and camera motion.' : 'Add a camera mark to enable camera playback.'}
         </span>
       </section>
 
-      <label className="grid gap-1 text-xs">
+      <label className="grid gap-1">
         <span className={UI_THEME_TOKENS.text.tertiary}>Camera source</span>
         <PanelSelect
           aria-label="XR camera source"
@@ -246,7 +246,7 @@ export function XrShootCameraSection() {
         </span>
       </label>
 
-      <label className="grid gap-1 text-xs">
+      <label className="grid gap-1">
         <span className={UI_THEME_TOKENS.text.tertiary}>Shot target</span>
         <PanelSelect
           aria-label="SHOOT scene or 3D object target"
@@ -282,17 +282,17 @@ export function XrShootCameraSection() {
         data-kg-xr-shoot-cast-mark="1"
       >
         <MapPin className="size-3.5" aria-hidden />
-        <kbd className="rounded border px-1 text-xs">M</kbd>
+        <kbd className="rounded border px-1 border-[color:var(--kg-border)]">M</kbd>
         {runtime.castMarkArmed ? 'Click the XR floor' : 'Place cast marks'}
       </button>
-      <p className={cn('m-0 text-xs', runtime.castMarkArmed ? 'text-emerald-600 dark:text-emerald-300' : UI_THEME_TOKENS.text.tertiary)} aria-live="polite">
+      <p className={cn('m-0', runtime.castMarkArmed ? 'text-[color:var(--agentic-intent-success-text)]' : UI_THEME_TOKENS.text.tertiary)} aria-live="polite">
         {selectedTrack
           ? `${selectedTrack.label} · ${selectedTrack.marks.length} numbered mark${selectedTrack.marks.length === 1 ? '' : 's'}${runtime.castMarkArmed ? ' · placement armed; Esc cancels' : ''}`
           : `${selectedShotTarget?.label || 'Scene'} · camera target only; select a mobile 3D Object to place cast marks.`}
       </p>
 
       <section className="grid grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] gap-2">
-        <label className="grid gap-1 text-xs">
+        <label className="grid gap-1">
           <span className={UI_THEME_TOKENS.text.tertiary}>Rig</span>
           <PanelSelect
             aria-label="SHOOT camera rig"
@@ -304,9 +304,9 @@ export function XrShootCameraSection() {
             {XR_MOTION_REFERENCE_CAMERA_RIGS.map(rig => <option key={rig} value={rig}>{RIG_LABELS[rig]}</option>)}
           </PanelSelect>
         </label>
-        <section className="grid gap-1 text-xs" aria-label="SHOOT camera optics projection" data-kg-camera-optics-projection="xr-shoot">
+        <section className="grid gap-1" aria-label="SHOOT camera optics projection" data-kg-camera-optics-projection="xr-shoot">
           <span className={UI_THEME_TOKENS.text.tertiary}>Optics · edit in Camera</span>
-          <output className={cn('min-w-0 rounded border px-2 py-1.5 font-semibold', UI_THEME_TOKENS.panel.border)}>
+          <output className={cn('min-w-0 rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border)}>
             {formatCameraOptics(effectiveCameraSettings)}
           </output>
         </section>
@@ -316,7 +316,7 @@ export function XrShootCameraSection() {
         <ActionButton disabled={!humanControlsEnabled || !selectedShotTarget || cameraPlaybackActive || nativeController.mode === 'fixed-follow'} onClick={autoFrameMedium} data-kg-xr-shoot-medium-shot="1">
           MS · Medium shot
         </ActionButton>
-        <button type="button" className="App-toolbar__btn flex items-center justify-center gap-1 font-bold" disabled={!humanControlsEnabled || !selectedShotTarget || cameraPlaybackActive} onClick={dropCameraMark} data-kg-xr-shoot-camera-mark="1">
+        <button type="button" className="App-toolbar__btn flex items-center justify-center gap-1" disabled={!humanControlsEnabled || !selectedShotTarget || cameraPlaybackActive} onClick={dropCameraMark} data-kg-xr-shoot-camera-mark="1">
           <Video className="size-3.5" aria-hidden />
           Drop camera mark
         </button>

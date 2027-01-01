@@ -168,7 +168,7 @@ export default function FieldLocalSchemaSectionBody({
                 : UI_COPY.graphFieldsLocalSchemaFacetLocalRulesLabel}
           </section>
           {localSchemaError ? (
-            <section className={`${uiPanelKeyValueTextSizeClass} text-red-600`}>
+            <section className={`${uiPanelKeyValueTextSizeClass} text-[color:var(--agentic-intent-danger-text)]`}>
               {localSchemaError}
             </section>
           ) : null}

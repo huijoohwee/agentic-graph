@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import DatasetInspectorSection from '@/features/panels/views/DatasetInspectorSection'
@@ -105,13 +106,7 @@ export default function GraphStatsPanel() {
     semanticMode,
   })
 
-  const uiPanelMonospaceTextClass = useGraphStore(s => s.uiPanelMonospaceTextClass || 'font-mono text-xs')
-  const uiPanelKeyValueTextSizeClass = useGraphStore(s => s.uiPanelKeyValueTextSizeClass || 'text-xs')
-  const uiPanelKeyValueInputClass = useGraphStore(
-    s => s.uiPanelKeyValueInputClass || `w-full rounded border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} px-2 py-1 text-xs ${UI_THEME_TOKENS.input.text} ${UI_THEME_TOKENS.focus.primaryBorderRing}`,
-  )
-  const uiPanelMicroLabelTextSizeClass = useGraphStore(s => s.uiPanelMicroLabelTextSizeClass || 'text-xs')
-  const uiPanelTextFontClass = useGraphStore(s => s.uiPanelTextFontClass || 'font-sans')
+  const { monospaceTextClass: uiPanelMonospaceTextClass, textSizeClass: uiPanelKeyValueTextSizeClass, keyValueInputClass: uiPanelKeyValueInputClass, microLabelTextSizeClass: uiPanelMicroLabelTextSizeClass, fontClass: uiPanelTextFontClass } = usePanelTypography()
 
   const getStatsChartWidthPx = React.useCallback((barCount: number) => {
     const count = Number.isFinite(barCount) ? Math.max(0, Math.floor(barCount)) : 0
@@ -179,7 +174,7 @@ export default function GraphStatsPanel() {
 
   return (
     <section className="h-full min-h-0 flex flex-col overflow-auto px-3 py-2" aria-label="Dashboard">
-      <p className="mb-2 text-xs" role="status">
+      <p className="mb-2" role="status">
         {datasetScopeLabel}: {datasetGraph?.nodes.length ?? 0} nodes / {datasetGraph?.edges.length ?? 0} edges.
         {' '}Rendered: {renderedGraph?.nodes.length ?? 0} nodes / {renderedGraph?.edges.length ?? 0} edges.
         {' '}Selection statistics follow the selected scope; loaded projections can be partial.

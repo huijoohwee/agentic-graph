@@ -101,7 +101,7 @@ function SourceFileSettingsActionButton({
   primary?: boolean
 }) {
   const className = primary
-    ? `App-toolbar__btn text-xs ${uiToolbarToggleActiveClassName}`
+    ? `App-toolbar__btn ${uiToolbarToggleActiveClassName}`
     : getUiSectionActionClassName('primary')
   return (
     <button type="button" className={className} disabled={disabled} onClick={onClick}>
@@ -326,7 +326,7 @@ export function SourceFileManagementSettingsRows({
         <KeyTypeValueStaticRow {...staticRowProps}
           id={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.actions}
           dataKgAnchor={SOURCE_FILE_MANAGEMENT_ROW_ANCHORS.actions}
-          keyNode={<span className="font-semibold">Source File Management</span>}
+          keyNode="Source File Management"
           typeNode={<span className={UI_THEME_TOKENS.text.secondary}>actions</span>}
           valueNode={(
             <section className={SOURCE_FILE_ROW_VALUE_CLASS_NAME}>

@@ -143,7 +143,7 @@ export function LayoutModeRendererSettings(props: {
             disabled={disabled || props.inspection}
             onChange={setViewportFitReferenceHeight}
           />
-          <section className={`text-xs ${UI_THEME_TOKENS.text.tertiary} leading-snug text-right`}>
+          <section className={`${UI_THEME_TOKENS.text.tertiary} text-right`}>
             Active fit frame {fitReferenceFrame.width}×{fitReferenceFrame.height}
           </section>
         </section>
@@ -182,7 +182,7 @@ export function LayoutModeRendererSettings(props: {
               </ResponsiveControlRow>
             ))}
             <section className={`agentic-panel-section-content ${uiToolbarSettingsPanelFooterClassName}`}>
-              <span className={`text-xs ${UI_THEME_TOKENS.text.tertiary}`}>
+              <span className={`${UI_THEME_TOKENS.text.tertiary}`}>
                 Adaptive frontmatter defaults
               </span>
               <section className={uiToolbarSettingsPanelActionGroupClassName}>

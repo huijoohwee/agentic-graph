@@ -39,7 +39,6 @@ export function buildUploadedMediaMarkdown(args: {
     '',
     `content_hash: ${args.contentHash}`,
     `object_key: ${args.objectKey}`,
-    '',
   ].join('\n')
   if (args.kind === 'image') return `${header}![${title}](${args.url})\n`
   if (args.kind === 'audio') return `${header}<audio src="${args.url}" title="${escapedTitle}" controls></audio>\n`
@@ -200,7 +199,7 @@ export function UploadedMediaRow({
               value={item.name}
               aria-label={`Rename ${item.name}`}
               className={cn(
-                'min-w-0 max-w-full truncate rounded border border-transparent bg-transparent px-1 py-0 text-xs font-semibold outline-none',
+                'min-w-0 max-w-full truncate rounded border border-transparent bg-transparent px-1 py-0 font-semibold outline-none',
                 UI_THEME_TOKENS.text.primary,
                 'focus:border-[color:var(--kg-border)] focus:bg-[color:var(--kg-panel-bg)]',
               )}
@@ -230,7 +229,7 @@ export function UploadedMediaRow({
           ) : (
             <span className="flex min-w-0 items-center gap-1">
               <span
-                className={cn('min-w-0 truncate px-1 text-xs font-semibold', UI_THEME_TOKENS.text.primary)}
+                className={cn('min-w-0 truncate px-1 font-semibold', UI_THEME_TOKENS.text.primary)}
                 title={item.name}
                 data-kg-media-upload-name-text={item.id}
               >
@@ -386,7 +385,7 @@ export function UploadedMediaCard({
             value={item.name}
             aria-label={`Rename ${item.name}`}
             className={cn(
-              'min-w-0 max-w-full truncate rounded border border-transparent bg-transparent px-1 py-0 text-xs font-semibold outline-none',
+              'min-w-0 max-w-full truncate rounded border border-transparent bg-transparent px-1 py-0 font-semibold outline-none',
               UI_THEME_TOKENS.text.primary,
               'focus:border-[color:var(--kg-border)] focus:bg-[color:var(--kg-panel-bg)]',
             )}
@@ -416,7 +415,7 @@ export function UploadedMediaCard({
         ) : (
           <span className="flex min-w-0 items-center gap-1">
             <span
-              className={cn('min-w-0 truncate px-1 text-xs font-semibold', UI_THEME_TOKENS.text.primary)}
+              className={cn('min-w-0 truncate px-1 font-semibold', UI_THEME_TOKENS.text.primary)}
               title={item.name}
               data-kg-media-upload-name-text={item.id}
             >

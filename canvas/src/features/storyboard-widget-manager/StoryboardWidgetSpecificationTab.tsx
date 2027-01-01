@@ -47,9 +47,7 @@ export default function StoryboardWidgetSpecificationTab({
   const panelTypography = usePanelTypography()
   const uiIconScale = useGraphStore(s => s.uiIconScale)
   const uiIconStrokeWidth = useGraphStore(s => s.uiIconStrokeWidth)
-  const uiPanelKeyValueInputClass = useGraphStore(s => s.uiPanelKeyValueInputClass)
-  const uiPanelTextFontClass = useGraphStore(s => s.uiPanelTextFontClass)
-  const uiPanelKeyValueTextSizeClass = useGraphStore(s => s.uiPanelKeyValueTextSizeClass)
+  const { keyValueInputClass: uiPanelKeyValueInputClass, fontClass: uiPanelTextFontClass, textSizeClass: uiPanelKeyValueTextSizeClass } = usePanelTypography()
   const iconSizeClass = getIconSizeClass(uiIconScale)
 
   const [tab, setTab] = React.useState<SpecTab>('node')
@@ -186,7 +184,7 @@ export default function StoryboardWidgetSpecificationTab({
       </header>
 
       {error ? (
-        <p className={`${UI_RESPONSIVE_FLOW_MANAGER_STATUS_TEXT_CLASSNAME} ${panelTypography.microLabelClass} text-red-700 dark:text-red-400`} role="status">
+        <p className={`${UI_RESPONSIVE_FLOW_MANAGER_STATUS_TEXT_CLASSNAME} ${panelTypography.microLabelClass} text-[color:var(--agentic-intent-danger-text)]`} role="status">
           {error}
         </p>
       ) : null}

@@ -160,7 +160,7 @@ function CameraSegmentedControl<T extends CameraOptionValue>({
                   role="tab"
                   aria-selected={selected}
                   className={cn(
-                    'h-full w-full min-w-0 p-1.5 text-sm font-semibold transition-colors focus:outline-none',
+                    'h-full w-full min-w-0 p-1.5 transition-colors focus:outline-none',
                     selected ? UI_THEME_TOKENS.text.primary : cn(UI_THEME_TOKENS.text.secondary, UI_THEME_TOKENS.button.hoverText),
                   )}
                   onClick={() => onChange(option)}
@@ -189,7 +189,7 @@ function CameraSegmentedControl<T extends CameraOptionValue>({
                 key={option}
                 type="button"
                 tabIndex={-1}
-                className="pointer-events-none h-full min-w-0 flex-1 bg-black/10 p-1.5 text-sm font-semibold text-black"
+                className="pointer-events-none h-full min-w-0 flex-1 bg-black/10 p-1.5 text-black"
                 aria-hidden={true}
               >
                 <span className="block truncate">{getStrybldrCameraLabel(option)}</span>
@@ -418,9 +418,9 @@ export function StrybldrCameraPanel({
       <section className="flex min-w-0 items-center justify-between gap-2">
         <section className="flex min-w-0 items-center gap-2">
           <Camera className="h-4 w-4 shrink-0" aria-hidden={true} />
-          <section className="min-w-0 text-xs font-semibold">Camera</section>
+          <section className="min-w-0 agentic-panel-title">Camera</section>
         </section>
-        <section className={cn('min-w-0 truncate text-xs font-semibold uppercase tracking-normal', UI_THEME_TOKENS.text.tertiary)}>
+        <section className={cn('min-w-0 truncate', UI_THEME_TOKENS.text.tertiary)}>
           {getStrybldrCameraLabel(settings.angle)} · {getStrybldrCameraLabel(settings.level)}
         </section>
       </section>
@@ -506,7 +506,7 @@ export function StrybldrCameraPanel({
         type="button"
         className={cn(
           UI_RESPONSIVE_PANEL_TEXT_ACTION_BUTTON_CLASSNAME,
-          'inline-flex w-full items-center justify-center gap-1 rounded border text-xs font-semibold',
+          'inline-flex w-full items-center justify-center gap-1 rounded border',
           UI_THEME_TOKENS.panel.border,
           UI_THEME_TOKENS.button.hoverBg,
           UI_THEME_TOKENS.text.primary,

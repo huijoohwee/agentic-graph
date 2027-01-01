@@ -1,6 +1,6 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import { KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME } from 'grph-shared/ui/keyTypeValueRows'
 import type { GraphData } from '@/lib/graph/types'
 import type { GraphFieldsSelectedView } from '@/features/panels/views/GraphFieldsView'
 import {
@@ -72,9 +72,7 @@ export default function GraphFieldsListPanel({
 }: GraphFieldsListPanelProps) {
   const uiIconScale = useGraphStore(s => s.uiIconScale)
   const uiIconStrokeWidth = useGraphStore(s => s.uiIconStrokeWidth)
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME,
-  )
+  const { textSizeClass: uiPanelKeyValueTextSizeClass } = usePanelTypography()
   const schema = useGraphStore(s => s.schema)
   const iconSizeClass = getIconSizeClass(uiIconScale)
   const updateNodeStyle = useGraphStore(s => s.updateNodeStyle)

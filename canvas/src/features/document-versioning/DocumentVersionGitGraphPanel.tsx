@@ -193,7 +193,7 @@ export function DocumentVersionGitGraphPanel({
           >
             <SettingsSectionHeader stickyHeader headingAs="h3" actionsClassName="max-w-[70%]"
               title={selectedRow ? `v${selectedRow.versionNumber}` : 'Selected'} actions={<>
-              <span className={selectedReview.diff.changed ? 'text-emerald-700 dark:text-emerald-300' : UI_THEME_TOKENS.text.tertiary}>
+              <span className={selectedReview.diff.changed ? 'text-[color:var(--agentic-intent-success-text)]' : UI_THEME_TOKENS.text.tertiary}>
                 {selectedReview.summary}
               </span>
               <span className={`min-w-0 flex-1 truncate ${UI_THEME_TOKENS.text.secondary}`} title={selectedVersion.label}>
@@ -201,7 +201,7 @@ export function DocumentVersionGitGraphPanel({
               </span>
               <time className={`min-w-0 truncate ${UI_THEME_TOKENS.text.tertiary}`} title={formatTimestamp(selectedVersion.timestamp)}>{formatTimestamp(selectedVersion.timestamp)}</time>
             </>} />
-            <div className="agentic-panel-section-content"><pre className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] pb-2 font-mono text-xs leading-4 ${UI_THEME_TOKENS.text.primary}`}>
+            <div className="agentic-panel-section-content"><pre className={`whitespace-pre-wrap break-words [overflow-wrap:anywhere] pb-2 font-mono ${UI_THEME_TOKENS.text.primary}`}>
               {selectedPatchText}
             </pre></div>
           </section>

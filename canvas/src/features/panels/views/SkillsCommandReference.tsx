@@ -16,7 +16,7 @@ export function SkillsCommandReference({ layout, icon: Icon, label, description,
     <strong className="agentic-collection-title block">{label}</strong>
     <span className="agentic-collection-meta block" title={description}>{description}</span>
   </>
-  const content = <div className="text-xs space-y-1">{children}</div>
+  const content = <div className="space-y-1">{children}</div>
   if (layout !== 'list') {
     return <section {...props} className="agentic-collection-item" data-layout={layout}>
       {icon}

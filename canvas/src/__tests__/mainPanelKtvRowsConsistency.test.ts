@@ -403,7 +403,7 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     ...graphFieldSettingSectionTexts.map(([fileName, source]) => [`Graph field ${fileName}`, source] as const),
   ] as const) {
     if (
-      !(consumerSource.includes("from 'grph-shared/ui/keyTypeValueRows'") || consumerSource.includes("from '@/features/panels/views/graph-fields/GraphFieldsPanelControls'"))
+      !(consumerSource.includes("from 'grph-shared/ui/keyTypeValueRows'") || consumerSource.includes("from '@/features/panels/views/graph-fields/GraphFieldsPanelControls'") || consumerSource.includes("from '@/lib/ui/panelTypography'"))
       || consumerSource.includes("from '@/features/panels/ui/KeyTypeValueRow'")
     ) {
       throw new Error(`Expected ${consumerName} to import shared KTV typography/constants directly instead of routing through the legacy KeyTypeValueRow wrapper`)
@@ -501,12 +501,12 @@ export const testMainPanelKtvRowsUseSharedEditableValueCell = () => {
     ['Graph Fields samples', fieldSamplesPanel],
     ['Workspace actions', workspaceActionsPanel],
   ] as const) {
-    if (!(consumerSource.includes('KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME') || consumerSource.includes("from '@/features/panels/views/graph-fields/GraphFieldsPanelControls'"))) {
+    if (!(consumerSource.includes('KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME') || consumerSource.includes("from '@/features/panels/views/graph-fields/GraphFieldsPanelControls'") || consumerSource.includes("from '@/lib/ui/panelTypography'"))) {
       throw new Error(`Expected ${consumerName} to reuse the shared KTV row text fallback`)
     }
   }
   for (const [consumerName, consumerSource] of graphFieldSettingSectionTexts) {
-    if (!consumerSource.includes('KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME')) {
+    if (!consumerSource.includes('KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME') && !consumerSource.includes("from '@/lib/ui/panelTypography'")) {
       throw new Error(`Expected graph field ${consumerName} to reuse the shared KTV row text fallback`)
     }
   }

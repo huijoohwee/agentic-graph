@@ -108,7 +108,7 @@ export default function CollaborationView({ searchQuery, onRegisterActions }: Co
   }, [pushUiToast])
 
   const buttonClassName = `${UI_SECTION_CHIP_CHROME_CLASS_NAME} ${UI_THEME_TOKENS.text.primary}`
-  const activeButtonClassName = `App-toolbar__btn text-xs ${uiToolbarToggleActiveClassName}`
+  const activeButtonClassName = `App-toolbar__btn ${uiToolbarToggleActiveClassName}`
   const rowValueClassName = 'flex flex-wrap items-center justify-start gap-1 sm:justify-end'
   const noteClassName = KTV_STATUS_TEXT_CLASS_NAME
   const statusButtonClassName = getUiSectionChipClassName('primary')
@@ -466,7 +466,7 @@ export default function CollaborationView({ searchQuery, onRegisterActions }: Co
           </CollapsibleSection>
         ))}
         {!sectionDescriptors.length ? (
-          <p className={`px-1 text-xs ${UI_THEME_TOKENS.text.secondary}`}>
+          <p className={`px-1 ${UI_THEME_TOKENS.text.secondary}`}>
             No collaboration rows match the current search query.
           </p>
         ) : null}

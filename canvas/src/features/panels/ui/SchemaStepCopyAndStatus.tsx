@@ -1,8 +1,8 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import { useParserUIState } from '@/features/parsers/uiState'
 import StatusBadge from '@/features/panels/ui/StatusBadge'
 import SchemaSummary from '@/features/panels/ui/SchemaSummary'
-import { useGraphStore } from '@/hooks/useGraphStore'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 
 interface SchemaStepCopyAndStatusProps {
@@ -20,9 +20,7 @@ export default function SchemaStepCopyAndStatus({
 }: SchemaStepCopyAndStatusProps) {
   const dataLoadOk = useParserUIState(s => s.dataLoadOk)
   const dataLoadMsg = useParserUIState(s => s.dataLoadMsg)
-  const uiPanelMicroLabelTextSizeClass = useGraphStore(
-    s => s.uiPanelMicroLabelTextSizeClass || 'text-xs',
-  )
+  const { microLabelTextSizeClass: uiPanelMicroLabelTextSizeClass } = usePanelTypography()
 
   const statusNode = (
     <StatusBadge

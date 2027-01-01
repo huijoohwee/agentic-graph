@@ -34,7 +34,7 @@ export function CanvasEmbedSettingsRows() {
     <>
       <KeyTypeValueStaticRow
         {...staticRowProps}
-        keyNode={<span className="font-semibold">Canvas Embed</span>}
+        keyNode="Canvas Embed"
         typeNode={<PanelCode>iframe + postMessage</PanelCode>}
         valueNode={(
           <section className="flex min-w-0 max-w-full flex-wrap items-center gap-1">

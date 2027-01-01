@@ -21,7 +21,7 @@ export default function SemanticImageRegionFocus({ imageUrl, value, onChange, di
       width: Math.abs(first.x - end.x), height: Math.abs(first.y - end.y) }
   }
   const shown = preview || value
-  return <fieldset disabled={disabled} className="grid min-w-0 gap-2 rounded border p-2">
+  return <fieldset disabled={disabled} className="grid min-w-0 gap-2 rounded border p-2 border-[color:var(--kg-border)]">
     <legend>Focus on one object or surface</legend>
     <p className="m-0">Drag a rectangle, or enter percentages. A smaller focus preserves more detail. Use one region for continuous water, sky or terrain.</p>
     <div className="relative touch-none" aria-label="Image focus selection"
@@ -32,7 +32,7 @@ export default function SemanticImageRegionFocus({ imageUrl, value, onChange, di
         if (next && next.width >= 0.002 && next.height >= 0.002) onChange(next) }}
       onPointerCancel={() => { start.current = null; setPreview(null) }}>
       <img src={imageUrl} alt="Choose a focused image area" draggable={false} className="block w-full select-none" />
-      {regions.map((region, index) => <span key={index} className="pointer-events-none absolute border border-cyan-500 text-xs text-white"
+      {regions.map((region, index) => <span key={index} className="pointer-events-none absolute border border-cyan-500 text-white"
         style={{ left: `${region.x * 100}%`, top: `${region.y * 100}%`, width: `${region.width * 100}%`, height: `${region.height * 100}%` }}>
         <span className="bg-black/80 px-1">{index + 1}</span></span>)}
       <span className="pointer-events-none absolute border-2 border-amber-400 bg-amber-400/10"
@@ -40,7 +40,7 @@ export default function SemanticImageRegionFocus({ imageUrl, value, onChange, di
     </div>
     <div className="grid grid-cols-2 gap-2">{(['x', 'y', 'width', 'height'] as const).map(key => <label key={key}>
       {({ x: 'Left', y: 'Top', width: 'Width', height: 'Height' })[key]} %
-      <input type="number" className="min-h-11 w-full min-w-0 rounded border bg-transparent px-2"
+      <input type="number" className="min-h-11 w-full min-w-0 rounded border bg-transparent px-2 border-[color:var(--kg-border)]"
         aria-label={`Focus ${key} percent`} min={key === 'x' || key === 'y' ? 0 : 0.2} max="100" step="0.1"
         value={Number((value[key] * 100).toFixed(1))} onChange={event => {
           const raw = Number(event.currentTarget.value) / 100

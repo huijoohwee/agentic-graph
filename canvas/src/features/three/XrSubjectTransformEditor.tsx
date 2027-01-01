@@ -42,17 +42,17 @@ export function XrSubjectTransformEditor() {
     return result
   }
   const spatialReview = <details open className="shrink-0 p-2">
-    <summary className="cursor-pointer text-xs font-semibold">Scene change review</summary>
+    <summary className="cursor-pointer font-semibold">Scene change review</summary>
     <SpatialWorkspaceReview />
   </details>
   if (!subject && !stageObject) return spatialReview
   const label = subject?.label || stageObject!.label
   return <>{spatialReview}<CinematicControlModeSelect /><details key={boundary.current.key} className="shrink-0 p-2" data-kg-xr-timeline-object-inspector={runtime.selectedShotTargetId}
     onFocusCapture={() => { draft.current = context }}>
-    <summary className="cursor-pointer text-xs font-semibold">{label} · Object transform</summary>
+    <summary className="cursor-pointer font-semibold">{label} · Object transform</summary>
     {subject ? <fieldset className="mt-2 grid min-w-0 gap-2 border-0 p-0" disabled={!humanControlsEnabled} aria-label="Human object controls">
       <section className="grid gap-2">
-        <label className="grid gap-1 text-xs">Name<PanelTextInput key={`${subject.id}:${subject.label}`} defaultValue={subject.label}
+        <label className="grid gap-1">Name<PanelTextInput key={`${subject.id}:${subject.label}`} defaultValue={subject.label}
           aria-label={`Rename ${subject.label}`} onBlur={event => {
             const value = event.currentTarget.value.trim()
             if (value !== subject.label && !runControl({ action: 'label', subjectId: subject.id, label: value }).ok) event.currentTarget.value = subject.label
@@ -61,7 +61,7 @@ export function XrSubjectTransformEditor() {
       </section>
       <XrSubjectTransformCard subject={subject} sceneReady={readXrSceneDocumentReady()} runControl={runControl} />
       <XrSubjectAuthoringControls subject={subject} context={context} />
-    </fieldset> : <section className="mt-2 grid gap-2 text-xs">
+    </fieldset> : <section className="mt-2 grid gap-2">
       <p>{stageObject!.nativeBodyId ? 'Position is controlled by the playground simulation.' : 'Placement belongs to the Tropical Playground environment.'} Select this object as a camera target or inspect its Timeline lane.</p>
       <output aria-label={`${label} position`}>Position · {resolveXrShotTargetPosition(runtime.plan, stageObject!.id, runtime.playheadSeconds).map(value => value.toFixed(2)).join(', ')} m</output>
     </section>}

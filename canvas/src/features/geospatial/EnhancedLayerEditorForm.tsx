@@ -22,7 +22,7 @@ type EnhancedLayerEditorFormProps = {
 type DraftField = keyof EnhancedLayerDraft
 
 const INPUT_CLASSNAME = [
-  'min-h-8 w-full rounded border px-2 py-1 text-xs',
+  'min-h-8 w-full rounded border px-2 py-1',
   'border-[var(--kg-border-subtle)] bg-[var(--kg-surface-primary)]',
   'text-[color:var(--kg-text-primary)]',
 ].join(' ')
@@ -36,16 +36,16 @@ function EditorField(props: {
 }) {
   const errorId = `enhanced-layer-${props.field}-error`
   return (
-    <label className="grid gap-1 text-xs">
+    <label className="grid gap-1">
       <span className={UI_THEME_TOKENS.text.secondary}>{props.label}</span>
       {React.cloneElement(props.children as React.ReactElement, {
         'aria-invalid': Boolean(props.error),
         'aria-describedby': props.error ? errorId : undefined,
       })}
       {props.error ? (
-        <span id={errorId} className="text-xs text-red-600" role="alert">{props.error}</span>
+        <span id={errorId} className="text-[color:var(--agentic-intent-danger-text)]" role="alert">{props.error}</span>
       ) : props.hint ? (
-        <span className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>{props.hint}</span>
+        <span className={cn(UI_THEME_TOKENS.text.tertiary)}>{props.hint}</span>
       ) : null}
     </label>
   )
@@ -110,8 +110,8 @@ export function EnhancedLayerEditorForm(props: EnhancedLayerEditorFormProps) {
       onSubmit={onSubmit}
     >
       <header className="grid gap-0.5">
-        <strong className="text-xs">{props.editingId ? `Edit ${props.editingId}` : 'Add enhanced layer'}</strong>
-        <span className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>
+        <strong>{props.editingId ? `Edit ${props.editingId}` : 'Add enhanced layer'}</strong>
+        <span className={cn(UI_THEME_TOKENS.text.secondary)}>
           Configuration stays in this browser and updates the mounted map without reload.
         </span>
       </header>
@@ -318,7 +318,7 @@ export function EnhancedLayerEditorForm(props: EnhancedLayerEditorFormProps) {
         </>
       )}
 
-      <label className="inline-flex items-center gap-2 text-xs">
+      <label className="inline-flex items-center gap-2">
         <input
           type="checkbox"
           aria-label="Enhanced layer initially visible"
@@ -328,12 +328,12 @@ export function EnhancedLayerEditorForm(props: EnhancedLayerEditorFormProps) {
         <span>Visible after save</span>
       </label>
 
-      {submitMessage ? <p className="text-xs text-red-600" role="alert">{submitMessage}</p> : null}
+      {submitMessage ? <p className="text-[color:var(--agentic-intent-danger-text)]" role="alert">{submitMessage}</p> : null}
 
       <footer className="flex flex-wrap justify-end gap-2">
         <button
           type="button"
-          className={cn('App-toolbar__btn px-2 py-1 text-xs', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
+          className={cn('App-toolbar__btn px-2 py-1', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
           onClick={props.onCancel}
           disabled={props.busy}
         >
@@ -341,7 +341,7 @@ export function EnhancedLayerEditorForm(props: EnhancedLayerEditorFormProps) {
         </button>
         <button
           type="submit"
-          className={cn('App-toolbar__btn px-2 py-1 text-xs', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
+          className={cn('App-toolbar__btn px-2 py-1', UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
           disabled={props.busy}
         >
           {props.busy ? 'Saving…' : 'Save layer'}

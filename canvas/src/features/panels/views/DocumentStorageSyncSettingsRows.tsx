@@ -314,7 +314,7 @@ export function DocumentStorageSyncSettingsRows() {
           typeNode={<FolderOpen className="h-4 w-4" aria-hidden="true" />}
           valueNode={(
             <section className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              <input aria-label="Cloud transfer file or folder path" className="min-w-0 rounded border bg-transparent px-2 py-1" value={transferScope} disabled={syncing} onChange={event => {
+              <input aria-label="Cloud transfer file or folder path" className="min-w-0 rounded border bg-transparent px-2 py-1 border-[color:var(--kg-border)]" value={transferScope} disabled={syncing} onChange={event => {
                 const value = event.target.value
                 setTransferScope(value)
                 writeWorkspaceCloudTransferPathSetting(value)

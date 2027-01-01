@@ -1,7 +1,7 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import { MainPanelIconButton } from '../ui/MainPanelIconButton'
 import React from 'react';
 import { CollapsibleSection } from 'agentic-design-system/react/panels';
-import { KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME } from 'grph-shared/ui/keyTypeValueRows';
 import Tooltip from 'agentic-design-system/react/hover';
 import { HELP_STEP_COPY } from '@/features/panels/config';
 import {
@@ -14,7 +14,6 @@ import {
   loadMainPanelHelpIconTexts,
   type MainPanelHelpIconText,
 } from '@/features/panels/mainPanelHelpIconTexts';
-import { useGraphStore } from '@/hooks/useGraphStore';
 import { uiToolbarButtonMutedClassName } from '@/features/toolbar/ui/toolbarStyles';
 import {
   MAIN_PANEL_TYPE_ICON_KEYS,
@@ -51,12 +50,7 @@ const EMPTY_HELP_ICON_TEXT: MainPanelHelpIconText = {
 };
 
 export function HelpIconsSection({ collapsed, onToggle, onOpenSettingsTab, children }: HelpIconsSectionProps) {
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME,
-  );
-  const uiPanelTextFontClass = useGraphStore(
-    s => s.uiPanelTextFontClass || 'font-sans',
-  );
+  const { textSizeClass: uiPanelKeyValueTextSizeClass, fontClass: uiPanelTextFontClass } = usePanelTypography()
   const [helpIconTextByKey, setHelpIconTextByKey] = React.useState<Record<string, MainPanelHelpIconText>>({});
 
   React.useEffect(() => {

@@ -1,11 +1,10 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import type { GraphData } from '@/lib/graph/types'
 import type { GraphField, GraphFieldSettingsResolved } from '@/features/graph-fields/graphFields'
 import { computeFieldValueFrequencies } from '@/features/panels/views/graph-fields/fieldSamples'
 import { GraphFieldsCompactCheckbox } from '@/features/panels/views/graph-fields/GraphFieldsPanelControls'
-import { useGraphStore } from '@/hooks/useGraphStore'
-import { KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME } from 'grph-shared/ui/keyTypeValueRows'
 import { UI_COPY, UI_LABELS } from '@/lib/config'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import {
@@ -40,9 +39,7 @@ export default function FieldSamplesPanel({
     () => samples.reduce((acc, s) => acc + s.count, 0),
     [samples],
   )
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME,
-  )
+  const { textSizeClass: uiPanelKeyValueTextSizeClass } = usePanelTypography()
   const compactSelectionControlClassName = UI_RESPONSIVE_COMPACT_SELECTION_CONTROL_CLASSNAME
   const selectionControlClassName = UI_RESPONSIVE_SELECTION_CONTROL_CLASSNAME
 
@@ -219,7 +216,7 @@ export default function FieldSamplesPanel({
                       tabIndex={-1}
                       className={selectionControlClassName}
                     />
-                    <span className={`min-w-0 flex-1 ${uiPanelKeyValueTextSizeClass} ${selected ? 'text-blue-900 dark:text-blue-100' : UI_THEME_TOKENS.text.primary} truncate`}>
+                    <span className={`min-w-0 flex-1 ${uiPanelKeyValueTextSizeClass} ${selected ? 'text-[color:var(--agentic-intent-info-text)]' : UI_THEME_TOKENS.text.primary} truncate`}>
                       {sample.value}
                     </span>
                   </span>

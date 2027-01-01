@@ -38,7 +38,7 @@ export const renderSettingInput = (
       ? normalizePanelValueInputClassName(rawPanelInputClass)
       : normalizePanelValueInputClassName(PANEL_TYPOGRAPHY_DEFAULTS.keyValueInputClass)
   const uiPanelKeyValueInputLeftClass = normalizePanelValueInputClassName(uiPanelKeyValueInputClass, 'left')
-  const uiPanelKeyValueTextareaClass = `${singleLineControlDecorationClassName(uiPanelKeyValueInputClass).replace(/\btext-(left|right)\b/g, '')} px-2 py-1 text-left font-mono text-xs`
+  const uiPanelKeyValueTextareaClass = `${singleLineControlDecorationClassName(uiPanelKeyValueInputClass).replace(/\btext-(left|right)\b/g, '')} px-2 py-1 text-left font-mono`
   const setStringValue = (keyName: string, nextValue: string) => {
     dirtyRef.current.add(keyName)
     setValues(prev => ({ ...prev, [keyName]: nextValue }))

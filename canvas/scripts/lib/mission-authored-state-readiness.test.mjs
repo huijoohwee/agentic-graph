@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { chromium } from 'playwright'
-import { waitForAuthoredWorkspaceSource } from './mission-authored-state-readiness.mjs'
+import { waitForAuthoredWorkspaceSource, withoutFirstLayouts } from './mission-authored-state-readiness.mjs'
 
 for (const animationFrames of [true, false]) test(`authored readiness gates startup and selected sources while allowing unselected roots (${animationFrames ? 'normal frames' : 'no animation frames'})`, { timeout: 30000 }, async t => {
   const browser = await chromium.launch({ headless: true })
@@ -94,4 +94,14 @@ for (const animationFrames of [true, false]) test(`authored readiness gates star
       assert.equal(error.readinessSnapshot, undefined); return true
     })
   } finally { await browser.close() }
+})
+
+test('a first layout is not an edit, but changing or losing a known one is', () => {
+  const state = (layoutPositionCacheByMode, sourceFiles = ['a.md']) => JSON.stringify({ sourceFiles, layoutPositionCacheByMode })
+  const empty = state({}), known = state({ demo: { n: { x: 1, y: 2 } } })
+  assert.equal(withoutFirstLayouts(known, empty), empty)
+  assert.equal(withoutFirstLayouts(known, known), known)
+  assert.notEqual(withoutFirstLayouts(state({ demo: { n: { x: 9, y: 2 } } }), known), known)
+  assert.notEqual(withoutFirstLayouts(empty, known), known)
+  assert.notEqual(withoutFirstLayouts(state({}, ['b.md']), empty), empty)
 })

@@ -71,13 +71,13 @@ export default function FieldLocalSchemaValidationEditor({
   getValidationControlId,
   focusValidationControl,
 }: FieldLocalSchemaValidationEditorProps) {
-  const validationActionButtonClassName = `App-toolbar__btn text-xs border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.button.neutralMuted} ${UI_THEME_TOKENS.button.hoverBg}`
+  const validationActionButtonClassName = `App-toolbar__btn border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.button.neutralMuted} ${UI_THEME_TOKENS.button.hoverBg}`
   const validationSelectClassName = UI_RESPONSIVE_GRAPH_FIELDS_FIELD_INPUT_CLASSNAME
   const validationPanelClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_VALIDATION_EDITOR_CLASSNAME} rounded border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg}`
   return (
     <section className="space-y-3">
       {localValidationWarnings.length > 0 ? (
-        <section className={`${uiPanelKeyValueTextSizeClass} text-amber-700 space-y-1`}>
+        <section className={`${uiPanelKeyValueTextSizeClass} text-[color:var(--agentic-intent-warning-text)] space-y-1`}>
           {localValidationWarnings.map((warning, index) => {
             if (warning.kind === 'requiredMissingSchema') {
               const text = `Required properties with no schema entry: ${warning.keys.join(', ')}`
@@ -233,7 +233,7 @@ export default function FieldLocalSchemaValidationEditor({
                   })
                 }}
                 className={`flex-1 ${validationSelectClassName}`}
-                textSizeClassName="text-xs"
+                textSizeClassName=""
               >
                 <option value="string">string</option>
                 <option value="number">number</option>
@@ -250,7 +250,7 @@ export default function FieldLocalSchemaValidationEditor({
               value={localValidationBulkType}
               onValueChange={selectedValueInput => setLocalValidationBulkType(selectedValueInput as PropertySpec['type'])}
               className={validationSelectClassName}
-              textSizeClassName="text-xs"
+              textSizeClassName=""
             >
               <option value="string">string</option>
               <option value="number">number</option>

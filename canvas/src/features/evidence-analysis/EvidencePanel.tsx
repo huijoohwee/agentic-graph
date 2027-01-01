@@ -143,8 +143,8 @@ export default function EvidencePanel() {
     try { await navigator.clipboard.writeText(item.text); if (token === generation.current && downloadUrl.current === item.url) setStatus('Exact export JSON copied. Save and verify the file.') }
     catch (error) { if (token === generation.current && downloadUrl.current === item.url) setStatus(`Clipboard unavailable: ${error instanceof Error ? error.message : String(error)}. Select and copy the displayed JSON.`) }
   }
-  return <section className="grid min-w-0 gap-3 text-xs" aria-label="Native evidence and analysis" data-kg-evidence-panel="1">
-    <h3 className="text-sm font-semibold">{capture?.config.title || 'Evidence and analysis'}</h3>
+  return <section className="grid min-w-0 gap-3" aria-label="Native evidence and analysis" data-kg-evidence-panel="1">
+    <h3 className="agentic-panel-title">{capture?.config.title || 'Evidence and analysis'}</h3>
     <p className="break-words">{capture?.config.description || source.error}</p>
     <SourceGeospatialControls capture={capture} />
     <LearningOfflineControls purpose="studio" />
@@ -169,7 +169,7 @@ export default function EvidencePanel() {
       {detail && !stale && <JsonDetails title="Exact original source and reference" value={detail} />}
       <JsonDetails title="Complete typed result" value={visible.output} />
       <div className={card}><button type="button" className={button} disabled={busy || stale} onClick={() => void prepareExport()}>Prepare verifiable export</button>
-        {prepared && !stale && <><a className="min-h-[44px] break-all underline" href={prepared.url} download={prepared.filename}>Save {prepared.filename}</a><details><summary className="min-h-[44px] cursor-pointer">Inspect or copy export JSON</summary><textarea className="min-h-40 w-full font-mono text-xs" readOnly value={prepared.text} aria-label="Exact export JSON" /><button type="button" className={button} onClick={() => void copyPrepared()}>Copy export JSON</button></details></>}
+        {prepared && !stale && <><a className="min-h-[44px] break-all underline" href={prepared.url} download={prepared.filename}>Save {prepared.filename}</a><details><summary className="min-h-[44px] cursor-pointer">Inspect or copy export JSON</summary><textarea className="min-h-40 w-full font-mono" readOnly value={prepared.text} aria-label="Exact export JSON" /><button type="button" className={button} onClick={() => void copyPrepared()}>Copy export JSON</button></details></>}
       </div>
     </>}
   </section>

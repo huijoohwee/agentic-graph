@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import { settingsRegistry } from '@/features/settings/registry'
 import type { SettingMeta } from '@/features/settings/types'
@@ -594,13 +595,11 @@ export function useSettingsView({
   const dirtyRef = React.useRef<Set<string>>(new Set())
   const schema = useGraphStore(s => s.schema)
   const setSchema = useGraphStore(s => s.setSchema)
-  const uiPanelKeyValueInputClass = useGraphStore(
-    s =>
-      s.uiPanelKeyValueInputClass ||
-      PANEL_TYPOGRAPHY_DEFAULTS.keyValueInputClass,
-  )
-  const uiPanelMonospaceTextClass = useGraphStore(s => s.uiPanelMonospaceTextClass || 'font-mono text-xs')
-  const uiPanelKeyValueTextSizeClass = useGraphStore(s => s.uiPanelKeyValueTextSizeClass || KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME)
+  const {
+    keyValueInputClass: uiPanelKeyValueInputClass,
+    monospaceTextClass: uiPanelMonospaceTextClass,
+    textSizeClass: uiPanelKeyValueTextSizeClass,
+  } = usePanelTypography()
 
   const applyAll = React.useCallback(() => {
     const dirty = Array.from(dirtyRef.current)

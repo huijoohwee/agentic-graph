@@ -1,5 +1,5 @@
 import { setButtonPressed } from './lib/set-button-pressed.mjs'
-import { waitForAuthoredWorkspaceSource as waitForAuthoredSource } from './lib/mission-authored-state-readiness.mjs'
+import { waitForAuthoredWorkspaceSource as waitForAuthoredSource, withoutFirstLayouts } from './lib/mission-authored-state-readiness.mjs'
 import { selectMenuOption } from './lib/select-menu-option.mjs'
 import { configureMissionPage, verifyWorkspaceObservation } from './lib/verify-workspace-observation.mjs'
 import { showMissionFace, sourceText, waitForMissionAsync, openEditorWorkspace } from './lib/mission-card-face.mjs'
@@ -92,6 +92,7 @@ async function authoredSnapshot() {
   })
 }
 function assertAuthored(actual, expected, message) {
+  actual = withoutFirstLayouts(actual, expected)
   if (actual === expected) return
   const changes = []
   function walk(a, b, path) {
@@ -303,8 +304,6 @@ async function verifyApexActivation(width) {
   assert.equal(requests.length, beforeEntryRequests, 'Catalog selection must not read traces or execute work')
   await page.screenshot({ path: resolve(output, `apex-${width}-catalog-overlay.png`) })
   await waitForAuthoredWorkspaceSource()
-  // The storyboard canvas caches its first layout whenever that finishes. Let it land before taking the picture.
-  await waitForAsync(async () => Object.keys((await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState().layoutPositionCacheByMode).some(key => key.includes(':storyboard:')))
   const before = await authoredSnapshot()
   await page.evaluate(async () => {
     window.__AG_ACTIVATION_CHANGES__ = []

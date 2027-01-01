@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import type { GraphSchema } from '@/lib/graph/schema'
 import type { JSONValue } from '@/lib/graph/types'
@@ -26,9 +27,7 @@ export default function FieldTemplatesSection({
   uiPanelKeyValueTextSizeClass,
 }: FieldTemplatesSectionProps) {
   const { setNodeTemplate, setEdgeTemplate } = useGraphStore()
-  const uiPanelMonospaceTextClass = useGraphStore(
-    s => s.uiPanelMonospaceTextClass || 'font-mono text-xs',
-  )
+  const { monospaceTextClass: uiPanelMonospaceTextClass } = usePanelTypography()
   const panelClassName = `rounded border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} p-3 space-y-3`
   const headingClassName = `${uiPanelKeyValueTextSizeClass} font-semibold ${UI_THEME_TOKENS.text.primary}`
   const helperTextClassName = `${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.text.tertiary}`
@@ -100,7 +99,7 @@ export default function FieldTemplatesSection({
             />
           </section>
           {error ? (
-            <section className={`${uiPanelKeyValueTextSizeClass} text-red-600`}>
+            <section className={`${uiPanelKeyValueTextSizeClass} text-[color:var(--agentic-intent-danger-text)]`}>
               {error}
             </section>
           ) : null}

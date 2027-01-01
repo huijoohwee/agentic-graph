@@ -54,7 +54,7 @@ function MotionCaptureInvocationChip({ variant }: { variant: Exclude<MotionCaptu
     : buildMotionControlInvocation('open')
   return (
     <code
-      className={cn(UI_INLINE_CHIP_GROUP_CLASSNAME, 'min-w-0 overflow-hidden font-mono text-xs', UI_THEME_TOKENS.text.secondary)}
+      className={cn(UI_INLINE_CHIP_GROUP_CLASSNAME, 'min-w-0 overflow-hidden font-mono', UI_THEME_TOKENS.text.secondary)}
       data-kg-motion-capture-invocation="canonical"
       data-kg-motion-capture-invocation-chip-renderer="shared-markdown-sigil"
     >
@@ -204,7 +204,7 @@ export function MotionCapturePlatformProjection({
         data-kg-motion-capture-research-ready={evidence.researchReady ? '1' : '0'}
       >
         <header className="flex min-w-0 items-center justify-between gap-2">
-          <span className="flex items-center gap-1 font-semibold"><Radio className="h-3.5 w-3.5" aria-hidden="true" /> Motion Capture</span>
+          <span className="flex items-center gap-1 agentic-panel-title"><Radio className="h-3.5 w-3.5" aria-hidden="true" /> Motion Capture</span>
           <span className={evidence.researchReady ? UI_THEME_TOKENS.status.success : UI_THEME_TOKENS.text.tertiary}>
             {evidenceLabel}
           </span>
@@ -254,7 +254,7 @@ export function MotionCapturePlatformProjection({
           {session.sources.length === 0 ? (
             <p className="agentic-panel-section-description">Start Motion Control to register the built-in, session-scoped source. Peer and hardware adapters register through the same runtime contract.</p>
           ) : session.sources.map((source, index) => (
-            <article key={source.sourceId} className={cn('grid gap-1 rounded border p-1.5 text-xs', UI_THEME_TOKENS.panel.border)} data-kg-motion-capture-source={index + 1}>
+            <article key={source.sourceId} className={cn('grid gap-1 rounded border p-1.5', UI_THEME_TOKENS.panel.border)} data-kg-motion-capture-source={index + 1}>
               <span className="flex flex-wrap items-center justify-between gap-1">
                 <b>Source {index + 1} · {shortOpaqueId(source.sourceId)}</b>
                 <span>{source.calibration.status} · {source.clockAlignment.status}</span>

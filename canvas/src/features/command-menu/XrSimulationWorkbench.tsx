@@ -120,7 +120,7 @@ function NumericField({
   onChange: (value: string) => void
 }) {
   return (
-    <label className="grid min-w-0 gap-1 text-xs">
+    <label className="grid min-w-0 gap-1">
       <span className={UI_THEME_TOKENS.text.tertiary}>{label}</span>
       <PanelTextInput
         type="number"
@@ -257,12 +257,12 @@ export function XrSimulationWorkbench({ sceneReady, runControl }: XrSimulationWo
     >
       <header className="flex items-start justify-between gap-2">
         <section className="min-w-0">
-          <h3 className="text-xs font-semibold uppercase">Simulation</h3>
-          <p className={cn('m-0 text-xs', UI_THEME_TOKENS.text.tertiary)}>
+          <h3 className="agentic-panel-title">Simulation</h3>
+          <p className={cn('m-0', UI_THEME_TOKENS.text.tertiary)}>
             Native rigid bodies, fixed-step playback, and authored reset poses.
           </p>
         </section>
-        <output className={cn('shrink-0 text-right text-xs uppercase tracking-normal', UI_THEME_TOKENS.text.tertiary)}>
+        <output className={cn('shrink-0 text-right', UI_THEME_TOKENS.text.tertiary)}>
           {physics.phase}<br />{physics.world.bodies.length} bodies
         </output>
       </header>
@@ -271,13 +271,13 @@ export function XrSimulationWorkbench({ sceneReady, runControl }: XrSimulationWo
       <XrV2AuthoringStatusPanel sceneReady={sceneReady} />
 
       {!sceneReady ? (
-        <p className="m-0 rounded bg-amber-100 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950/60 dark:text-amber-100">
+        <p className="m-0 rounded bg-[color:var(--agentic-intent-warning-bg)] px-2 py-1 text-[color:var(--agentic-intent-warning-text)]">
           Open or create a graph document to configure the XR simulation.
         </p>
       ) : null}
 
       <section className="grid gap-2" aria-label="XR body component">
-        <label className="grid gap-1 text-xs">
+        <label className="grid gap-1">
           <span className={UI_THEME_TOKENS.text.tertiary}>Placed subject</span>
           <PanelSelect
             value={selectedSubject?.id || ''}
@@ -297,7 +297,7 @@ export function XrSimulationWorkbench({ sceneReady, runControl }: XrSimulationWo
           </PanelSelect>
         </label>
 
-        <label className="grid gap-1 text-xs">
+        <label className="grid gap-1">
           <span className={UI_THEME_TOKENS.text.tertiary}>Body mode</span>
           <PanelSelect
             value={bodyDraft.mode}
@@ -344,7 +344,7 @@ export function XrSimulationWorkbench({ sceneReady, runControl }: XrSimulationWo
       </section>
 
       <section className={cn('grid gap-2 border-t pt-2', UI_THEME_TOKENS.panel.border)} aria-label="XR world settings">
-        <h4 className={cn('m-0 text-xs font-semibold uppercase', UI_THEME_TOKENS.text.secondary)}>World</h4>
+        <h4 className={cn('m-0 agentic-panel-title', UI_THEME_TOKENS.text.secondary)}>World</h4>
         <section className="grid grid-cols-3 gap-2">
           <NumericField label="Gravity Y" value={worldDraft.gravityY} min={-100} max={100} step={0.1} disabled={!sceneReady || !stopped} marker="gravity-y" onChange={value => setWorldDraft(current => ({ ...current, gravityY: value }))} />
           <NumericField label="Fixed Hz" value={worldDraft.fixedRateHz} min={30} max={240} step={1} disabled={!sceneReady || !stopped} marker="fixed-rate" onChange={value => setWorldDraft(current => ({ ...current, fixedRateHz: value }))} />
