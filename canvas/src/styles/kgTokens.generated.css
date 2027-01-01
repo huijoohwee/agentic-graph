@@ -1,4 +1,4 @@
-/* Generated from agentic-design-system Graph profile; origin agentic-graph@746dd7042a23c4b64492026d41a4c2819f477cb9; profile sha256 6ee8a528c69d1f299a5b1a6dc5695bb81efa7770dd96c58dab4ace8de14daca6. Do not edit. */
+/* Generated from agentic-design-system Graph profile; origin agentic-graph@746dd7042a23c4b64492026d41a4c2819f477cb9; profile sha256 ba47de812c28ac16ef21e85ac2ea775f64811775db4bee4d4cff9a307aa05c46. Do not edit. */
 :root {
   --kg-font-sans: var(--agentic-font-sans);
   --kg-font-mono: var(--agentic-font-mono);
@@ -73,17 +73,13 @@
   --kg-compact-glyph-size: var(--agentic-icon-size-compact);
   --kg-default-glyph-size: var(--agentic-icon-size-default);
   --gap: 0.5rem;
-  --padding: 0.5rem;
   --toolbar-gap: 0.5rem;
   --toolbar-padding: 0.5rem 0.75rem;
   --kg-toolbar-compact-pad-y: 0.25rem;
   --kg-toolbar-compact-pad-x: 0.5rem;
   --kg-toolbar-compact-padding: var(--kg-toolbar-compact-pad-y) var(--kg-toolbar-compact-pad-x);
   --kg-toolbar-compact-surface-height: var(--agentic-row-height);
-  --divider-height: 24px;
-  --divider-color: var(--kg-divider);
   --island-radius: 0.5rem;
-  --island-border-color: var(--kg-border);
   --island-shadow: var(--kg-shadow-raised);
   --overlay-opacity: 0.95;
   --panel-opacity: 0.95;
@@ -91,11 +87,7 @@
   --app-bg: #f3f4f6;
   --island-bg: #ffffff;
   --panel-bg: #ffffff;
-  --island-bg-rgb: 255, 255, 255;
   --panel-bg-rgb: 255, 255, 255;
-  --kg-workspace-header-pad-y: 0.5rem;
-  --kg-workspace-header-pad-x: 0.75rem;
-  --kg-workspace-header-gap: 0.75rem;
   --kg-workspace-toolbar-gap: 0.25rem;
   --kg-workspace-split-selector-pad: 0.5rem;
   --kg-workspace-surface-pad-top: 0.5rem;
@@ -181,7 +173,6 @@
   --app-bg: #020617;
   --island-bg: #0b1220;
   --panel-bg: #020b2a;
-  --island-bg-rgb: 11, 18, 32;
   --panel-bg-rgb: 2, 11, 42;
   --kg-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.5);
   --kg-shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.5);
@@ -213,7 +204,6 @@
   --app-bg: #000000;
   --island-bg: #111111;
   --panel-bg: #0a0a0a;
-  --island-bg-rgb: 17, 17, 17;
   --panel-bg-rgb: 10, 10, 10;
 }
 @media (prefers-reduced-motion: reduce) {
