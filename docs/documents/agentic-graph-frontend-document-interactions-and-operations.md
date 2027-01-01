@@ -271,7 +271,7 @@ Continuation of agentic-graph-frontend-document.md covering canvas-markdown inte
 
 **View Separation**:
 - `MarkdownEditorPane`: Dedicated editor component
-- `MarkdownViewerPane`: Dedicated viewer component
+- `MarkdownWorkspaceViewerSurface`: Dedicated viewer component with the review bar for tracked changes
 - `MarkdownPreviewPresentation`: Presentation mode component
 - `GalleryCanvas`: Canvas View Mode 2D renderer for thumbnail-grid navigation
 

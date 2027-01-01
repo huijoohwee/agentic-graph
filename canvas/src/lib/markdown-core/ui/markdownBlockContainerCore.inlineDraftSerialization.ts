@@ -41,6 +41,12 @@ export const readFastInlineMarkdownDraft = (
       const inner = serializeChildren(element)
       return inner == null ? null : `_${inner}_`
     }
+    if (element.hasAttribute('data-agentic-change') && (tag === 'ins' || tag === 'del')) {
+      const inner = serializeChildren(element)
+      const attributes = ['data-author', 'datetime'].map(name => [name, element.getAttribute(name)] as const).filter(([, value]) => value)
+        .map(([name, value]) => ` ${name}="${value!.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"`).join('')
+      return inner == null ? null : inner ? `<${tag}${attributes}>${inner}</${tag}>` : ''
+    }
     if (tag === 's' || tag === 'strike' || tag === 'del') {
       const inner = serializeChildren(element)
       return inner == null ? null : `~~${inner}~~`

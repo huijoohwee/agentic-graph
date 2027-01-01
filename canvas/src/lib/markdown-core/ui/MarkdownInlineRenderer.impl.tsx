@@ -140,7 +140,7 @@ const INLINE_HTML_WRAPPER_TAGS = new Set([
   'em',
   'i',
   's',
-  'del',
+  'del', 'ins',
   'sub',
   'sup',
   'mark',

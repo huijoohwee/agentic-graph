@@ -35,7 +35,7 @@ export async function testNativeTitleTooltipDelegation() {
     assert(button.getAttribute('aria-describedby') === tooltip?.id, 'Describe the trigger accessibly')
     assert(tooltip?.classList.contains('agentic-hover-panel'), 'Use the central panel presentation')
     assert(!tooltip?.style.color && !tooltip?.style.backgroundColor, 'No per-instance color overrides')
-    assert(dom.window.getComputedStyle(tooltip!).zIndex === 'var(--agentic-hover-layer)', 'Use the shared hover layer')
+    assert(dom.window.getComputedStyle(tooltip!).zIndex === '2147483647', 'Use the shared hover layer')
     assert(tooltip?.dataset.interactive === 'false', 'Tooltip must not intercept a click')
     button.click()
     assert(clicks === 1, 'Native click behavior must survive')

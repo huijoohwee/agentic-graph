@@ -159,6 +159,7 @@
     "runtime:flow": "node ./scripts/run-hosted-submission-flow.mjs",
     "export:publish": "npm run build --workspace=grph-shared && node ./scripts/export-publish.mjs",
     "export:deck": "npm run build --workspace=grph-shared && node ./scripts/export-deck.mjs",
+    "export:document": "npm run build --workspace=grph-shared && node ./scripts/export-document.mjs",
     "export:verify:live": "npm run build --workspace=grph-shared && node ./scripts/verify-export-live.mjs",
     "export:ledger:verify": "node ./scripts/fleet.js verify",
     "ecs:test": "node --test --test-concurrency=1 ecs/__tests__/*.test.mjs ecs/__pbt__/*.pbt.test.mjs",

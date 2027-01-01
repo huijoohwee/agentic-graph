@@ -31,6 +31,7 @@ import {
 } from './videoSequenceTimelineImport'
 import { materializeSpatialCaptureFilesetImports } from './spatialCaptureFilesetImport'
 import { importPdfFile } from './localImportPdf'
+import { convertWordFiles } from './localImportDocx'
 import { deriveSpatialCaptureStandaloneManifestName, resolveSpatialCaptureStandaloneFormat } from './spatialCaptureFileset'
 import { getModelAssetFormat, isCorpusMediaImportFile, isLocalTextWorkspaceImportName, isPdfFile, isSupportedWorkspaceImportFile, toFileArray } from './localImportFormats'
 import {
@@ -82,15 +83,14 @@ export async function importWorkspaceLocalFiles(args: {
     bytesTotal?: number
   }) => void
 }): Promise<WorkspaceImportResult> {
-  const files = toFileArray(args.files)
-  if (files.length === 0) return { createdPaths: [], sources: [], skipped: [], failed: [] }
+  const { files, failed } = await convertWordFiles(toFileArray(args.files))
+  if (files.length === 0) return { createdPaths: [], sources: [], skipped: [], failed }
   const parentPath = args.parentPath || WORKSPACE_ROOT_PATH
   const inventory: ImportInventoryItem[] = []
   const createdPaths: WorkspacePath[] = []
   const sources: Array<{ path: WorkspacePath; source: WorkspaceEntrySource }> = []
   const jsonSourceDocuments: Array<{ path: WorkspacePath; text: string }> = []
   const skipped: Array<{ name: string; reason: 'unsupported' | 'missing-name' }> = []
-  const failed: Array<{ name: string; error: string }> = []
   const sourceUnits: CorpusSourceUnit[] = []
   const videoSequenceAssets: VideoSequenceImportAsset[] = []
   const recordSourceUnit = createCorpusSourceUnitRecorder({ sourceUnits, importMode: 'file' })

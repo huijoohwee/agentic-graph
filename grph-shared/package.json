@@ -423,6 +423,16 @@
       "import": "./dist/markdown/markdownLines.js",
       "default": "./dist/markdown/markdownLines.js"
     },
+    "./document/index": {
+      "types": "./dist/document/index.d.ts",
+      "import": "./dist/document/index.js",
+      "default": "./dist/document/index.js"
+    },
+    "./markdown/trackedChanges": {
+      "types": "./dist/markdown/trackedChanges.d.ts",
+      "import": "./dist/markdown/trackedChanges.js",
+      "default": "./dist/markdown/trackedChanges.js"
+    },
     "./presentation/index": {
       "types": "./dist/presentation/index.d.ts",
       "import": "./dist/presentation/index.js",
