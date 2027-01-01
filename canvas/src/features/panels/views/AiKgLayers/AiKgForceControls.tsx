@@ -1,8 +1,8 @@
+import { Switch } from 'agentic-design-system/react/field'
 import React from 'react'
 import type { GraphSchema } from '@/lib/graph/schema'
 import { useCanvasKeyTypeValueStaticRowProps } from '@/features/panels/ui/canvasKeyTypeValueRuntime'
 import Tooltip from 'agentic-design-system/react/hover'
-import { PanelCheckbox } from '@/lib/ui/panelFormControls'
 import { PanelKeyTypeSliderNumberRow } from '@/features/panels/ui/PanelKeyTypeSliderNumberRow'
 import {
   AI_AG_FORCE_BOX_FORCE_ROW_TOOLTIP,
@@ -165,9 +165,10 @@ export default function AiKgForceControls({
             contentClassName={`${UI_THEME_TOKENS.tooltip.bg} ${UI_THEME_TOKENS.tooltip.text}`}
           >
             <section className="flex items-center justify-end">
-              <PanelCheckbox
+              <Switch
                 checked={schema.layout?.forces?.boxForce !== false}
-                onChange={e => setBoxForceEnabled(e.target.checked)}
+                aria-label="layout.forces.boxForce"
+                onCheckedChange={setBoxForceEnabled}
               />
             </section>
           </Tooltip>

@@ -1,6 +1,6 @@
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import Tooltip from 'agentic-design-system/react/hover'
 import {
   KeyTypeValueStaticRow,
@@ -92,15 +92,13 @@ export function AgenticContextGraphContextUrlRow({
             </RightAlignedValueCell>
           ) : (
             <section className="flex items-center justify-start">
-              <button
-                type="button"
-                className={`App-toolbar__btn ${UI_THEME_TOKENS.button.hoverBg} ${UI_THEME_TOKENS.text.primary}`}
+              <ActionButton
                 onClick={() => {
                   emitGraphTraversalFloatingPanelOpen()
                 }}
               >
                 {UI_COPY.graphRagOpenOrchestratorAgenticContextButtonLabel}
-              </button>
+              </ActionButton>
             </section>
           )}
         </section>

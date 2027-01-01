@@ -1,3 +1,5 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
+import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
 import React from 'react'
 import { readActiveAgenticGraphStorageWorkspaceId } from '@/features/source-files/sourceFileShareUrl'
 import { beginAgenticGraphStorageBrowserSignIn, readAgenticGraphStorageBrowserSession, type AgenticGraphStorageBrowserSessionState } from '@/lib/storage/agentic-graph-storage-browser-session'
@@ -21,10 +23,8 @@ import {
   writeWorkspaceCloudSyncEnabledSetting,
   writeWorkspaceCloudTransferPathSetting,
 } from '@/lib/workspace/workspaceStoreSyncSettings'
-import { getUiSectionActionClassName, getUiSectionChipClassName } from '@/lib/ui/sectionChipChrome'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
+import { getUiSectionChipClassName } from '@/lib/ui/sectionChipChrome'
 import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
-import { uiToolbarRowScrollClassName, uiToolbarToggleActiveClassName } from '@/features/toolbar/ui/toolbarStyles'
 import {
   subscribeAgenticGraphStoragePersistenceState,
 } from '@/lib/storage/agentic-graph-storage-db'
@@ -51,7 +51,7 @@ export const matchesDocumentStorageSyncQuery = (query: string): boolean => {
   return terms.length === 0 || terms.every(term => SEARCH_INDEX.includes(term))
 }
 
-const VALUE_CLASS_NAME = `${uiToolbarRowScrollClassName} flex-1 gap-1`
+const VALUE_CLASS_NAME = 'flex min-w-0 flex-1 flex-wrap items-center gap-1'
 
 function ValuePill({ children, primary = false }: { children: React.ReactNode; primary?: boolean }) {
   return (
@@ -211,8 +211,6 @@ export function DocumentStorageSyncSettingsRows() {
     }
   }, [checkConnection, durablePersistence, pushUiToast, syncing])
 
-  const actionClassName = getUiSectionActionClassName('primary')
-  const activeActionClassName = `App-toolbar__btn text-xs ${uiToolbarToggleActiveClassName}`
   const modeStatus = !cloudEnabled
     ? 'Offline only'
     : !durablePersistence
@@ -238,12 +236,10 @@ export function DocumentStorageSyncSettingsRows() {
           typeNode={<Cloud className="h-4 w-4" aria-hidden="true" />}
           valueNode={(
             <section className={VALUE_CLASS_NAME}>
-              <button type="button" role="switch" aria-checked={cloudEnabled && storageAvailable} className={cloudEnabled && storageAvailable ? activeActionClassName : actionClassName} onClick={() => setCloudEnabled(true)}>
-                <Cloud className="h-3.5 w-3.5" aria-hidden="true" /> Online
-              </button>
-              <button type="button" className={!cloudEnabled ? activeActionClassName : actionClassName} onClick={() => setCloudEnabled(false)}>
-                <CloudOff className="h-3.5 w-3.5" aria-hidden="true" /> Offline only
-              </button>
+              <ToggleButtonGroup aria-label="Storage mode">
+                <ToggleButton pressed={cloudEnabled} onClick={() => setCloudEnabled(true)}><Cloud className="agentic-icon" aria-hidden="true" /> Online</ToggleButton>
+                <ToggleButton pressed={!cloudEnabled} onClick={() => setCloudEnabled(false)}><CloudOff className="agentic-icon" aria-hidden="true" /> Offline only</ToggleButton>
+              </ToggleButtonGroup>
               <ValuePill primary={cloudEnabled}>{modeStatus}</ValuePill>
             </section>
           )}
@@ -260,10 +256,10 @@ export function DocumentStorageSyncSettingsRows() {
             <section className={VALUE_CLASS_NAME}>
               <ValuePill>Workspace: {workspaceId}</ValuePill>
               <ValuePill>{connection?.status === 'authenticated' ? 'Signed in' : connection?.status === 'unauthenticated' ? 'Sign-in required' : connection?.status === 'access-denied' ? 'Workspace access required' : connection?.message || (!online || !cloudEnabled ? 'Offline only' : !storageAvailable ? 'Choose Online to connect' : 'Checking connection')}</ValuePill>
-              <button type="button" className={actionClassName} disabled={syncing || checking || !online} onClick={() => { void checkConnection() }}>
+              <ActionButton disabled={syncing || checking || !online} onClick={() => { void checkConnection() }}>
                 {checking ? 'Checking…' : 'Check connection'}
-              </button>
-              {connection?.status !== 'authenticated' && <button type="button" className={activeActionClassName} disabled={syncing || !online} onClick={signIn}>Sign in</button>}
+              </ActionButton>
+              {connection?.status !== 'authenticated' && <ActionButton tone="primary" disabled={syncing || !online} onClick={signIn}>Sign in</ActionButton>}
               <ValuePill>Storage: {storageAvailable ? 'configured' : 'choose Online to configure'}</ValuePill>
               <ValuePill>Yjs room: {collaborationReady ? 'configured' : 'unavailable'}</ValuePill>
               <ValuePill>{lastStatus}</ValuePill>
@@ -299,12 +295,12 @@ export function DocumentStorageSyncSettingsRows() {
           typeNode={<RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} aria-hidden="true" />}
           valueNode={(
             <section className={VALUE_CLASS_NAME}>
-              <button type="button" className={activeActionClassName} disabled={syncing || !online || !storageAvailable || !cloudEnabled || connection?.status !== 'authenticated'} title={durablePersistence ? 'Save to IndexedDB, then push queued changes and pull remote updates' : 'Save only for this browser session; cloud sync remains paused'} onClick={() => { void syncNow() }}>
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> {syncing ? 'Syncing...' : 'Sync now'}
-              </button>
-              <button type="button" className={actionClassName} onClick={openSourceFiles}>
-                <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" /> Open Source Files
-              </button>
+              <ActionButton tone="primary" disabled={syncing || !online || !storageAvailable || !cloudEnabled || connection?.status !== 'authenticated'} title={durablePersistence ? 'Save to IndexedDB, then push queued changes and pull remote updates' : 'Save only for this browser session; cloud sync remains paused'} onClick={() => { void syncNow() }}>
+                {syncing ? 'Syncing...' : 'Sync now'}
+              </ActionButton>
+              <ActionButton onClick={openSourceFiles}>
+                Open Source Files
+              </ActionButton>
               <ValuePill>Endpoint: {storageBaseUrl || '/api/storage (same origin)'}</ValuePill>
             </section>
           )}
@@ -323,9 +319,9 @@ export function DocumentStorageSyncSettingsRows() {
                 setTransferScope(value)
                 writeWorkspaceCloudTransferPathSetting(value)
               }} />
-              {(['upload', 'download'] as const).map(direction => <button key={direction} type="button" className={actionClassName}
+              {(['upload', 'download'] as const).map(direction => <ActionButton key={direction}
                 disabled={syncing || !online || !storageAvailable || !cloudEnabled || connection?.status !== 'authenticated'}
-                onClick={() => { void transfer(direction) }}>{direction === 'upload' ? 'Upload copies' : 'Download copies'}</button>)}
+                onClick={() => { void transfer(direction) }}>{direction === 'upload' ? 'Upload copies' : 'Download copies'}</ActionButton>)}
               <small className="basis-full">This folder path is saved separately for each signed-in user and workspace. Markdown files and subfolders · 50 files / 5 MiB per transfer. Differing downloads are kept as .cloud copies. No files are deleted; Git remains canonical.</small>
               <span role="status" className="basis-full break-words">{syncing ? 'Transfer in progress…' : lastStatus}</span>
             </section>

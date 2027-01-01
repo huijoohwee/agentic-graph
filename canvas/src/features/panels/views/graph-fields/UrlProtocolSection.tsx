@@ -1,3 +1,4 @@
+import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
 import React from 'react'
 import type { GraphFieldSettingsResolved, GraphFieldUrlProtocol } from '@/features/graph-fields/graphFields'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -25,29 +26,23 @@ export function UrlProtocolSection({
         <span className={`${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.text.primary}`}>Protocol</span>
         <span className={`${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.text.tertiary}`}>{selectedSettings.urlProtocol}</span>
       </section>
-      <section className="mt-2 flex items-center gap-1">
-        <button
-          type="button"
-          className={`App-toolbar__btn ${uiPanelKeyValueTextSizeClass} border ${UI_THEME_TOKENS.input.border} ${selectedSettings.urlProtocol === 'any' ? UI_THEME_TOKENS.button.primarySolid : `${UI_THEME_TOKENS.button.neutralSubtle} ${UI_THEME_TOKENS.button.hoverBg}`}`}
+      <ToggleButtonGroup aria-label="URL protocol">
+        <ToggleButton pressed={selectedSettings.urlProtocol === 'any'}
           onClick={() => setUrlProtocol('any')}
         >
           Any
-        </button>
-        <button
-          type="button"
-          className={`App-toolbar__btn ${uiPanelKeyValueTextSizeClass} border ${UI_THEME_TOKENS.input.border} ${selectedSettings.urlProtocol === 'http' ? UI_THEME_TOKENS.button.primarySolid : `${UI_THEME_TOKENS.button.neutralSubtle} ${UI_THEME_TOKENS.button.hoverBg}`}`}
+        </ToggleButton>
+        <ToggleButton pressed={selectedSettings.urlProtocol === 'http'}
           onClick={() => setUrlProtocol('http')}
         >
           HTTP
-        </button>
-        <button
-          type="button"
-          className={`App-toolbar__btn ${uiPanelKeyValueTextSizeClass} border ${UI_THEME_TOKENS.input.border} ${selectedSettings.urlProtocol === 'https' ? UI_THEME_TOKENS.button.primarySolid : `${UI_THEME_TOKENS.button.neutralSubtle} ${UI_THEME_TOKENS.button.hoverBg}`}`}
+        </ToggleButton>
+        <ToggleButton pressed={selectedSettings.urlProtocol === 'https'}
           onClick={() => setUrlProtocol('https')}
         >
           HTTPS
-        </button>
-      </section>
+        </ToggleButton>
+      </ToggleButtonGroup>
     </section>
   )
 }

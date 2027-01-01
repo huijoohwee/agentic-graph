@@ -1,5 +1,6 @@
+import { Switch } from 'agentic-design-system/react/field'
 import { PanelSelect, PanelTextInput } from '@/lib/ui/panelFormControls'
-import { CollapsibleSection, SettingsSectionHeader } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection, SettingsSectionHeader } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { MainPanelIconButton } from '../ui/MainPanelIconButton'
 import { MainPanelField } from '../ui/MainPanelField'
@@ -65,7 +66,7 @@ export function CommerceTransferRehearsal({
         <section className="agentic-panel-section-content mt-3 flex flex-wrap gap-2">
           <MainPanelIconButton iconKey="action.review" label="Review demo terms" onClick={store.review} />
           <label className={`inline-flex items-center gap-2 text-inherit ${UI_THEME_TOKENS.text.secondary}`}>
-            <input type="checkbox" checked={snapshot.disconnected} onChange={event => store.setDisconnected(event.target.checked)} />
+            <Switch checked={snapshot.disconnected} onCheckedChange={store.setDisconnected} />
             Simulate disconnect
           </label>
         </section>
@@ -76,7 +77,7 @@ export function CommerceTransferRehearsal({
               {draft.recipient} · {draft.amountMinor} minor units of {draft.asset} · {draft.network} · demo fee 0 minor units
             </p>
             <p className={UI_THEME_TOKENS.text.secondary}>Mode: simulation · expires {formatTime(reviewed.expiresAtMs)} · operation {snapshot.operationId}</p>
-            <button type="button" className="App-toolbar__btn mt-2 text-inherit" onClick={store.confirm}>Confirm simulation only</button>
+            <ActionButton tone="primary" onClick={store.confirm}>Confirm simulation only</ActionButton>
           </section>
         ) : null}
         <p role="status" aria-live="polite" className="agentic-panel-section-description">{snapshot.message}</p>

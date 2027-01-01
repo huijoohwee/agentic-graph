@@ -423,6 +423,7 @@ export function StrybldrTimelineBottomPanel({
         <FloatingPanelShell
           ref={panelRef}
           panelKind="bottom"
+          selectionTarget="graph-bottom-panel"
           rootStyle={{ position: 'absolute', inset: 0 }}
           ariaLabel="Strybldr Timeline"
           minimized={minimized}

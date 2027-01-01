@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { Clapperboard, MapPin, Pause, Play, Video } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
@@ -312,9 +313,9 @@ export function XrShootCameraSection() {
       </section>
 
       <section className="grid grid-cols-2 gap-2">
-        <button type="button" className="App-toolbar__btn font-bold" disabled={!humanControlsEnabled || !selectedShotTarget || cameraPlaybackActive || nativeController.mode === 'fixed-follow'} onClick={autoFrameMedium} data-kg-xr-shoot-medium-shot="1">
+        <ActionButton disabled={!humanControlsEnabled || !selectedShotTarget || cameraPlaybackActive || nativeController.mode === 'fixed-follow'} onClick={autoFrameMedium} data-kg-xr-shoot-medium-shot="1">
           MS · Medium shot
-        </button>
+        </ActionButton>
         <button type="button" className="App-toolbar__btn flex items-center justify-center gap-1 font-bold" disabled={!humanControlsEnabled || !selectedShotTarget || cameraPlaybackActive} onClick={dropCameraMark} data-kg-xr-shoot-camera-mark="1">
           <Video className="size-3.5" aria-hidden />
           Drop camera mark

@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -206,10 +207,10 @@ export function GaussianSplatEditorSection({
       <section className="space-y-2" aria-label="Gaussian splat publication" data-kg-xr-gaussian-publish="1">
         <h4 className="agentic-panel-title">Publish</h4>
         <nav className="flex flex-wrap gap-1">
-          <button type="button" className="App-toolbar__btn" disabled={!editable} onClick={downloadOptimized} data-kg-xr-gaussian-download="1">Download optimized PLY</button>
-          <button type="button" className="App-toolbar__btn" disabled={!editable} onClick={exportManifest} data-kg-xr-gaussian-manifest="1">Export edit manifest</button>
-          <button type="button" className="App-toolbar__btn" disabled={!editable || publishing} onClick={() => void publishOptimized()} data-kg-xr-gaussian-publish-action="1">{publishing ? 'Publishing…' : 'Publish optimized PLY'}</button>
-          <button type="button" className="App-toolbar__btn" disabled={!editable} onClick={resetGaussianSplatEditorSettings} data-kg-xr-gaussian-reset="1">Reset edits</button>
+          <ActionButton disabled={!editable} onClick={downloadOptimized} data-kg-xr-gaussian-download="1">Download optimized PLY</ActionButton>
+          <ActionButton disabled={!editable} onClick={exportManifest} data-kg-xr-gaussian-manifest="1">Export edit manifest</ActionButton>
+          <ActionButton disabled={!editable || publishing} onClick={() => void publishOptimized()} data-kg-xr-gaussian-publish-action="1">{publishing ? 'Publishing…' : 'Publish optimized PLY'}</ActionButton>
+          <ActionButton disabled={!editable} onClick={resetGaussianSplatEditorSettings} data-kg-xr-gaussian-reset="1">Reset edits</ActionButton>
         </nav>
         {publishedUrl ? <a className="block truncate text-xs text-sky-600 underline" href={publishedUrl} target="_blank" rel="noreferrer" data-kg-xr-gaussian-published-url="1">Open published PLY</a> : null}
         <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Publish uses configured agentic-graph storage only; otherwise the publish-ready PLY downloads locally.</p>

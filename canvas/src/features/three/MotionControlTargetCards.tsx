@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { Box, Clapperboard, Gamepad2 } from 'lucide-react'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -209,10 +210,10 @@ export const MotionControlTargetCards = React.memo(function MotionControlTargetC
               <section className="grid gap-1" aria-label="Move selected object" data-kg-motion-control-object-nudges="0.04m">
                 <p className={cn('m-0 text-xs font-medium', UI_THEME_TOKENS.text.secondary)}>Move selected object · 0.04 m per tap</p>
                 <div className="grid grid-cols-2 gap-1" role="group" aria-label="Move selected object">
-                  <button type="button" className="App-toolbar__btn" onClick={() => nudgeSelectedObject({ label: 'forward', moveX: 0, moveZ: -1 })} data-kg-motion-control-object-nudge="forward">↑ Forward</button>
-                  <button type="button" className="App-toolbar__btn" onClick={() => nudgeSelectedObject({ label: 'backward', moveX: 0, moveZ: 1 })} data-kg-motion-control-object-nudge="backward">↓ Backward</button>
-                  <button type="button" className="App-toolbar__btn" onClick={() => nudgeSelectedObject({ label: 'left', moveX: -1, moveZ: 0 })} data-kg-motion-control-object-nudge="left">← Left</button>
-                  <button type="button" className="App-toolbar__btn" onClick={() => nudgeSelectedObject({ label: 'right', moveX: 1, moveZ: 0 })} data-kg-motion-control-object-nudge="right">→ Right</button>
+                  <ActionButton onClick={() => nudgeSelectedObject({ label: 'forward', moveX: 0, moveZ: -1 })} data-kg-motion-control-object-nudge="forward">↑ Forward</ActionButton>
+                  <ActionButton onClick={() => nudgeSelectedObject({ label: 'backward', moveX: 0, moveZ: 1 })} data-kg-motion-control-object-nudge="backward">↓ Backward</ActionButton>
+                  <ActionButton onClick={() => nudgeSelectedObject({ label: 'left', moveX: -1, moveZ: 0 })} data-kg-motion-control-object-nudge="left">← Left</ActionButton>
+                  <ActionButton onClick={() => nudgeSelectedObject({ label: 'right', moveX: 1, moveZ: 0 })} data-kg-motion-control-object-nudge="right">→ Right</ActionButton>
                 </div>
                 <p className={cn('m-0 text-xs', UI_THEME_TOKENS.text.tertiary)} aria-live="polite" data-kg-motion-control-object-nudge-status="1">{movementFeedback || 'Select an object, then tap a direction to move it.'}</p>
               </section>

@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { Orbit } from 'lucide-react'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -106,15 +107,13 @@ export function XrCameraMovePresetControl({
         </label>
       </section>
       <p className={cn('m-0 text-xs', UI_THEME_TOKENS.text.secondary)}>{preset.description}</p>
-      <button
-        type="button"
-        className="App-toolbar__btn font-bold"
+      <ActionButton
         disabled={disabled || !anchorId}
         onClick={applyMove}
         data-kg-xr-camera-move-apply="1"
       >
         Apply to {anchorLabel || 'selected subject'}
-      </button>
+      </ActionButton>
     </section>
   )
 }

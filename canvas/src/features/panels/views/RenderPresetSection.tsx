@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import type { GraphSchema } from '@/lib/graph/schema'
@@ -414,13 +415,11 @@ export function TraversalPresetSection({
             )}
           />
           <section className="flex justify-end pt-1">
-            <button
-              className={`App-toolbar__btn ${uiPanelKeyValueTextSizeClass} px-2 py-1 border ${UI_THEME_TOKENS.input.border} ${uiToolbarButtonNeutralClassName}`}
-              type="button"
+            <ActionButton
               onClick={runTraversalQuery}
             >
               Run Traversal
-            </button>
+            </ActionButton>
           </section>
         </section>
       </section>

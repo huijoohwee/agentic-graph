@@ -1,4 +1,5 @@
-import { PanelTabHeader, SettingsSectionHeader } from 'agentic-design-system/react/panels'
+import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
+import { ActionButton, PanelTabHeader, SettingsSectionHeader } from 'agentic-design-system/react/panels'
 import { openWorkspaceProjectHome } from '@/features/workspace-project/WorkspaceProjectSource'
 import { selectAgentRunSource } from '@/features/agent-ready/agentRunInspectionStore'
 import React from 'react'
@@ -465,22 +466,20 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
             <SettingsSectionHeader headingAs="h3" title={UI_LABELS.log} />
             {hasRelayLogEntries ? (
               <section className="agentic-panel-section-content mb-2 flex items-center gap-2">
-                <button
-                  type="button"
+                <ToggleButtonGroup aria-label="Log source">
+                <ToggleButton pressed={logFilter === 'all'}
                   data-kg-history-log-filter="all"
-                  className={`App-toolbar__btn ${logFilter === 'all' ? uiPrimaryPillActiveClassName : uiPrimaryIconInactiveClassName}`}
                   onClick={() => setLogFilter('all')}
                 >
                   All
-                </button>
-                <button
-                  type="button"
+                </ToggleButton>
+                <ToggleButton pressed={logFilter === 'relay'}
                   data-kg-history-log-filter="relay"
-                  className={`App-toolbar__btn ${logFilter === 'relay' ? uiPrimaryPillActiveClassName : uiPrimaryIconInactiveClassName}`}
                   onClick={() => setLogFilter('relay')}
                 >
                   Relay
-                </button>
+                </ToggleButton>
+                </ToggleButtonGroup>
               </section>
             ) : null}
             {filteredLog.length === 0 ? (
@@ -541,15 +540,13 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
                               <section className={`mt-1 ${UI_THEME_TOKENS.text.secondary}`}>AI: {row.response || '—'}</section>
                             </td>
                             <td className="agentic-panel-section-content py-2 align-top">
-                              <button
-                                type="button"
-                                className={`App-toolbar__btn text-inherit ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
+                              <ActionButton
                                 onClick={() => {
                                   setExpandedChatLogIds(prev => ({ ...prev, [row.id]: !isExpanded }))
                                 }}
                               >
                                 {isExpanded ? 'Collapse' : 'Expand'}
-                              </button>
+                              </ActionButton>
                               <section className={`mt-1 text-inherit ${UI_THEME_TOKENS.text.tertiary}`}>{row.snippet || '—'}</section>
                             </td>
                             <td className={`agentic-panel-section-content py-2 align-top text-inherit ${UI_THEME_TOKENS.text.tertiary} whitespace-nowrap`}>{formatTimestamp(row.tsMs)}</td>

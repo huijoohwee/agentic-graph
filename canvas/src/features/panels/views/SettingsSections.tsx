@@ -1,12 +1,11 @@
 import React from 'react'
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import { shouldFlushKeyTypeValueSectionTop } from 'grph-shared/ui/keyTypeValueRows'
 import Tooltip from 'agentic-design-system/react/hover'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { UI_TEXT_TRUNCATE } from '@/lib/ui/textLayout'
 import { getUiSectionActionClassName, getUiSectionChipClassName } from '@/lib/ui/sectionChipChrome'
 import { buildSettingsAreaTooltip } from '@/lib/config'
-import { uiToolbarToggleActiveClassName } from '@/features/toolbar/ui/toolbarStyles'
 import { loadMainPanelSectionDescriptions, type MainPanelSectionDescription } from '@/features/panels/mainPanelSectionDescriptions'
 import { SettingsEntryRow } from './SettingsEntryRow'
 import type { SectionMeta } from './settingsView.constants'
@@ -51,16 +50,14 @@ function SettingsSectionIntro({
     <section className="agentic-panel-section-description space-y-1">
       {sectionMeta ? (
         <section className="flex min-w-0 max-w-full flex-wrap items-center gap-1">
-          <button
-            type="button"
-            className={`App-toolbar__btn text-xs ${uiToolbarToggleActiveClassName}`}
+          <ActionButton
             onClick={e => {
               e.stopPropagation()
               sectionMeta.openPanel()
             }}
           >
             {sectionMeta.panelLabel}
-          </button>
+          </ActionButton>
           {sectionMeta.docsUrl && sectionMeta.docsLabel ? (
             <a
               className={getUiSectionActionClassName('primary')}
@@ -166,15 +163,13 @@ export function SettingsSections({
               >
                 Comfortable
               </button>
-              <button
-                type="button"
-                className={`App-toolbar__btn text-xs ${uiToolbarToggleActiveClassName}`}
+              <ActionButton
                 onClick={() => {
                   applyUiPanelDensityPreset('compact')
                 }}
               >
                 Compact
-              </button>
+              </ActionButton>
             </li>
           ) : null}
           {entries.map(entry => {

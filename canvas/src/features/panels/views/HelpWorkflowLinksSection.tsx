@@ -1,6 +1,5 @@
 import React from 'react';
-import { CollapsibleSection } from 'agentic-design-system/react/panels';
-import { KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME } from 'grph-shared/ui/keyTypeValueRows';
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels';
 import Tooltip from 'agentic-design-system/react/hover';
 import { HELP_STEP_COPY, PIPELINE_STAGE_COPY, RENDER_PANEL_SECTION_COPY } from '@/features/panels/config';
 import {
@@ -14,8 +13,6 @@ import {
   AGENTIC_REASONING_LABELS_TOOLTIP,
   HELP_CODEBASE_INDEX_ENTRY_POINTS_TOOLTIP,
 } from '@/lib/config';
-import { useGraphStore } from '@/hooks/useGraphStore';
-import { uiToolbarButtonMutedClassName } from '@/features/toolbar/ui/toolbarStyles';
 import {
   HelpKtvActionGroup,
   HelpKtvInlineGroup,
@@ -100,12 +97,6 @@ export function HelpWorkflowLinksSection({
   onToggle,
   onOpenStoryboardWidgetManagerTab,
 }: HelpWorkflowLinksSectionProps) {
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME,
-  );
-  const uiPanelTextFontClass = useGraphStore(
-    s => s.uiPanelTextFontClass || 'font-sans',
-  );
   const [workflowLinkTextByKey, setWorkflowLinkTextByKey] = React.useState<Record<string, MainPanelWorkflowLinkText>>({})
 
   React.useEffect(() => {
@@ -156,14 +147,12 @@ export function HelpWorkflowLinksSection({
           valueNode={(
             <HelpKtvValueStack>
               <HelpKtvActionGroup>
-                <button
-                  type="button"
-                  className={`App-toolbar__btn ${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${uiToolbarButtonMutedClassName}`}
+                <ActionButton
                   onClick={onOpenStoryboardWidgetManagerTab}
                   data-kg-anchor={UI_ANCHORS.graphFields}
                 >
                   Open Workflow Manager
-                </button>
+                </ActionButton>
               </HelpKtvActionGroup>
               {workflowOpenText.value ? <HelpKtvMutedText>{workflowOpenText.value}</HelpKtvMutedText> : null}
             </HelpKtvValueStack>

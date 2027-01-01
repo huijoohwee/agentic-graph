@@ -1,6 +1,7 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { deriveRegionalPoiLocators } from 'grph-shared/geospatial/regionalPoiGeo'
-import { AlertTriangle, Building2, CircleDollarSign, Lightbulb, MapPinned, Play, RotateCcw, Save, Square, Users } from 'lucide-react'
+import { AlertTriangle, CircleDollarSign, Lightbulb, MapPinned,  Users } from 'lucide-react'
 import { FloatingPanelCatalogHeader, floatingPanelCatalogBodyClassName, floatingPanelCatalogSurfaceClassName } from '@/lib/ui/floatingPanelCatalogLayout'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
@@ -323,40 +324,34 @@ export function CitySimFloatingPanelView() {
       data-kg-city-sim-coop-connected={coop.connected ? '1' : '0'}
     >
       <FloatingPanelCatalogHeader
-        title="City-Building Sim"
+        title="City Builder"
         subtitle="Deterministic regional POI zoning"
         actionsLabel="City simulation actions"
         actions={snapshot.active ? (
           <>
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton icon="Play"
               disabled={busy || guestReadOnly || snapshot.phase === 'running'}
               onClick={() => void runAction('start', startCitySim)}
               data-kg-city-sim-start="1"
             >
-              <Play className="h-3.5 w-3.5" aria-hidden="true" /> Start
-            </button>
-            <button
-              type="button"
-              className="App-toolbar__btn"
+              Start
+            </ActionButton>
+            <ActionButton icon="Square"
               disabled={busy || guestReadOnly || snapshot.phase !== 'running'}
               onClick={() => void runAction('stop', stopCitySim)}
               data-kg-city-sim-stop="1"
             >
-              <Square className="h-3.5 w-3.5" aria-hidden="true" /> Stop
-            </button>
+              Stop
+            </ActionButton>
           </>
         ) : (
-          <button
-            type="button"
-            className="App-toolbar__btn"
+          <ActionButton
               disabled={busy || guestReadOnly || !cityContentReady}
             onClick={() => void runAction('open', openCitySimSurface)}
             data-kg-city-sim-open="1"
           >
-            <Building2 className="h-3.5 w-3.5" aria-hidden="true" /> Open
-          </button>
+            Open
+          </ActionButton>
         )}
       />
       <section className={floatingPanelCatalogBodyClassName()}>
@@ -466,24 +461,20 @@ export function CitySimFloatingPanelView() {
             </span>
           </header>
           <div className="flex flex-wrap gap-1">
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton
               disabled={busy || !selectedParcel}
               onClick={() => void runAction('advise', () => requestCityAdvice('parcel'))}
               data-kg-city-sim-advise="parcel"
             >
               Advise parcel
-            </button>
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            </ActionButton>
+            <ActionButton
               disabled={busy}
               onClick={() => void runAction('advise', () => requestCityAdvice('district'))}
               data-kg-city-sim-advise="district"
             >
               Advise district
-            </button>
+            </ActionButton>
           </div>
           {proposals.length > 0 ? (
             <section className="grid gap-1" aria-label="Advisor proposals">
@@ -511,44 +502,36 @@ export function CitySimFloatingPanelView() {
           aria-label="City lifecycle and persistence"
         >
           <div className="grid grid-cols-3 gap-1">
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton icon="RotateCcw"
               disabled={busy || !snapshot.active || guestReadOnly}
               onClick={() => void runAction('restart', restartCitySim)}
               data-kg-city-sim-restart="1"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Restart
-            </button>
-            <button
-              type="button"
-              className="App-toolbar__btn"
+              Restart
+            </ActionButton>
+            <ActionButton
               disabled={busy || guestReadOnly}
               onClick={() => void runAction('reset', resetCitySim)}
               data-kg-city-sim-reset="1"
             >
               Reset seed
-            </button>
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            </ActionButton>
+            <ActionButton
               disabled={busy || !snapshot.active}
               onClick={() => void runAction('exit', exitCitySimSurfaceAndWait)}
               data-kg-city-sim-exit="1"
             >
               Exit
-            </button>
+            </ActionButton>
           </div>
           <div className="grid gap-1">
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton icon="Save"
               disabled={busy || guestReadOnly}
               onClick={() => void runAction('save', saveCitySim)}
               data-kg-city-sim-save="1"
             >
-              <Save className="h-3.5 w-3.5" aria-hidden="true" /> Save locally
-            </button>
+              Save locally
+            </ActionButton>
           </div>
           <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
             WorkspaceFs status · {snapshot.saveStatus}. Open reads the one local document;

@@ -1,7 +1,7 @@
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import { PanelSelect } from '@/lib/ui/panelFormControls'
 import React from 'react'
-import { Headphones, Plane, Volume2 } from 'lucide-react'
+import { Headphones, Plane, } from 'lucide-react'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { cn } from '@/lib/utils'
@@ -179,16 +179,13 @@ export function FlightSimTrainingSurfaceProjection({
         </p>
 
         <div className="agentic-panel-section-content flex flex-wrap gap-[var(--agentic-menu-gap)]">
-          <button
-            type="button"
-            className="App-toolbar__btn"
+          <ActionButton icon="Plane"
             disabled={opening}
             onClick={() => void openTrainer()}
             data-kg-flight-training-open="1"
           >
-            <Plane className="h-3.5 w-3.5" aria-hidden="true" />
             {training.flightActive ? 'Flight Sim' : 'Open trainer'}
-          </button>
+          </ActionButton>
           <button
             type="button"
             className="App-toolbar__btn"
@@ -200,15 +197,13 @@ export function FlightSimTrainingSurfaceProjection({
             <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
             Voice {training.voiceEnabled ? 'on' : 'off'}
           </button>
-          <button
-            type="button"
-            className="App-toolbar__btn"
+          <ActionButton
             disabled={!training.voiceAvailable}
             onClick={() => speakFlightSimTrainingCue()}
             data-kg-flight-training-hear-cue="1"
           >
-            <Volume2 className="h-3.5 w-3.5" aria-hidden="true" /> Hear cue
-          </button>
+            Hear cue
+          </ActionButton>
         </div>
 
         <p className="agentic-panel-section-description">

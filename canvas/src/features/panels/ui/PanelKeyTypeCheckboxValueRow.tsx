@@ -1,7 +1,7 @@
 import { MainPanelTypeIcon } from './mainPanelHelpIconLibrary'
 import React from 'react'
 import { useCanvasKeyTypeValueStaticRowProps } from '@/features/panels/ui/canvasKeyTypeValueRuntime'
-import { PanelCheckbox } from '@/lib/ui/panelFormControls'
+import { Switch } from 'agentic-design-system/react/field'
 import { KeyTypeValueStaticRow } from 'grph-shared/react/keyTypeValueRow'
 
 type PanelKeyTypeCheckboxValueRowProps = {
@@ -33,12 +33,11 @@ export function PanelKeyTypeCheckboxValueRow({
       keyNode={<span id={labelId}>{keyNode}</span>}
       valueNode={(
         <>
-          <PanelCheckbox
+          <Switch
             aria-labelledby={labelId}
             checked={checked}
             disabled={disabled}
-            onChange={event => onChange(event.target.checked)}
-            className={checkboxClassName}
+            onCheckedChange={onChange}
           />
           {labelNode}
         </>

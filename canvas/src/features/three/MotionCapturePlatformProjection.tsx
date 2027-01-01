@@ -1,9 +1,9 @@
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import 'agentic-design-system/collection-layout.css'
 import React from 'react'
 import type { CollectionLayout } from 'agentic-design-system/collection-layout'
 import { SkillsCommandReference } from '@/features/panels/views/SkillsCommandReference'
-import { Download, Network, Radio, ShieldCheck, Upload } from 'lucide-react'
+import { Network, Radio, ShieldCheck, Upload } from 'lucide-react'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { downloadBlob } from '@/lib/graph/save'
 import { renderMarkdownSigilInlineText } from '@/lib/ui/MarkdownSigilText'
@@ -214,12 +214,12 @@ export function MotionCapturePlatformProjection({
         </p>
         {details}
         <section className="flex flex-wrap gap-1" aria-label="Motion capture Media exports">
-          <button type="button" className="App-toolbar__btn" disabled={!exportReady || Boolean(pendingAction)} onClick={() => void exportRecording('json')} data-kg-motion-capture-media-export="json">
-            <Download className="h-3 w-3" aria-hidden="true" /> JSON
-          </button>
-          <button type="button" className="App-toolbar__btn" disabled={!exportReady || Boolean(pendingAction)} onClick={() => void exportRecording('csv')} data-kg-motion-capture-media-export="csv">
-            <Download className="h-3 w-3" aria-hidden="true" /> CSV
-          </button>
+          <ActionButton icon="Download" disabled={!exportReady || Boolean(pendingAction)} onClick={() => void exportRecording('json')} data-kg-motion-capture-media-export="json">
+            JSON
+          </ActionButton>
+          <ActionButton icon="Download" disabled={!exportReady || Boolean(pendingAction)} onClick={() => void exportRecording('csv')} data-kg-motion-capture-media-export="csv">
+            CSV
+          </ActionButton>
         </section>
       </section>
     )
@@ -262,8 +262,8 @@ export function MotionCapturePlatformProjection({
               <p className={UI_THEME_TOKENS.text.tertiary}>{sourceDetail(source)}</p>
               <p className={UI_THEME_TOKENS.text.tertiary}>Research window {source.quality.researchDurationMs.toFixed(0)} ms · manifest {source.calibration.researchValidation ? 'bound' : 'unbound'}</p>
               <span className="flex flex-wrap gap-1">
-                <button type="button" className="App-toolbar__btn" disabled={source.calibration.status === 'calibrating'} onClick={() => runAction(`calibrate:${source.sourceId}`, () => { motionCapturePlatformUiAdapter.setCalibrationStatus(source.sourceId, 'begin') }, 'Calibration evidence collection started.')} data-kg-motion-capture-calibration="begin">Begin calibration</button>
-                <button type="button" className="App-toolbar__btn" disabled={source.calibration.status === 'uncalibrated'} onClick={() => runAction(`calibration-reset:${source.sourceId}`, () => { motionCapturePlatformUiAdapter.setCalibrationStatus(source.sourceId, 'reset') }, 'Calibration status reset.')} data-kg-motion-capture-calibration="reset">Reset</button>
+                <ActionButton disabled={source.calibration.status === 'calibrating'} onClick={() => runAction(`calibrate:${source.sourceId}`, () => { motionCapturePlatformUiAdapter.setCalibrationStatus(source.sourceId, 'begin') }, 'Calibration evidence collection started.')} data-kg-motion-capture-calibration="begin">Begin calibration</ActionButton>
+                <ActionButton disabled={source.calibration.status === 'uncalibrated'} onClick={() => runAction(`calibration-reset:${source.sourceId}`, () => { motionCapturePlatformUiAdapter.setCalibrationStatus(source.sourceId, 'reset') }, 'Calibration status reset.')} data-kg-motion-capture-calibration="reset">Reset</ActionButton>
               </span>
             </article>
           ))}
@@ -286,11 +286,11 @@ export function MotionCapturePlatformProjection({
         </label>
 
         <section className="flex flex-wrap gap-1" aria-label="Motion capture recording controls" data-kg-motion-capture-recording={recording.status}>
-          <button type="button" className="App-toolbar__btn" disabled={!captureSurfaceActive || session.sources.length === 0 || recording.status !== 'idle'} onClick={() => runAction('record', motionCapturePlatformUiAdapter.startRecording, 'Bounded local recording started.')} data-kg-motion-capture-record="start">Record</button>
-          <button type="button" className="App-toolbar__btn" disabled={recording.status !== 'recording'} onClick={() => runAction('record-stop', motionCapturePlatformUiAdapter.stopRecording, 'Recording stopped and retained for local export.')} data-kg-motion-capture-record="stop">Finish</button>
-          <button type="button" className="App-toolbar__btn" disabled={recording.status === 'recording' || recording.status === 'idle'} onClick={() => runAction('record-clear', motionCapturePlatformUiAdapter.clearRecording, 'Local derived recording cleared.')} data-kg-motion-capture-record="clear">Clear</button>
-          <button type="button" className="App-toolbar__btn" disabled={!exportReady || Boolean(pendingAction)} onClick={() => void exportRecording('json')} data-kg-motion-capture-export="json"><Download className="h-3 w-3" aria-hidden="true" /> JSON</button>
-          <button type="button" className="App-toolbar__btn" disabled={!exportReady || Boolean(pendingAction)} onClick={() => void exportRecording('csv')} data-kg-motion-capture-export="csv"><Download className="h-3 w-3" aria-hidden="true" /> CSV</button>
+          <ActionButton disabled={!captureSurfaceActive || session.sources.length === 0 || recording.status !== 'idle'} onClick={() => runAction('record', motionCapturePlatformUiAdapter.startRecording, 'Bounded local recording started.')} data-kg-motion-capture-record="start">Record</ActionButton>
+          <ActionButton disabled={recording.status !== 'recording'} onClick={() => runAction('record-stop', motionCapturePlatformUiAdapter.stopRecording, 'Recording stopped and retained for local export.')} data-kg-motion-capture-record="stop">Finish</ActionButton>
+          <ActionButton disabled={recording.status === 'recording' || recording.status === 'idle'} onClick={() => runAction('record-clear', motionCapturePlatformUiAdapter.clearRecording, 'Local derived recording cleared.')} data-kg-motion-capture-record="clear">Clear</ActionButton>
+          <ActionButton icon="Download" disabled={!exportReady || Boolean(pendingAction)} onClick={() => void exportRecording('json')} data-kg-motion-capture-export="json">JSON</ActionButton>
+          <ActionButton icon="Download" disabled={!exportReady || Boolean(pendingAction)} onClick={() => void exportRecording('csv')} data-kg-motion-capture-export="csv">CSV</ActionButton>
         </section>
 
         <label className={cn('agentic-panel-section-content flex items-start gap-2', UI_THEME_TOKENS.text.secondary)}>

@@ -1,4 +1,4 @@
-import { SettingsSectionHeader, PanelDisclosure } from 'agentic-design-system/react/panels'
+import { ActionButton, SettingsSectionHeader, PanelDisclosure } from 'agentic-design-system/react/panels'
 import { PanelTextInput } from '@/lib/ui/panelFormControls'
 import { SemanticSelect } from '@/lib/ui/SemanticSelect'
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -380,27 +380,21 @@ export default function LocalPoiDirectory({ onSelectMapFeature, selectedMapFeatu
                 <dt>SHA-256</dt><dd>input {dataset.manifest.inputSha256.slice(0, 12)}… / output {dataset.manifest.outputSha256.slice(0, 12)}…</dd>
               </dl>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button
-                  type="button"
+                <ActionButton
                   onClick={() => downloadLocalFile('geostack-allowlisted.geojson', JSON.stringify(dataset.featureCollection), 'application/geo+json')}
-                  className="App-toolbar__btn"
                 >
                   Download allowlisted GeoJSON
-                </button>
-                <button
-                  type="button"
+                </ActionButton>
+                <ActionButton
                   onClick={() => downloadLocalFile('geostack-manifest.json', `${JSON.stringify(dataset.manifest, null, 2)}\n`, 'application/json')}
-                  className="App-toolbar__btn"
                 >
                   Download provenance manifest
-                </button>
-                <button
-                  type="button"
+                </ActionButton>
+                <ActionButton
                   onClick={() => publishLocalPoiDirectoryDataset(null)}
-                  className="App-toolbar__btn"
                 >
                   Clear local dataset
-                </button>
+                </ActionButton>
               </div>
               <p className={UI_THEME_TOKENS.text.secondary}>The allowlisted file stays in this browser session until cleared, replaced, or refreshed. Downloads do not publish or deploy data.</p>
             </>

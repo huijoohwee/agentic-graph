@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { useSourceGeospatialContext } from '@/features/evidence-analysis/geospatialSource'
 
@@ -83,12 +84,10 @@ function LiveGeoXrSimulationTimeline() {
       <section className="grid gap-[var(--agentic-control-padding-inline)]" data-kg-xr-timeline-empty-state="1">
         <p className="agentic-panel-section-description" role="status">No authored XR scene is active. Use the shared Media library to stage an environment or add a subject, then edit it here.</p>
         <div className="agentic-panel-section-content">
-          <button
-            type="button"
-            className="App-toolbar__btn"
+          <ActionButton
             onClick={openMedia}
             data-kg-xr-timeline-open-media="1"
-          >Open Media · 3D for XR</button>
+          >Open Media · 3D for XR</ActionButton>
         </div>
       </section>
     )
@@ -116,13 +115,11 @@ function LiveGeoXrSimulationTimeline() {
             <span>{city.city.parcels.filter(parcel => parcel.zone !== 'unzoned').length}/{city.city.parcels.length} POIs zoned</span>
           </div>
           <div>
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton
               disabled={pending !== null}
               onClick={() => void run('city', city.phase === 'running' ? stopCitySim : () => startCitySim({ openPanel: false }))}
               data-kg-xr-timeline-city-action={city.phase === 'running' ? 'stop' : 'start'}
-            >{city.phase === 'running' ? 'Stop City ticks' : 'Start City ticks'}</button>
+            >{city.phase === 'running' ? 'Stop City ticks' : 'Start City ticks'}</ActionButton>
           </div>
         </article>
       ) : null}
@@ -138,24 +135,20 @@ function LiveGeoXrSimulationTimeline() {
             <span>{game.enemiesAlive} active</span>
           </div>
           <div>
-            <button
-              type="button"
-              className="App-toolbar__btn"
+            <ActionButton
               disabled={pending !== null}
               onClick={() => void run('game', gameRunning ? stopGameMode : () => startGameMode({ openPanel: false }))}
               data-kg-xr-timeline-game-action={gameRunning ? 'stop' : 'start'}
-            >{gameRunning ? 'Stop Game Mode' : 'Start Game Mode'}</button>
+            >{gameRunning ? 'Stop Game Mode' : 'Start Game Mode'}</ActionButton>
           </div>
         </article>
       ) : null}
       {error ? <p role="alert" className="text-red-700">{error}</p> : null}
       <div>
-        <button
-          type="button"
-          className="App-toolbar__btn"
+        <ActionButton
           onClick={openMedia}
           data-kg-xr-timeline-open-media="1"
-        >Open Media · 3D for XR</button>
+        >Open Media · 3D for XR</ActionButton>
       </div>
     </section>
   )

@@ -1,3 +1,5 @@
+import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
+import { ActionButton } from 'agentic-design-system/react/panels'
 import { CanvasKeyTypeValueStaticRow } from '@/features/panels/ui/canvasKeyTypeValueStaticRow'
 import { MainPanelTypeIcon, resolveMainPanelKtvTypeIconKey } from '@/features/panels/ui/mainPanelHelpIconLibrary'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentProps, type ElementType } from 'react'
@@ -27,7 +29,7 @@ import { getCachedGraphLookup } from '@/lib/graph/lookupCache'
 import { buildScopedGraphSemanticKey } from '@/lib/graph/semanticKey'
 import { useShallow } from 'zustand/react/shallow'
 import { PlainTextInputEditor } from '@/components/ui/PlainTextInputEditor'
-import { uiToolbarRowScrollClassName, uiToolbarRowScrollJustifyBetweenClassName, uiToolbarRowScrollJustifyEndClassName } from '@/features/toolbar/ui/toolbarStyles'
+import { uiToolbarRowScrollJustifyBetweenClassName, uiToolbarRowScrollJustifyEndClassName } from '@/features/toolbar/ui/toolbarStyles'
 import { readMarkdownSigilDisplayText } from '@/lib/markdown/markdownSigil'
 import { renderMarkdownSigilInlineText } from '@/lib/ui/MarkdownSigilText'
 import { UI_RESPONSIVE_GRAPH_DATA_TABLE_CODE_EDITOR_CLASSNAME, UI_RESPONSIVE_VIEWPORT_SCROLL_PANEL_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
@@ -374,22 +376,18 @@ export function GraphRecordInspector({
           </p>
         </TitleTag>
         <nav className={`${uiToolbarRowScrollJustifyEndClassName} gap-1.5`} aria-label="Inspector actions">
-          <button
-            type="button"
-            className={`App-toolbar__btn ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
+          <ActionButton
             onClick={onDeleteRow}
             disabled={isEmpty}
           >
             Delete
-          </button>
-          <button
-            type="button"
-            className={`App-toolbar__btn ${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`}
+          </ActionButton>
+          <ActionButton
             onClick={onClose}
             disabled={isEmpty}
           >
             Close
-          </button>
+          </ActionButton>
         </nav>
       </header>
 
@@ -454,40 +452,24 @@ export function GraphRecordInspector({
                 <section className={cn('mt-3 min-w-0 max-w-full rounded border overflow-hidden', UI_THEME_TOKENS.panel.border)} aria-label="Widget codes">
                   <header className={cn(uiToolbarRowScrollJustifyBetweenClassName, 'px-2 py-2 border-b gap-2', UI_THEME_TOKENS.panel.border)}>
                     <p className={cn(microLabelClass, UI_THEME_TOKENS.text.secondary)}>Codes</p>
-                    <section className={`${uiToolbarRowScrollClassName} gap-1`} aria-label="Code format">
-                      <button
-                        type="button"
-                        className={cn(
-                          'App-toolbar__btn',
-                          microLabelClass,
-                          codeFormat === 'json' ? `${UI_THEME_TOKENS.button.activeBg} ${UI_THEME_TOKENS.button.activeText}` : `${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`,
-                        )}
+                    <ToggleButtonGroup aria-label="Code format">
+                      <ToggleButton pressed={codeFormat === 'json'}
                         onClick={() => setCodeFormat('json')}
                       >
                         JSON
-                      </button>
-                      <button
-                        type="button"
-                        className={cn(
-                          'App-toolbar__btn',
-                          microLabelClass,
-                          codeFormat === 'markdown'
-                            ? `${UI_THEME_TOKENS.button.activeBg} ${UI_THEME_TOKENS.button.activeText}`
-                            : `${UI_THEME_TOKENS.button.text} ${UI_THEME_TOKENS.button.hoverBg}`,
-                        )}
+                      </ToggleButton>
+                      <ToggleButton pressed={codeFormat === 'markdown'}
                         onClick={() => setCodeFormat('markdown')}
                       >
                         Markdown
-                      </button>
-                      <button
-                        type="button"
-                        className={cn('App-toolbar__btn', microLabelClass, UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
+                      </ToggleButton>
+                      <ActionButton
                         onClick={copyWidgetCode}
                         disabled={!widgetCodeText}
                       >
                         Copy
-                      </button>
-                    </section>
+                      </ActionButton>
+                    </ToggleButtonGroup>
                   </header>
                   <section className="p-2" aria-label="Code">
                     <PlainTextInputEditor

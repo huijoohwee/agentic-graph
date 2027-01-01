@@ -1,15 +1,9 @@
-import { ExpandCollapseAllButton, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
+import { ActionButton, ExpandCollapseAllButton, PanelDisclosureGroup, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
 import React from 'react'
 import {
-  Crosshair,
-  Gamepad2,
-  MonitorSmartphone,
-  RotateCcw,
-  Save,
+      MonitorSmartphone,
   ShieldAlert,
-  Square,
-  Target,
-  View,
+    Target,
 } from 'lucide-react'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { useSourceFilesBootstrapReady } from '@/features/source-files/sourceFilesBootstrapReadiness'
@@ -215,12 +209,12 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
         actionsLabel="Game Mode actions"
         trailingActions={sections.hasSections ? <ExpandCollapseAllButton allCollapsed={sections.allCollapsed} onExpandAll={sections.expandAll} onCollapseAll={sections.collapseAll} /> : undefined}
         actions={<>
-          <button type="button" className="App-toolbar__btn" disabled={!gameModeDocumentReady || pendingOperation !== null || mission.phase !== 'stopped' || decisions.hydrationBlocked} onClick={() => void runControl('start')} data-kg-game-mode-start="1">
-            <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" /> Start
-          </button>
-          <button type="button" className="App-toolbar__btn" disabled={pendingOperation !== null || !gameMode.active} onClick={() => void runControl('stop')} data-kg-game-mode-stop="1">
-            <Square className="h-3.5 w-3.5" aria-hidden="true" /> Stop
-          </button>
+          <ActionButton disabled={!gameModeDocumentReady || pendingOperation !== null || mission.phase !== 'stopped' || decisions.hydrationBlocked} onClick={() => void runControl('start')} data-kg-game-mode-start="1">
+            Start
+          </ActionButton>
+          <ActionButton icon="Square" disabled={pendingOperation !== null || !gameMode.active} onClick={() => void runControl('stop')} data-kg-game-mode-stop="1">
+            Stop
+          </ActionButton>
         </>}
       />
       <section className={floatingPanelCatalogBodyClassName()}>
@@ -264,13 +258,13 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
         </section>
 
         <section className={cn('grid grid-cols-3 gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} aria-label="Game Mode controls">
-          <button type="button" className="App-toolbar__btn" disabled={!canUseWeapon} onClick={() => void runControl('fire')} data-kg-game-mode-action="fire"><Crosshair className="h-3.5 w-3.5" aria-hidden="true" /> Fire</button>
-          <button type="button" className="App-toolbar__btn" disabled={!canUseWeapon} onClick={() => void runControl('reload')} data-kg-game-mode-action="reload">Reload</button>
-          <button type="button" className="App-toolbar__btn" disabled={pendingOperation !== null || decisions.hydrationBlocked} onClick={() => void runControl('restart')} data-kg-game-mode-action="restart"><RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Restart</button>
-          <button type="button" className="App-toolbar__btn" disabled={!canSave || pendingOperation !== null || decisions.hydrationBlocked} onClick={() => void runControl('save')} data-kg-game-mode-action="save"><Save className="h-3.5 w-3.5" aria-hidden="true" /> Save</button>
-          {decisions.status === 'error' && !decisions.hydrationBlocked && decisions.retainedCount > 0 ? <button type="button" className="App-toolbar__btn" onClick={() => void runControl('save')} data-kg-game-mode-action="retry-save">Retry save</button> : null}
-          {decisions.hydrationBlocked ? <button type="button" className="App-toolbar__btn" onClick={() => void resetSave()} data-kg-game-mode-action="reset-save">Reset local save</button> : null}
-          <button type="button" className="App-toolbar__btn" disabled={!gameMode.active} onClick={() => void runControl('exit')} data-kg-game-mode-action="exit">Exit</button>
+          <ActionButton disabled={!canUseWeapon} onClick={() => void runControl('fire')} data-kg-game-mode-action="fire">Fire</ActionButton>
+          <ActionButton disabled={!canUseWeapon} onClick={() => void runControl('reload')} data-kg-game-mode-action="reload">Reload</ActionButton>
+          <ActionButton icon="RotateCcw" disabled={pendingOperation !== null || decisions.hydrationBlocked} onClick={() => void runControl('restart')} data-kg-game-mode-action="restart">Restart</ActionButton>
+          <ActionButton icon="Save" disabled={!canSave || pendingOperation !== null || decisions.hydrationBlocked} onClick={() => void runControl('save')} data-kg-game-mode-action="save">Save</ActionButton>
+          {decisions.status === 'error' && !decisions.hydrationBlocked && decisions.retainedCount > 0 ? <ActionButton onClick={() => void runControl('save')} data-kg-game-mode-action="retry-save">Retry save</ActionButton> : null}
+          {decisions.hydrationBlocked ? <ActionButton onClick={() => void resetSave()} data-kg-game-mode-action="reset-save">Reset local save</ActionButton> : null}
+          <ActionButton disabled={!gameMode.active} onClick={() => void runControl('exit')} data-kg-game-mode-action="exit">Exit</ActionButton>
         </section>
 
         <section className="grid gap-1" aria-label="Game Mode mission NPCs" data-kg-game-mode-npc-scores="1">
@@ -313,9 +307,9 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
         <section className="agentic-collection-item" data-layout="card" aria-label="Game Mode companions">
           <h3 className="agentic-panel-title">Motion Control · XR Mode</h3>
           <div className="flex flex-wrap gap-1">
-            <button type="button" className="App-toolbar__btn" onClick={() => switchCompanion('motion-control')} data-kg-game-mode-open-companion="motion-control">Motion Control</button>
-            <button type="button" className="App-toolbar__btn" onClick={() => switchCompanion('xr-3d')} data-kg-game-mode-open-companion="xr"><View className="h-3.5 w-3.5" aria-hidden="true" /> XR Mode</button>
-            <button type="button" className="App-toolbar__btn" onClick={openXrMediaLibrary} title="Open Media → 3D for XR → Subjects & Props to add or remove scene assets" aria-label="Manage subjects and props in the shared Media library" data-kg-game-mode-manage-shared-subjects-props="1">Manage subjects &amp; props</button>
+            <ActionButton onClick={() => switchCompanion('motion-control')} data-kg-game-mode-open-companion="motion-control">Motion Control</ActionButton>
+            <ActionButton onClick={() => switchCompanion('xr-3d')} data-kg-game-mode-open-companion="xr">XR Mode</ActionButton>
+            <ActionButton onClick={openXrMediaLibrary} title="Open Media → 3D for XR → Subjects & Props to add or remove scene assets" aria-label="Manage subjects and props in the shared Media library" data-kg-game-mode-manage-shared-subjects-props="1">Manage subjects &amp; props</ActionButton>
           </div>
           <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Select assets on the Geo+XR map. Add and remove them in the shared Media → 3D for XR → Subjects &amp; Props library.</p>
           <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>On XR, Game Mode retains the paused authored scene while its first-person overlay owns camera and gameplay; exit resumes the shared controller owner.</p>

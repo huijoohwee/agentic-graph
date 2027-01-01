@@ -1,3 +1,4 @@
+import { ActionButton } from 'agentic-design-system/react/panels'
 import React from 'react'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
@@ -185,13 +186,11 @@ export function PaywallOverlay(props: PaywallOverlayProps) {
               One payment state and one trusted agentic purchase lifecycle.
             </section>
           </section>
-          <button
-            type="button"
-            className={`App-toolbar__btn shrink-0 text-xs border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}
+          <ActionButton
             onClick={handleClose}
           >
             Close
-          </button>
+          </ActionButton>
         </header>
         <section className="flex-1 min-h-0 min-w-0 max-w-full overflow-y-auto overflow-x-hidden">
           <section className={`${UI_RESPONSIVE_WIDE_DIALOG_MESSAGE_CLASSNAME} max-w-full`}>

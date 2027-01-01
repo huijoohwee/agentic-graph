@@ -1,3 +1,4 @@
+import { ToggleButton, ToggleButtonGroup } from '@agentic-base/views-react/controls'
 import React from 'react'
 import type { GraphSchema, PropertySpec } from '@/lib/graph/schema'
 import type { GraphFieldsSelectedView } from '@/features/panels/views/GraphFieldsView'
@@ -132,32 +133,18 @@ export default function FieldLocalSchemaValidationEditor({
 
       <section className={`flex items-center gap-2 ${uiPanelKeyValueTextSizeClass}`}>
         <span className={UI_THEME_TOKENS.text.primary}>{UI_COPY.validationSeverityLabel}</span>
-        <section className="inline-flex items-center gap-1">
-          <button
-            type="button"
+        <ToggleButtonGroup aria-label={UI_COPY.validationSeverityLabel}>
+          <ToggleButton pressed={localValidationSeverity === 'error'}
             onClick={() => setLocalValidationSeverity('error')}
-            className={[
-              `App-toolbar__btn text-xs border ${UI_THEME_TOKENS.input.border}`,
-              localValidationSeverity === 'error'
-                ? UI_THEME_TOKENS.button.primarySolid
-                : `${UI_THEME_TOKENS.button.neutralMuted} ${UI_THEME_TOKENS.button.hoverBg}`,
-            ].join(' ')}
           >
             {UI_COPY.validationSeverityErrorLabel}
-          </button>
-          <button
-            type="button"
+          </ToggleButton>
+          <ToggleButton pressed={localValidationSeverity === 'warn'}
             onClick={() => setLocalValidationSeverity('warn')}
-            className={[
-              `App-toolbar__btn text-xs border ${UI_THEME_TOKENS.input.border}`,
-              localValidationSeverity === 'warn'
-                ? UI_THEME_TOKENS.button.primarySolid
-                : `${UI_THEME_TOKENS.button.neutralMuted} ${UI_THEME_TOKENS.button.hoverBg}`,
-            ].join(' ')}
           >
             {UI_COPY.validationSeverityWarnLabel}
-          </button>
-        </section>
+          </ToggleButton>
+        </ToggleButtonGroup>
       </section>
 
       <section>
