@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import StatusBadge from '@/features/panels/ui/StatusBadge'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { pickDirectoryForWrite, isDirectoryPickerWriteSupported } from '@/lib/fsAccess/writeTextFileToDirectory'
@@ -85,15 +86,7 @@ export default function WorkflowExportActions({
   onExportSelectionCypher,
 }: WorkflowExportActionsProps) {
   const publishCaps = getPublishCapabilities()
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || 'text-sm',
-  )
-  const uiPanelTextFontClass = useGraphStore(
-    s => s.uiPanelTextFontClass || 'font-sans',
-  )
-  const uiPanelKeyValueInputClass = useGraphStore(
-    s => s.uiPanelKeyValueInputClass,
-  )
+  const { textSizeClass: uiPanelKeyValueTextSizeClass, fontClass: uiPanelTextFontClass, keyValueInputClass: uiPanelKeyValueInputClass } = usePanelTypography()
   const neutralActionButtonClassName = `App-toolbar__btn ${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.button.neutralMuted} ${UI_THEME_TOKENS.button.hoverBg}`
   const neutralActionButtonDisabledClassName = `${neutralActionButtonClassName} disabled:opacity-40 disabled:cursor-not-allowed`
   const secondaryTextClassName = `${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.secondary}`

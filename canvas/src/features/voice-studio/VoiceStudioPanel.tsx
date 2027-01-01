@@ -396,10 +396,10 @@ export function VoiceStudioPanel() {
       <section className={cn('rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold">AI Voice Studio</h3>
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>Record audio, transcribe a file or generate speech on this device.</p>
+            <h3 className="agentic-panel-title">AI Voice Studio</h3>
+            <p className={cn(UI_THEME_TOKENS.text.secondary)}>Record audio, transcribe a file or generate speech on this device.</p>
           </div>
-          <span className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs" data-kg-voice-consent-gate="1">
+          <span className="inline-flex items-center gap-1 rounded border px-2 py-1 border-[color:var(--kg-border)]" data-kg-voice-consent-gate="1">
             <ShieldCheck className="size-3.5" aria-hidden />
             Consent gated
           </span>
@@ -414,7 +414,7 @@ export function VoiceStudioPanel() {
               aria-controls={`kg-voice-panel-${candidate}`}
               aria-selected={operation === candidate}
               tabIndex={operation === candidate ? 0 : -1}
-              className={cn('rounded border px-2 py-1 text-xs', UI_THEME_TOKENS.panel.border, operation === candidate ? UI_THEME_TOKENS.button.activeBg : UI_THEME_TOKENS.button.hoverBg)}
+              className={cn('rounded border px-2 py-1', UI_THEME_TOKENS.panel.border, operation === candidate ? UI_THEME_TOKENS.button.activeBg : UI_THEME_TOKENS.button.hoverBg)}
               onClick={() => selectOperation(candidate)}
               onKeyDown={event => {
                 if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
@@ -441,22 +441,22 @@ export function VoiceStudioPanel() {
 
       {operation === 'clone' ? (
         <section id="kg-voice-panel-clone" role="tabpanel" aria-labelledby="kg-voice-tab-clone" className="grid gap-2">
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>Registers a digest-bound rights manifest. It does not claim a cloned model until a host adapter verifies one.</p>
-          <label className="grid gap-1 text-xs">Profile name<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={profileName} maxLength={80} onChange={event => setProfileName(event.target.value)} /></label>
+          <p className={cn(UI_THEME_TOKENS.text.secondary)}>Registers a digest-bound rights manifest. It does not claim a cloned model until a host adapter verifies one.</p>
+          <label className="grid gap-1">Profile name<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={profileName} maxLength={80} onChange={event => setProfileName(event.target.value)} /></label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="grid gap-1 text-xs">Locale<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={locale} onChange={event => setLocale(event.target.value)} /></label>
-            <label className="grid gap-1 text-xs">Rights basis<PanelSelect className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={rightsBasis} onValueChange={selectedValueInput => setRightsBasis(selectedValueInput as VoiceProfileManifest['rights']['basis'])}><option value="self">Self</option><option value="written-authorization">Written authorization</option><option value="licensed">Licensed</option></PanelSelect></label>
+            <label className="grid gap-1">Locale<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={locale} onChange={event => setLocale(event.target.value)} /></label>
+            <label className="grid gap-1">Rights basis<PanelSelect className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={rightsBasis} onValueChange={selectedValueInput => setRightsBasis(selectedValueInput as VoiceProfileManifest['rights']['basis'])}><option value="self">Self</option><option value="written-authorization">Written authorization</option><option value="licensed">Licensed</option></PanelSelect></label>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <label className="grid gap-1 text-xs">Consent receipt ID<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={consentReceiptId} maxLength={128} onChange={event => setConsentReceiptId(event.target.value)} /></label>
-            <label className="grid gap-1 text-xs">Recording-rights receipt ID<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={rightsReceiptId} maxLength={128} onChange={event => setRightsReceiptId(event.target.value)} /></label>
+            <label className="grid gap-1">Consent receipt ID<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={consentReceiptId} maxLength={128} onChange={event => setConsentReceiptId(event.target.value)} /></label>
+            <label className="grid gap-1">Recording-rights receipt ID<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={rightsReceiptId} maxLength={128} onChange={event => setRightsReceiptId(event.target.value)} /></label>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <label className="grid gap-1 text-xs">Retention policy<PanelSelect className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={retentionPolicy} onValueChange={selectedValueInput => setRetentionPolicy(selectedValueInput as VoiceProfileManifest['rights']['retentionPolicy'])}><option value="session-only">Session only</option><option value="30-days">30 days</option><option value="max-90-days">Maximum 90 days</option><option value="contract-bound">Contract bound</option></PanelSelect></label>
-            <label className="grid gap-1 text-xs">Consent expires<input type="datetime-local" className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={consentExpiresAt} onChange={event => setConsentExpiresAt(event.target.value)} /></label>
+            <label className="grid gap-1">Retention policy<PanelSelect className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={retentionPolicy} onValueChange={selectedValueInput => setRetentionPolicy(selectedValueInput as VoiceProfileManifest['rights']['retentionPolicy'])}><option value="session-only">Session only</option><option value="30-days">30 days</option><option value="max-90-days">Maximum 90 days</option><option value="contract-bound">Contract bound</option></PanelSelect></label>
+            <label className="grid gap-1">Consent expires<input type="datetime-local" className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={consentExpiresAt} onChange={event => setConsentExpiresAt(event.target.value)} /></label>
           </div>
-          <label className="grid gap-1 text-xs">Permitted use<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={permittedUse} onChange={event => setPermittedUse(event.target.value)} /></label>
-          <label className={cn('flex cursor-pointer items-center gap-2 rounded border p-2 text-xs', UI_THEME_TOKENS.panel.border)}>
+          <label className="grid gap-1">Permitted use<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={permittedUse} onChange={event => setPermittedUse(event.target.value)} /></label>
+          <label className={cn('flex cursor-pointer items-center gap-2 rounded border p-2', UI_THEME_TOKENS.panel.border)}>
             <Upload className="size-4" aria-hidden />
             <span className="min-w-0 flex-1 truncate">{sample?.name || 'Choose an audio sample'}</span>
             <input
@@ -477,41 +477,41 @@ export function VoiceStudioPanel() {
           {samplePreviewUrl && rightsAttested && notPublicFigure && consentReceiptId && rightsReceiptId
             ? <audio controls src={samplePreviewUrl} className="w-full" aria-label="Voice sample preview" />
             : null}
-          <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={rightsAttested} onChange={event => setRightsAttested(event.target.checked)} />I have rights to use this voice for the stated purpose.</label>
-          <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={notPublicFigure} onChange={event => setNotPublicFigure(event.target.checked)} />This is not a public figure or impersonation target.</label>
-          <button type="button" className={cn('rounded border px-3 py-2 text-xs font-semibold', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.button.activeBg)} onClick={() => void registerProfile()}>Register consented profile</button>
+          <label className="flex items-start gap-2"><input type="checkbox" checked={rightsAttested} onChange={event => setRightsAttested(event.target.checked)} />I have rights to use this voice for the stated purpose.</label>
+          <label className="flex items-start gap-2"><input type="checkbox" checked={notPublicFigure} onChange={event => setNotPublicFigure(event.target.checked)} />This is not a public figure or impersonation target.</label>
+          <button type="button" className={cn('rounded border px-3 py-2 font-semibold', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.button.activeBg)} onClick={() => void registerProfile()}>Register consented profile</button>
         </section>
       ) : null}
 
       {operation === 'dictate' ? (
         <section id="kg-voice-panel-dictate" role="tabpanel" aria-labelledby="kg-voice-tab-dictate" className="grid gap-2">
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>Recording stays session-local. Microphone permission is not consent; an exact rights receipt and participant notice are required. Browser recognition may use a browser-managed service.</p>
-          <label className="grid gap-1 text-xs">Recording-rights receipt ID<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={recordingRightsReceiptId} maxLength={128} onChange={event => setRecordingRightsReceiptId(event.target.value)} /></label>
-          <label className="grid gap-1 text-xs">Participant-notice evidence<textarea className={cn('min-h-16 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={participantNotice} maxLength={240} onChange={event => setParticipantNotice(event.target.value)} /></label>
-          <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={participantNoticeAttested} onChange={event => setParticipantNoticeAttested(event.target.checked)} />I attest that recording rights and participant notice cover this capture.</label>
-          <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={browserRecognitionApproved} onChange={event => updateRecognitionApproval(event.target.checked)} />I approve optional browser-managed speech-recognition egress for this capture.</label>
+          <p className={cn(UI_THEME_TOKENS.text.secondary)}>Recording stays session-local. Microphone permission is not consent; an exact rights receipt and participant notice are required. Browser recognition may use a browser-managed service.</p>
+          <label className="grid gap-1">Recording-rights receipt ID<input className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={recordingRightsReceiptId} maxLength={128} onChange={event => setRecordingRightsReceiptId(event.target.value)} /></label>
+          <label className="grid gap-1">Participant-notice evidence<textarea className={cn('min-h-16 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={participantNotice} maxLength={240} onChange={event => setParticipantNotice(event.target.value)} /></label>
+          <label className="flex items-start gap-2"><input type="checkbox" checked={participantNoticeAttested} onChange={event => setParticipantNoticeAttested(event.target.checked)} />I attest that recording rights and participant notice cover this capture.</label>
+          <label className="flex items-start gap-2"><input type="checkbox" checked={browserRecognitionApproved} onChange={event => updateRecognitionApproval(event.target.checked)} />I approve optional browser-managed speech-recognition egress for this capture.</label>
           <div className="flex gap-2">
-            <button type="button" disabled={recording} className={cn('inline-flex items-center gap-1 rounded border px-3 py-2 text-xs', UI_THEME_TOKENS.panel.border)} onClick={() => void startCapture()}><Mic className="size-4" aria-hidden />Start</button>
-            <button type="button" disabled={!recording} className={cn('inline-flex items-center gap-1 rounded border px-3 py-2 text-xs', UI_THEME_TOKENS.panel.border)} onClick={stopCapture} data-kg-voice-stop="dictation"><Square className="size-4" aria-hidden />Stop</button>
+            <button type="button" disabled={recording} className={cn('inline-flex items-center gap-1 rounded border px-3 py-2', UI_THEME_TOKENS.panel.border)} onClick={() => void startCapture()}><Mic className="size-4" aria-hidden />Start</button>
+            <button type="button" disabled={!recording} className={cn('inline-flex items-center gap-1 rounded border px-3 py-2', UI_THEME_TOKENS.panel.border)} onClick={stopCapture} data-kg-voice-stop="dictation"><Square className="size-4" aria-hidden />Stop</button>
           </div>
           {captureUrl ? <audio controls src={captureUrl} className="w-full" aria-label="Voice capture preview" /> : null}
-          <label className="grid gap-1 text-xs">Transcript<textarea className={cn('min-h-32 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} maxLength={VOICE_STUDIO_LOCAL_LIMITS.transcriptCharacters} value={`${transcript}${interimTranscript ? `${transcript ? ' ' : ''}${interimTranscript}` : ''}`} onChange={event => { setTranscript(event.target.value.slice(0, VOICE_STUDIO_LOCAL_LIMITS.transcriptCharacters)); setInterimTranscript('') }} /></label>
+          <label className="grid gap-1">Transcript<textarea className={cn('min-h-32 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} maxLength={VOICE_STUDIO_LOCAL_LIMITS.transcriptCharacters} value={`${transcript}${interimTranscript ? `${transcript ? ' ' : ''}${interimTranscript}` : ''}`} onChange={event => { setTranscript(event.target.value.slice(0, VOICE_STUDIO_LOCAL_LIMITS.transcriptCharacters)); setInterimTranscript('') }} /></label>
         </section>
       ) : null}
 
       {operation === 'create' ? (
         <section id="kg-voice-panel-create" role="tabpanel" aria-labelledby="kg-voice-tab-create" className="grid gap-2">
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>System-voice preview is available now. A consented profile is metadata-only until a live adapter returns a verified audio artifact.</p>
-          <label className="grid gap-1 text-xs">Consented profile<PanelSelect className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={selectedProfileId} onValueChange={selectedValueInput => setSelectedProfileId(selectedValueInput)}><option value="">System voice only</option>{profiles.map(profile => <option key={profile.id} value={profile.id} disabled={!isVoiceProfileSelectable(profile)}>{profile.displayName} · {profile.profileRevision} · {isVoiceProfileSelectable(profile) ? profile.state : 'revoked/expired'}</option>)}</PanelSelect></label>
-          {selectedProfileId ? <button type="button" className={cn('rounded border px-3 py-2 text-xs', UI_THEME_TOKENS.panel.border)} onClick={revokeSelectedProfile}>Revoke selected profile manifest</button> : null}
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>{selectableProfiles.length} active, unexpired local manifest{selectableProfiles.length === 1 ? '' : 's'}. Host receipt verification is still required for live output.</p>
-          <label className="grid gap-1 text-xs">System preview voice<PanelSelect className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={voiceName} onValueChange={selectedValueInput => setVoiceName(selectedValueInput)}><option value="">Browser default</option>{voices.map(voice => <option key={`${voice.name}:${voice.lang}`} value={voice.name}>{voice.name} · {voice.lang}</option>)}</PanelSelect></label>
-          <label className="grid gap-1 text-xs">Text<textarea className={cn('min-h-32 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} maxLength={VOICE_STUDIO_LOCAL_LIMITS.createTextCharacters} value={createText} onChange={event => setCreateText(event.target.value.slice(0, VOICE_STUDIO_LOCAL_LIMITS.createTextCharacters))} /></label>
+          <p className={cn(UI_THEME_TOKENS.text.secondary)}>System-voice preview is available now. A consented profile is metadata-only until a live adapter returns a verified audio artifact.</p>
+          <label className="grid gap-1">Consented profile<PanelSelect className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={selectedProfileId} onValueChange={selectedValueInput => setSelectedProfileId(selectedValueInput)}><option value="">System voice only</option>{profiles.map(profile => <option key={profile.id} value={profile.id} disabled={!isVoiceProfileSelectable(profile)}>{profile.displayName} · {profile.profileRevision} · {isVoiceProfileSelectable(profile) ? profile.state : 'revoked/expired'}</option>)}</PanelSelect></label>
+          {selectedProfileId ? <button type="button" className={cn('rounded border px-3 py-2', UI_THEME_TOKENS.panel.border)} onClick={revokeSelectedProfile}>Revoke selected profile manifest</button> : null}
+          <p className={cn(UI_THEME_TOKENS.text.secondary)}>{selectableProfiles.length} active, unexpired local manifest{selectableProfiles.length === 1 ? '' : 's'}. Host receipt verification is still required for live output.</p>
+          <label className="grid gap-1">System preview voice<PanelSelect className={cn('rounded border px-2 py-1.5', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} value={voiceName} onValueChange={selectedValueInput => setVoiceName(selectedValueInput)}><option value="">Browser default</option>{voices.map(voice => <option key={`${voice.name}:${voice.lang}`} value={voice.name}>{voice.name} · {voice.lang}</option>)}</PanelSelect></label>
+          <label className="grid gap-1">Text<textarea className={cn('min-h-32 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)} maxLength={VOICE_STUDIO_LOCAL_LIMITS.createTextCharacters} value={createText} onChange={event => setCreateText(event.target.value.slice(0, VOICE_STUDIO_LOCAL_LIMITS.createTextCharacters))} /></label>
           <div className="flex gap-2">
-            <button type="button" disabled={speaking} className={cn('inline-flex items-center gap-1 rounded border px-3 py-2 text-xs', UI_THEME_TOKENS.panel.border)} onClick={previewSpeech}><Play className="size-4" aria-hidden />Preview</button>
-            <button type="button" disabled={!speaking} className={cn('inline-flex items-center gap-1 rounded border px-3 py-2 text-xs', UI_THEME_TOKENS.panel.border)} onClick={stopSpeech} data-kg-voice-stop="speech"><CircleStop className="size-4" aria-hidden />Stop</button>
+            <button type="button" disabled={speaking} className={cn('inline-flex items-center gap-1 rounded border px-3 py-2', UI_THEME_TOKENS.panel.border)} onClick={previewSpeech}><Play className="size-4" aria-hidden />Preview</button>
+            <button type="button" disabled={!speaking} className={cn('inline-flex items-center gap-1 rounded border px-3 py-2', UI_THEME_TOKENS.panel.border)} onClick={stopSpeech} data-kg-voice-stop="speech"><CircleStop className="size-4" aria-hidden />Stop</button>
           </div>
-          <p className="inline-flex items-center gap-1 text-xs"><Volume2 className="size-3.5" aria-hidden />Synthetic-voice disclosure is always required.</p>
+          <p className="inline-flex items-center gap-1"><Volume2 className="size-3.5" aria-hidden />Synthetic-voice disclosure is always required.</p>
         </section>
       ) : null}
 
@@ -523,7 +523,7 @@ export function VoiceStudioPanel() {
         </React.Suspense>
       )}
 
-      <p className={cn('rounded border p-2 text-xs', UI_THEME_TOKENS.panel.border)} role="status" aria-live="polite" data-kg-voice-status="1">{status}</p>
+      <p className={cn('rounded border p-2', UI_THEME_TOKENS.panel.border)} role="status" aria-live="polite" data-kg-voice-status="1">{status}</p>
     </section>
   )
 }

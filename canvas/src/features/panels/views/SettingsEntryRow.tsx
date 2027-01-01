@@ -104,7 +104,7 @@ export function SettingsEntryRow({
             className="w-full min-w-0 max-w-full overflow-hidden"
           >
             <span className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden">
-              <span className={UI_TEXT_TRUNCATE}>{setting.key}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{setting.key}</span>
             </span>
           </MainPanelCellHelp>
         )}

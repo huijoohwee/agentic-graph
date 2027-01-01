@@ -104,7 +104,7 @@ function LiveGeoXrSimulationTimeline() {
         <p className="opacity-70">Current City and Game Mode ticks on the shared Geo+XR map. Controls operate the existing simulations.</p>
       </header>
       {cityVisible ? (
-        <article className="grid gap-1 rounded border p-2" data-kg-xr-timeline-track="city">
+        <article className="grid gap-1 rounded border p-2 border-[color:var(--kg-border)]" data-kg-xr-timeline-track="city">
           <header className="flex items-center justify-between gap-2">
             <b>City Simulation</b>
             <span>Tick {city.city.tick} · {city.phase}</span>
@@ -124,7 +124,7 @@ function LiveGeoXrSimulationTimeline() {
         </article>
       ) : null}
       {gameVisible ? (
-        <article className="grid gap-1 rounded border p-2" data-kg-xr-timeline-track="game-mode">
+        <article className="grid gap-1 rounded border p-2 border-[color:var(--kg-border)]" data-kg-xr-timeline-track="game-mode">
           <header className="flex items-center justify-between gap-2">
             <b>Game Mode</b>
             <span>Tick {game.tick} · {gameMode.active ? gameMode.simulationStatus : 'inactive'}</span>
@@ -143,7 +143,7 @@ function LiveGeoXrSimulationTimeline() {
           </div>
         </article>
       ) : null}
-      {error ? <p role="alert" className="text-red-700">{error}</p> : null}
+      {error ? <p role="alert" className="text-[color:var(--agentic-intent-danger-text)]">{error}</p> : null}
       <div>
         <ActionButton
           onClick={openMedia}

@@ -183,7 +183,7 @@ export function GitGraphFloatingPanelView() {
                   <button
                     type="button"
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 border-b border-[var(--kg-border)] px-2 py-1.5 text-left text-xs last:border-b-0',
+                      'flex w-full items-center justify-between gap-2 border-b border-[var(--kg-border)] px-2 py-1.5 text-left last:border-b-0',
                       index === historyIndex ? uiSelectedRowStateClassName(true) : UI_THEME_TOKENS.button.hoverBg,
                     )}
                     aria-current={index === historyIndex ? 'step' : undefined}
@@ -197,7 +197,7 @@ export function GitGraphFloatingPanelView() {
               ))}
             </ol>
           ) : (
-            <section className={cn('px-1 text-xs', UI_THEME_TOKENS.text.secondary)}>No version history yet.</section>
+            <section className={cn('px-1', UI_THEME_TOKENS.text.secondary)}>No version history yet.</section>
           )}
         </div>
       </section>
@@ -259,7 +259,7 @@ export function GitGraphFloatingPanelView() {
           </button>
           <button
             type="button"
-            className="App-toolbar__btn justify-center border-red-300/70 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-700/70 dark:bg-red-950/30 dark:text-red-300"
+            className="App-toolbar__btn justify-center border-[color:var(--agentic-intent-danger-border)] bg-[color:var(--agentic-intent-danger-bg)] text-[color:var(--agentic-intent-danger-text)] hover:bg-[color:var(--agentic-intent-danger-bg)]"
             aria-label="Delete selected GitGraph command"
             title="Delete selected GitGraph command"
             disabled={!selectedCommand}
@@ -277,8 +277,8 @@ export function GitGraphFloatingPanelView() {
             canEdit={!!selectedCommand}
             editActivation="click"
             editRequestKey={editRequestKey}
-            displayClassName="min-h-8 rounded-md border border-[var(--kg-border)] bg-[var(--kg-panel-bg-hover)] px-2 py-1.5 font-mono text-xs leading-5 text-[var(--kg-text-primary)]"
-            editorClassName="min-h-8 rounded-md border border-[var(--kg-canvas-accent)] bg-[var(--kg-panel-bg)] px-2 py-1.5 font-mono text-xs leading-5 text-[var(--kg-text-primary)]"
+            displayClassName="min-h-8 rounded-md border border-[var(--kg-border)] bg-[var(--kg-panel-bg-hover)] px-2 py-1.5 font-mono text-[var(--kg-text-primary)]"
+            editorClassName="min-h-8 rounded-md border border-[var(--kg-canvas-accent)] bg-[var(--kg-panel-bg)] px-2 py-1.5 font-mono text-[var(--kg-text-primary)]"
             emptyClassName="text-[var(--kg-text-secondary)]"
             onCommit={updateSelectedCommand}
           />
@@ -311,14 +311,14 @@ export function GitGraphFloatingPanelView() {
                 data-kg-gitgraph-command-dimmed={selectedCommand && !selected ? '1' : undefined}
                 onClick={() => selectCommand(command)}
               >
-                <span className="w-16 shrink-0 text-xs uppercase tracking-normal">{command.kind}</span>
-                <span className="min-w-0 flex-1 truncate font-mono text-xs">{command.label}</span>
-                <span className="shrink-0 text-xs text-[var(--kg-text-tertiary)]">L{command.lineNumber}</span>
+                <span className="w-16 shrink-0">{command.kind}</span>
+                <span className="min-w-0 flex-1 truncate font-mono">{command.label}</span>
+                <span className="shrink-0 text-[var(--kg-text-tertiary)]">L{command.lineNumber}</span>
               </button>
             )
           })}
         </section>
-        <section className="truncate px-1 text-xs text-[var(--kg-text-tertiary)]" data-kg-gitgraph-edit-status="1">
+        <section className="truncate px-1 text-[var(--kg-text-tertiary)]" data-kg-gitgraph-edit-status="1">
           {editStatus || `${gitGraphModel.commands.length} commands`}
         </section>
       </div>

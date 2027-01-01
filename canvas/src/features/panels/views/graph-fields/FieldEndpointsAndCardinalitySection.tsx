@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import type { GraphSchema } from '@/lib/graph/schema'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -9,7 +10,6 @@ import {
   UI_RESPONSIVE_GRAPH_FIELDS_OWNER_VALUE_CLASSNAME,
 } from '@/lib/ui/responsiveElementClasses'
 import { GRAPH_FIELDS_COMPACT_FIELD_GRID_CLASS_NAME } from '@/features/panels/views/graph-fields/graphFieldResponsiveClasses'
-import { PANEL_TYPOGRAPHY_DEFAULTS } from 'grph-shared/ui/panelTypography'
 
 type FieldEndpointsAndCardinalitySectionProps = {
   schema: GraphSchema
@@ -39,11 +39,7 @@ export default function FieldEndpointsAndCardinalitySection({
   uiPanelKeyValueTextSizeClass,
 }: FieldEndpointsAndCardinalitySectionProps) {
   const { setEndpointMatrix, setCardinalityNodeType, setCardinalityEdgeLabel } = useGraphStore()
-  const uiPanelKeyValueInputClass = useGraphStore(
-    s =>
-      s.uiPanelKeyValueInputClass ||
-      PANEL_TYPOGRAPHY_DEFAULTS.keyValueInputClass,
-  )
+  const { keyValueInputClass: uiPanelKeyValueInputClass } = usePanelTypography()
 
   const hasOwner = Boolean(String(ownerKey || '').trim())
 
@@ -57,8 +53,8 @@ export default function FieldEndpointsAndCardinalitySection({
   const helperTextClassName = `${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.text.tertiary}`
   const sectionLabelClassName = `${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.text.secondary}`
   const fieldLabelClassName = `block ${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.text.tertiary}`
-  const textInputClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_COMFORTABLE_FIELD_INPUT_CLASSNAME} w-full rounded border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} text-xs ${UI_THEME_TOKENS.input.text} ${UI_THEME_TOKENS.focus.primaryBorderRing}`
-  const ownerValueClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_OWNER_VALUE_CLASSNAME} text-xs ${UI_THEME_TOKENS.text.secondary}`
+  const textInputClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_COMFORTABLE_FIELD_INPUT_CLASSNAME} w-full rounded border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} ${UI_THEME_TOKENS.focus.primaryBorderRing}`
+  const ownerValueClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_OWNER_VALUE_CLASSNAME} ${UI_THEME_TOKENS.text.secondary}`
 
   React.useEffect(() => {
     if (!hasOwner) {

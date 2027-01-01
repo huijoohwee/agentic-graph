@@ -75,7 +75,7 @@ function TabHeaderImpl({
             value={searchQuery || ''}
             onChange={e => onSearchChange(e.target.value)}
             placeholder={searchPlaceholder || 'Search'}
-            className={`h-[var(--kg-control-height)] w-full min-w-0 px-2 text-xs border ${UI_THEME_TOKENS.input.border} rounded-lg ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} ${UI_THEME_TOKENS.focus.primaryBorderRing} transition-opacity duration-150 select-text ${
+            className={`h-[var(--kg-control-height)] w-full min-w-0 px-2 border ${UI_THEME_TOKENS.input.border} rounded-lg ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.text} ${UI_THEME_TOKENS.focus.primaryBorderRing} transition-opacity duration-150 select-text ${
               searchVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           />

@@ -19,7 +19,7 @@ import { emptySemanticTwin, positionTwinBeside, SEMANTIC_TWIN_PREVIEW_EVENT, SEM
 const actionId = () => `action:${crypto.randomUUID()}`
 const entityId = () => `entity:${crypto.randomUUID()}`
 const observationId = () => `observation:${crypto.randomUUID()}`
-const buttonClass = `${UI_THEME_TOKENS.control.singleLine} ${UI_THEME_TOKENS.border.outline} ${UI_THEME_TOKENS.button.hoverBg} ${UI_THEME_TOKENS.focus.primaryRing} rounded text-sm disabled:opacity-40`
+const buttonClass = `${UI_THEME_TOKENS.control.singleLine} ${UI_THEME_TOKENS.border.outline} ${UI_THEME_TOKENS.button.hoverBg} ${UI_THEME_TOKENS.focus.primaryRing} rounded disabled:opacity-40`
 const fieldClass = 'min-w-0 max-w-full'
 const sectionClass = `grid min-w-0 gap-2 rounded p-2 ${UI_THEME_TOKENS.border.outline}`
 const formClass = 'min-w-0 [&_label]:min-w-0 [&_label]:leading-[var(--kg-control-height)]'
@@ -358,12 +358,12 @@ export function SemanticSpacePanel({ inspectorOnly = false, entityId: inspectorE
           <svg role="img" aria-label="Original object crop" className="h-32 max-w-full" viewBox={`${selected.region.x * selectedEvidence.width} ${selected.region.y * selectedEvidence.height} ${selected.region.width * selectedEvidence.width} ${selected.region.height * selectedEvidence.height}`}>
             <image href={selectedEvidence.imageDataUrl} width={selectedEvidence.width} height={selectedEvidence.height} />
           </svg>
-          <p className="m-0 text-xs">{Math.round(selected.region.width * selectedEvidence.width)} × {Math.round(selected.region.height * selectedEvidence.height)} source pixels in this object.
+          <p className="m-0">{Math.round(selected.region.width * selectedEvidence.width)} × {Math.round(selected.region.height * selectedEvidence.height)} source pixels in this object.
             Enlarge the original crop here to compare its available detail with the model face.</p>
           <button type="button" className={buttonClass} onClick={() => publishCameraFramingRuntime({ anchorId: 'canvas-camera', source: 'panel',
             settings: { angle: 'front', level: 'eye-level', shot: 'medium', orbitX: 0, orbitY: 0 } })}>Face photo textures</button>
         </details>}
-        <fieldset className={sectionClass}><legend className="px-1 font-medium">Editable 3D approximation</legend>
+        <fieldset className={sectionClass}><legend className="px-1">Editable 3D approximation</legend>
           <label>Supported shape<PanelSelect className={fieldClass} value={twinTemplate}
             onValueChange={selectedValueInput => setTwinTemplate(selectedValueInput as TwinTemplate)}>
             {SEMANTIC_TWIN_TEMPLATES.filter(item => !['contour', 'relief'].includes(item) || twinBinding?.template === item).map(item => <option key={item} value={item}>{item}</option>)}
@@ -382,7 +382,7 @@ export function SemanticSpacePanel({ inspectorOnly = false, entityId: inspectorE
               value={twinPosition[axis]} onChange={event => { const value = Number(event.currentTarget.value)
                 setTwinPosition(current => current.map((item, currentAxis) => currentAxis === axis ? value : item) as [number, number, number]) }} /></label>
           })}</section>
-          <p className="m-0 text-xs">Shape, hidden surfaces and image-derived placement are editable assumptions.
+          <p className="m-0">Shape, hidden surfaces and image-derived placement are editable assumptions.
             {document.twin?.room.unit === 'authored-metres' ? ' Room dimensions are user-authored metres.' : ' Units are arbitrary.'}</p>
           <section className="flex min-w-0 flex-wrap gap-2"><button type="button" className={buttonClass} disabled={busy || draftEntityId !== selected.id} onClick={applyTwin}>
             {twinBinding ? 'Apply geometry and placement' : 'Build and add to canvas'}</button>
@@ -403,7 +403,7 @@ export function SemanticSpacePanel({ inspectorOnly = false, entityId: inspectorE
               </PanelSelect></label>
               <label>Gap<PanelTextInput className={fieldClass} type="number" min="0" max="2" step="0.01" value={joinGap} disabled={busy}
                 onChange={event => setJoinGap(Number(event.currentTarget.value))} /></label></section>
-              <span className="text-xs">Zero gap joins bounds. Left/right joins align front faces; each object keeps its own shape and selection.</span>
+              <span>Zero gap joins bounds. Left/right joins align front faces; each object keeps its own shape and selection.</span>
               <button type="button" className={buttonClass} disabled={busy || draftEntityId !== selected.id
                 || twinTemplate !== twinBinding.template || !neighbors.some(item => item.entityId === joinNeighborId)}
                 onClick={joinNeighbor}>Join beside object</button>
@@ -420,8 +420,8 @@ export function SemanticSpacePanel({ inspectorOnly = false, entityId: inspectorE
     <strong>{selected?.label || 'Choose an object'} · Object transform</strong>
     {objectEditor}<output role="status">{status}</output>
   </section>
-  return <section className={`grid max-w-full gap-3 overflow-hidden rounded p-3 text-sm ${formClass} ${UI_THEME_TOKENS.border.outline}`} aria-label="Semantic space" data-kg-semantic-space="1">
-    <header><h5 className="m-0 text-base font-semibold">Semantic space</h5>
+  return <section className={`grid max-w-full gap-3 overflow-hidden rounded p-3 ${formClass} ${UI_THEME_TOKENS.border.outline}`} aria-label="Semantic space" data-kg-semantic-space="1">
+    <header><h5 className="m-0 agentic-panel-title">Semantic space</h5>
       <p className="m-0">Capture or choose a still, confirm regions, and query the same saved entities. Scale is unknown.</p></header>
     <section className="flex min-w-0 flex-wrap gap-2">
       <button type="button" className={buttonClass} disabled={busy || cameraActive} onClick={() => void startCamera()}>Open camera</button>
@@ -468,7 +468,7 @@ export function SemanticSpacePanel({ inspectorOnly = false, entityId: inspectorE
         <button type="button" className={buttonClass} disabled={busy || !region || !label.trim() || (document?.entities.length || 0) >= MAX_SPACE_ENTITIES} onClick={confirm}>Confirm region</button></section>
     </>}
     {document && <>
-      <fieldset className={sectionClass}><legend className="px-1 font-medium">Approximate room floor</legend>
+      <fieldset className={sectionClass}><legend className="px-1">Approximate room floor</legend>
         <section className="grid min-w-0 grid-cols-2 gap-2">{(['Width', 'Depth'] as const).map((name, axis) => <label key={name}>{name}
           <PanelTextInput className={fieldClass} type="number" min="2" max="20" step="0.1" value={roomSize[axis]}
             onChange={event => { const value = Number(event.currentTarget.value)

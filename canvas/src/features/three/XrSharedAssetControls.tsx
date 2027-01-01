@@ -127,11 +127,11 @@ export function XrSharedAssetControls({ embedded = false, onSelectedPresetIdChan
     >
       <CollapsibleSection headingAs="h3" defaultCollapsed={false} stickyHeader={false} flushTop={embedded}
         title={<span className="inline-flex items-center gap-1"><Target className="size-3.5" aria-hidden />XR Asset Control</span>}
-        actions={<output className={cn('truncate text-xs', UI_THEME_TOKENS.text.tertiary)}>{status}</output>}
+        actions={<output className={cn('truncate', UI_THEME_TOKENS.text.tertiary)}>{status}</output>}
       >
         <XrRehearsalStatus />
         <section className={cn("grid min-w-0 gap-1", authorsMotion ? "grid-cols-2" : "grid-cols-1")}>
-          <label className="grid min-w-0 gap-0.5 text-xs">
+          <label className="grid min-w-0 gap-0.5">
             <span className={UI_THEME_TOKENS.text.tertiary}>3D / NPC target</span>
             <PanelSelect
               value={snapshot.selectedActorId || snapshot.selectedTargetId}
@@ -146,7 +146,7 @@ export function XrSharedAssetControls({ embedded = false, onSelectedPresetIdChan
               ))}
             </PanelSelect>
           </label>
-          {authorsMotion ? <label className="grid min-w-0 gap-0.5 text-xs">
+          {authorsMotion ? <label className="grid min-w-0 gap-0.5">
             <span className={UI_THEME_TOKENS.text.tertiary}>Motion</span>
             <PanelSelect
               value={selectedPreset}

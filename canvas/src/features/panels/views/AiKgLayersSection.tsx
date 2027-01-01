@@ -1,10 +1,9 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import type { GraphSchema } from '@/lib/graph/schema'
 import { UI_ANCHORS, UI_LABELS } from '@/lib/config'
-import { useGraphStore } from '@/hooks/useGraphStore'
 import AiKgLayersControls from '@/features/panels/views/AiKgLayersSectionControls'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import { PANEL_TYPOGRAPHY_DEFAULTS } from 'grph-shared/ui/panelTypography'
 interface AiKgLayersSectionProps {
   schema: GraphSchema
   setSchema: (schema: GraphSchema) => void
@@ -24,17 +23,7 @@ export default function AiKgLayersSection({
   traversalDelayMs,
   setTraversalDelayMs,
 }: AiKgLayersSectionProps) {
-  const uiPanelKeyValueInputClass = useGraphStore(
-    s =>
-      s.uiPanelKeyValueInputClass ||
-      PANEL_TYPOGRAPHY_DEFAULTS.keyValueInputClass,
-  )
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || 'text-xs',
-  )
-  const uiPanelTextFontClass = useGraphStore(
-    s => s.uiPanelTextFontClass || 'font-sans',
-  )
+  const { keyValueInputClass: uiPanelKeyValueInputClass, textSizeClass: uiPanelKeyValueTextSizeClass, fontClass: uiPanelTextFontClass } = usePanelTypography()
 
   return (
     <section
@@ -45,7 +34,7 @@ export default function AiKgLayersSection({
         className={[
           uiPanelKeyValueTextSizeClass,
           uiPanelTextFontClass,
-          `mb-1 font-semibold uppercase tracking-normal ${UI_THEME_TOKENS.text.tertiary}`,
+          `mb-1 font-semibold ${UI_THEME_TOKENS.text.tertiary}`,
         ].join(' ')}
       >
         {UI_LABELS.aiKgLayers}

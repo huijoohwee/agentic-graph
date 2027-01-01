@@ -68,7 +68,7 @@ export default function RenderPresetSection({
   updateEdgeStyle,
   setEdgeArrow,
 }: RenderPresetSectionProps) {
-  const presetButtonClassName = `App-toolbar__btn text-xs px-2 py-1 border ${UI_THEME_TOKENS.input.border} ${uiToolbarButtonNeutralClassName}`
+  const presetButtonClassName = `App-toolbar__btn px-2 py-1 border ${UI_THEME_TOKENS.input.border} ${uiToolbarButtonNeutralClassName}`
 
   const applyGraphSizePreset = React.useCallback(
     (preset: GraphSizePresetCatalogEntry) => {
@@ -259,10 +259,9 @@ export function TraversalPresetSection({
   runTraversalQuery,
   selectedNodeId,
 }: TraversalPresetSectionProps) {
-  const { textSizeClass: uiPanelKeyValueTextSizeClass } = usePanelTypography()
-  const presetButtonClassName = `App-toolbar__btn text-xs px-2 py-1 border ${UI_THEME_TOKENS.input.border} ${uiToolbarButtonNeutralClassName}`
+  const presetButtonClassName = `App-toolbar__btn px-2 py-1 border ${UI_THEME_TOKENS.input.border} ${uiToolbarButtonNeutralClassName}`
   const panelClassName = `mt-2 border ${UI_THEME_TOKENS.panel.border} rounded px-2 py-1 ${UI_THEME_TOKENS.panel.bg}`
-  const sectionHeadingClassName = `${uiPanelKeyValueTextSizeClass} font-semibold uppercase tracking-normal ${UI_THEME_TOKENS.text.tertiary} mb-1`
+  const sectionHeadingClassName = `agentic-panel-title ${UI_THEME_TOKENS.text.tertiary} mb-1`
   const keyLabelClassName = `${UI_THEME_TOKENS.text.secondary} break-words`
 
   return (

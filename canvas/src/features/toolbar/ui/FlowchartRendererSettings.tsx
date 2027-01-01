@@ -498,7 +498,7 @@ export function FlowchartRendererSettings(props: { collapsed?: boolean; onToggle
           onChange={setPollIntervalSec}
           compact={compactControls}
         />
-        <section className={`pt-1 text-xs ${UI_THEME_TOKENS.text.secondary}`}>Metric mapping</section>
+        <section className={`pt-1 ${UI_THEME_TOKENS.text.secondary}`}>Metric mapping</section>
         <SelectRow
           label="Node size"
           value={nodeSizeMetric}
@@ -547,7 +547,7 @@ export function FlowchartRendererSettings(props: { collapsed?: boolean; onToggle
           onChange={v => setEdgeOpacityMetric(v === 'none' ? 'none' : 'strength')}
           compact={compactControls}
         />
-        <section className={`pt-1 text-xs ${UI_THEME_TOKENS.text.secondary}`}>Labels</section>
+        <section className={`pt-1 ${UI_THEME_TOKENS.text.secondary}`}>Labels</section>
         <ToggleRow label="Specificity badges" value={showBadges} onChange={setShowBadges} compact={compactControls} />
         <ToggleRow label="Gap score in label" value={showGapScore} onChange={setShowGapScore} compact={compactControls} />
         <ToggleRow label="Cluster gap ratio" value={showClusterGap} onChange={setShowClusterGap} compact={compactControls} />

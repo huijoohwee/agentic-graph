@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import type { AgenticRagContextComparison, AgenticRagIgnoreFiltersSummary } from '@/lib/graph/jsonld/index'
 import { CollapsibleSection } from 'agentic-design-system/react/panels'
@@ -56,18 +57,7 @@ export default function DatasetInspectorSection({
   onToggle,
 }: DatasetInspectorSectionProps) {
   const uiIconPillBadgeTextSizeClass = useGraphStore(s => s.uiIconPillBadgeTextSizeClass)
-  const uiPanelMonospaceTextClass = useGraphStore(
-    s => s.uiPanelMonospaceTextClass || 'font-mono text-xs',
-  )
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || 'text-xs',
-  )
-  const uiPanelMicroLabelTextSizeClass = useGraphStore(
-    s => s.uiPanelMicroLabelTextSizeClass || 'text-xs',
-  )
-  const uiPanelTextFontClass = useGraphStore(
-    s => s.uiPanelTextFontClass || 'font-sans',
-  )
+  const { monospaceTextClass: uiPanelMonospaceTextClass, textSizeClass: uiPanelKeyValueTextSizeClass, microLabelTextSizeClass: uiPanelMicroLabelTextSizeClass, fontClass: uiPanelTextFontClass } = usePanelTypography()
   const selectedNodeId = useGraphStore(s => s.selectedNodeId)
   const selectedEdgeId = useGraphStore(s => s.selectedEdgeId)
   const selectedNodeIds = useGraphStore(s => s.selectedNodeIds ?? EMPTY_STRING_ARRAY)
@@ -133,7 +123,7 @@ export default function DatasetInspectorSection({
             {copy.badge}
           </span>
         )}
-        <span className={`text-xs font-semibold ${UI_THEME_TOKENS.text.primary}`}>
+        <span className={`font-semibold ${UI_THEME_TOKENS.text.primary}`}>
           {copy.title}
         </span>
       </span>
@@ -186,15 +176,15 @@ export default function DatasetInspectorSection({
           ].join(' ')}
         >
           <section className="flex flex-col">
-            <span className={`uppercase tracking-normal ${UI_THEME_TOKENS.text.tertiary}`}>Nodes</span>
+            <span className={`${UI_THEME_TOKENS.text.tertiary}`}>Nodes</span>
             <span className="font-semibold">{String(datasetStats.nodeCount)}</span>
           </section>
           <section className="flex flex-col">
-            <span className={`uppercase tracking-normal ${UI_THEME_TOKENS.text.tertiary}`}>Edges</span>
+            <span className={`${UI_THEME_TOKENS.text.tertiary}`}>Edges</span>
             <span className="font-semibold">{String(datasetStats.edgeCount)}</span>
           </section>
           <section className="flex flex-col">
-            <span className={`uppercase tracking-normal ${UI_THEME_TOKENS.text.tertiary}`}>Distinct relationships</span>
+            <span className={`${UI_THEME_TOKENS.text.tertiary}`}>Distinct relationships</span>
             <span className="font-semibold">{String(datasetStats.distinctTriples)}</span>
           </section>
         </section>

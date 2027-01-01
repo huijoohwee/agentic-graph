@@ -68,7 +68,7 @@ const GAME_MODE_REQUIRED_TOKENS = Object.freeze([
 
 function Invocation({ operation }: { operation: GameModeOperation }) {
   return (
-    <code className={cn(UI_INLINE_CHIP_GROUP_CLASSNAME, 'min-w-0 overflow-hidden font-mono text-xs', UI_THEME_TOKENS.text.secondary)}>
+    <code className={cn(UI_INLINE_CHIP_GROUP_CLASSNAME, 'min-w-0 overflow-hidden font-mono', UI_THEME_TOKENS.text.secondary)}>
       {renderMarkdownSigilInlineText(buildGameModeInvocation(operation), {
         renderKeywordChip: ({ value, className }) => renderAgenticOsInvocationKeywordChip({ value, className, sourceLink: false }),
       })}
@@ -239,22 +239,22 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
         </section>
 
         <section className="agentic-collection-item" data-layout="card" aria-label="Game Mode runtime status">
-          <p className="flex items-center gap-1 text-xs font-semibold"><MonitorSmartphone className="h-3.5 w-3.5" aria-hidden="true" /> Desktop, pointer, touch, Motion Control</p>
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>{gameMode.message}</p>
+          <p className="flex items-center gap-1 font-semibold"><MonitorSmartphone className="h-3.5 w-3.5" aria-hidden="true" /> Desktop, pointer, touch, Motion Control</p>
+          <p className={cn(UI_THEME_TOKENS.text.secondary)}>{gameMode.message}</p>
           {mission.phase === 'lost' || mission.phase === 'won' ? (
-            <p className={cn('text-xs', UI_THEME_TOKENS.status.warning)} role="status" data-kg-game-mode-terminal-input="1">
+            <p className={cn(UI_THEME_TOKENS.status.warning)} role="status" data-kg-game-mode-terminal-input="1">
               Mission ended. WASD pans the map; Restart to move the player again.
             </p>
           ) : null}
           {mission.phase === 'stopped' ? (
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)} role="status" data-kg-game-mode-paused-input="1">
+            <p className={cn(UI_THEME_TOKENS.text.tertiary)} role="status" data-kg-game-mode-paused-input="1">
               Mission stopped. Select Start to resume WASD movement.
             </p>
           ) : null}
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>One existing R3F Canvas · synchronous WebGL guard · fixed native Agentic ECS ticks · normalized slab AABB hitscan.</p>
-          {mission.runtimeError ? <p className={cn('text-xs', UI_THEME_TOKENS.status.error)} role="alert" data-kg-game-mode-runtime-error="1"><ShieldAlert className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{mission.runtimeError}</p> : null}
-          {decisions.error ? <p className={cn('break-words text-xs', UI_THEME_TOKENS.status.error)} role="alert" data-kg-game-mode-save-error="1">{decisions.error}</p> : null}
-          <p className={cn('break-all text-xs', UI_THEME_TOKENS.text.tertiary)}>Decision owner · {GAME_FPS_SAVE_PATH}</p>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>One existing R3F Canvas · synchronous WebGL guard · fixed native Agentic ECS ticks · normalized slab AABB hitscan.</p>
+          {mission.runtimeError ? <p className={cn(UI_THEME_TOKENS.status.error)} role="alert" data-kg-game-mode-runtime-error="1"><ShieldAlert className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />{mission.runtimeError}</p> : null}
+          {decisions.error ? <p className={cn('break-words', UI_THEME_TOKENS.status.error)} role="alert" data-kg-game-mode-save-error="1">{decisions.error}</p> : null}
+          <p className={cn('break-all', UI_THEME_TOKENS.text.tertiary)}>Decision owner · {GAME_FPS_SAVE_PATH}</p>
         </section>
 
         <section className={cn('grid grid-cols-3 gap-1 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)} aria-label="Game Mode controls">
@@ -270,7 +270,7 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
         <section className="grid gap-1" aria-label="Game Mode mission NPCs" data-kg-game-mode-npc-scores="1">
           <header className="grid gap-0.5 px-1">
             <h3 className="agentic-panel-title">Mission NPCs</h3>
-            <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Mission NPCs share the Geo+XR map. Scene subjects and props are managed in the existing Media panel.</p>
+            <p className={cn(UI_THEME_TOKENS.text.tertiary)}>Mission NPCs share the Geo+XR map. Scene subjects and props are managed in the existing Media panel.</p>
           </header>
           {npcRows.map(npc => (
             <article
@@ -283,7 +283,7 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
               data-kg-xr-shared-asset-target={npc.id}
               data-kg-xr-shared-gameplay-npc-selected={sharedAssetControls.selectedKind === 'npc' && sharedAssetControls.selectedTargetId === npc.id ? '1' : undefined}
             >
-              <header className="flex items-center justify-between gap-2 text-xs">
+              <header className="flex items-center justify-between gap-2">
                 <b>{npc.id}</b>
                 <span>{npc.action} · {npc.health} HP</span>
                 <button
@@ -311,8 +311,8 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
             <ActionButton onClick={() => switchCompanion('xr-3d')} data-kg-game-mode-open-companion="xr">XR Mode</ActionButton>
             <ActionButton onClick={openXrMediaLibrary} title="Open Media → 3D for XR → Subjects & Props to add or remove scene assets" aria-label="Manage subjects and props in the shared Media library" data-kg-game-mode-manage-shared-subjects-props="1">Manage subjects &amp; props</ActionButton>
           </div>
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Select assets on the Geo+XR map. Add and remove them in the shared Media → 3D for XR → Subjects &amp; Props library.</p>
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>On XR, Game Mode retains the paused authored scene while its first-person overlay owns camera and gameplay; exit resumes the shared controller owner.</p>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>Select assets on the Geo+XR map. Add and remove them in the shared Media → 3D for XR → Subjects &amp; Props library.</p>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>On XR, Game Mode retains the paused authored scene while its first-person overlay owns camera and gameplay; exit resumes the shared controller owner.</p>
         </section>
         </> : null}
 
@@ -320,12 +320,12 @@ export function GameModeFloatingPanelView({ children }: React.PropsWithChildren 
 
         <section className="agentic-collection-item" data-layout="card" data-kg-game-mode-invocations="shared-catalog">
           <h3 className="agentic-panel-title">MCP · / · @ · #</h3>
-          {!sourceMetadataReady ? <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>Agentic OS Game Mode metadata is {grammarCatalog.hydration.status}; native invocation remains ready.</p> : null}
+          {!sourceMetadataReady ? <p className={cn(UI_THEME_TOKENS.text.tertiary)}>Agentic OS Game Mode metadata is {grammarCatalog.hydration.status}; native invocation remains ready.</p> : null}
           <Invocation operation="open" />
           <Invocation operation="start" />
           <Invocation operation="fire" />
           <Invocation operation="save" />
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>WebMCP · agentic-graph.control_local_game_mode</p>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>WebMCP · agentic-graph.control_local_game_mode</p>
         </section>
       </section>
     </section></PanelDisclosureGroup>

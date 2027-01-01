@@ -39,8 +39,8 @@ export default function NativeGraphStatsSection() {
     useGraphStore.getState().selectNodesExpanded({ nodeIds, edgeIds: [], activeNodeId: nodeIds[0] || null, forceMulti: true })
     useGraphStore.getState().requestZoom('selection')
   }
-  return <section aria-label="Native graph statistics" className="h-full min-h-0 overflow-auto p-3 text-xs">
-    <h3 className="font-semibold">Codebase graph statistics</h3>
+  return <section aria-label="Native graph statistics" className="h-full min-h-0 overflow-auto p-3">
+    <h3 className="agentic-panel-title">Codebase graph statistics</h3>
     <p>Captured snapshot: {count('sources')} files · {count('nodes')} nodes · {count('edges')} edges.</p>
     <p role="status">Loaded graph: {graph.nodes.length} nodes / {graph.edges.length} edges. Rendered: {renderedGraph?.nodes.length ?? 0} nodes / {renderedGraph?.edges.length ?? 0} edges.</p>
     <p>Inspection uses the loaded projection. Canvas limits do not delete source evidence; partial projections cannot describe the full repository.</p>

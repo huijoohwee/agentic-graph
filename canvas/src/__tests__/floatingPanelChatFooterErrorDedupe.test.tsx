@@ -38,7 +38,7 @@ export async function testFloatingPanelChatFooterSuppressesDuplicateConnectivity
     if (matches.length !== 1) {
       throw new Error(`expected duplicate timeout notification to render once, got ${matches.length}`)
     }
-    if (!matches[0]?.className.includes('text-red-700')) {
+    if (!matches[0]?.className.includes('--agentic-intent-danger-text')) {
       throw new Error(`expected primary error notification to remain visible, got ${matches[0]?.className || 'missing'}`)
     }
   } finally {

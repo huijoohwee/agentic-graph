@@ -39,8 +39,8 @@ function CommandPrefixType({
       title={title}
     >
       <Icon className={cn('h-3.5 w-3.5 shrink-0', UI_THEME_TOKENS.text.secondary)} aria-hidden />
-      <span className="shrink-0 font-mono text-xs">{label}</span>
-      <span className={cn('min-w-0 truncate text-xs', UI_THEME_TOKENS.text.tertiary)}>{title}</span>
+      <span className="shrink-0 font-mono">{label}</span>
+      <span className={cn('min-w-0 truncate', UI_THEME_TOKENS.text.tertiary)}>{title}</span>
     </span>
   )
 }
@@ -70,18 +70,18 @@ function CommandCatalogRow({
         {...compactStaticRowProps}
         align="start"
         keyNode={(
-          <span className="flex min-w-0 flex-col leading-4">
-            <span className={cn('truncate font-semibold', action.danger ? 'text-red-600 dark:text-red-300' : UI_THEME_TOKENS.text.primary)}>
+          <span className="flex min-w-0 flex-col">
+            <span className={cn('truncate', action.danger ? UI_THEME_TOKENS.status.error : UI_THEME_TOKENS.text.primary)}>
               {action.label}
             </span>
-            <span className={cn('truncate font-mono text-xs font-normal', UI_THEME_TOKENS.text.tertiary)}>{action.id}</span>
+            <span className={cn('truncate agentic-mono-detail', UI_THEME_TOKENS.text.tertiary)}>{action.id}</span>
           </span>
         )}
         typeNode={<CommandPrefixType Icon={Icon} label={prefix} title={title} />}
         valueNode={(
-          <span className="flex min-w-0 flex-col leading-4">
-            <span className={cn('truncate text-xs', UI_THEME_TOKENS.text.secondary)}>{action.group}</span>
-            <span className={cn('truncate text-xs', UI_THEME_TOKENS.text.tertiary)} title={action.description}>
+          <span className="flex min-w-0 flex-col">
+            <span className={cn('truncate', UI_THEME_TOKENS.text.secondary)}>{action.group}</span>
+            <span className={cn('truncate', UI_THEME_TOKENS.text.tertiary)} title={action.description}>
               {action.description}
             </span>
           </span>
@@ -109,13 +109,13 @@ export function CommandMenuReferenceCatalog({
       <header className={cn('mb-1 flex items-center justify-between gap-2 px-1 py-1', compactHeader ? '' : UI_THEME_TOKENS.panel.bg)}>
         <section className="min-w-0">
           <h2 className={cn('truncate agentic-panel-title', UI_THEME_TOKENS.text.primary)}>{title}</h2>
-          <p className={cn('truncate text-xs', UI_THEME_TOKENS.text.tertiary)}>{subtitle}</p>
+          <p className={cn('truncate', UI_THEME_TOKENS.text.tertiary)}>{subtitle}</p>
         </section>
         <section className="flex shrink-0 items-center gap-1" aria-label="Command prefixes">
           {commandMenuCatalogGroups.map(group => (
             <span
               key={group.key}
-              className={cn('inline-flex h-6 min-w-6 items-center justify-center rounded border px-1 text-xs font-semibold', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)}
+              className={cn('inline-flex h-6 min-w-6 items-center justify-center rounded border px-1 font-semibold', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.input.bg)}
               title={group.title}
             >
               {group.label}

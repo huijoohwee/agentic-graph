@@ -59,7 +59,7 @@ export function CrossDeviceIdentitySettingsRowsContent({
         typeNode={typeIcon('identity/v1')}
         valueNode={(
           <span
-            className={fresh ? 'text-emerald-400' : 'text-amber-400'}
+            className={fresh ? 'text-[color:var(--agentic-intent-success-text)]' : 'text-[color:var(--agentic-intent-warning-text)]'}
             data-kg-main-panel-settings-runtime-identity="1"
             data-kg-runtime-identity="agentic-graph-runtime-identity/v1"
             data-kg-runtime-identity-surface="main-panel-settings"
@@ -86,11 +86,11 @@ export function CrossDeviceIdentitySettingsRowsContent({
       />
       <KeyTypeValueStaticRow
         {...staticRowProps}
-        keyNode={<span className="font-semibold">Agent proof</span>}
+        keyNode="Agent proof"
         typeNode={typeIcon('provider-proof/v1')}
         valueNode={(
           <span
-            className={agentProofVerified ? 'text-emerald-400' : 'text-amber-400'}
+            className={agentProofVerified ? 'text-[color:var(--agentic-intent-success-text)]' : 'text-[color:var(--agentic-intent-warning-text)]'}
             data-kg-agent-live-provider-proof={agentProof.status}
             data-kg-agent-live-provider-proof-revision={agentProof.proofRevision}
             data-kg-agent-live-provider-proof-calls={agentProof.providerCalls}
@@ -133,11 +133,11 @@ export function CrossDeviceIdentitySettingsRowsContent({
       />
       <KeyTypeValueStaticRow
         {...staticRowProps}
-        keyNode={<span className="font-semibold">Progressive agents</span>}
+        keyNode="Progressive agents"
         typeNode={typeIcon('readiness/v1')}
         valueNode={(
           <span
-            className={progressiveAgentsVerified ? 'text-emerald-400' : 'text-amber-400'}
+            className={progressiveAgentsVerified ? 'text-[color:var(--agentic-intent-success-text)]' : 'text-[color:var(--agentic-intent-warning-text)]'}
             data-kg-progressive-agents-readiness={progressiveAgents.status}
             data-kg-progressive-agents-stages={progressiveAgents.growthStages.join('/')}
           >
@@ -183,11 +183,11 @@ export function CrossDeviceIdentitySettingsRowsContent({
       />
       <KeyTypeValueStaticRow
         {...staticRowProps}
-        keyNode={<span className="font-semibold">Peer gate</span>}
+        keyNode="Peer gate"
         typeNode={typeIcon('attestation/v1')}
         valueNode={(
           <span
-            className={gatePassed ? 'text-emerald-400' : 'text-amber-400'}
+            className={gatePassed ? 'text-[color:var(--agentic-intent-success-text)]' : 'text-[color:var(--agentic-intent-warning-text)]'}
             data-kg-runtime-identity-peer-gate={gate.status}
             data-kg-runtime-identity-peer-count={`${gate.observedDeviceCount}/${gate.requiredDeviceCount}`}
           >

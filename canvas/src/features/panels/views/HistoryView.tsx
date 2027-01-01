@@ -536,7 +536,7 @@ export default function HistoryView({ searchQuery, entryId, entryRequest }: { se
                         <React.Fragment key={row.id}>
                           <tr className={`hover:${UI_THEME_TOKENS.table.rowHover}`}>
                             <td className={`agentic-panel-section-content py-2 align-top ${UI_THEME_TOKENS.text.primary} break-words`}>
-                              <section className="font-medium">User: {row.request || '—'}</section>
+                              <section>User: {row.request || '—'}</section>
                               <section className={`mt-1 ${UI_THEME_TOKENS.text.secondary}`}>AI: {row.response || '—'}</section>
                             </td>
                             <td className="agentic-panel-section-content py-2 align-top">

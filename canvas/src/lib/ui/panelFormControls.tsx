@@ -137,6 +137,7 @@ export const PanelTextInput = React.forwardRef<HTMLInputElement, PanelTextInputP
         variant === 'transparent' ? PANEL_FORM_SINGLE_LINE_TRANSPARENT_CONTROL_CLASSNAME : PANEL_FORM_SINGLE_LINE_FILLED_CONTROL_CLASSNAME,
         normalizeSingleLineControlClassName(`${readDataViewSingleLineControlClassName(density || densityContext?.rowHeightPreset || 'compact')} ${className || ''}`),
         panelTextClass,
+        (props.type === 'number' || props.inputMode === 'numeric') && 'text-right',
       )}
     />
   )

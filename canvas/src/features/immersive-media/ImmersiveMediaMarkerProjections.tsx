@@ -77,9 +77,9 @@ function ProjectionSurface({
       >
         <Icon className="h-3 w-3" aria-hidden="true" /> {label}
       </button>
-      {id === 'compass' ? <span className={cn('absolute left-1/2 top-1 -translate-x-1/2 text-xs', UI_THEME_TOKENS.text.tertiary)}>N</span> : null}
+      {id === 'compass' ? <span className={cn('absolute left-1/2 top-1 -translate-x-1/2', UI_THEME_TOKENS.text.tertiary)}>N</span> : null}
       <span
-        className={cn('absolute bottom-1 left-1 max-w-[calc(100%-0.5rem)] truncate text-xs', UI_THEME_TOKENS.text.tertiary)}
+        className={cn('absolute bottom-1 left-1 max-w-[calc(100%-0.5rem)] truncate', UI_THEME_TOKENS.text.tertiary)}
         aria-live="polite"
       >
         {selectedMarkerIndex >= 0 ? markers[selectedMarkerIndex]?.label : `${markers.length} visible`}

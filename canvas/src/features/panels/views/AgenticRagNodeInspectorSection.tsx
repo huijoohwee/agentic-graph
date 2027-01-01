@@ -45,7 +45,7 @@ export function AgenticRagNodeInspectorSection({
     s => s.uiPanelRowDensityCompactClass || 'py-0.5',
   )
   const inspectorMutedTextClassName = `${uiPanelKeyValueTextSizeClass} ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.tertiary}`
-  const inspectorBodyClassName = `text-xs ${UI_THEME_TOKENS.text.primary} space-y-1`
+  const inspectorBodyClassName = `${UI_THEME_TOKENS.text.primary} space-y-1`
   const inspectorLabelClassName = UI_THEME_TOKENS.text.secondary
 
   return (

@@ -71,11 +71,11 @@ export function XrCameraMovePresetControl({
         <Orbit className="mt-0.5 size-4 shrink-0" aria-hidden />
         <section className="min-w-0">
           <h4 className="agentic-panel-title">Camera moves</h4>
-          <p className={cn('m-0 text-xs', UI_THEME_TOKENS.text.tertiary)}>Target-bound presets author linked marks in the shared Camera lane.</p>
+          <p className={cn('m-0', UI_THEME_TOKENS.text.tertiary)}>Target-bound presets author linked marks in the shared Camera lane.</p>
         </section>
       </header>
       <section className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2">
-        <label className="grid gap-1 text-xs">
+        <label className="grid gap-1">
           <span className={UI_THEME_TOKENS.text.tertiary}>Move</span>
           <PanelSelect
             aria-label="Camera move preset"
@@ -91,7 +91,7 @@ export function XrCameraMovePresetControl({
             {XR_CAMERA_MOVE_PRESETS.map(move => <option key={move.id} value={move.id}>{move.label}</option>)}
           </PanelSelect>
         </label>
-        <label className="grid gap-1 text-xs">
+        <label className="grid gap-1">
           <span className={UI_THEME_TOKENS.text.tertiary}>Seconds</span>
           <PanelTextInput
             aria-label="Camera move duration seconds"
@@ -106,7 +106,7 @@ export function XrCameraMovePresetControl({
           />
         </label>
       </section>
-      <p className={cn('m-0 text-xs', UI_THEME_TOKENS.text.secondary)}>{preset.description}</p>
+      <p className={cn('m-0', UI_THEME_TOKENS.text.secondary)}>{preset.description}</p>
       <ActionButton
         disabled={disabled || !anchorId}
         onClick={applyMove}

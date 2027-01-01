@@ -21,7 +21,7 @@ function CameraSectionTitle({ label, value }: { label: string; value: string }) 
   return (
     <span className="flex min-w-0 items-center justify-between gap-2">
       <span className="truncate">{label}</span>
-      <output className={cn('shrink-0 text-xs', UI_THEME_TOKENS.text.tertiary)}>{value}</output>
+      <output className={cn('shrink-0', UI_THEME_TOKENS.text.tertiary)}>{value}</output>
     </span>
   )
 }
@@ -61,7 +61,7 @@ export function StrybldrCameraFloatingPanelView({ children }: React.PropsWithChi
             collapsed={collapsedKeys.has('runtime')} onToggle={value => setCollapsed('runtime', value)} defaultCollapsed={false}>
             <p className="agentic-panel-section-description">One shared Camera owner across 2D, 3D, and XR.</p>
             <section
-              className={cn(UI_INLINE_CHIP_GROUP_CLASSNAME, 'mt-0.5 font-mono text-xs', UI_THEME_TOKENS.text.tertiary)}
+              className={cn(UI_INLINE_CHIP_GROUP_CLASSNAME, 'mt-0.5 font-mono', UI_THEME_TOKENS.text.tertiary)}
               aria-label="Camera Runtime invocation tokens"
               data-kg-camera-runtime-invocation-chip-renderer="shared-markdown-sigil"
             >

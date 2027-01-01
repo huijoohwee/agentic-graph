@@ -141,7 +141,7 @@ export function FloatingPanelPromptPresetsView({
     >
       {compact ? (
         <header className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold">Prompt presets</h3>
+          <h3 className="agentic-panel-title">Prompt presets</h3>
           <button type="button" className={getUiSectionActionClassName('secondary', 'px-2')} onClick={() => setBrowseAll(true)}>Browse all presets</button>
         </header>
       ) : <FloatingPanelCatalogHeader
@@ -165,14 +165,14 @@ export function FloatingPanelPromptPresetsView({
           />
         )}
       />}
-      {inChat && showAll && <button type="button" className="justify-self-start text-xs underline" onClick={() => { search.clearSearchQuery(); setBrowseAll(false) }}>Back to Canvas presets</button>}
+      {inChat && showAll && <button type="button" className="justify-self-start underline" onClick={() => { search.clearSearchQuery(); setBrowseAll(false) }}>Back to Canvas presets</button>}
       <section
         className={inChat ? 'min-w-0' : floatingPanelCatalogBodyClassName()}
         tabIndex={-1}
         data-kg-floating-panel-catalog-body="prompt-presets"
         aria-label="Prompt Presets catalog"
       >
-        {inChat && chatDraft.trim() && <p className="text-xs">Choosing a preset replaces the current draft.</p>}
+        {inChat && chatDraft.trim() && <p>Choosing a preset replaces the current draft.</p>}
         {loading ? (
           <p className="agentic-panel-section-description">Loading prompt presets…</p>
         ) : null}

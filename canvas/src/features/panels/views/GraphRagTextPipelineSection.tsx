@@ -1,3 +1,4 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import Tooltip from 'agentic-design-system/react/hover'
@@ -21,7 +22,7 @@ type StageView = {
 }
 
 const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string')
-const tokenChipClassName = `px-2 py-0.5 rounded ${UI_THEME_TOKENS.button.neutralSubtle} border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.text.primary} text-xs`
+const tokenChipClassName = `px-2 py-0.5 rounded ${UI_THEME_TOKENS.button.neutralSubtle} border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.text.primary}`
 const analyticsButtonClassName = `px-2 py-0.5 rounded border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.text.primary} ${UI_THEME_TOKENS.button.hoverBg}`
 const stagePanelClassName = `rounded border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} p-3`
 const codePanelClassName = `rounded border ${UI_THEME_TOKENS.code.border} ${UI_THEME_TOKENS.code.bg} p-2`
@@ -57,8 +58,7 @@ export default function GraphRagTextPipelineSection() {
   const jsonSourceDocumentText = useGraphStore(s => s.jsonSourceDocumentText)
   const [collapsed, setCollapsed] = React.useState(true)
   const [step, setStep] = React.useState(0)
-  const uiPanelKeyValueTextSizeClass = useGraphStore(s => s.uiPanelKeyValueTextSizeClass || 'text-sm')
-  const uiPanelTextFontClass = useGraphStore(s => s.uiPanelTextFontClass || 'font-sans')
+  const { textSizeClass: uiPanelKeyValueTextSizeClass, fontClass: uiPanelTextFontClass } = usePanelTypography()
   const { cfg, update, reset } = useGraphRagTextCentralityConfig()
 
   const stages = React.useMemo(() => getStagesFromGraphMeta(graphData), [graphData])
@@ -84,7 +84,7 @@ export default function GraphRagTextPipelineSection() {
     const rec = isRecord(output) ? output : null
     if (!rec) {
       return (
-        <pre className={`text-xs font-mono ${UI_THEME_TOKENS.text.primary} whitespace-pre-wrap break-words`}>
+        <pre className={`font-mono ${UI_THEME_TOKENS.text.primary} whitespace-pre-wrap break-words`}>
           {JSON.stringify(output, null, 2)}
         </pre>
       )
@@ -116,10 +116,10 @@ export default function GraphRagTextPipelineSection() {
         <section className="space-y-1">
           {entities.map((e, i) => (
             <section key={i} className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700 text-xs">
+              <span className="px-2 py-0.5 rounded bg-[color:var(--agentic-intent-info-bg)] border border-[color:var(--agentic-intent-info-border)] text-[color:var(--agentic-intent-info-text)]">
                 {String((e as { text?: unknown }).text ?? '')}
               </span>
-              <span className={`text-xs font-mono ${UI_THEME_TOKENS.text.tertiary}`}>
+              <span className={`font-mono ${UI_THEME_TOKENS.text.tertiary}`}>
                 {String((e as { label?: unknown }).label ?? '')}
               </span>
             </section>
@@ -134,7 +134,7 @@ export default function GraphRagTextPipelineSection() {
           {triples.slice(0, 24).map((t, i) => (
             <section
               key={i}
-              className={`text-xs font-mono ${UI_THEME_TOKENS.code.text} ${UI_THEME_TOKENS.code.bg} border ${UI_THEME_TOKENS.code.border} rounded px-2 py-1`}
+              className={`font-mono ${UI_THEME_TOKENS.code.text} ${UI_THEME_TOKENS.code.bg} border ${UI_THEME_TOKENS.code.border} rounded px-2 py-1`}
             >
               {t}
             </section>
@@ -145,7 +145,7 @@ export default function GraphRagTextPipelineSection() {
     if (isStringArray(rec.nodes)) {
       return (
         <section className="space-y-2">
-          <section className={`text-xs ${UI_THEME_TOKENS.text.secondary}`}>
+          <section className={`${UI_THEME_TOKENS.text.secondary}`}>
             Nodes: {rec.nodes.length} · Edges: {String(rec.edges ?? '')} · Communities: {String(rec.communities ?? '')}
           </section>
           <section className="flex flex-wrap gap-1">
@@ -159,7 +159,7 @@ export default function GraphRagTextPipelineSection() {
       )
     }
     return (
-      <pre className={`text-xs font-mono ${UI_THEME_TOKENS.text.primary} whitespace-pre-wrap break-words`}>
+      <pre className={`font-mono ${UI_THEME_TOKENS.text.primary} whitespace-pre-wrap break-words`}>
         {JSON.stringify(output, null, 2)}
       </pre>
     )
@@ -167,11 +167,11 @@ export default function GraphRagTextPipelineSection() {
 
   const header = (
     <section className="flex items-center gap-2">
-      <span className={`text-xs font-semibold ${UI_THEME_TOKENS.text.tertiary}`}>
+      <span className={`font-semibold ${UI_THEME_TOKENS.text.tertiary}`}>
         {UI_COPY.graphragTextPipelineBadge}
       </span>
       <Tooltip content={UI_COPY.graphragTextPipelineTooltip} maxWidthPx={320}>
-        <span className={`text-xs font-semibold ${UI_THEME_TOKENS.text.primary}`}>
+        <span className={`font-semibold ${UI_THEME_TOKENS.text.primary}`}>
           {UI_COPY.graphragTextPipelineTitle}
         </span>
       </Tooltip>
@@ -191,9 +191,9 @@ export default function GraphRagTextPipelineSection() {
               type="button"
               onClick={() => setStep(i)}
               className={[
-                'px-2 py-1 rounded border text-xs transition-colors',
+                'px-2 py-1 rounded border transition-colors',
                 step === i
-                  ? 'bg-blue-50 border-blue-300 text-blue-700'
+                  ? 'bg-[color:var(--agentic-intent-info-bg)] border-[color:var(--agentic-intent-info-border)] text-[color:var(--agentic-intent-info-text)]'
                   : `${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.text.secondary} ${UI_THEME_TOKENS.button.hoverBg}`,
               ].join(' ')}
             >
@@ -207,7 +207,6 @@ export default function GraphRagTextPipelineSection() {
             title="Context-Aware Analytics"
             cfg={cfg}
             onChange={update}
-            className="text-xs"
             actions={(
               <>
                 <button
@@ -239,38 +238,38 @@ export default function GraphRagTextPipelineSection() {
 
         <section className={GRAPH_RAG_TEXT_PIPELINE_STAGE_GRID_CLASS_NAME}>
           <section className={`${stagePanelClassName} space-y-2`}>
-            <section className={`text-xs ${UI_THEME_TOKENS.text.secondary}`}>
+            <section className={`${UI_THEME_TOKENS.text.secondary}`}>
               <span className={`font-semibold ${UI_THEME_TOKENS.text.primary}`}>{current.name}</span>
               {current.metrics && typeof current.metrics.latency_ms === 'number' && (
-                <span className={`ml-2 text-xs font-mono ${UI_THEME_TOKENS.text.tertiary}`}>
+                <span className={`ml-2 font-mono ${UI_THEME_TOKENS.text.tertiary}`}>
                   {Math.round(current.metrics.latency_ms)}ms
                 </span>
               )}
             </section>
             <section className={codePanelClassName}>
-              <pre className={`text-xs font-mono whitespace-pre-wrap break-words ${UI_THEME_TOKENS.code.text}`}>
+              <pre className={`font-mono whitespace-pre-wrap break-words ${UI_THEME_TOKENS.code.text}`}>
                 {current.code}
               </pre>
             </section>
-            <section className={`text-xs ${UI_THEME_TOKENS.text.secondary}`}>
+            <section className={`${UI_THEME_TOKENS.text.secondary}`}>
               <section className={`font-semibold ${UI_THEME_TOKENS.text.primary}`}>Input</section>
               <section className={`mt-1 ${UI_THEME_TOKENS.text.primary} whitespace-pre-wrap break-words`}>
                 {current.input}
               </section>
             </section>
-            <section className={`text-xs ${UI_THEME_TOKENS.text.secondary}`}>
+            <section className={`${UI_THEME_TOKENS.text.secondary}`}>
               <section className={`font-semibold ${UI_THEME_TOKENS.text.primary}`}>Library</section>
               <section className="mt-1 flex flex-wrap items-center gap-2">
                 <span className={tokenChipClassName}>
                   {String(lib.name || '')}
                 </span>
                 {hasLibLink && (
-                  <a href={String(lib.url)} className="text-blue-700 hover:text-blue-600" target="_blank" rel="noreferrer">
+                  <a href={String(lib.url)} className="text-[color:var(--agentic-intent-info-text)] hover:text-[color:var(--agentic-intent-info-text)]" target="_blank" rel="noreferrer">
                     {UI_COPY.graphragTextPipelineLibraryLinkLabel}
                   </a>
                 )}
                 {lib.license && (
-                  <span className={`text-xs font-mono ${UI_THEME_TOKENS.text.tertiary}`}>
+                  <span className={`font-mono ${UI_THEME_TOKENS.text.tertiary}`}>
                     {String(lib.license)}
                   </span>
                 )}
@@ -278,7 +277,7 @@ export default function GraphRagTextPipelineSection() {
             </section>
           </section>
           <section className={stagePanelClassName}>
-            <section className={`text-xs font-semibold ${UI_THEME_TOKENS.text.primary} mb-2`}>Output</section>
+            <section className={`font-semibold ${UI_THEME_TOKENS.text.primary} mb-2`}>Output</section>
             {renderOutput(current.output)}
           </section>
         </section>

@@ -186,7 +186,7 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
         <section className="flex items-start gap-2">
           <XrMediaLibrarySummary metadataReady={sourceMetadataReady} metadataStatus={grammarCatalog.hydration.status} />
           <section className="flex shrink-0 items-center gap-1">
-            <output className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>{runtime.plan.subjects.length} placed</output>
+            <output className={cn(UI_THEME_TOKENS.text.tertiary)}>{runtime.plan.subjects.length} placed</output>
             <ExpandCollapseAllButton
               allCollapsed={allLibrarySectionsCollapsed}
               onExpandAll={expandAllLibrarySections}
@@ -194,13 +194,13 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
             />
           </section>
         </section>
-        {!sceneReady ? <p className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950/60 dark:text-amber-100">Open or create a graph document to place and persist XR scene media.</p> : null}
-        <label className="grid gap-1 text-xs">
+        {!sceneReady ? <p className="rounded bg-[color:var(--agentic-intent-warning-bg)] px-2 py-1 text-[color:var(--agentic-intent-warning-text)]">Open or create a graph document to place and persist XR scene media.</p> : null}
+        <label className="grid gap-1">
           <span className={UI_THEME_TOKENS.text.tertiary}>Label next subject</span>
           <PanelTextInput value={nextLabel} maxLength={80} placeholder="Optional subject label, e.g. THIEF" onChange={event => setNextLabel(event.target.value)} data-kg-media-xr-next-label="1" />
         </label>
         <section className="grid grid-cols-2 gap-2" aria-label="XR terrain and featured asset controls">
-          <label className="grid min-w-0 gap-1 text-xs">
+          <label className="grid min-w-0 gap-1">
             <span className={UI_THEME_TOKENS.text.tertiary}>Terrain / Environment</span>
             <PanelSelect
               value={runtime.plan.stageId}
@@ -214,7 +214,7 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
               ))}
             </PanelSelect>
           </label>
-          <label className="grid min-w-0 gap-1 text-xs">
+          <label className="grid min-w-0 gap-1">
             <span className={UI_THEME_TOKENS.text.tertiary}>Add 3D Object / Asset</span>
             <PanelSelect
               value={selectedAsset?.id || XR_SCENE_LIBRARY_DEFAULT_ASSET_ID}
@@ -246,7 +246,7 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
       <XrSceneAppearanceControls disabled={!sceneReady} />
 
       <CollapsibleSection
-        title={<span className="flex min-w-0 items-center justify-between gap-2"><span className="truncate">Terrain / Environment Kits</span><output className={cn('shrink-0 text-xs', UI_THEME_TOKENS.text.tertiary)}>{visibleEnvironments.length}</output></span>}
+        title={<span className="flex min-w-0 items-center justify-between gap-2"><span className="truncate">Terrain / Environment Kits</span><output className={cn('shrink-0', UI_THEME_TOKENS.text.tertiary)}>{visibleEnvironments.length}</output></span>}
         collapsed={collapsedLibrarySectionKeys.has('environments')}
         onToggle={collapsed => setLibrarySectionCollapsed('environments', collapsed)}
         defaultCollapsed={false}
@@ -279,7 +279,7 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
         </section>
       </CollapsibleSection>
       {visiblePoiDetailAssets.length ? <CollapsibleSection
-        title={<span className="flex min-w-0 items-center justify-between gap-2"><span className="truncate">Regional POI Details</span><output className={cn('shrink-0 text-xs', UI_THEME_TOKENS.text.tertiary)}>{visiblePoiDetailAssets.length}</output></span>}
+        title={<span className="flex min-w-0 items-center justify-between gap-2"><span className="truncate">Regional POI Details</span><output className={cn('shrink-0', UI_THEME_TOKENS.text.tertiary)}>{visiblePoiDetailAssets.length}</output></span>}
         defaultCollapsed={false}
         headingAs="h3"
         id="xr-media-regional-poi-detail-assets"
@@ -304,7 +304,7 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
       </CollapsibleSection> : null}</>}
 
       <CollapsibleSection
-        title={<span className="flex min-w-0 items-center justify-between gap-2"><span className="truncate">Subjects &amp; Props</span><output className={cn('shrink-0 text-xs', UI_THEME_TOKENS.text.tertiary)}>{subjectView === 'scene' ? visibleSubjects.length + stageObjects.length : visibleAssets.length}</output></span>}
+        title={<span className="flex min-w-0 items-center justify-between gap-2"><span className="truncate">Subjects &amp; Props</span><output className={cn('shrink-0', UI_THEME_TOKENS.text.tertiary)}>{subjectView === 'scene' ? visibleSubjects.length + stageObjects.length : visibleAssets.length}</output></span>}
         collapsed={collapsedLibrarySectionKeys.has('subjects-props')}
         onToggle={collapsed => setLibrarySectionCollapsed('subjects-props', collapsed)}
         defaultCollapsed={false}
@@ -326,7 +326,7 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
           </header>
           {presentation === 'full' && subjectView === 'catalog' ? <section className="grid grid-cols-1 gap-1">{visibleAssets.map(asset => <XrAssetRow key={asset.id} asset={asset} disabled={!sceneReady} selectedSubjectId={selectedSubjectId} subjectLabel={nextLabel} transition={assetTransitions[asset.id] || 'linear'} onTransitionChange={transition => setAssetTransitions(current => ({ ...current, [asset.id]: transition }))} onPlace={placeAsset} onSwap={runInvocation} />)}</section> : null}
           {(presentation === 'outliner' || subjectView === 'scene') ? (
-            <section className="grid gap-2 border-t pt-2" aria-label="Placed XR subjects" data-kg-media-xr-placed-subjects="subjects-props">
+            <section className="grid gap-2 border-t pt-2 border-[color:var(--kg-border)]" aria-label="Placed XR subjects" data-kg-media-xr-placed-subjects="subjects-props">
               {!visibleSubjects.length && !stageObjects.length ? <p className="agentic-panel-section-description">No matching subjects in this scene. Add from the library or change the filter.</p> : null}
               {visibleSubjects.map(subject => {
                 const subjectAsset = XR_SCENE_LIBRARY_ASSETS.find(asset => asset.id === subject.assetId)
@@ -391,11 +391,11 @@ export function XrMediaLibraryPanel({ searchText, presentation = 'full' }: { sea
       </CollapsibleSection>
 
       {presentation === 'full' && <>
-      <React.Suspense fallback={<p role="status" className="text-xs opacity-70">Opening local cinema assets…</p>}>
+      <React.Suspense fallback={<p role="status" className="opacity-70">Opening local cinema assets…</p>}>
         <CinemaReferenceAssetsPanel sourceText={markdownDocumentText} />
       </React.Suspense>
       <CollapsibleSection
-        title={<span className="flex min-w-0 items-center justify-between gap-2"><span className="truncate">Simulation</span><output className={cn('shrink-0 text-xs', UI_THEME_TOKENS.text.tertiary)}>{runtime.plan.subjects.length} subjects</output></span>}
+        title={<span className="flex min-w-0 items-center justify-between gap-2"><span className="truncate">Simulation</span><output className={cn('shrink-0', UI_THEME_TOKENS.text.tertiary)}>{runtime.plan.subjects.length} subjects</output></span>}
         collapsed={collapsedLibrarySectionKeys.has('simulation')}
         onToggle={collapsed => setLibrarySectionCollapsed('simulation', collapsed)}
         defaultCollapsed={false}

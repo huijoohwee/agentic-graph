@@ -61,7 +61,7 @@ export function AgenticContextGraphContextUrlRow({
           maxWidthPx={260}
           contentClassName={UI_THEME_TOKENS.tooltip.bg}
         >
-          <span className={`text-xs ${UI_THEME_TOKENS.text.primary} break-words`}>
+          <span className={`${UI_THEME_TOKENS.text.primary} break-words`}>
             agenticContext.graphContextUrl
           </span>
         </Tooltip>
@@ -220,12 +220,12 @@ export function GraphRagWorkflowSection({
         mode="edit"
       />
       {workflowError && (
-        <section className="mt-1 text-red-600">
+        <section className="mt-1 text-[color:var(--agentic-intent-danger-text)]">
           {workflowError}
         </section>
       )}
       {workflowValidationErrors && workflowValidationErrors.length > 0 && (
-        <section className="mt-1 text-amber-700">
+        <section className="mt-1 text-[color:var(--agentic-intent-warning-text)]">
           {workflowValidationErrors.slice(0, 3).join('; ')}
           {workflowValidationErrors.length > 3 && '; …'}
         </section>

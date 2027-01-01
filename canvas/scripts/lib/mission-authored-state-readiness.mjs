@@ -54,3 +54,13 @@ export async function waitForAuthoredWorkspaceSource(page, timeout = 60000) {
     throw error
   }
 }
+
+/**
+ * The canvas caches a calculated layout whenever it finishes, which on a slow machine can be late or never.
+ * A layout that was not there before is not an edit. A change to one that was there still counts.
+ */
+export function withoutFirstLayouts(actual, expected) {
+  const after = JSON.parse(actual), known = JSON.parse(expected).layoutPositionCacheByMode
+  after.layoutPositionCacheByMode = Object.fromEntries(Object.entries(after.layoutPositionCacheByMode).filter(([key]) => Object.hasOwn(known, key)))
+  return JSON.stringify(after)
+}

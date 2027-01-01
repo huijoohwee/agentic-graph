@@ -28,7 +28,7 @@ export function FlightSimPresentationControls({
       <section className="grid grid-cols-2 gap-1" role="group" aria-label="Flight display">
         <button
           type="button"
-          className={cn(buttonClassName, 'min-h-11', surface === 'hud' && 'px-1', settings.overlaysVisible && 'font-bold')}
+          className={cn(buttonClassName, 'min-h-11', surface === 'hud' && 'px-1', settings.overlaysVisible && 'font-semibold')}
           aria-pressed={settings.overlaysVisible}
           title="Show optional HUD instruments and course cue"
           data-kg-flight-sim-overlays-toggle="1"
@@ -40,7 +40,7 @@ export function FlightSimPresentationControls({
         </button>
         <button
           type="button"
-          className={cn(buttonClassName, 'min-h-11', surface === 'hud' && 'px-1', settings.navigationVisible && 'font-bold')}
+          className={cn(buttonClassName, 'min-h-11', surface === 'hud' && 'px-1', settings.navigationVisible && 'font-semibold')}
           aria-pressed={settings.navigationVisible}
           title="Show the north-up navigation inset"
           data-kg-flight-sim-navigation-toggle="1"
@@ -56,7 +56,7 @@ export function FlightSimPresentationControls({
           <button
             key={speed}
             type="button"
-            className={cn(buttonClassName, 'min-h-11', surface === 'hud' && 'px-1', settings.simulationSpeed === speed && 'font-bold')}
+            className={cn(buttonClassName, 'min-h-11', surface === 'hud' && 'px-1', settings.simulationSpeed === speed && 'font-semibold')}
             aria-label={`Simulation speed ${speed}×`}
             aria-pressed={settings.simulationSpeed === speed}
             data-kg-flight-sim-speed-option={speed}

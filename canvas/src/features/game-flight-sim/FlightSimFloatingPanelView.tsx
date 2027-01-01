@@ -81,7 +81,7 @@ function Invocation({
   return (
     <code className={cn(
       UI_INLINE_CHIP_GROUP_CLASSNAME,
-      'min-w-0 overflow-hidden font-mono text-xs',
+      'min-w-0 overflow-hidden font-mono',
       UI_THEME_TOKENS.text.secondary,
     )}>
       {renderMarkdownSigilInlineText(buildFlightSimInvocation(operation, throttle), {
@@ -216,7 +216,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
       <FloatingPanelCatalogHeader title="Recorded flight evidence" subtitle="Source observations · shared map and Timeline" actionsLabel="Recorded evidence actions" />
       <section className={floatingPanelCatalogBodyClassName()}>
         {children}
-        <p className="text-xs">Select a map feature to inspect its source and observation time. Closing Timeline keeps the recorded map active.</p>
+        <p>Select a map feature to inspect its source and observation time. Closing Timeline keeps the recorded map active.</p>
         <React.Suspense fallback={<p role="status">Loading local evidence tools…</p>}><EvidencePanelLazy /></React.Suspense>
       </section>
     </section>
@@ -272,8 +272,8 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
         <PanelDisclosure id={evidenceId} expanded={evidenceOpen} data-kg-flight-evidence="1"
           onExpandedChange={open => { setEvidenceOpen(open); if (open) setEvidenceLoaded(true) }}
           title={<h3 className="agentic-panel-title inline">Evidence and analysis</h3>}>
-          <p className="mb-2 text-xs">Local imported records are separate from simulated aircraft state. Export before closing the Flight panel.</p>
-          {evidenceLoaded ? <React.Suspense fallback={<p role="status" className="text-xs">Loading local evidence tools…</p>}><EvidencePanelLazy /></React.Suspense> : null}
+          <p className="mb-2">Local imported records are separate from simulated aircraft state. Export before closing the Flight panel.</p>
+          {evidenceLoaded ? <React.Suspense fallback={<p role="status">Loading local evidence tools…</p>}><EvidencePanelLazy /></React.Suspense> : null}
         </PanelDisclosure>
         <section
           className="agentic-collection-item agentic-panel-metric-grid" data-layout="card"
@@ -310,7 +310,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
           className={cn('grid gap-2 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}
           aria-label="Flight camera and navigation"
         >
-          <p className="flex items-center gap-1 text-xs font-semibold">
+          <p className="flex items-center gap-1 agentic-panel-title">
             <View className="h-3.5 w-3.5" aria-hidden="true" />
             Camera view · {FLIGHT_SIM_CAMERA_VIEW_OPTIONS.find(option => option.id === camera.view)?.label}
           </p>
@@ -328,7 +328,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
           </ToggleButtonGroup>
           <FlightSimPresentationControls surface="panel" buttonClassName="App-toolbar__btn" />
           {presentation.navigationVisible ? <FlightSimNavigationInset flight={flight} /> : null}
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>
             Press C to cycle views · north-up route is derived from the authored local mission only.
           </p>
         </section>
@@ -339,22 +339,22 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
           className="agentic-collection-item" data-layout="card"
           aria-label="Flight Sim runtime status"
         >
-          <p className="flex items-center gap-1 text-xs font-semibold">
+          <p className="flex items-center gap-1 agentic-panel-title">
             <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
             Desktop, pointer, touch, gamepad, Motion Control
           </p>
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.secondary)}>
+          <p className={cn(UI_THEME_TOKENS.text.secondary)}>
             {flight.currentWaypointId
               ? `Proceed to ${flight.currentWaypointId}.`
               : flight.phase === 'completed'
                 ? 'Mission complete. Save the validated Decisions locally.'
                 : `The ${environment.label} XR terrain remains the only world owner.`}
           </p>
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>
             One existing R3F Canvas · fixed native ECS ticks · swept AABB collision · zero runtime network or model calls.
           </p>
           <p
-            className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}
+            className={cn(UI_THEME_TOKENS.text.tertiary)}
             data-kg-flight-sim-geography-boundary="not-rendered"
           >
             {readFlightSimTrainingScenario().geographicReference
@@ -363,7 +363,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
           </p>
           <p
             className={cn(
-              'text-xs',
+              '',
               motionControl.phase === 'running'
                 ? UI_THEME_TOKENS.status.success
                 : UI_THEME_TOKENS.text.tertiary,
@@ -379,7 +379,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
           </p>
           {flight.runtimeError ? (
             <p
-              className={cn('text-xs', UI_THEME_TOKENS.status.error)}
+              className={cn(UI_THEME_TOKENS.status.error)}
               role="alert"
               data-kg-flight-sim-runtime-error="1"
             >
@@ -389,14 +389,14 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
           ) : null}
           {decisions.error ? (
             <p
-              className={cn('break-words text-xs', UI_THEME_TOKENS.status.error)}
+              className={cn('break-words', UI_THEME_TOKENS.status.error)}
               role="alert"
               data-kg-flight-sim-save-error="1"
             >
               {decisions.error}
             </p>
           ) : null}
-          <p className={cn('break-all text-xs', UI_THEME_TOKENS.text.tertiary)}>
+          <p className={cn('break-all', UI_THEME_TOKENS.text.tertiary)}>
             Decision owner · {FLIGHT_SIM_SAVE_PATH}
           </p>
         </section>
@@ -405,7 +405,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
           className={cn('grid gap-2 rounded border p-2', UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.panel.bg)}
           aria-label="Flight Sim controls"
         >
-          <label className="grid grid-cols-[auto_1fr_auto] items-center gap-2 text-xs">
+          <label className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
             <span>Throttle</span>
             <input
               type="range"
@@ -488,7 +488,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
               XR Mode
             </ActionButton>
           </div>
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>
             Motion Control keeps the aircraft and camera capture live across the panel handoff. XR Mode exits the aircraft overlay and restores the authored scene controller.
           </p>
         </section>
@@ -502,7 +502,7 @@ export function FlightSimFloatingPanelView({ children }: React.PropsWithChildren
           <Invocation operation="start" />
           <Invocation operation="throttle" throttle={0.75} />
           <Invocation operation="save" />
-          <p className={cn('text-xs', UI_THEME_TOKENS.text.tertiary)}>
+          <p className={cn(UI_THEME_TOKENS.text.tertiary)}>
             Browser tools · agentic-graph.inspect_local_flight_sim · agentic-graph.control_local_flight_sim
           </p>
         </section>

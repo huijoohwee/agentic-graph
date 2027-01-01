@@ -204,7 +204,7 @@ export default function SemanticImagePerceptionChoice({ sourceUrl }: { sourceUrl
     finally { if (mounted.current) setBusy(false) }
   }
   return <section className="grid gap-2" aria-label="Local image to 3D">
-    {!!models.length && space && <section className="grid gap-1 rounded border p-2" aria-label="Saved image objects">
+    {!!models.length && space && <section className="grid gap-1 rounded border p-2 border-[color:var(--kg-border)]" aria-label="Saved image objects">
       <strong>{models.length} separate 3D objects</strong>
       <span>Click a solid model to edit it. Photo view uses cyan selection bounds; yellow marks your selection.</span>
       {evidence && <React.Suspense fallback={<span>Loading scene tools…</span>}>
@@ -237,9 +237,9 @@ export default function SemanticImagePerceptionChoice({ sourceUrl }: { sourceUrl
     <button type="button" className={button} disabled={busy} onClick={() => void analyze(undefined, false, false, true)}>Create 3D objects</button>
     <button type="button" className={button} disabled={busy} onClick={() => void markObject(true)}>Mark individual buildings or objects</button>
     <button type="button" className={button} disabled={busy} onClick={() => void markObject(true, 'landscape')}>Mark terrain or transport</button>
-    {marking && <section className="grid gap-2 rounded border p-2" aria-label="Individual object marking">
+    {marking && <section className="grid gap-2 rounded border p-2 border-[color:var(--kg-border)]" aria-label="Individual object marking">
       <label className="grid gap-1">Shape for next mark
-        <PanelSelect className="min-h-11 w-full min-w-0 rounded border bg-transparent px-2"
+        <PanelSelect className="min-h-11 w-full min-w-0 rounded border bg-transparent px-2 border-[color:var(--kg-border)]"
           value={markShape} disabled={busy || !!saved.current} onValueChange={selectedValueInput => setMarkShape(selectedValueInput as TwinTemplate)}>
           {SEMANTIC_TWIN_TEMPLATES.filter(shape => !['contour', 'relief'].includes(shape)).map(shape =>
             <option key={shape} value={shape}>{semanticTwinTemplateLabel(shape)}</option>)}
@@ -281,10 +281,10 @@ export default function SemanticImagePerceptionChoice({ sourceUrl }: { sourceUrl
           <span className="bg-black/80 px-1">{index + 1}</span></span>)}
       </div>
       <div className="grid max-h-48 gap-1 overflow-auto">{draft.result.proposals.map((_, index) =>
-        <div key={index} className="grid gap-1 rounded border p-2"><label className="flex min-h-11 items-center gap-2">
+        <div key={index} className="grid gap-1 rounded border p-2 border-[color:var(--kg-border)]"><label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" aria-label={`Include region ${index + 1}`} checked={selected.includes(index)} disabled={busy || !!saved.current}
             onChange={event => { const checked = event.currentTarget.checked; setSelected(current => checked ? [...current, index].sort((a, b) => a - b) : current.filter(i => i !== index)) }} />
-          <input className="min-h-11 min-w-0 flex-1 rounded border bg-transparent px-2" aria-label={`Region ${index + 1} label`}
+          <input className="min-h-11 min-w-0 flex-1 rounded border bg-transparent px-2 border-[color:var(--kg-border)]" aria-label={`Region ${index + 1} label`}
             value={labels[index]} maxLength={80} disabled={busy || !!saved.current}
             onChange={event => { const value = event.currentTarget.value; setLabels(current => current.map((label, i) => i === index ? value : label)) }} />
         </label>{marking && <button type="button" className={button} disabled={busy || !!saved.current} onClick={() => {
@@ -292,7 +292,7 @@ export default function SemanticImagePerceptionChoice({ sourceUrl }: { sourceUrl
           setLabels(current => current.filter((_, i) => i !== index)); setShapes(current => current.filter((_, i) => i !== index))
           setSelected(current => current.filter(i => i !== index).map(i => i > index ? i - 1 : i))
         }}>Remove mark {index + 1}</button>}<label className="grid gap-1">3D shape
-          <PanelSelect className="min-h-11 w-full min-w-0 rounded border bg-transparent px-2" aria-label={`Region ${index + 1} shape`}
+          <PanelSelect className="min-h-11 w-full min-w-0 rounded border bg-transparent px-2 border-[color:var(--kg-border)]" aria-label={`Region ${index + 1} shape`}
             value={shapes[index]} disabled={busy || !!saved.current}
             onValueChange={selectedValueInput => { const value = selectedValueInput as TwinTemplate; setShapes(current => current.map((shape, i) => i === index ? value : shape)) }}>
             {SEMANTIC_TWIN_TEMPLATES.filter(shape => (!objectMode || shape !== 'relief') && (shape !== 'contour' || draft.result.proposals[index].silhouette) && (shape !== 'relief' || draft.result.proposals[index].relief))
@@ -301,7 +301,7 @@ export default function SemanticImagePerceptionChoice({ sourceUrl }: { sourceUrl
       <p className="m-0">Choose terrain, water, aircraft, vessel, car, building, tree or furniture. Each selected region becomes its own selectable model.
         These are reviewed approximations: object identity, hidden surfaces and real depth are not recovered. Models use authored template proportions. Edit dimensions and placement in Timeline.</p>
       {objectMode && <label className="grid gap-1">Object layout
-        <PanelSelect className="min-h-11 w-full rounded border bg-transparent px-2" value={layout} disabled={busy || !!saved.current}
+        <PanelSelect className="min-h-11 w-full rounded border bg-transparent px-2 border-[color:var(--kg-border)]" value={layout} disabled={busy || !!saved.current}
           onValueChange={selectedValueInput => setLayout(selectedValueInput as typeof layout)}>
           <option value="image">Image positions</option>
           <option value="contiguous-row">Contiguous row · separate blocks</option>

@@ -399,7 +399,7 @@ export function LaunchDropdownImportUrlItem(props: {
               </>
             }
           />
-          <label className="mt-2 grid min-w-0 gap-1 px-1 text-xs">
+          <label className="mt-2 grid min-w-0 gap-1 px-1">
             <span className={UI_THEME_TOKENS.text.secondary}>Canvas layout after import</span>
             <ImportUrlRendererSelect value={importUrlRenderer} onChange={setImportUrlRenderer} />
             <span className={UI_THEME_TOKENS.text.secondary}>Images offer next steps after saving.</span>
@@ -412,7 +412,7 @@ export function LaunchDropdownImportUrlItem(props: {
             }}>Image to Sketch · Image URL</button>
           {rateLimitRecoveryUrl ? (
             <section
-              className={cn('mt-1 grid gap-1 rounded border p-2 text-xs', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.text)}
+              className={cn('mt-1 grid gap-1 rounded border p-2', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.text)}
               role="status"
               data-kg-launch-import-url-rate-limit-recovery="true"
             >
@@ -435,9 +435,9 @@ export function LaunchDropdownImportUrlItem(props: {
               runtimeInput={activeGraphData}
               optionMode="select"
               containerClassName="mt-1 grid gap-1"
-              fieldClassName={cn(UI_RESPONSIVE_IMPORT_URL_FIELD_CLASSNAME, 'rounded border text-xs', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.text)}
-              textAreaClassName={cn(UI_RESPONSIVE_IMPORT_URL_FIELD_CLASSNAME, 'min-h-16 rounded border text-xs', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.text)}
-              actionClassName={cn(UI_RESPONSIVE_IMPORT_URL_ADDON_ACTION_CLASSNAME, 'rounded border text-xs', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
+              fieldClassName={cn(UI_RESPONSIVE_IMPORT_URL_FIELD_CLASSNAME, 'rounded border', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.text)}
+              textAreaClassName={cn(UI_RESPONSIVE_IMPORT_URL_FIELD_CLASSNAME, 'min-h-16 rounded border', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.text)}
+              actionClassName={cn(UI_RESPONSIVE_IMPORT_URL_ADDON_ACTION_CLASSNAME, 'rounded border', UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.button.text, UI_THEME_TOKENS.button.hoverBg)}
               containerAriaLabel="Video-agent validation import controls"
               docPathAriaLabel="Video-agent validation document path"
               urlsAriaLabel="Video-agent validation import URLs"

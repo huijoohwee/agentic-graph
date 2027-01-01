@@ -1,7 +1,7 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import { UI_COPY } from '@/lib/config'
 import { useGraphStore } from '@/hooks/useGraphStore'
-import { KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME } from 'grph-shared/ui/keyTypeValueRows'
 import { getChipClass, getIconSizeClass } from '@/lib/ui'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { MainPanelTypeIcon, type MainPanelTypeIconKey } from '@/features/panels/ui/mainPanelHelpIconLibrary'
@@ -29,12 +29,7 @@ export default function MainPanelGraphFieldsHeader({
   const uiIconScale = useGraphStore(s => s.uiIconScale)
   const uiIconStrokeWidth = useGraphStore(s => s.uiIconStrokeWidth)
   const uiIconPillClass = useGraphStore(s => s.uiIconPillClass)
-  const uiPanelKeyValueTextSizeClass = useGraphStore(
-    s => s.uiPanelKeyValueTextSizeClass || KTV_ROW_TEXT_SIZE_FALLBACK_CLASS_NAME,
-  )
-  const uiPanelTextFontClass = useGraphStore(
-    s => s.uiPanelTextFontClass || 'font-sans',
-  )
+  const { textSizeClass: uiPanelKeyValueTextSizeClass, fontClass: uiPanelTextFontClass } = usePanelTypography()
 
   if (!agenticLegend || agenticLegend.length === 0) return null
 
@@ -51,9 +46,9 @@ export default function MainPanelGraphFieldsHeader({
       <section className="flex flex-wrap items-center gap-1">
         <span
           className={getChipClass('default', {
-            textSizeClass: 'text-xs',
+            textSizeClass: '',
             textColorClass: UI_THEME_TOKENS.text.secondary,
-            extraClassName: `font-medium ${UI_THEME_TOKENS.button.neutralSubtle} ${UI_THEME_TOKENS.input.border}`,
+            extraClassName: `${UI_THEME_TOKENS.button.neutralSubtle} ${UI_THEME_TOKENS.input.border}`,
           })}
         >
           {UI_COPY.graphFieldsAgenticLegendChipLabel}
@@ -62,8 +57,8 @@ export default function MainPanelGraphFieldsHeader({
           <span
             key={entry.kind}
             className={getChipClass('selected', {
-              textSizeClass: 'text-xs',
-              textColorClass: 'text-blue-700',
+              textSizeClass: '',
+              textColorClass: 'text-[color:var(--agentic-intent-info-text)]',
               extraClassName: `inline-flex max-w-full items-center gap-1 ${uiIconPillClass}`,
             })}
             title={entry.label}

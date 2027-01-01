@@ -120,7 +120,7 @@ export const GraphFieldsListRow = React.memo(function GraphFieldsListRow({
         : null
 
   const scopeColor = borderColor || '#9CA3AF'
-  const fieldInputClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_FIELD_INPUT_CLASSNAME} w-full rounded border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} text-xs ${UI_THEME_TOKENS.text.primary}`
+  const fieldInputClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_FIELD_INPUT_CLASSNAME} w-full rounded border ${UI_THEME_TOKENS.input.border} ${UI_THEME_TOKENS.input.bg} ${UI_THEME_TOKENS.text.primary}`
   const typeSelectClassName = [MAIN_PANEL_SETTINGS_DROPDOWN_SELECT_CLASSNAME, UI_RESPONSIVE_GRAPH_FIELDS_TYPE_SELECT_CLASSNAME, 'text-left'].join(' ')
 
   const scopeIconNode = field ? (

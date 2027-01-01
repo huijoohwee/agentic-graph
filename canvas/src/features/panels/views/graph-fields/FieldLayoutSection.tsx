@@ -1,10 +1,10 @@
+import { usePanelTypography } from '@/lib/ui/panelTypography'
 import React from 'react'
 import type { GraphSchema } from '@/lib/graph/schema'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { PanelTextInput } from '@/lib/ui/panelFormControls'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { UI_RESPONSIVE_GRAPH_FIELDS_OWNER_VALUE_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
-import { PANEL_TYPOGRAPHY_DEFAULTS } from 'grph-shared/ui/panelTypography'
 
 type FieldLayoutSectionProps = {
   schema: GraphSchema
@@ -20,11 +20,7 @@ export default function FieldLayoutSection({
   uiPanelKeyValueTextSizeClass,
 }: FieldLayoutSectionProps) {
   const { setLinkDistanceByLabel, setCollisionByType, setSchema } = useGraphStore()
-  const uiPanelKeyValueInputClass = useGraphStore(
-    s =>
-      s.uiPanelKeyValueInputClass ||
-      PANEL_TYPOGRAPHY_DEFAULTS.keyValueInputClass,
-  )
+  const { keyValueInputClass: uiPanelKeyValueInputClass } = usePanelTypography()
 
   const hasOwner = Boolean(String(ownerKey || '').trim())
 
@@ -36,7 +32,7 @@ export default function FieldLayoutSection({
   const headingClassName = `${uiPanelKeyValueTextSizeClass} font-semibold ${UI_THEME_TOKENS.text.primary}`
   const helperTextClassName = `${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.text.tertiary}`
   const labelClassName = `${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.text.secondary}`
-  const ownerValueClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_OWNER_VALUE_CLASSNAME} text-xs ${UI_THEME_TOKENS.text.secondary}`
+  const ownerValueClassName = `${UI_RESPONSIVE_GRAPH_FIELDS_OWNER_VALUE_CLASSNAME} ${UI_THEME_TOKENS.text.secondary}`
 
   return (
     <section className={panelClassName}>

@@ -48,7 +48,7 @@ export const GraphFieldsInlineTextInput = React.forwardRef<HTMLInputElement, Gra
         variant="transparent"
         className={cn(
           UI_RESPONSIVE_GRAPH_FIELDS_INLINE_FIELD_CLASSNAME,
-          'bg-transparent text-xs outline-none',
+          'bg-transparent outline-none',
           UI_THEME_TOKENS.input.text,
           className,
         )}

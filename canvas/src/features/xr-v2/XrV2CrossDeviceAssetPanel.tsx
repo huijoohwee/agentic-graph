@@ -167,8 +167,8 @@ export function XrV2CrossDeviceAssetPanel({
       data-kg-xr-v2-cross-device-blocker={blocker.code}
     >
       <header>
-        <strong className="text-xs">Existing Asset Contract Writer · explicit preview</strong>
-        <p className={cn('m-0 text-xs', UI_THEME_TOKENS.text.tertiary)}>
+        <strong>Existing Asset Contract Writer · explicit preview</strong>
+        <p className={cn('m-0', UI_THEME_TOKENS.text.tertiary)}>
           Local-first capture remains authoritative. Publish, refresh, and reopen are separate user actions.
         </p>
       </header>
@@ -184,12 +184,12 @@ export function XrV2CrossDeviceAssetPanel({
         </button>
       </div>
       {manifests.length ? (
-        <PanelSelect className="min-w-0 rounded border bg-transparent p-1 text-xs" value={selectedAssetId} onValueChange={selectedValueInput => setSelectedAssetId(selectedValueInput)} aria-label="Shared XR asset manifest">
+        <PanelSelect className="min-w-0 rounded border bg-transparent p-1 border-[color:var(--kg-border)]" value={selectedAssetId} onValueChange={selectedValueInput => setSelectedAssetId(selectedValueInput)} aria-label="Shared XR asset manifest">
           {manifests.map(manifest => <option key={manifest.asset.asset_id} value={manifest.asset.asset_id}>{manifest.asset.asset_id}</option>)}
         </PanelSelect>
       ) : null}
-      <p className={cn('m-0 text-xs', phase === 'error' ? UI_THEME_TOKENS.status.error : UI_THEME_TOKENS.text.tertiary)} role="status">{message}</p>
-      <p className="m-0 rounded bg-amber-100 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950/60 dark:text-amber-100">
+      <p className={cn('m-0', phase === 'error' ? UI_THEME_TOKENS.status.error : UI_THEME_TOKENS.text.tertiary)} role="status">{message}</p>
+      <p className="m-0 rounded bg-[color:var(--agentic-intent-warning-bg)] px-2 py-1 text-[color:var(--agentic-intent-warning-text)]">
         External promotion blocker: {blocker.message}
       </p>
     </section>

@@ -380,7 +380,7 @@ export default function ThreeViewLayoutSection({
           checked={schema.three?.voxelAnimationEnabled !== false}
           onChange={next => setThreeConfig({ voxelAnimationEnabled: next })}
           checkboxClassName={selectionControlClassName}
-          labelNode={<span className={`text-xs ${valueLabelClassName}`}>enabled</span>}
+          labelNode={<span className={`${valueLabelClassName}`}>enabled</span>}
         />
         {renderNumberInputRow(
           'Voxel Plate Rise (ms)',
