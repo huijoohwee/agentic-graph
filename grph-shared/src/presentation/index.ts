@@ -12,6 +12,7 @@ export { readSlideParagraphs, type SlideParagraph, type SlideRun } from './slide
 export { parseSlideChart, slideChartFence, type SlideChart, type SlideChartSeries, type SlideChartStyle } from './slideChart.js'
 export { renderSlideChartSvg } from './slideChartSvg.js'
 export { buildSlideDeckSpec, DECK_LIMITS, type BuildSlideDeckSpecOptions, type SlideDeckSpec, type SlideElementKind, type SlideElementSpec, type SlideFinding, type SlideFindingCode, type SlideLayoutKind, type SlideShape, type SlideSpec } from './slideDeck.js'
-export { editSlides, type SlideEdit, type SlideSettingValues } from './slideEdit.js'
+export { editSlides, readSlideBodies, type SlideEdit, type SlideSettingValues } from './slideEdit.js'
 export { lintSlideDeck } from './slideLint.js'
 export { renderSlideDeckSvg, type RenderSlideOptions } from './slideSvg.js'
+export { SLIDE_TRANSITIONS } from './slideSettings.js'

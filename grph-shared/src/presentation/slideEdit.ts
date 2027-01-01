@@ -52,11 +52,18 @@ const applySettings = (settings: readonly string[], values: SlideSettingValues):
   return next.filter(line => !isBlank(line))
 }
 
-/** Change one slide of a Markdown deck and leave the rest of the source as it is written. */
-export const editSlides = (markdown: string, edit: SlideEdit): string => {
+const readPages = (markdown: string) => {
   const source = String(markdown ?? '').replace(/\r\n?/g, '\n'), lines = splitLines(source), { bodyStart } = splitFrontmatter(lines)
   const [content, appendix] = splitAppendix(lines), ranges = findSlideRanges(content, bodyStart)
   const pages = ranges.map((range): Page => ({ settings: range.settings ? content.slice(...range.settings).filter(line => !isBlank(line)) : [], body: trimEdges(content.slice(range.settings ? range.settings[1] + 1 : range.start, range.end)) }))
+  return { source, lines, bodyStart, content, appendix, ranges, pages }
+}
+/** Each slide's own text, as the `body` edit replaces it: without settings and notes. */
+export const readSlideBodies = (markdown: string): string[] => readPages(markdown).pages.map(page => trimEdges(withoutNotes(page.body)).join('\n'))
+
+/** Change one slide of a Markdown deck and leave the rest of the source as it is written. */
+export const editSlides = (markdown: string, edit: SlideEdit): string => {
+  const { source, lines, bodyStart, content, appendix, ranges, pages } = readPages(markdown)
   const last = pages.length - (edit.type === 'insert' ? 0 : 1), index = edit.type === 'order' ? 0 : edit.index
   if (!Number.isInteger(index) || index < 0 || index > last) throw new Error(`Slide ${index + 1} does not exist; the deck has ${pages.length}.`)
   const page = pages[index]!
@@ -82,9 +89,11 @@ export const editSlides = (markdown: string, edit: SlideEdit): string => {
     case 'insert': pages.splice(edit.index, 0, { settings: [], body: trimEdges(splitLines((edit.markdown ?? '# New slide').replace(/\r\n?/g, '\n'))) }); break
     case 'settings': checkValues(edit.values); page.settings = applySettings(page.settings, edit.values); break
     case 'body': {
+      const next = trimEdges(splitLines(edit.markdown.replace(/\r\n?/g, '\n')))
+      if (next.join('\n') === trimEdges(withoutNotes(page.body)).join('\n')) break
       // Notes are edited on their own, so new words for the slide keep them.
       const spoken = page.body.filter(line => !withoutNotes(page.body).includes(line) && !isBlank(line))
-      page.body = [...trimEdges(splitLines(edit.markdown.replace(/\r\n?/g, '\n'))), ...(spoken.length > 0 ? ['', ...spoken] : [])]
+      page.body = [...next, ...(spoken.length > 0 ? ['', ...spoken] : [])]
       break
     }
     case 'notes': {

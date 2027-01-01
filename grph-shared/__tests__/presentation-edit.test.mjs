@@ -3,7 +3,7 @@ import test from 'node:test'
 import { strFromU8, unzipSync } from 'fflate'
 
 import {
-  buildPresentationArtifactFromMarkdown, buildSlideDeckSpec, checkPresentation, duplicateSlide, editSlides, openPresentation, parseSlideChart, readPresentation, removeSlides, renderSlideChartSvg, renderSlideDeckSvg,
+  buildPresentationArtifactFromMarkdown, buildSlideDeckSpec, checkPresentation, duplicateSlide, editSlides, openPresentation, parseSlideChart, readPresentation, readSlideBodies, removeSlides, renderSlideChartSvg, renderSlideDeckSvg,
   reorderSlides, savePresentation, setSlideHidden, setSlideNotes, setSlideTransition, slideChartFence,
 } from '../dist/presentation/index.js'
 import { splitSlideSource } from '../dist/presentation/slideSource.js'
@@ -99,6 +99,9 @@ test('the checker finds what makes PowerPoint repair a file', () => {
 const SOURCE = '---\ntitle: D\n---\n\n# A\n\nx `@comment:c1`\n\n---\ntransition: fade\n---\n\n# B\n\n<!-- notes: say | it -->\n\n```md\n---\n# not a slide\n```\n\n---\n\n# C\n\n<!-- appendix -->\n<!-- comment | id: c1 | text: hi -->\n<!-- /appendix -->\n'
 test('source edits change one slide and keep the rest as written', () => {
   const moved = editSlides(SOURCE, { type: 'move', index: 0, to: 2 })
+  const bodies = readSlideBodies(SOURCE)
+  assert.equal(bodies.length, 3)
+  bodies.forEach((markdown, index) => assert.equal(editSlides(SOURCE, { type: 'body', index, markdown }), SOURCE, 'writing a slide\'s own text back changes nothing'))
   assert.deepEqual(titles(moved), ['B', 'C', 'A'])
   assert.ok(moved.includes('transition: fade\n---\n\n# B') && moved.includes('```md\n---\n# not a slide\n```') && moved.trimEnd().endsWith('<!-- /appendix -->'))
   assert.equal(editSlides(moved, { type: 'move', index: 2, to: 0 }), SOURCE)
