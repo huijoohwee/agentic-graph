@@ -1,5 +1,6 @@
 import React from 'react';
 import { CanvasKeyTypeValueStaticRow as KeyTypeValueStaticRow } from '@/features/panels/ui/canvasKeyTypeValueStaticRow'
+import { MainPanelTypeIcon } from '@/features/panels/ui/mainPanelHelpIconLibrary'
 import Tooltip from 'agentic-design-system/react/hover';
 import { useGraphStore } from '@/hooks/useGraphStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -51,7 +52,7 @@ export function RendererHoverSettings() {
           <span className={UI_THEME_TOKENS.text.primary} title="schema.behavior.hover.content">Hover content</span>
         </Tooltip>
       }
-      typeNode={null}
+      typeNode={<MainPanelTypeIcon iconKey="setting.boolean" />}
       valueNode={
         <Tooltip
           content={RENDERER_HOVER_CONTENT_VALUE_TOOLTIP}

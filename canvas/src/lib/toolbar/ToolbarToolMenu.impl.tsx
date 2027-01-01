@@ -289,6 +289,7 @@ export function ToolbarToolMenu({
       rootPlacement="viewport-overlay"
       rootStyle={{ zIndex: panelStack.zIndex }}
       panelLayer="floating"
+      selectionTarget="graph-floating-panel"
       onPointerDownCapture={panelStack.onPointerDownCapture}
       onFocusCapture={panelStack.onFocusCapture}
       panelStyle={toolMenuCardStyle}

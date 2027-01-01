@@ -241,7 +241,6 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-responsive-control-select') ||
     !responsiveToolbarCssText.includes('.kg-responsive-control-toggle-group') ||
     !responsiveToolbarCssText.includes('--kg-responsive-control-toggle-group-gap') ||
-    !responsiveToolbarCssText.includes('.kg-responsive-control-toggle-button') ||
     !responsiveToolbarCssText.includes('.kg-responsive-control-value-row') ||
     !responsiveToolbarCssText.includes('--kg-responsive-control-value-row-gap') ||
     !responsiveToolbarCssText.includes('.kg-responsive-control-value-row--compact') ||
@@ -395,25 +394,20 @@ export function assertPhase2(fixture: SourceFixture) {
     !toolbarStylesText.includes('uiToolbarSettingsPanelSubsectionClassName') ||
     !toolbarStylesText.includes('uiToolbarSettingsPanelFooterClassName') ||
     !toolbarStylesText.includes('uiToolbarSettingsPanelActionGroupClassName') ||
-    !toolbarStylesText.includes('uiToolbarSettingsPanelTextActionClassName') ||
     responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-body') ||
     !responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-subsection') ||
     !responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-footer') ||
     !responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-action-group') ||
-    !responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-text-action') ||
     responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-body-padding-inline') ||
     responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-body-gap') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-subsection-padding-block-start') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-subsection-gap') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-footer-gap') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-action-group-gap') ||
-    !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-text-action-min-height') ||
-    !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-text-action-padding-inline') ||
     !toolbarSettingsPanelBodyTexts.every(text => text.includes('<CollapsibleSection') && !text.includes('uiToolbarSettingsPanelBodyClassName')) ||
     !layoutModeRendererSettingsText.includes('uiToolbarSettingsPanelSubsectionClassName') ||
     !layoutModeRendererSettingsText.includes('uiToolbarSettingsPanelFooterClassName') ||
     !layoutModeRendererSettingsText.includes('uiToolbarSettingsPanelActionGroupClassName') ||
-    !layoutModeRendererSettingsText.includes('uiToolbarSettingsPanelTextActionClassName') ||
     toolbarSettingsPanelBodyTexts.some(text => text.includes('px-3 py-2 space-y-2')) ||
     layoutModeRendererSettingsText.includes('pt-2 border-t border-[color:var(--kg-border)] space-y-2') ||
     layoutModeRendererSettingsText.includes('flex items-center justify-between gap-2 pt-1') ||

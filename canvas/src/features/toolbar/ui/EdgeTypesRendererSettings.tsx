@@ -23,13 +23,9 @@ import {
   WORKSPACE_SYNC_TASK_RENDERER_EDGE_TYPE_VIEW_STATE,
 } from '@/lib/async/workspaceSyncKeys'
 import {
-  ResponsiveControlRow,
   ResponsiveSelectRow,
+  ResponsiveToggleRow,
 } from '@/lib/ui/responsiveControlRows'
-import {
-  UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME,
-  UI_RESPONSIVE_SELECTION_CONTROL_CLASSNAME,
-} from '@/lib/ui/responsiveElementClasses'
 
 type ThreeEdgeRendererType = 'mesh' | 'shaderLine' | 'tubeBridge'
 
@@ -44,10 +40,7 @@ const EDGE_THICKNESS_OPTIONS = [1, 1.5, 2, 2.5, 3, 4, 5] as const
 export function EdgeTypesRendererSettings(props: {
   collapsed?: boolean
   onToggle?: (collapsed: boolean) => void
-  selectedEdgeType?: GlobalEdgeType
-  onSelectEdgeType?: (next: GlobalEdgeType) => void
 }) {
-  const onSelectEdgeTypeProp = props.onSelectEdgeType
   const schema = useGraphStore(s => s.schema)
   const canvasRenderMode = useGraphStore(s => s.canvasRenderMode)
   const canvas2dRenderer = useGraphStore(s => s.canvas2dRenderer)
@@ -59,7 +52,6 @@ export function EdgeTypesRendererSettings(props: {
   const edgeColor = readGlobalEdgeColor(schema)
   const edgeThicknessPx = readGlobalEdgeThicknessPx(schema)
   const edgeAnimated = readGlobalEdgeAnimationEnabled(schema)
-  const selectedEdgeType = props.selectedEdgeType ?? edgeType
   const effectiveEdgeType =
     canvasRenderMode === '2d'
       ? readEffectiveEdgeTypeFor2dRenderer({ schema, canvas2dRenderer })
@@ -133,14 +125,6 @@ export function EdgeTypesRendererSettings(props: {
     )
   }, [setSchema])
 
-  const onSelectEdgeType = React.useCallback((next: GlobalEdgeType) => {
-    if (onSelectEdgeTypeProp) {
-      onSelectEdgeTypeProp(next)
-      return
-    }
-    setEdgeType(next)
-  }, [onSelectEdgeTypeProp, setEdgeType])
-
   const onSelectThreeEdgeRenderer = React.useCallback((next: string) => {
     const value = String(next || '').trim()
     const normalized: ThreeEdgeRendererType = value === 'shaderLine' || value === 'tubeBridge' ? value : 'mesh'
@@ -160,8 +144,8 @@ export function EdgeTypesRendererSettings(props: {
         </section>
         <ResponsiveSelectRow
           label="Type"
-          value={selectedEdgeType}
-          onChange={next => onSelectEdgeType((String(next || '').trim().toLowerCase() as GlobalEdgeType))}
+          value={edgeType}
+          onChange={next => setEdgeType((String(next || '').trim().toLowerCase() as GlobalEdgeType))}
         >
           {options.map(option => (
             <option key={option.value} value={option.value}>
@@ -191,14 +175,7 @@ export function EdgeTypesRendererSettings(props: {
             </option>
           ))}
         </ResponsiveSelectRow>
-        <ResponsiveControlRow label="Animate" valueClassName={UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME}>
-          <input
-            type="checkbox"
-            className={UI_RESPONSIVE_SELECTION_CONTROL_CLASSNAME}
-            checked={edgeAnimated}
-            onChange={e => setEdgeAnimated(e.target.checked)}
-          />
-        </ResponsiveControlRow>
+        <ResponsiveToggleRow label="Animate" value={edgeAnimated} onChange={setEdgeAnimated} />
         {canvasRenderMode === '3d' || (canvasRenderMode === '2d' && canvas3dMode === 'voxel') ? (
           <ResponsiveSelectRow
             label="3D/Voxel"

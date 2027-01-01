@@ -50,14 +50,14 @@ export function testEdgeTypeSsotSharedAcross2dRenderersAndToolbarWriters() {
   if (edgeTypesText.includes("option.value === 'straight'")) {
     throw new Error('expected no renderer-specific straight-only option filtering in shared edge-type options helper')
   }
-  if (!toolbarText.includes('withGlobalEdgeType(current, next)')) {
-    throw new Error('expected FloatingPanel renderer edge-type updates to use shared edge-type SSOT writer helper')
+  if (toolbarText.includes('withGlobalEdgeType')) {
+    throw new Error('expected the edge type section to be the only FloatingPanel writer of the global edge type')
   }
-  if (!toolbarText.includes('WORKSPACE_SYNC_TASK_RENDERER_EDGE_TYPE_VIEW_STATE')) {
+  if (!edgeSettingsText.includes('WORKSPACE_SYNC_TASK_RENDERER_EDGE_TYPE_VIEW_STATE')) {
     throw new Error('expected FloatingPanel renderer edge-type updates to use shared coalesced scheduler task key')
   }
   if (!edgeSettingsText.includes('withGlobalEdgeType(current, next)')) {
-    throw new Error('expected edge type settings fallback updates to use shared edge-type SSOT writer helper')
+    throw new Error('expected edge type settings updates to use shared edge-type SSOT writer helper')
   }
   if (!edgeSettingsText.includes('withGlobalEdgeThicknessPx(current, nextRaw)')) {
     throw new Error('expected edge thickness settings to use shared global edge thickness writer helper')
@@ -84,7 +84,7 @@ export function testEdgeTypeSsotSharedAcross2dRenderersAndToolbarWriters() {
     throw new Error('expected edge settings panel to expose edge color selector')
   }
   if (!edgeSettingsText.includes('WORKSPACE_SYNC_SCOPE_RENDERER_EDGE_TYPE_RUNTIME_PERSISTENCE')) {
-    throw new Error('expected edge type settings fallback updates to reuse shared runtime/persistence scope key')
+    throw new Error('expected edge type settings updates to reuse shared runtime/persistence scope key')
   }
   if (!flowText.includes('edgeType: readGlobalEdgeType(s)')) {
     throw new Error('expected Flow renderer presentation edge type to derive from shared global edge-type SSOT')

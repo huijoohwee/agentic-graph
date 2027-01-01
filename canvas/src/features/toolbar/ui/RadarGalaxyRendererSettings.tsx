@@ -3,14 +3,10 @@ import { CollapsibleSection } from 'agentic-design-system/react/panels'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import type { GraphSchema } from '@/lib/graph/schema'
 import {
-  ResponsiveControlRow,
   ResponsiveNumberRow as NumberRow,
   ResponsiveSelectRow,
+  ResponsiveToggleRow,
 } from '@/lib/ui/responsiveControlRows'
-import {
-  UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME,
-  UI_RESPONSIVE_SELECTION_CONTROL_CLASSNAME,
-} from '@/lib/ui/responsiveElementClasses'
 
 type RadarForceKey =
   | 'radarSpokeDistancePx'
@@ -93,14 +89,11 @@ export function RadarGalaxyRendererSettings(props: { collapsed?: boolean; onTogg
         <section className="agentic-panel-section-description">
           Controls hub-spoke force distances, curved flow arrows, and repulsion for JSON-imported radar maps.
         </section>
-        <ResponsiveControlRow label="Orbit animate" valueClassName={UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME}>
-          <input
-            type="checkbox"
-            className={UI_RESPONSIVE_SELECTION_CONTROL_CLASSNAME}
-            checked={readForceBool(schema, 'radialOrbitEnabled', false)}
-            onChange={e => setForceAny('radialOrbitEnabled', e.target.checked)}
-          />
-        </ResponsiveControlRow>
+        <ResponsiveToggleRow
+          label="Orbit animate"
+          value={readForceBool(schema, 'radialOrbitEnabled', false)}
+          onChange={next => setForceAny('radialOrbitEnabled', next)}
+        />
         <ResponsiveSelectRow
           label="Orbit mode"
           value={readForceMode(schema, 'radialOrbitMode', 'flat')}
