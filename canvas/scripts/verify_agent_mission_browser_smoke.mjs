@@ -304,8 +304,7 @@ async function verifyApexActivation(width) {
   await page.screenshot({ path: resolve(output, `apex-${width}-catalog-overlay.png`) })
   await waitForAuthoredWorkspaceSource()
   // The storyboard canvas caches its first layout whenever that finishes. Let it land before taking the picture.
-  await waitForAsync(async () => Object.keys((await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState().layoutPositionCacheByMode)
-    .some(key => key.includes(':storyboard:')))
+  await waitForAsync(async () => Object.keys((await import('/src/hooks/useGraphStore.ts')).useGraphStore.getState().layoutPositionCacheByMode).some(key => key.includes(':storyboard:')))
   const before = await authoredSnapshot()
   await page.evaluate(async () => {
     window.__AG_ACTIVATION_CHANGES__ = []
