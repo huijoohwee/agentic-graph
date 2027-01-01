@@ -32,7 +32,7 @@ export function testFloatingPanelDefaultGeometryMatchesCanvasCommandPanel() {
   }
   if (
     !geometryText.includes('FLOATING_PANEL_DEFAULT_WIDTH_RATIO = 0.3') ||
-    !geometryText.includes('FLOATING_PANEL_DEFAULT_WIDTH_PX = sharedUiPin.metrics.ktvPanelWidth') ||
+    !geometryText.includes('FLOATING_PANEL_DEFAULT_WIDTH_PX = sharedUiPin.metrics.panelWidth') ||
     !geometryText.includes("FLOATING_PANEL_DEFAULT_MIN_WIDTH_CSS = '21.6rem'") ||
     !geometryText.includes('FLOATING_PANEL_DEFAULT_WIDTH_FALLBACK_PX = FLOATING_PANEL_DEFAULT_WIDTH_PX')
   ) {
