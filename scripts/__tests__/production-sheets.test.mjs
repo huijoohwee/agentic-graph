@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { applySheetsSync, createSheetsArtifact, loadSheetsPin, officeFiles, onDemandFiles, planSheetsSync, resolveSheetsSource, verifySheetsRoute, SHEETS_CSP, sheetsHeaders, sheetsRedirects } from '../production-sheets.mjs'
+import { applySheetsSync, createSheetsArtifact, editorFiles, loadSheetsPin, officeFiles, onDemandFiles, planSheetsSync, resolveSheetsSource, verifySheetsRoute, SHEETS_CSP, sheetsHeaders, sheetsRedirects } from '../production-sheets.mjs'
 import { buildAgenticGraphRedirects } from '../production-pages-routing.mjs'
 import { buildAgentReadyHeaders } from '../pages-mirror-headers.mjs'
 import { productionMirrorArtifactEntries } from '../production-mirror-artifact-entries.mjs'
@@ -92,6 +92,17 @@ test('native panel modules upgrade and roll back to the single-module panel inve
   assert.equal((await plan(old)).hasDrift, false)
   for (const name of modules) await assert.rejects(fs.stat(path.join(upgrade.targetRoot, name)), { code: 'ENOENT' })
 })
+// The editor release adds the digest file the browser reads in place of the manifest.
+const editor = async (t, options = {}) => {
+  const f = await fixture(t, editorFiles, { claim, ...options })
+  const { artifactDigest } = JSON.parse(f.bodies.get('artifact-manifest.json'))
+  const identity = Buffer.from(options.identity ?? JSON.stringify({ artifactDigest }) + '\n')
+  await fs.writeFile(path.join(f.sourceRoot, 'sheets/dist/artifact-digest.json'), identity)
+  const git = args => execFileSync('git', args, { cwd: f.sourceRoot, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim()
+  git(['add', '.']); git(['-c', 'user.name=Sheets Test', '-c', 'user.email=sheets@example.invalid', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'digest'])
+  f.bodies.set('artifact-digest.json', identity)
+  return { ...f, pin: { ...f.pin, revision: git(['rev-parse', 'HEAD']) } }
+}
 const installBytes = files => files.filter(({ path }) => !files.some(row => row.path === `${path}.gz`) && !onDemandFiles.includes(path.replace('.gz', '')))
   .reduce((sum, row) => sum + row.bytes, 0)
 const claim = files => ({ installAssetBytes: installBytes(files) })
@@ -127,10 +138,26 @@ test('the pinned Sheets release matches the accepted files and limits', async t 
   catch { return t.skip('the pinned agentic-sheets commit is not available here') }
   const { files, route } = await createSheetsArtifact({ graphRoot: root, sourceRoot })
   assert.equal(route.sourceRevision, pin.revision)
-  assert.deepEqual([...files.keys()].sort(), [...officeFiles, 'artifact-manifest.json', 'sheets-route.json'].sort())
+  assert.deepEqual([...files.keys()].sort(), [...editorFiles, 'artifact-digest.json', 'artifact-manifest.json', 'sheets-route.json'].sort())
   const onDemand = JSON.parse(/const ON_DEMAND = (.*);/.exec(files.get('sw.js'))[1])
   assert.deepEqual(Object.keys(onDemand).sort(), [...onDemandFiles].sort())
-  for (const name of files.keys()) if (/^LICENSE/.test(name)) assert.ok(sheetsHeaders.includes(`/agentic-sheets/${name}`), `${name} needs a text type`)
+  for (const name of files.keys()) if (/^LICENSE/.test(name) && !name.endsWith('.gz')) assert.ok(sheetsHeaders.includes(`/agentic-sheets/${name}`), `${name} needs a text type`)
+})
+test('the editor release publishes its digest and rolls back to the office workbook', async t => {
+  const old = await fixture(t, officeFiles, { claim }), current = await editor(t)
+  const plan = source => planSheetsSync({ ...source, graphRoot: source.sourceRoot, mirrorRoot: old.mirrorRoot })
+  await applySheetsSync(await plan(old))
+  const upgrade = await plan(current)
+  await applySheetsSync(upgrade)
+  assert.equal((await plan(current)).hasDrift, false)
+  assert.ok(upgrade.artifact.route.files.some(row => row.path === 'artifact-digest.json'))
+  await applySheetsSync(await plan(old))
+  assert.equal((await plan(old)).hasDrift, false)
+  await assert.rejects(fs.stat(path.join(upgrade.targetRoot, 'artifact-digest.json')), { code: 'ENOENT' })
+  await assert.rejects(plan(await editor(t, { identity: '{"artifactDigest":"other"}\n' })), /digest drift/)
+  // A large manifest no longer counts against the install limit, because browsers do not fetch it.
+  const padded = await editor(t, { claim: files => ({ ...claim(files), note: 'x'.repeat(400_000) }) })
+  await createSheetsArtifact({ ...padded, graphRoot: padded.sourceRoot })
 })
 test('route verifier checks every byte, MIME, CSP, worker scope and negative paths', async t => {
   const f = await fixture(t), plan = await planSheetsSync({ ...f, graphRoot: f.sourceRoot }); await applySheetsSync(plan)
