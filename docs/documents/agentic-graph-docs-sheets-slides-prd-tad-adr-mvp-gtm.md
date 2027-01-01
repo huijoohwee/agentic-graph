@@ -427,6 +427,7 @@ AC5 -> ledger parser/lock/append -> tamper and write-failure tests
 
 ## References
 
+- [Agentic Office product plan](prd-tad-adr-mvp-gtm-agentic-office.md): owns the product name, joint demo and offer; this plan owns the file engines and publishing
 - `mcp/README.md`
 - `docs/documents/agentic-graph-api-document.md`
 - `docs/documents/agentic-graph-docs-sheets-slides-runtime-readiness.md`
