@@ -15,11 +15,11 @@
     "rowHeightTouch": 54,
     "bodyFontSize": 14,
     "bodyLineHeight": 20,
-    "ktvPanelWidth": 420,
+    "panelWidth": 420,
     "controlHeight": 28,
     "controlHeightTouch": 48,
     "dashboardCardGap": 12,
-    "floatingPanelRadius": 8,
+    "panelRadius": 8,
     "toolbarOverlayLayer": 6000
   }
 }

@@ -60,8 +60,8 @@ function CloudflareMediaAssetServiceRow({
         align="start"
         keyNode={(
           <span className="flex min-w-0 flex-col">
-            <span className={cn('truncate', UI_THEME_TOKENS.text.primary)}>{service.label}</span>
-            <span className={cn('truncate font-mono font-normal', UI_THEME_TOKENS.text.tertiary)}>{service.bindingName}</span>
+            <span className={cn('[overflow-wrap:anywhere]', UI_THEME_TOKENS.text.primary)}>{service.label}</span>
+            <span className={cn('[overflow-wrap:anywhere] font-mono font-normal', UI_THEME_TOKENS.text.tertiary)}>{service.bindingName}</span>
           </span>
         )}
         typeNode={<CloudflareMediaAssetServiceType service={service} />}
