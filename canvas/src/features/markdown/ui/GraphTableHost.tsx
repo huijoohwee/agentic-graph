@@ -1,5 +1,6 @@
 import { createBaseTableHost } from '@agentic-base/views-react/table'
 import '@agentic-base/views-react/browser-components.css'
+import { ColumnResizeHandle } from 'agentic-design-system/react/viewer'
 import type { TableHostAdapter } from '@agentic-base/views-react/table'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { MARKDOWN_DATA_VIEW_COPY } from '@/lib/config-copy/markdownDataViewCopy'
@@ -25,7 +26,6 @@ import { renderMarkdownSigilInlineText } from '@/lib/ui/MarkdownSigilText'
 import { buildInlineMediaCommandContextFromRecord } from '@/lib/command-menu/inlineMediaCommandContext'
 import { buildSourceLineNestedTableCellMap, renderMarkdownDataViewTableRichCell } from '@/features/markdown/ui/MarkdownDataViewImageCell'
 import { MarkdownDataViewInlineTextCellEditor } from '@/features/markdown/ui/MarkdownDataViewInlineTextCellEditor'
-import { MarkdownDataViewColumnResizeHandle } from '@/features/markdown/ui/MarkdownDataViewColumnResizeHandle'
 import { MarkdownDataViewCellSelectPopover } from '@/features/markdown/ui/MarkdownDataViewCellSelectPopover'
 import { MARKDOWN_DATA_VIEW_DEFAULT_COLUMN_WIDTH_PX as defaultColumnWidthPx, readMarkdownDataViewDefaultColumnWidth as readDefaultColumnWidth } from '@/features/markdown/ui/markdownDataViewColumnSizing'
 import {
@@ -38,6 +38,11 @@ import {
   coerceDataViewRowHeightPreset as coerceRowHeightPreset,
   readDataViewFieldLineClassName as readFieldLineClassName,
 } from '@/lib/ui/dataViewDensity'
+
+type TableColumnEdge = {
+  columnId: string; width: number
+  onPreview: (columnId: string, width: number) => void; onCommit?: (columnId: string, width: number) => void
+}
 
 const baseTableHost = createBaseTableHost()
 const baseTableComponents = baseTableHost.components
@@ -68,7 +73,8 @@ export const graphTableHost: TableHostAdapter = {
     HierarchyCell: baseTableComponents.HierarchyCell,
     NestedRowsBulkToggle: baseTableComponents.NestedRowsBulkToggle,
     InlineTextCellEditor: MarkdownDataViewInlineTextCellEditor,
-    ColumnResizeHandle: MarkdownDataViewColumnResizeHandle,
+    ColumnResizeHandle: ({ columnId, width, onPreview, onCommit }: TableColumnEdge) => <ColumnResizeHandle label="Resize column"
+      width={width} min={72} max={720} onPreview={next => onPreview(columnId, next)} onCommit={next => onCommit?.(columnId, next)} />,
     CellSelectPopover: MarkdownDataViewCellSelectPopover,
   },
   stores: {

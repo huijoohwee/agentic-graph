@@ -1,5 +1,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
+import { bindDialog, DIALOG } from 'agentic-design-system/dialog-shell'
+import 'agentic-design-system/dialog-shell.css'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { runCanvasAuthoringTurn } from './canvasAuthoringTurn'
 import { ImageSketchPreview, sketchButton as button } from './ImageSketchPreview'
@@ -13,18 +15,17 @@ export function openImageSketch(input: Input = {}) {
   const dialog = document.createElement('dialog')
   active = dialog
   dialog.setAttribute('aria-label', 'Image to Sketch')
-  dialog.className = 'm-auto w-[min(96vw,72rem)] max-h-[94dvh] overflow-auto rounded-xl border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-4 text-[var(--kg-text-primary)] backdrop:bg-black/60'
   document.body.append(dialog)
   const root = createRoot(dialog)
   const controller = new AbortController()
-  dialog.onclose = () => {
+  const shared = bindDialog(dialog, { size: 'wide', onClose() {
     controller.abort()
     root.unmount()
     dialog.remove()
     active = null
-  }
+  } })
   root.render(<Review {...input} dialog={dialog} controller={controller} />)
-  dialog.showModal()
+  shared.open()
 }
 
 // The full image and its cut-out are separate traces, so each keeps its own edits.
@@ -170,8 +171,8 @@ function Review({ source, onCreate, dialog, controller }: Input & { dialog: HTML
   const empty = draft && review.excluded.size === draft.trace.regions.length
   const primary = ' bg-[var(--kg-accent-strong-bg)] text-[color:var(--kg-accent-contrast)]'
   return <section className="grid min-w-0 gap-3 text-sm" aria-label="Image to Sketch review" data-selection-target="image-to-sketch">
-    <header className="flex items-center justify-between"><h2 className="text-lg font-semibold">Image to Sketch</h2>
-      <button className={button} disabled={applying.current} onClick={() => dialog.close()}>Cancel</button></header>
+    <header className={DIALOG.header}><h2 className={DIALOG.title}>Image to Sketch</h2>
+      <button className={button} disabled={applying.current} data-agentic-dialog-close>Cancel</button></header>
     <label className={'flex cursor-pointer flex-wrap items-center gap-2 rounded-lg border border-dashed p-3 focus-within:border-[var(--kg-accent)] ' +
       (dropping ? 'border-[var(--kg-accent)] bg-[var(--kg-accent-soft-bg)]' : 'border-[var(--kg-border)]')}>
       <span className={button + ' inline-flex items-center' + (draft || busy ? '' : primary)}>{draft ? 'Replace image' : 'Choose image'}</span>
