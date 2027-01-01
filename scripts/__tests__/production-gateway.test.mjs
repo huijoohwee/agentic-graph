@@ -28,7 +28,7 @@ const redirectRules = [
   '/content/agentic-gateway/* /agentic-gateway/:splat 301',
 ]
 
-async function fixture(t) {
+async function fixture(t, mismatch = false) {
   const pin = await loadGatewayPin()
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'graph-gateway-release-'))
   t.after(() => fs.rm(root, { recursive: true, force: true }))
@@ -38,7 +38,15 @@ async function fixture(t) {
   await fs.mkdir(artifactRoot)
   await fs.mkdir(path.join(mirrorRoot, 'content'), { recursive: true })
   const security = JSON.stringify({ schema: 'agentic-gateway/pages-security/v1', contentSecurityPolicy: AGENTIC_GATEWAY_CSP }) + '\n'
+  const entries = ['agent', 'skill'].map(kind => ({ id: kind, kind, owner: 'agentic-skills',
+    revision: 'a'.repeat(40), digest: 'b'.repeat(64) }))
+  const index = text(JSON.stringify({ schema: 'gateway/reference-index/v1', entries }))
+  const browse = text(JSON.stringify({ schema: 'gateway/reference-browse/v1', indexDigest: mismatch ? '0'.repeat(64) : sha256(index),
+    dependencies: [{ agent: 'agent', skill: 'skill' }] }))
+  const rootPin = text(JSON.stringify({ indexDigest: sha256(index), browseDigest: sha256(browse) }))
+  pin.referencePinSha256 = sha256(rootPin)
   const content = new Map([
+    ['references/index.json', index], ['references/browse.json', browse], ['references/pin.json', rootPin],
     ['gateway-security.json', text(security)],
     ['index.html', text('<!doctype html><html><head><title>Gateway</title></head><body>reference app</body></html>\n')],
     ['manifest.webmanifest', text('{"name":"Gateway","start_url":"/agentic-gateway/"}\n')],
@@ -89,10 +97,10 @@ test('admission verifies the exact inventory, refuses unowned bytes, and preserv
   await fs.writeFile(path.join(f.mirrorRoot, 'content', 'sibling', 'preserve.txt'), 'owned elsewhere')
   await fs.mkdir(f.targetRoot)
   await fs.writeFile(path.join(f.targetRoot, 'unowned.txt'), 'replace only when ownership is proven')
-  await assert.rejects(admitGatewayArtifact({ artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot }), /release\.json/)
+  await assert.rejects(admitGatewayArtifact({ pin: f.pin, artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot }), /release\.json/)
   await fs.rm(f.targetRoot, { recursive: true })
 
-  const result = await admitGatewayArtifact({ artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot })
+  const result = await admitGatewayArtifact({ pin: f.pin, artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot })
   assert.equal(result.schema, 'agentic-graph/gateway-admission/v1')
   assert.equal(result.sourceRevision, f.pin.revision)
   assert.equal(result.fileCount, f.content.size - 1)
@@ -109,7 +117,7 @@ test('admission enrolls owner copies, replaces stale records, and accepts copies
   const sibling = { owner: 'agentic-geo', source: 'src/core.mjs', pin: 'b'.repeat(40) }
   await fs.mkdir(path.dirname(manifestPath))
   await fs.writeFile(manifestPath, JSON.stringify({ 'content/sibling/core.mjs': sibling, 'content/agentic-gateway/removed.mjs': sibling }))
-  const admit = () => admitGatewayArtifact({ artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot, ownerPolicy })
+  const admit = () => admitGatewayArtifact({ pin: f.pin, artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot, ownerPolicy })
   const expected = {
     'content/agentic-gateway/assets/app.js': { owner: 'agentic-gateway', source: 'app.js', pin },
     'content/sibling/core.mjs': sibling,
@@ -136,13 +144,13 @@ test('artifact drift and route policy drift refuse admission before replacing co
   await fs.mkdir(f.targetRoot)
   await fs.writeFile(path.join(f.targetRoot, 'unowned.txt'), 'retain')
   await fs.writeFile(path.join(f.artifactRoot, 'assets/app.js'), 'tampered')
-  await assert.rejects(admitGatewayArtifact({ artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot }), /byte count drifted|digest drifted/)
+  await assert.rejects(admitGatewayArtifact({ pin: f.pin, artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot }), /byte count drifted|digest drifted/)
   assert.equal(await fs.readFile(path.join(f.targetRoot, 'unowned.txt'), 'utf8'), 'retain')
 
   await fs.writeFile(path.join(f.artifactRoot, 'assets/app.js'), f.content.get('assets/app.js'))
   const redirects = await fs.readFile(path.join(f.mirrorRoot, '_redirects'), 'utf8')
   await fs.writeFile(path.join(f.mirrorRoot, '_redirects'), redirects.replace('/agentic-gateway/ 301', '/agentic-gateway/ 302'))
-  await assert.rejects(admitGatewayArtifact({ artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot }), /Gateway redirect rule mismatch/)
+  await assert.rejects(admitGatewayArtifact({ pin: f.pin, artifactRoot: f.artifactRoot, mirrorRoot: f.mirrorRoot }), /Gateway redirect rule mismatch/)
 })
 
 function fakeGatewayFetch(content, { wrongCsp = false, nosniff = 'nosniff, nosniff', indexTarget = '/content/agentic-gateway/' } = {}) {
@@ -174,7 +182,7 @@ function fakeGatewayFetch(content, { wrongCsp = false, nosniff = 'nosniff, nosni
 test('live proof binds all pinned files, route headers, and missing-route behavior', async t => {
   const f = await fixture(t)
   const proof = await verifyGatewayRoute({
-    artifactRoot: f.artifactRoot,
+    pin: f.pin, artifactRoot: f.artifactRoot,
     origins: ['https://candidate.example', 'https://pages.example', 'https://airvio.co'],
     publicOrigin: 'https://airvio.co',
     fetchImpl: fakeGatewayFetch(f.content),
@@ -198,7 +206,7 @@ test('live proof binds all pinned files, route headers, and missing-route behavi
   assert.equal(binding.gatewaySourceRevision, f.pin.revision)
   assert.equal(boundEvidence.gatewayRouteProof.sourceRevision, f.pin.revision)
   await assert.rejects(verifyGatewayRoute({
-    artifactRoot: f.artifactRoot,
+    pin: f.pin, artifactRoot: f.artifactRoot,
     origins: ['https://candidate.example'],
     fetchImpl: fakeGatewayFetch(f.content, { wrongCsp: true }),
   }), /CSP mismatch/)
@@ -207,7 +215,7 @@ test('live proof binds all pinned files, route headers, and missing-route behavi
     [{ indexTarget: '/agentic-gateway/index.html' }, /did not settle/], [{ indexTarget: 'https://elsewhere.example/' }, /redirect left/],
   ]) {
     await assert.rejects(verifyGatewayRoute({
-      artifactRoot: f.artifactRoot, origins: ['https://candidate.example'], fetchImpl: fakeGatewayFetch(f.content, options),
+      pin: f.pin, artifactRoot: f.artifactRoot, origins: ['https://candidate.example'], fetchImpl: fakeGatewayFetch(f.content, options),
     }), expected)
   }
 })
@@ -229,4 +237,10 @@ test('protected Graph release builds the pin, admits before artifact sealing, an
   assert.ok(at('deploy', 'Verify exact Agentic Gateway artifact on candidate, stable, and public routes') < at('deploy', 'Record live verification receipt'))
   assert.ok(at('deploy', 'Bind Gateway route proof into lifecycle evidence') < at('deploy', 'Record live verification receipt'))
   assert.match(artifactEntries, /'content\/agentic-gateway'/u)
+})
+
+test('a self-consistent release inventory cannot replace a pinned snapshot or mix revisions', async t => {
+  const f = await fixture(t)
+  await assert.rejects(admitGatewayArtifact({ ...f, pin: { ...f.pin, referencePinSha256: '0'.repeat(64) } }), /reference pin drifted/)
+  await assert.rejects(admitGatewayArtifact(await fixture(t, true)), /Mixed Gateway reference revisions/)
 })

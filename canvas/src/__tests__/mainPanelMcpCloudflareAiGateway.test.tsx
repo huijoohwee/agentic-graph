@@ -92,6 +92,10 @@ export function testCloudflareAiGatewayMcpReadinessManifestListsCurrentToolsAndB
       }
     }
   }
+  const { providerDiscovery, publicDataAllowsAccountOperations } = JSON.parse(manifestText).cloudflareAiGatewayMcp.boundaries
+  if (providerDiscovery.id !== 'cloud/cloudflare-mcp' || providerDiscovery.authority !== false ||
+      publicDataAllowsAccountOperations !== false || providerDiscovery.methods.includes('execute') ||
+      (!providerDiscovery.available && providerDiscovery.methods.length)) throw Error('Invalid Gateway discovery boundary')
   const server = parsed.cloudflareAiGatewayMcp?.mcpServer
   const boundaries = parsed.cloudflareAiGatewayMcp?.boundaries
 
