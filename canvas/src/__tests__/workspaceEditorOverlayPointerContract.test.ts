@@ -13,6 +13,7 @@ import {
   resolveWorkspaceEditorPaneDefaultWidthPx,
   resolveWorkspaceEditorPaneMinWidthPx,
   resolveWorkspaceExplorerDefaultWidthPx,
+  resolveWorkspaceExplorerOpenWidthPx,
   resolveWorkspacePaneMaxWidthPx,
 } from '@/features/workspace-table/workspaceViewCanvasDefaults'
 import { STORYBOARD_WIDGET_OVERLAY_SURFACE_ROOT_ATTR } from '@/lib/canvas/storyboard-widget-overlay-proxy'
@@ -365,6 +366,11 @@ export function testWorkspaceEditorOverlayDefaultSplitInitializesAtHalfViewport(
       })
     }
 
+    for (const [viewportWidth, widthPx, expected] of [[703, 113, 240], [1510, 113, 242], [1510, 320, 320], [3000, 0, 480]] as const) {
+      ;(window as unknown as { innerWidth: number }).innerWidth = viewportWidth
+      const opened = resolveWorkspaceExplorerOpenWidthPx({ widthPx, minPx: 200, maxPx: 520 })
+      if (opened !== expected) throw new Error(`expected an Explorer saved at ${widthPx}px to open at ${expected}px in a ${viewportWidth}px window, got ${opened}`)
+    }
     for (const viewportWidth of [1510, 1066]) {
       ;(window as unknown as { innerWidth: number }).innerWidth = viewportWidth
       const minWidth = resolveWorkspaceEditorPaneMinWidthPx()

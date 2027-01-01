@@ -28,7 +28,7 @@ const mountDeck = async (start: string, run: (view: { container: HTMLElement; te
   const Host = () => {
     const [text, setText] = React.useState(start)
     current = text
-    return <MarkdownPreview markdownText={text} activeDocumentPath="/docs/deck.md" highlightedLineRange={null} markdownWordWrap markdownPresentationMode markdownTextHighlight={false} uiPanelTextFontClass="" uiPanelMonospaceTextClass=""
+    return <MarkdownPreview markdownText={text} activeDocumentPath="/docs/deck.md" highlightedLineRange={null} markdownWordWrap markdownTextHighlight={false} uiPanelTextFontClass="" uiPanelMonospaceTextClass=""
       previewOverlayScope="container" previewOverlayPortalTarget={null} previewScrollable markdownTokenStoreSync={false} viewMode="presentation" showSlideBar
       onReplaceLineRange={editable ? range => setText(now => replaceMarkdownLineRange({ markdownText: now, ...range })) : undefined} />
   }

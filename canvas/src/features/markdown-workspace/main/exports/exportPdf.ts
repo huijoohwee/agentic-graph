@@ -267,7 +267,6 @@ async function buildViewerFidelityTarget(markdownText: string): Promise<HTMLElem
         activeDocumentPath: '__pdf_export__',
         highlightedLineRange: null,
         markdownWordWrap: true,
-        markdownPresentationMode: false,
         markdownTextHighlight: false,
         uiPanelTextFontClass: '',
         uiPanelMonospaceTextClass: '',

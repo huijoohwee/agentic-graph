@@ -21,7 +21,7 @@ export async function testMarkdownViewerInvocationCatalogParity() {
     const [text, setText] = React.useState(source)
     return <>
       <section data-test-surface="viewer"><MarkdownPreview markdownText={text} activeDocumentPath="/invocation-parity.md"
-        highlightedLineRange={null} markdownWordWrap markdownPresentationMode={false} markdownTextHighlight={false}
+        highlightedLineRange={null} markdownWordWrap markdownTextHighlight={false}
         uiPanelTextFontClass="font-sans text-xs" uiPanelMonospaceTextClass="font-mono text-xs"
         previewOverlayScope="container" previewOverlayPortalTarget={null} previewScrollable
         onReplaceLineRange={({ startLine, endLine, replacementLines }) => {

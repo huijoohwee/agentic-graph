@@ -88,8 +88,15 @@ export function resolveWorkspaceCanvasPreviewDefaultWidthPx(args: { minPx: numbe
   return clampPx(viewport * ratio, args.minPx, args.maxPx)
 }
 
+/** Narrower than this, file names shrink to a letter or two. */
+export const WORKSPACE_EXPLORER_READABLE_WIDTH_PX = 240
+
 export function resolveWorkspaceExplorerDefaultWidthPx(args: { minPx: number; maxPx: number }): number {
-  const viewport = resolveViewportWidthPx()
   const ratio = WORKSPACE_EDITOR_CANVAS_DEFAULT_SPLIT.explorerPercent / 100
-  return clampPx(viewport * ratio, args.minPx, args.maxPx)
+  return clampPx(Math.max(resolveViewportWidthPx() * ratio, WORKSPACE_EXPLORER_READABLE_WIDTH_PX), args.minPx, args.maxPx)
+}
+
+/** Keep the width someone chose, unless it is too narrow to read. */
+export function resolveWorkspaceExplorerOpenWidthPx(args: { widthPx: number; minPx: number; maxPx: number }): number {
+  return args.widthPx >= WORKSPACE_EXPLORER_READABLE_WIDTH_PX ? clampPx(args.widthPx, args.minPx, args.maxPx) : resolveWorkspaceExplorerDefaultWidthPx(args)
 }

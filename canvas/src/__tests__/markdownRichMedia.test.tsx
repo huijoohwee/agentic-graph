@@ -41,7 +41,6 @@ export async function testMarkdownPreviewRendersSvgAndIframeHtmlBlocks() {
         activeDocumentPath: '/test.md',
         highlightedLineRange: null,
         markdownWordWrap: true,
-        markdownPresentationMode: false,
         markdownTextHighlight: false,
         uiPanelTextFontClass: 'font-sans',
         uiPanelMonospaceTextClass: 'font-mono',

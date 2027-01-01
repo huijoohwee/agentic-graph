@@ -1,7 +1,7 @@
 import { interpolateVariables, splitFrontmatter, splitLines } from '../markdown/markdownLines.js'
 import { describeSlideChart, type SlideChart } from './slideChart.js'
 import { paragraphText, parseSlideContent, type SlideColumn, type SlideImage, type SlideParagraph, type SlideTable, type SlideVideo, type SlideVisual } from './slideBlocks.js'
-import { readRevisionStamp, readSlideSettings, type SlideSettings, type SlideStepEffect } from './slideSettings.js'
+import { SLIDE_STAGE, readRevisionStamp, readSlideSettings, type SlideSettings, type SlideStepEffect } from './slideSettings.js'
 import { splitSlideSource, type SlideComment } from './slideSource.js'
 import { estimateTextHeight } from './slideText.js'
 
@@ -61,7 +61,6 @@ export type SlideDeckSpec = {
 export type BuildSlideDeckSpecOptions = { variables?: Record<string, string | number>; stageWidth?: number; stageHeight?: number }
 
 export const DECK_LIMITS = Object.freeze({ characters: 256_000, slides: 100, linesPerSlide: 200, lineCharacters: 4_096, titleCharacters: 240 })
-const STAGE = { width: 960, height: 540 }
 type Box = { x: number; y: number; width: number; height: number }
 
 const assertBounds = (markdown: string): void => {
@@ -82,8 +81,8 @@ const visualText = (visual: SlideVisual): string => {
 /** Build a bounded, deterministic layout model from Markdown. One stage pixel is one point on the exported slide. */
 export const buildSlideDeckSpec = (markdown: string, options: BuildSlideDeckSpecOptions = {}): SlideDeckSpec => {
   const size = (value: number | undefined, fallback: number): number => Number.isFinite(value) && (value as number) > 0 ? Math.round(value as number) : fallback
-  const stageWidth = size(options.stageWidth, STAGE.width), stageHeight = size(options.stageHeight, STAGE.height)
-  const sx = stageWidth / STAGE.width, sy = stageHeight / STAGE.height, scale = Math.min(sx, sy)
+  const stageWidth = size(options.stageWidth, SLIDE_STAGE.width), stageHeight = size(options.stageHeight, SLIDE_STAGE.height)
+  const sx = stageWidth / SLIDE_STAGE.width, sy = stageHeight / SLIDE_STAGE.height, scale = Math.min(sx, sy)
   const source = interpolateVariables(String(markdown ?? ''), options.variables)
   assertBounds(source)
   const deck = splitSlideSource(source)

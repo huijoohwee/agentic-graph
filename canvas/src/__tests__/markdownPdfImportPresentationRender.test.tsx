@@ -75,7 +75,7 @@ export async function testMarkdownPresentationRendersPdfAssetImagesFromOptionalF
         activeDocumentPath: 'pdf/doc.md',
         highlightedLineRange: null,
         markdownWordWrap: true,
-        markdownPresentationMode: true,
+        viewMode: 'presentation',
         markdownTextHighlight: false,
         uiPanelTextFontClass: 'font-sans text-xs',
         uiPanelMonospaceTextClass: 'font-mono text-xs',

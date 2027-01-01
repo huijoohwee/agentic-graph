@@ -2,7 +2,9 @@ import React from 'react'
 import { LayoutPanelTop } from 'lucide-react'
 import { UI_COPY } from '@/lib/config'
 import MarkdownTokenRenderer from '@/features/markdown/ui/MarkdownTokenRenderer'
+import { buildSlideDeckSpec } from 'grph-shared/presentation/slideDeck'
 import { findSlideHeading } from 'grph-shared/presentation/slideSource'
+import { FittedSlide } from './FittedSlide'
 import type { TokenWithLines } from './markdownPreviewLex'
 import { getSlideColumnTokens, getSlideTokens, type Slide } from './markdownPreviewSlides'
 import type { HighlightedLineRange, MarkdownGeoDatasetIntegration } from './MarkdownRendererTypes'
@@ -103,6 +105,13 @@ type BuildSlideBodyArgs = {
   headerFooterPositionMode?: 'viewport-fixed' | 'slide-absolute' | 'slide-flow'
 }
 
+/** The same choice as the exported file: a slide that says so, or a first slide with only a title and a line or two. */
+const isCoverSlide = (slide: Slide, headMeta: Record<string, unknown>, index: number): boolean => {
+  const own = String((slide.meta as Record<string, unknown>)?.layout || '').trim().toLowerCase(), layout = own || (index === 0 ? String(headMeta.layout || '').trim().toLowerCase() : '')
+  if (layout) return layout === 'cover' || layout === 'intro'
+  return index === 0 && slide.text.trim() !== '' && buildSlideDeckSpec(slide.text).slides[0]?.layout === 'title'
+}
+
 export const buildSlideBody = (args: BuildSlideBodyArgs): React.ReactNode => {
   const {
     hasSlides,
@@ -193,20 +202,24 @@ export const buildSlideBody = (args: BuildSlideBodyArgs): React.ReactNode => {
   const isAbsoluteChrome = headerFooterPositionMode === 'slide-absolute'
 
   if (layout === 'two-cols' && twoColumnTokens) {
-    content = (
+    // The title stands above both columns, as it does in the exported file.
+    const titled = twoColumnTokens.left[0]?.type === 'heading', left = titled ? twoColumnTokens.left.slice(1) : twoColumnTokens.left
+    const columns = (
       <section className={MARKDOWN_PRESENTATION_TWO_COLUMN_GRID_CLASS_NAME} aria-label="Slide Columns">
         <section
           className={`w-full h-full px-8 ${isFlowChrome ? 'py-6 overflow-visible' : isAbsoluteChrome ? 'pt-6 pb-6 overflow-auto' : 'pt-10 pb-14 overflow-auto'}`}
           aria-label="Slide Left Column"
+          data-slide-content=""
         >
           <MarkdownTokenRenderer
-            {...buildTokenRendererProps(twoColumnTokens.left, args, null, undefined, stickyHeadingTopPx)}
+            {...buildTokenRendererProps(left, args, null, undefined, stickyHeadingTopPx)}
             mermaidFrontmatterConfig={effectiveMermaidConfig}
           />
         </section>
         <section
           className={`w-full h-full px-8 ${isFlowChrome ? 'py-6 overflow-visible' : isAbsoluteChrome ? 'pt-6 pb-6 overflow-auto' : 'pt-10 pb-14 overflow-auto'}`}
           aria-label="Slide Right Column"
+          data-slide-content=""
         >
           <MarkdownTokenRenderer
             {...buildTokenRendererProps(twoColumnTokens.right, args, null, undefined, stickyHeadingTopPx)}
@@ -215,7 +228,16 @@ export const buildSlideBody = (args: BuildSlideBodyArgs): React.ReactNode => {
         </section>
       </section>
     )
+    content = titled ? (
+      <section className="flex h-full w-full flex-col" aria-label="Slide Body">
+        <header className="shrink-0 px-8 pt-6" aria-label="Slide Title">
+          <MarkdownTokenRenderer {...buildTokenRendererProps(twoColumnTokens.left.slice(0, 1), args, null, undefined, stickyHeadingTopPx)} mermaidFrontmatterConfig={effectiveMermaidConfig} />
+        </header>
+        <section className="min-h-0 flex-1" aria-label="Slide Column Area">{columns}</section>
+      </section>
+    ) : columns
   } else if (slideTokens) {
+    const cover = isCoverSlide(currentSlide, headMetaRecord, safeActiveSlideId)
     const slideOuterClass =
       layout === 'center'
         ? `w-full ${isFlowChrome ? 'min-h-0' : 'h-full'} flex flex-col items-center justify-center relative`
@@ -223,11 +245,11 @@ export const buildSlideBody = (args: BuildSlideBodyArgs): React.ReactNode => {
     const slideContentClass =
       layout === 'center'
         ? `flex-1 min-h-0 w-full max-w-full ${isFlowChrome ? 'overflow-visible px-16 py-8' : isAbsoluteChrome ? 'overflow-y-auto px-16 py-8' : 'overflow-y-auto px-16 py-12 pb-16'} mx-auto flex flex-col items-center justify-center`
-        : `flex-1 min-h-0 w-full ${isFlowChrome ? 'overflow-visible px-16 py-8' : isAbsoluteChrome ? 'overflow-y-auto px-16 py-8' : 'overflow-y-auto px-16 py-12 pb-16'}`
+        : `flex-1 min-h-0 w-full ${isFlowChrome ? 'overflow-visible px-16 py-8' : isAbsoluteChrome ? 'overflow-y-auto px-16 py-8' : 'overflow-y-auto px-16 py-12 pb-16'}${cover ? ' flex flex-col justify-center' : ''}`
 
     content = (
       <section className={slideOuterClass} aria-label="Slide Body">
-        <main className={slideContentClass} aria-label="Slide Content">
+        <main className={slideContentClass} aria-label="Slide Content" data-slide-content="">
           <MarkdownTokenRenderer
             {...buildTokenRendererProps(
               slideTokens,
@@ -265,11 +287,13 @@ export const buildSlideBody = (args: BuildSlideBodyArgs): React.ReactNode => {
     : content
 
   return (
-    <section className={slideDocumentClass} style={slideDocumentStyle} aria-label="Slide Document">
-      {headerNode}
-      {slideContentNode}
-      {footerNode}
-    </section>
+    <FittedSlide>
+      <section className={slideDocumentClass} style={slideDocumentStyle} aria-label="Slide Document">
+        {headerNode}
+        {slideContentNode}
+        {footerNode}
+      </section>
+    </FittedSlide>
   )
 }
 

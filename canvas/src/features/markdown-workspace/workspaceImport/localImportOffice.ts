@@ -1,24 +1,29 @@
 const PICTURE_BYTES = 4 * 1024 * 1024
-const OFFICE_NAME = /\.(docx|pptx|potx)$/i
+const OFFICE_NAME = /\.(docx|pptx|potx|xlsx)$/i
 
 const markdownName = (name: string): string => `${name.replace(OFFICE_NAME, '') || 'document'}.md`
 
-/** Put what stayed behind where the reader sees it first: under the settings of a document, or in the notes of a deck's first slide. */
-const withDropped = (markdown: string, dropped: readonly string[], kind: 'docx' | 'pptx'): string => {
+/** Put what stayed behind where the reader sees it first: under the settings of a document or workbook, or in the notes of a deck's first slide. */
+const withDropped = (markdown: string, dropped: readonly string[], kind: 'docx' | 'pptx' | 'xlsx'): string => {
   if (dropped.length === 0) return markdown
   const header = /^---\n[\s\S]*?\n---\n\n/.exec(markdown)?.[0] ?? '', rest = markdown.slice(header.length)
-  if (kind === 'docx') return `${header}> Left in the Word file: ${dropped.join(', ')}.\n\n${rest}`
+  if (kind !== 'pptx') return `${header}> Left in the ${kind === 'docx' ? 'Word' : 'Excel'} file: ${dropped.join(', ')}.\n\n${rest}`
   const next = rest.indexOf('\n\n---\n', 4), at = next < 0 ? rest.length : next
   return `${header}${rest.slice(0, at).trimEnd()}\n\n<!-- notes: Left in the PowerPoint file: ${dropped.join(', ')}. -->${next < 0 ? '\n' : ''}${rest.slice(at)}`
 }
 
-/** Read a Word or PowerPoint file as Markdown with its comments and pictures, and say what stayed behind. */
+/** Read a Word, PowerPoint or Excel file as Markdown, and say what stayed behind. */
 export async function readOfficeFileAsMarkdown(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer())
   if (/\.docx$/i.test(file.name)) {
     const { readDocumentAsMarkdown } = await import('grph-shared/document/index')
     const { markdown, dropped } = readDocumentAsMarkdown(bytes, { embedPictures: PICTURE_BYTES })
     return withDropped(markdown, dropped, 'docx')
+  }
+  if (/\.xlsx$/i.test(file.name)) {
+    const { readWorkbookAsMarkdown } = await import('grph-shared/office/markdownOfficeArtifacts')
+    const { markdown, dropped } = readWorkbookAsMarkdown(bytes)
+    return withDropped(markdown, dropped, 'xlsx')
   }
   const { readPresentationAsMarkdown } = await import('grph-shared/presentation/index')
   const { markdown, dropped } = readPresentationAsMarkdown(bytes, { embedPictures: PICTURE_BYTES })

@@ -64,7 +64,6 @@ export function MarkdownBlockContainerCommentPreviewOverlay(props: {
             activeDocumentPath="/comment-preview.md"
             highlightedLineRange={null}
             markdownWordWrap
-            markdownPresentationMode={false}
             markdownTextHighlight={false}
             uiPanelTextFontClass="font-sans"
             uiPanelMonospaceTextClass="font-mono"

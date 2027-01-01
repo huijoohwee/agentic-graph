@@ -61,7 +61,7 @@ export async function testPresentationReturnsToAFinishedSlideAndIgnoresTypingKey
     const presentationApiRef = React.createRef<{ prev: () => void; next: () => void }>()
     root.render(React.createElement(MarkdownPreview, {
       markdownText: '# One\n\n<v-click>first step</v-click>\n\n<v-click>second step</v-click>\n\n---\n\n# Two\n\nlast', activeDocumentPath: 'docs/steps.md', highlightedLineRange: null,
-      markdownWordWrap: true, markdownPresentationMode: true, markdownTextHighlight: false, uiPanelTextFontClass: 'font-sans text-xs', uiPanelMonospaceTextClass: 'font-mono text-xs',
+      markdownWordWrap: true, viewMode: 'presentation', markdownTextHighlight: false, uiPanelTextFontClass: 'font-sans text-xs', uiPanelMonospaceTextClass: 'font-mono text-xs',
       previewOverlayScope: 'viewport', previewOverlayPortalTarget: null, previewScrollable: true, presentationApiRef,
     } as never))
     await settle()

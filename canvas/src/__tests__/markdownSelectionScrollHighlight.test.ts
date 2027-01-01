@@ -1,12 +1,9 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import MarkdownPreview from '@/features/markdown/ui/MarkdownPreview'
-import { useMarkdownAutoPosition } from '@/features/markdown-workspace/hooks/useMarkdownAutoPosition'
 import { MemoryStorage } from '@/tests/lib/memoryStorage'
 import { initWindowHarness } from '@/tests/lib/windowHarness'
 import { initJsdomHarness } from '@/tests/lib/jsdomHarness'
-import type { GraphData } from '@/lib/graph/types'
-import type { MarkdownWorkspaceLayoutMode as MarkdownLayoutMode } from '@/features/markdown-explorer/workspaceUi'
 
 const tick = async (dom: { window: Window }) => {
   await new Promise<void>(resolve => {
@@ -28,34 +25,6 @@ const waitForValue = async <T,>(readValue: () => T | null, dom: { window: Window
     })
   }
   return readValue()
-}
-
-function MarkdownAutoPositionHarness(props: {
-  selectionSource: string | null
-  selectedNodeId: string | null
-  selectedEdgeId: string | null
-  graphData: GraphData | null
-  markdownDocumentName: string | null
-  triggerJump: (line: number) => void
-  markdownText: string
-  markdownLayoutMode: MarkdownLayoutMode
-  setMarkdownLayoutMode: (mode: MarkdownLayoutMode) => void
-  setMarkdownPresentationMode: (mode: boolean) => void
-}) {
-  useMarkdownAutoPosition({
-    selectionSource: props.selectionSource,
-    selectedNodeId: props.selectedNodeId,
-    selectedEdgeId: props.selectedEdgeId,
-    graphData: props.graphData,
-    markdownDocumentName: props.markdownDocumentName,
-    triggerJump: props.triggerJump,
-    frontmatterMermaidCode: '',
-    markdownText: props.markdownText,
-    markdownLayoutMode: props.markdownLayoutMode,
-    setMarkdownLayoutMode: props.setMarkdownLayoutMode,
-    setMarkdownPresentationMode: props.setMarkdownPresentationMode,
-  })
-  return null
 }
 
 export async function testCanvasSelectionScrollsAndHighlightsMarkdown() {
@@ -91,71 +60,9 @@ export async function testCanvasSelectionScrollsAndHighlightsMarkdown() {
     }
     const markdownText = lines.join('\n')
 
-    const graphData: GraphData = {
-      type: 'Graph',
-      nodes: [
-        {
-          id: 'node-100',
-          type: 'Paragraph',
-          label: 'Target',
-          properties: {},
-          metadata: {
-            documentPath: '/docs/example.md',
-            lineStart: 101,
-            lineEnd: 101,
-          },
-        },
-      ],
-      edges: [],
-      metadata: {},
-    }
-
     const container = doc.getElementById('root')
     if (!container) throw new Error('missing root container')
 
-    const requestedLayoutModes: MarkdownLayoutMode[] = []
-    const requestedPresentationModes: boolean[] = []
-    const requestedJumpLines: number[] = []
-
-    root = createRoot(container as unknown as HTMLElement)
-    await act(async () => {
-      root?.render(
-        React.createElement(MarkdownAutoPositionHarness, {
-          selectionSource: 'canvas',
-          selectedNodeId: 'node-100',
-          selectedEdgeId: null,
-          graphData,
-          markdownDocumentName: '/docs/example.md',
-          triggerJump: (line: number) => {
-            requestedJumpLines.push(line)
-          },
-          markdownText,
-          markdownLayoutMode: 'split',
-          setMarkdownLayoutMode: (mode: MarkdownLayoutMode) => {
-            requestedLayoutModes.push(mode)
-          },
-          setMarkdownPresentationMode: (mode: boolean) => {
-            requestedPresentationModes.push(mode)
-          },
-        }),
-      )
-      await tick(dom)
-      await tick(dom)
-    })
-
-    if (!requestedLayoutModes.includes('editor')) {
-      throw new Error(`expected canvas selection to request editor mode, got ${JSON.stringify(requestedLayoutModes)}`)
-    }
-    if (requestedPresentationModes[0] !== false) {
-      throw new Error(`expected canvas selection to disable presentation mode, got ${JSON.stringify(requestedPresentationModes)}`)
-    }
-    if (requestedJumpLines[0] !== 101) {
-      throw new Error(`expected canvas selection to request jump to line 101, got ${JSON.stringify(requestedJumpLines)}`)
-    }
-
-    await act(async () => {
-      root?.unmount()
-    })
     root = createRoot(container as unknown as HTMLElement)
     await act(async () => {
       root?.render(
@@ -164,7 +71,6 @@ export async function testCanvasSelectionScrollsAndHighlightsMarkdown() {
           activeDocumentPath: '/docs/example.md',
           highlightedLineRange: { start: 101, end: 101 },
           markdownWordWrap: true,
-          markdownPresentationMode: false,
           markdownTextHighlight: true,
           uiPanelTextFontClass: 'font-sans text-xs',
           uiPanelMonospaceTextClass: 'font-mono text-xs',

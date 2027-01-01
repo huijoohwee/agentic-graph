@@ -50,7 +50,6 @@ export function MarkdownWorkspacePresentationSurface(props: {
         activeDocumentPath={props.activeDocumentKey}
         highlightedLineRange={props.highlightedLineRange}
         markdownWordWrap={props.markdownWordWrap}
-        markdownPresentationMode={true}
         markdownTextHighlight={props.markdownTextHighlight}
         selectionKind={null}
         uiPanelTextFontClass={props.uiPanelTextFontClass}

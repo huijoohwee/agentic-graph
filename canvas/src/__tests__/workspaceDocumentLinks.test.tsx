@@ -83,7 +83,7 @@ export async function testViewerFollowsLinksAndKeepsTheirSourceOnEdit() {
     const index = buildWorkspaceDocumentLinkIndex(['/n/Page.md', '/n/b.md'])
     const links: MarkdownDocumentLinks = { resolve: href => resolveWorkspaceDocumentLink(index, href, '/n/hub.md'), open: link => { opened.push(link) } }
     await render(<MarkdownDocumentLinksContext.Provider value={links}>
-      <MarkdownPreview markdownText={source} activeDocumentPath="n/hub.md" highlightedLineRange={null} markdownWordWrap markdownPresentationMode={false}
+      <MarkdownPreview markdownText={source} activeDocumentPath="n/hub.md" highlightedLineRange={null} markdownWordWrap
         markdownTextHighlight={false} selectionKind={null} uiPanelTextFontClass="" uiPanelMonospaceTextClass="" previewOverlayScope="container" previewOverlayPortalTarget={null}
         previewScrollable showSidebar={false} viewMode="viewer" markdownTokenStoreSync={false} onReplaceLineRange={args => { replaced.push(args.replacementLines) }} />
     </MarkdownDocumentLinksContext.Provider>)

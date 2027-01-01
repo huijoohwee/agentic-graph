@@ -438,19 +438,12 @@
       "import": "./dist/presentation/index.js",
       "default": "./dist/presentation/index.js"
     },
-    "./presentation/slideSource": {
-      "types": "./dist/presentation/slideSource.d.ts",
-      "import": "./dist/presentation/slideSource.js",
-      "default": "./dist/presentation/slideSource.js"
-    },
+    "./presentation/slideSource": { "types": "./dist/presentation/slideSource.d.ts", "import": "./dist/presentation/slideSource.js", "default": "./dist/presentation/slideSource.js" },
     "./presentation/slideChart": { "types": "./dist/presentation/slideChart.d.ts", "import": "./dist/presentation/slideChart.js", "default": "./dist/presentation/slideChart.js" },
     "./presentation/slideChartSvg": { "types": "./dist/presentation/slideChartSvg.d.ts", "import": "./dist/presentation/slideChartSvg.js", "default": "./dist/presentation/slideChartSvg.js" },
+    "./presentation/slideDeck": { "types": "./dist/presentation/slideDeck.d.ts", "import": "./dist/presentation/slideDeck.js", "default": "./dist/presentation/slideDeck.js" },
     "./presentation/slideEdit": { "types": "./dist/presentation/slideEdit.d.ts", "import": "./dist/presentation/slideEdit.js", "default": "./dist/presentation/slideEdit.js" },
-    "./presentation/slideSettings": {
-      "types": "./dist/presentation/slideSettings.d.ts",
-      "import": "./dist/presentation/slideSettings.js",
-      "default": "./dist/presentation/slideSettings.js"
-    },
+    "./presentation/slideSettings": { "types": "./dist/presentation/slideSettings.d.ts", "import": "./dist/presentation/slideSettings.js", "default": "./dist/presentation/slideSettings.js" },
     "./office/markdownOfficeArtifacts": {
       "types": "./dist/office/markdownOfficeArtifacts.d.ts",
       "import": "./dist/office/markdownOfficeArtifacts.js",

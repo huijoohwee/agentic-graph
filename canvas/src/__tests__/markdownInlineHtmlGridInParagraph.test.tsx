@@ -25,7 +25,6 @@ export async function testMarkdownPreviewRendersInlineHtmlGridInsideParagraph() 
         activeDocumentPath: '/test.md',
         highlightedLineRange: null,
         markdownWordWrap: true,
-        markdownPresentationMode: false,
         markdownTextHighlight: false,
         uiPanelTextFontClass: 'font-sans',
         uiPanelMonospaceTextClass: 'font-mono',

@@ -327,9 +327,12 @@ while preserving the same hash-chain verification path.
 | CLI | Decks from Markdown, back to Markdown, checked, cut down or filled, offline | `scripts/export-deck.mjs` | Implemented |
 | CLI | Word files from Markdown, back to Markdown, filled or settled, offline | `scripts/export-document.mjs` | Implemented |
 | Canvas | Word item in the export menu and on the Mission and project dashboards | `canvas/src/features/markdown-workspace/main/exports/exportDocx.ts` | Implemented |
-| Canvas | Word and PowerPoint files open as Markdown | `canvas/src/features/markdown-workspace/workspaceImport/localImportOffice.ts` | Implemented |
+| Conversion | Excel files: read as Markdown tables, and written with one sheet for each table | `grph-shared/src/office/workbookMarkdown.ts` | Implemented; formulas keep their results |
+| Canvas | Excel item in the export menu | `canvas/src/features/markdown-workspace/main/exports/exportXlsx.ts` | Implemented |
+| Canvas | Word, PowerPoint and Excel files open as Markdown | `canvas/src/features/markdown-workspace/workspaceImport/localImportOffice.ts` | Implemented |
 | Canvas | Review bar for tracked changes in the Viewer | `canvas/src/features/markdown-workspace/main/viewer/WorkspaceReviewBar.tsx` | Implemented |
 | Canvas | PowerPoint item in the export menu and on the Mission and project dashboards | `canvas/src/features/markdown-workspace/main/exports/exportPptx.ts`, `canvas/src/components/DashboardCanvas/dashboardDeck.ts` | Implemented |
+| Canvas | One page size and one cover rule for the screen, the PDF and the exported file | `canvas/src/features/markdown/ui/FittedSlide.tsx` | Implemented |
 | Canvas | Slide bar that edits the deck source in the Presentation view | `canvas/src/features/markdown/ui/PresentationSlideBar.tsx` | Implemented |
 | CLI | Single publication and bounded live verifier | `scripts/export-publish.mjs`, `scripts/verify-export-live.mjs` | Implemented; live blocked without credentials |
 | MCP registry | Tool metadata and stdio execution route | `mcp/local-tool-contract.js`, `mcp/server.js` | Implemented |

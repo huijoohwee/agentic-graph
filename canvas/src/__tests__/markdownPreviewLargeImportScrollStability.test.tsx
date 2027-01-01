@@ -78,7 +78,6 @@ export async function testLargeImportedMarkdownKeepsContentAfterScroll() {
           activeDocumentPath: '/imports/source.md',
           highlightedLineRange: null,
           markdownWordWrap: true,
-          markdownPresentationMode: false,
           markdownTextHighlight: true,
           uiPanelTextFontClass: 'font-sans text-xs',
           uiPanelMonospaceTextClass: 'font-mono text-xs',

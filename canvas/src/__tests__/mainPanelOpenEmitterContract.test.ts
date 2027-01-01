@@ -60,7 +60,6 @@ export const testMainPanelOpenCallsitesUseSharedEmitter = () => {
     'src/features/panels/ui/MainPanelStoryboardWidgetManagerHeader.tsx',
     'src/features/panels/ui/SchemaSummary.tsx',
     'src/lib/panels/views/preview-panel/ui/MermaidDiagram.impl.tsx',
-    'src/features/markdown-workspace/hooks/useMarkdownSectionLogic.ts',
   ]
 
   for (const relativePath of files) {

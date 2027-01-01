@@ -25,7 +25,7 @@ export function DashboardMarkdown({ text, label = 'Widget Markdown', onChange, h
       onExpandAll={headingExpansion ? () => headingExpansion.setExpanded(true) : undefined}
       onCollapseAll={headingExpansion ? () => headingExpansion.setExpanded(false) : undefined}
       onReplaceLineRange={onChange ? range => { const next = replaceMarkdownLineRange({ markdownText: text, ...range }); if (next !== text) onChange(next) } : undefined}
-      highlightedLineRange={null} markdownWordWrap markdownPresentationMode={false} markdownTextHighlight={false}
+      highlightedLineRange={null} markdownWordWrap markdownTextHighlight={false}
       uiPanelTextFontClass="font-sans" uiPanelMonospaceTextClass="font-mono text-xs" previewOverlayScope="container"
       previewOverlayPortalTarget={null} previewScrollable={false} showSidebar={false} markdownViewerWidthMode="wide"
       contentClassName="w-full max-w-none mx-0 min-w-0 px-0" markdownCardPreviewMode={!onChange} markdownForcePlainTables />

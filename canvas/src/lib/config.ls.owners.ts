@@ -85,7 +85,6 @@ export const LS_KEY_OWNERS: Partial<Record<LsKeyId, LsKeyOwner>> = {
   timelineEnabled: 'ui.bottomSurface',
   minimapCollapsed: 'ui.bottomSurface',
   markdownWordWrap: 'ui.bottomSurface',
-  markdownPresentationMode: 'ui.bottomSurface',
   markdownLayoutMode: 'ui.bottomSurface',
   markdownViewerWidthMode: 'ui.bottomSurface',
   markdownDerivedViewerKind: 'ui.bottomSurface',

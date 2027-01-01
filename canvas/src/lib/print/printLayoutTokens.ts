@@ -2,6 +2,7 @@ import { resolvePrintInsetsMm } from '@/lib/workspace/workspaceLayoutSettings'
 
 export type PrintOrientation = 'portrait' | 'landscape'
 export const PRESENTATION_SLIDE_ASPECT_RATIO = 16 / 9
+/** The pixels that one slide is drawn on, on screen and in the PDF. */
 export const PRESENTATION_BASE_SLIDE_SIZE_PX = {
   width: 1920,
   height: 1080,

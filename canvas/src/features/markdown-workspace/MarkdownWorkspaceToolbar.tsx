@@ -1,7 +1,6 @@
 import React from 'react'
 import {
   FileDiff,
-  LayoutPanelTop,
   Maximize2,
 } from 'lucide-react'
 import type { MarkdownWorkspaceLayoutMode } from '@/features/markdown-explorer/workspaceUi'
@@ -131,6 +130,9 @@ export function MarkdownWorkspaceToolbar({
     }),
     [effectivePaneAvailability, effectiveSplitPanes, forceMarkdownEditorInEditorMode, layoutMode],
   )
+  const presenting = layoutMode === 'presentation'
+  const layoutBehindPresentation = React.useRef<MarkdownWorkspaceLayoutMode>('split')
+  if (!presenting) layoutBehindPresentation.current = layoutMode
   const showMarkdownDisplayMenu = viewerKind === 'markdown' && (viewerMode === 'read' || !viewerMode)
   const workspacePanesControlId = React.useId()
   const webpageControls = React.useMemo(() => {
@@ -169,8 +171,10 @@ export function MarkdownWorkspaceToolbar({
     if (layoutMode !== 'split') {
       setLayoutMode('split')
     }
+    // The panes are behind the presentation, so choosing one brings it back instead of closing it.
+    if (presenting && effectiveSplitPanes[key]) return
     toggleSplitPane(key)
-  }, [effectivePaneAvailability, layoutMode, setLayoutMode, setSplitPaneVisibility, toggleSplitPane])
+  }, [effectivePaneAvailability, effectiveSplitPanes, layoutMode, presenting, setLayoutMode, setSplitPaneVisibility, toggleSplitPane])
   const handleContentPaneToggle = React.useCallback((key: 'json' | 'markdown') => {
     if (!setSplitPaneVisibility) return
     if (!effectivePaneAvailability[key]) return
@@ -198,7 +202,7 @@ export function MarkdownWorkspaceToolbar({
     setSplitPaneVisibility,
   ])
   const htmlPaneAvailable = effectivePaneAvailability.html && !!webpageControls && !!onWebpageChangeView
-  const htmlPaneChecked = htmlPaneAvailable && effectiveSplitPanes.html
+  const htmlPaneChecked = htmlPaneAvailable && !presenting && effectiveSplitPanes.html
   const handleHtmlPaneToggle = React.useCallback(() => {
     if (!setSplitPaneVisibility) return
     if (!htmlPaneAvailable || !onWebpageChangeView) return
@@ -318,6 +322,14 @@ export function MarkdownWorkspaceToolbar({
                 Viewer
               </ToggleButton>
               <ToggleButton
+                title={presenting ? 'Close the presentation' : 'Presentation'}
+                aria-label="Show Presentation"
+                pressed={presenting}
+                onClick={() => setLayoutMode(presenting ? layoutBehindPresentation.current : 'presentation')}
+              >
+                Presentation
+              </ToggleButton>
+              <ToggleButton
                 title={paneToggleTitle('HTML', htmlPaneAvailable)}
                 aria-label="Show HTML viewer pane"
                 pressed={htmlPaneChecked}
@@ -337,17 +349,6 @@ export function MarkdownWorkspaceToolbar({
                 </ToggleButton>
               ) : null}
             </ToggleButtonGroup>
-          </li>
-          <li className="list-none">
-            <button
-              type="button"
-              className={TOOLBAR_BUTTON_CLASSNAME}
-              aria-pressed={layoutMode === 'presentation'}
-              title="Presentation"
-              onClick={() => setLayoutMode('presentation')}
-            >
-              <LayoutPanelTop className={MARKDOWN_WORKSPACE_TOOLBAR_GLYPH_CLASSNAME} />
-            </button>
           </li>
         </menu>
         {showMarkdownDisplayMenu ? (

@@ -12,7 +12,7 @@ import { readMarkdownExplorerModePreferences } from '@/features/markdown/ui/mark
 import { readPersistedMarkdownSourceFolderPaths } from '@/features/markdown/ui/markdownSourceFilesPersistence'
 import { readMarkdownExplorerViewPreferences } from '@/features/markdown/ui/markdownExplorerViewPreferencesPersistence'
 import { readMarkdownExplorerSectionCollapseState } from '@/features/markdown/ui/useMarkdownExplorerSectionCollapseState'
-import { resolveWorkspaceExplorerDefaultWidthPx } from '@/features/workspace-table/workspaceViewCanvasDefaults'
+import { resolveWorkspaceExplorerDefaultWidthPx, resolveWorkspaceExplorerOpenWidthPx } from '@/features/workspace-table/workspaceViewCanvasDefaults'
 import { SIDEBAR_MAX_PX, SIDEBAR_MIN_PX } from '@/features/markdown-workspace/markdownWorkspaceUtils'
 import { upsertWorkspaceEntryInlineText } from '@/features/workspace-fs/workspaceInlineText'
 import type { FolderModeContract } from './markdownWorkspaceRuntime.shared'
@@ -39,7 +39,7 @@ export function useMarkdownWorkspaceBootstrapState(args: {
       }),
     [],
   )
-  const [sidebarWidthPx, setSidebarWidthPx] = React.useState(() => initialExplorerChromeState.sidebarWidthPx)
+  const [sidebarWidthPx, setSidebarWidthPx] = React.useState(() => resolveWorkspaceExplorerOpenWidthPx({ widthPx: initialExplorerChromeState.sidebarWidthPx, minPx: SIDEBAR_MIN_PX, maxPx: SIDEBAR_MAX_PX }))
   const [explorerOpen, setExplorerOpen] = React.useState(() => initialExplorerChromeState.explorerOpen)
 
   const initialExplorerSectionCollapseState = React.useMemo(() => readMarkdownExplorerSectionCollapseState(), [])
