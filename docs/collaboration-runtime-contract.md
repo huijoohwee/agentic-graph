@@ -14,9 +14,10 @@ ci_command_timeout_overrides:
     timeout_ms: 900000
   - command: ["npm", "run", "travel-commerce:test"]
     timeout_ms: 900000
-  # Isolate measured expensive commands; retain their existing five-minute limits.
+  # Isolate measured expensive commands; all but the first retain their five-minute limits.
+  # Hosted runners took 156s to over 300s for the spatial full-app check on near-identical code.
   - command: ["npm", "run", "spatial-workspace:full-app"]
-    timeout_ms: 300000
+    timeout_ms: 600000
   - command: ["node", "canvas/scripts/run_block_editor_browser_smoke.mjs", "--build"]
     timeout_ms: 300000
   - command: ["node", "canvas/scripts/run_python_learning_browser_smoke.mjs"]
