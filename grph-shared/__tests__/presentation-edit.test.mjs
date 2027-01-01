@@ -139,3 +139,10 @@ test('a document without breaks stays one until an edit needs them', () => {
   assert.deepEqual(splitSlideSource(set).slides.map(slide => slide.settings), ['', 'layout: center'])
   assert.deepEqual(titles(editSlides('', { type: 'insert', index: 0 })), ['New slide'])
 })
+
+test('table words stay readable on a dark slide, because their box keeps the page colours', () => {
+  const svg = renderSlideDeckSvg(buildSlideDeckSpec("# A\n\n---\nbackground: '#102030'\n---\n\n# B\n\n| **One** | Two |\n| --- | --- |\n| `1` | 2 |"), 1)
+  const cells = [...svg.matchAll(/<text[^>]*fill="([^"]+)"[^>]*>(?:<tspan[^>]*>)?(One|Two|1|2)</g)]
+  assert.equal(cells.length, 4)
+  for (const [, fill] of cells) assert.match(fill, /^var\(--agentic-panel-foreground/)
+})

@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url'
 import { buildPortableModule as buildModule, runPortableBuild } from '../../office/portableModule.mjs'
 
-export const PORTABLE_EXPORTS = ['buildPresentationArtifactFromDeck', 'buildSlideDeckSpec', 'editSlides', 'lintSlideDeck', 'openPresentation', 'readPresentation', 'readSlideBodies', 'readSlideParagraphs', 'renderSlideDeckSvg', 'SLIDE_TRANSITIONS']
+export const PORTABLE_EXPORTS = ['buildPresentationArtifactFromDeck', 'buildSlideDeckSpec', 'editSlides', 'lintSlideDeck', 'openPresentation', 'readPresentation', 'readSlideBodies', 'readSlideParagraphs', 'renderSlideDeckSvg', 'SLIDE_STEP_EFFECTS', 'SLIDE_TRANSITIONS']
 export const portableModuleUrl = new URL('./presentation.mjs', import.meta.url)
 export const buildPortableModule = profile => buildModule({ folder: 'presentation', exports: PORTABLE_EXPORTS, profile })
 

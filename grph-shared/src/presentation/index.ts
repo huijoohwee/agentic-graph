@@ -15,4 +15,4 @@ export { buildSlideDeckSpec, DECK_LIMITS, type BuildSlideDeckSpecOptions, type S
 export { editSlides, readSlideBodies, type SlideEdit, type SlideSettingValues } from './slideEdit.js'
 export { lintSlideDeck } from './slideLint.js'
 export { renderSlideDeckSvg, type RenderSlideOptions } from './slideSvg.js'
-export { SLIDE_TRANSITIONS } from './slideSettings.js'
+export { SLIDE_STEP_EFFECTS, SLIDE_TRANSITIONS } from './slideSettings.js'

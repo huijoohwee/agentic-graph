@@ -79,7 +79,7 @@ const textBlock = (paragraphs: readonly SlideParagraph[], box: { x: number; y: n
 }
 const plainParagraphs = (text: string): SlideParagraph[] => text.split('\n').map(line => ({ runs: [{ text: line }], marker: '', level: 0, step: 0 }))
 
-const tableBlock = (element: SlideElementSpec, { ink }: Canvas): string => {
+const tableBlock = (element: SlideElementSpec): string => {
   const table = element.table!, widths = tableColumnWidths(table, element.width), heights = tableRowHeights(table, element.width, element.fontSize)
   // A table taller than its box shrinks to fit, so the preview never runs over what is below it.
   const scale = Math.min(1, element.height / heights.reduce((sum, height) => sum + height, 0)), size = element.fontSize * scale
@@ -90,7 +90,7 @@ const tableBlock = (element: SlideElementSpec, { ink }: Canvas): string => {
     const cells = row.map((cell, column) => {
       const width = widths[column]!, runs = (table.runs?.[index]?.[column] ?? [{ text: cell }]).map(run => ({ ...run, size, ...(index === 0 ? { bold: true } : {}) }))
       const align = table.alignments[column] === 'right' ? 'end' : table.alignments[column] === 'center' ? 'middle' : 'start'
-      const drawn = cell ? textBlock([{ runs, marker: '', level: 0, step: 0 }], { x: x + 8, y: y + 4 * scale, width: width - 16, height: height - 4 * scale }, { size, ink: table.runs ? ink : SVG_INK, align }) : ''
+      const drawn = cell ? textBlock([{ runs, marker: '', level: 0, step: 0 }], { x: x + 8, y: y + 4 * scale, width: width - 16, height: height - 4 * scale }, { size, ink: SVG_INK, align }) : ''
       x += width
       return drawn
     }).join('')
@@ -139,7 +139,7 @@ const placeholderFor = (element: SlideElementSpec, slide: SlideSpec): Placeholde
 const renderElement = (element: SlideElementSpec, slide: SlideSpec, canvas: Canvas): string => {
   const { ink } = canvas
   let body = ''
-  if (element.table) body = tableBlock(element, canvas)
+  if (element.table) body = tableBlock(element)
   else if (element.chart) body = slideChartMarks(element.chart, element, ink)
   else if (element.image || element.video) body = mediaBlock(element, canvas)
   else if (element.kind === 'metric') {
