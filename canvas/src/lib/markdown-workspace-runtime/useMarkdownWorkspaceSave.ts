@@ -4,7 +4,7 @@ import { UI_TOAST_TTL_MS } from '@/lib/ui/toastTiming'
 import { normalizeWorkspacePath, workspaceBasename, workspaceExtLower, workspaceStem, WORKSPACE_ROOT_PATH } from '@/features/workspace-fs/path'
 import { setWorkspaceEntrySource } from '@/features/workspace-fs/sourceIndex'
 import type { WorkspacePath } from '@/features/workspace-fs/types'
-import { shouldAutosaveWorkspaceFile } from '@/features/markdown-workspace/workspaceAutosave'
+import { shouldAutosave } from 'agentic-gateway/transfer/sync-settings'
 import {
   cancelMarkdownWorkspaceAutosaveSync,
   scheduleMarkdownWorkspaceAutosaveSync,
@@ -257,7 +257,7 @@ export function useMarkdownWorkspaceSave(args: MarkdownWorkspaceSaveArgs) {
     if (!path || args.activeEntryKind === 'folder') return
     const last = args.lastLoadedRef.current
     if (!args.userEditedActiveTextRef.current) return
-    if (!shouldAutosaveWorkspaceFile({ enabled: workspaceAutosaveEnabled, path, lastLoaded: last, activeText: args.activeText, debouncedText: args.debouncedText })) {
+    if (!shouldAutosave({ enabled: workspaceAutosaveEnabled, path, lastLoaded: last, activeText: args.activeText, debouncedText: args.debouncedText })) {
       return
     }
     const expectation = readMarkdownWorkspaceWriteExpectation(last, path)

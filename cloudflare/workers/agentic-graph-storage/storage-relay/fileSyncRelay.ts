@@ -2,9 +2,9 @@ import {
   assertFileSyncEntry,
   assertFileSyncName,
   assertFileSyncVersionTag,
-  type FileSyncHash,
+  type FileStorageHash,
   type FileSyncProviderEntry,
-} from './fileSyncProvider'
+} from 'agentic-gateway/connectors/file-storage'
 import {
   FileSyncProviderRegistry,
   type FileSyncProviderRegistration,
@@ -54,7 +54,7 @@ type FileSyncWriteMetadata = {
   entryKey?: string | null
   name: string
   expectedVersion?: string | null
-  contentHash: FileSyncHash
+  contentHash: FileStorageHash
   idempotencyKey: string
   mimeType: string
 }
@@ -130,7 +130,7 @@ const assertMimeType = (value: unknown): string => {
   return value
 }
 
-const parseHash = (value: unknown): FileSyncHash => {
+const parseHash = (value: unknown): FileStorageHash => {
   if (!isRecord(value)) throw new StorageRelayError({ code: 'invalid_request', status: 400 })
   if (
     value.algorithm === 'sha256'

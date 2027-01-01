@@ -17,9 +17,9 @@ import {
 } from '@/lib/ui/responsiveElementClasses'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import {
-  readWorkspaceSeedSyncEnabledSetting,
+  readWorkspaceCloudSyncEnabledSetting,
   subscribeWorkspaceStoreSyncSettingsChanged,
-  writeWorkspaceSeedSyncEnabledSetting,
+  writeWorkspaceCloudSyncEnabledSetting,
 } from '@/lib/workspace/workspaceStoreSyncSettings'
 import { UI_TOAST_TTL_MS } from '@/lib/ui/toastTiming'
 import { uiAutomaticRowValue, uiBooleanRowValue, uiSelectableRowClassName } from 'grph-shared/ui/selectedRowClasses'
@@ -40,7 +40,7 @@ type Option = {
 }
 
 export function EditorWorkspaceSelect({ iconSizeClass, iconStrokeWidth, ensureBaselineUnlocked }: EditorWorkspaceSelectProps) {
-  const [storageSyncEnabled, setStorageSyncEnabled] = React.useState(() => readWorkspaceSeedSyncEnabledSetting())
+  const [storageSyncEnabled, setStorageSyncEnabled] = React.useState(() => readWorkspaceCloudSyncEnabledSetting())
   const {
     workspaceViewMode,
     editorWorkspacePane,
@@ -138,19 +138,19 @@ export function EditorWorkspaceSelect({ iconSizeClass, iconStrokeWidth, ensureBa
   }, [canvasWorkspaceSyncMode, ensureBaselineUnlocked, setCanvasWorkspaceSyncMode])
 
   React.useEffect(() => {
-    const syncStorageSyncEnabled = () => setStorageSyncEnabled(readWorkspaceSeedSyncEnabledSetting())
+    const syncStorageSyncEnabled = () => setStorageSyncEnabled(readWorkspaceCloudSyncEnabledSetting())
     syncStorageSyncEnabled()
     return subscribeWorkspaceStoreSyncSettingsChanged(syncStorageSyncEnabled)
   }, [])
 
   const toggleStorageSync = React.useCallback(() => {
-    const next = !readWorkspaceSeedSyncEnabledSetting()
-    writeWorkspaceSeedSyncEnabledSetting(next)
+    const next = !readWorkspaceCloudSyncEnabledSetting()
+    writeWorkspaceCloudSyncEnabledSetting(next)
     setStorageSyncEnabled(next)
     pushUiToast({
       id: 'workspace:storage-sync-policy',
       kind: next ? 'success' : 'neutral',
-      message: next ? 'Storage Sync enabled' : 'Storage Sync disabled',
+      message: next ? 'Storage Sync on. Local copies stay on this device.' : 'Storage Sync off. Changes are saved on this device only.',
       ttlMs: UI_TOAST_TTL_MS.actionFeedback,
       dismissible: false,
     })

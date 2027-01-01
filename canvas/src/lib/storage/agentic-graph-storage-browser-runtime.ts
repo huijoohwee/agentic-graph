@@ -7,7 +7,7 @@ import {
   type FileSyncBatchResult,
   type FileSyncEntry,
   type FileSyncProvider,
-} from './file-sync'
+} from 'agentic-gateway/transfer/file-sync'
 import {
   AGENTIC_OS_GIT_OPERATION_BOUNDS,
   buildAgenticGraphGitRemoteTrackingRefName,
@@ -110,7 +110,7 @@ const buildGitIdentity = (): AgenticGraphGitIdentity => ({
   timezone: formatGitTimezone(),
 })
 
-const readRuntime = (): 'local' | 'dev' | 'production' => {
+export const readStorageRuntime = (): 'local' | 'dev' | 'production' => {
   if (typeof window === 'undefined') return 'local'
   const hostname = String(window.location?.hostname || '').toLowerCase()
   if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0') return 'local'
@@ -130,7 +130,7 @@ const safePersistenceState = (state: { mode: string; status: string }) => ({
 const readCapabilityText = (value: unknown): string =>
   typeof value === 'string' && value.length <= 256 ? value : ''
 
-const readRelayCapabilities = async (
+export const readRelayCapabilities = async (
   relay: AgenticGraphStorageChatRelayConfig | null,
 ): Promise<RelayCapabilityState> => {
   const empty = {
@@ -216,7 +216,7 @@ const createPersistenceGuardedFetch = (
   return globalThis.fetch(input, init)
 }
 
-const readRuntimeContext = async (): Promise<RuntimeContext> => {
+export const readStorageRelayRuntimeContext = async (): Promise<RuntimeContext> => {
   const relay = readAgenticGraphStorageChatRelayConfig()
   if (!relay) throw new Error('relay-unconfigured')
   const url = new URL(relay.baseUrl)
@@ -230,7 +230,7 @@ const readRuntimeContext = async (): Promise<RuntimeContext> => {
     || Boolean(url.username || url.password)
     || !loopbackHostnames.includes(hostname)
     || !loopbackHostnames.includes(browserHostname)
-    || readRuntime() === 'production'
+    || readStorageRuntime() === 'production'
   ) {
     throw new Error('runtime-forbidden')
   }
@@ -300,7 +300,7 @@ export const inspectLocalGitRepository = async (): Promise<Record<string, unknow
       && relayCapabilities.relayEnabled
       && relayCapabilities.gitRemotes.length > 0,
     relayCapabilities,
-    runtime: readRuntime(),
+    runtime: readStorageRuntime(),
     persistence: {
       primary: safePersistenceState(primaryState),
       engine: safePersistenceState(engineState),
@@ -325,7 +325,7 @@ export const controlLocalGitRepository = async (
     return controlFailure(schema, 'invalid-input')
   }
   try {
-    const context = await readRuntimeContext()
+    const context = await readStorageRelayRuntimeContext()
     const canonicalPathScope = normalizeAgenticGraphGitPath(input.canonicalPathScope)
     const repositoryId = repositoryIdForScope(canonicalPathScope)
     const cache = createAgenticGraphGitPersistedCache(context.persistence)
@@ -399,7 +399,7 @@ export const controlLocalGitRepository = async (
   }
 }
 
-const createRelayProvider = (
+export const createFileSyncRelayProvider = (
   context: RuntimeContext,
   providerId: string,
 ): FileSyncProvider => {
@@ -486,7 +486,7 @@ export const inspectLocalFileSync = async (): Promise<Record<string, unknown>> =
       && relayCapabilities.fileSigningReady
       && relayCapabilities.fileProviders.length > 0,
     relayCapabilities,
-    runtime: readRuntime(),
+    runtime: readStorageRuntime(),
     persistence: {
       primary: safePersistenceState(primaryState),
       engine: safePersistenceState(engineState),
@@ -515,7 +515,7 @@ export const controlLocalFileSync = async (
     return controlFailure(schema, 'invalid-input')
   }
   try {
-    const context = await readRuntimeContext()
+    const context = await readStorageRelayRuntimeContext()
     const registry = new FileSyncProviderRegistry()
     const outbox = new FileSyncOutbox(
       createAgenticGraphFileSyncOutboxStore(context.persistence, context.workspaceId),
@@ -524,7 +524,7 @@ export const controlLocalFileSync = async (
       (await outbox.list()).map(record => record.providerId),
     )
     retainedProviderIds.add(input.providerId)
-    for (const providerId of retainedProviderIds) registry.register(createRelayProvider(context, providerId))
+    for (const providerId of retainedProviderIds) registry.register(createFileSyncRelayProvider(context, providerId))
     const cacheProvider = createPersistedCacheProvider({
       workspaceId: context.workspaceId,
       collection: createAgenticGraphFileSyncCollection(context.persistence),
@@ -537,7 +537,7 @@ export const controlLocalFileSync = async (
       providers: registry,
       ledger: createAgenticGraphFileSyncLedgerStore(context.persistence),
       outbox,
-      runtime: readRuntime,
+      runtime: readStorageRuntime,
     })
     const online = readWorkspaceCloudSyncEnabledSetting()
     await assertRuntimePersistenceActive(context)

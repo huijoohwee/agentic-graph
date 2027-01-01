@@ -1,3 +1,4 @@
+import { createSyncSettings } from 'agentic-gateway/transfer/sync-settings'
 import { LS_KEYS } from '@/lib/config'
 import { readEnvString } from '@/lib/config.env'
 import { getLocalStorage, lsBool, lsInt, lsSetBool, lsSetInt } from '@/lib/persistence'
@@ -53,68 +54,33 @@ export const subscribeWorkspaceStoreSyncSettingsChanged = (
   }
 }
 
-const selectedWorkspaceSettingKey = (baseKey: string): string => {
-  const selection = readAgenticGraphStorageWorkspaceSelection()
-  return selection
-    ? `${baseKey}:account:${encodeURIComponent(selection.userId)}:${encodeURIComponent(selection.workspaceId)}`
-    : baseKey
-}
+const CLOUD_TRANSFER_PATH_KEY = 'kg:sync:workspace:cloudTransferPath'
 
-const readSelectedWorkspaceBoolean = (fallback: boolean): boolean => {
-  const selection = readAgenticGraphStorageWorkspaceSelection()
-  if (!selection) return lsBool(LS_KEYS.workspaceCloudSyncEnabled, fallback)
-  try {
-    const value = getLocalStorage()?.getItem(selectedWorkspaceSettingKey(LS_KEYS.workspaceCloudSyncEnabled))
-    // A new account/workspace starts offline until its owner explicitly enables sync.
-    return value === 'true'
-  } catch { return false }
-}
+const accountSyncSettings = createSyncSettings({
+  storage: getLocalStorage,
+  account: readAgenticGraphStorageWorkspaceSelection,
+})
 
-const writeSelectedWorkspaceBoolean = (baseKey: string, value: boolean): boolean => {
-  try {
-    const storage = getLocalStorage()
-    if (!storage) return false
-    storage.setItem(selectedWorkspaceSettingKey(baseKey), String(value))
-    return true
-  } catch { return false }
-}
-
-export const readWorkspaceCloudSyncEnabledSetting = (): boolean => {
-  return readSelectedWorkspaceBoolean(true)
-}
+export const readWorkspaceCloudSyncEnabledSetting = (): boolean =>
+  accountSyncSettings.readEnabled(LS_KEYS.workspaceCloudSyncEnabled, true)
 
 /** Returns only an explicit account/workspace choice; unset preferences stay offline. */
-export const readWorkspaceCloudSyncEnabledExplicitSetting = (): boolean | null => {
-  try {
-    const value = getLocalStorage()?.getItem(selectedWorkspaceSettingKey(LS_KEYS.workspaceCloudSyncEnabled))
-    return value === 'true' || value === '1' ? true : value === 'false' || value === '0' ? false : null
-  } catch { return null }
-}
+export const readWorkspaceCloudSyncEnabledExplicitSetting = (): boolean | null =>
+  accountSyncSettings.readChoice(LS_KEYS.workspaceCloudSyncEnabled)
 
 export const writeWorkspaceCloudSyncEnabledSetting = (next: boolean): boolean => {
-  const written = readAgenticGraphStorageWorkspaceSelection()
-    ? writeSelectedWorkspaceBoolean(LS_KEYS.workspaceCloudSyncEnabled, !!next)
-    : lsSetBool(LS_KEYS.workspaceCloudSyncEnabled, !!next)
+  const written = accountSyncSettings.writeEnabled(LS_KEYS.workspaceCloudSyncEnabled, !!next)
   notifyWorkspaceStoreSyncSettingsChanged()
   return written
 }
 
-export const readWorkspaceCloudTransferPathSetting = (): string => {
-  try {
-    const value = getLocalStorage()?.getItem(selectedWorkspaceSettingKey('kg:sync:workspace:cloudTransferPath'))
-    return typeof value === 'string' && value.length <= 1024 ? value : '/'
-  } catch { return '/' }
-}
+export const readWorkspaceCloudTransferPathSetting = (): string =>
+  accountSyncSettings.readPath(CLOUD_TRANSFER_PATH_KEY)
 
 export const writeWorkspaceCloudTransferPathSetting = (next: string): boolean => {
-  const value = String(next || '/').slice(0, 1024)
-  try {
-    const storage = getLocalStorage()
-    if (!storage) return false
-    storage.setItem(selectedWorkspaceSettingKey('kg:sync:workspace:cloudTransferPath'), value)
-    notifyWorkspaceStoreSyncSettingsChanged()
-    return true
-  } catch { return false }
+  const written = accountSyncSettings.writePath(CLOUD_TRANSFER_PATH_KEY, next)
+  if (written) notifyWorkspaceStoreSyncSettingsChanged()
+  return written
 }
 
 export const readWorkspaceSeedSyncEnabledSetting = (): boolean => {

@@ -2,7 +2,7 @@ import {
   normalizeFileSyncKey,
   type FileSyncEntry,
   type FileSyncEntryType,
-} from './file-sync'
+} from 'agentic-gateway/transfer/file-sync'
 import {
   FILE_SYNC_RELAY_API_VERSION,
   FILE_SYNC_RELAY_MAX_ENTRIES,

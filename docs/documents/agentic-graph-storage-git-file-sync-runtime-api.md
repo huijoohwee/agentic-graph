@@ -31,7 +31,7 @@ kgCanvas2dRenderer: "storyboard"
 
 # Browser Git and Multi-Provider File Sync Runtime API
 
-This API adds a agentic-graph-owned browser Git engine and provider-neutral file synchronization to the existing Storage Sync contract. It introduces no external Git implementation, rclone binary, file-sync library, browser credential field, Production mirror writer, or Cloudflare provisioning action.
+This API adds a agentic-graph-owned browser Git engine and provider-neutral file synchronization to the existing Storage Sync contract. It introduces no external Git implementation, browser credential field, Production mirror writer, or Cloudflare provisioning action.
 
 The executable owner is browser WebMCP because the local repository, provider cache, ledger, and operation queues live in IndexedDB. Local stdio MCP validates the same structured or `/`, `@`, `#` inputs and returns a typed `BROWSER_RUNTIME_REQUIRED` handoff; it does not substitute a filesystem repository or memory-only cache and does not perform a network request.
 
@@ -135,13 +135,15 @@ Every backend implements the same paged/versioned provider interface: list one p
 - Provider registration requires a unique opaque identifier.
 - Pull transfers provider directories/files into the persisted cache; push transfers persisted directories/files to the provider.
 - Tagged hashes are compared only when their algorithms match. Equal hashes skip content bytes and still advance the sync ledger.
-- The ledger stores provider, file key, last local hash, and last remote version. If both sides changed, the engine reports a shared conflict rather than overwriting.
+- The ledger stores provider, file key, last local hash, and last remote version. A destination is overwritten only when it still matches the last synced copy. Otherwise, including on a device's first sync, the engine reports a shared conflict and keeps both versions until someone chooses one.
 - A failed or oversized file records one error and does not stop the rest of the batch.
 - Destructive reconciliation never runs from an incomplete provider listing.
 - Offline transfers retain FIFO outbox entries with durable monotonic sequence numbers and leased compare-and-ack claims up to the atomic 10,000-entry cap. At capacity, the new transfer is rejected and existing entries remain unchanged.
 - Offline pull queues only entries from the last persisted provider ledger; without a prior manifest it fails closed instead of inventing remote paths.
 - One complete relay tree snapshot is reused for stat/read and sequential writes in the same browser batch. Writes update the snapshot in memory; a newly created directory is rescanned only when a destructive listing fence is required.
 - Retained failed file transfers are requeued by a later drain, with the same bounded attempt policy as the original execution.
+
+Settings, Document Storage & Sync lists each connected Google Drive or OneDrive account with Preview and Sync. Both use one plan for the Source Files under the transfer path: one-sided changes are copied either way, files changed on both sides are kept, and nothing is deleted. This history is separate from the agent file cache used by `/file.sync`.
 
 Google Drive native Docs/Sheets/Slides and shortcuts are unsupported for byte-faithful sync. OneDrive `remoteItem` entries are unsupported. Provider pagination URLs, preauthenticated download URLs, upload-session URLs, drive/root IDs, and access or refresh tokens never cross the Worker boundary.
 
@@ -186,7 +188,8 @@ Provider adapter tests and local mocked Worker proof establish routing, bounds, 
 | Persistence and outbox | `canvas/src/lib/storage/agentic-graph-storage-engine-persistence.ts` |
 | Browser Git | `canvas/src/lib/storage/git/` |
 | Git Save Bridge binding | `canvas/src/lib/storage/agentic-graph-storage-git-document-authority.ts` and `agentic-graph-storage-git-save-bridge.ts` |
-| Browser provider sync | `canvas/src/lib/storage/file-sync/` |
+| Sync engine, conflict rule, settings scope and provider adapters | `agentic-gateway` (`transfer/file-sync`, `transfer/sync-settings`, `connectors/file-storage`) |
+| Source Files sync with connected storage | `canvas/src/features/source-files/connectedStorageSync.ts` |
 | Invocation contract | `canvas/src/lib/storage/agentic-graph-storage-engine-mcp-contract.mjs` |
 | Browser WebMCP | `canvas/src/features/agent-ready/storageSyncAgentReadyContract.mjs` and `storageSyncWebMcpTools.ts` |
 | Local stdio MCP | `mcp/storage-sync-local-tool-contract.mjs` and `mcp/storage-sync-local-runtime.js` |
