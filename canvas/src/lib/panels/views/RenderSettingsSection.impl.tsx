@@ -2,7 +2,7 @@ import { usePanelTypography } from '@/lib/ui/panelTypography'
 import type { RendererSectionDisclosure } from '@/features/panels/hooks/useRendererPanelState'
 import React from 'react'
 import { runMarkdownPipelineWithStatus } from '@/features/panels/hooks/markdownPipelineActions'
-import { CollapsibleSection } from 'agentic-design-system/react/panels'
+import { ActionButton, CollapsibleSection } from 'agentic-design-system/react/panels'
 import { KeyTypeValueSectionStack } from 'grph-shared/react/keyTypeValueLayout'
 import { ResponsiveControlInput, ResponsiveControlRow, ResponsiveSelectRow } from '@/lib/ui/responsiveControlRows'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -16,12 +16,11 @@ import ThreeViewTuningSection from '@/features/panels/views/ThreeViewTuningSecti
 import { LayoutModeRendererSettings } from '@/features/toolbar/ui/LayoutModeRendererSettings'
 import MediaNodesSection from '@/features/panels/views/MediaNodesSection'
 import { isVoxelModeApplicable } from '@/lib/canvas/canvas3dMode'
-import { uiToolbarButtonMutedClassName } from '@/features/toolbar/ui/toolbarStyles'
 import { UI_RESPONSIVE_BADGE_CHIP_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
 type GraphSelectMode = NonNullable<GraphBehavior['selectMode']>
 type GraphCreateMode = NonNullable<GraphBehavior['createMode']>
 interface RenderSettingsSectionProps {
-  layoutSettings?: React.ComponentProps<typeof LayoutModeRendererSettings>
+  layoutSettings: React.ComponentProps<typeof LayoutModeRendererSettings>
   inspection?: boolean
   disclosure: RendererSectionDisclosure
 }
@@ -67,7 +66,6 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
     fontClass: uiPanelTextFontClass,
     monospaceTextClass: uiPanelMonospaceTextClass,
   } = usePanelTypography()
-  const neutralToolbarButtonClassName = `App-toolbar__btn ${uiToolbarButtonMutedClassName}`
 
   const voxelApplicable = isVoxelModeApplicable({
     canvas2dRenderer,
@@ -304,7 +302,7 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
         {...disclosure('presets')}
       >
         <p className="agentic-panel-section-description">{RENDER_PANEL_SECTION_COPY.presetsAndTuning.descriptionShort}</p>
-        <LayoutModeRendererSettings embedded {...layoutSettings} inspection={inspection} />
+        <LayoutModeRendererSettings {...layoutSettings} inspection={inspection} />
         <section>
           <KeyTypeValueSectionStack>
             <ResponsiveSelectRow
@@ -505,17 +503,7 @@ export default function RenderSettingsSection({ layoutSettings, inspection = fal
             uiPanelTextFontClass,
           ].join(' ')}
         >
-          <button
-            type="button"
-            className={[
-              neutralToolbarButtonClassName,
-              uiPanelKeyValueTextSizeClass,
-              uiPanelTextFontClass,
-            ].join(' ')}
-            onClick={handleRunCodebaseIndexPipeline}
-          >
-            {RUN_CODEBASE_INDEX_PIPELINE_LABEL}
-          </button>
+          <ActionButton onClick={handleRunCodebaseIndexPipeline}>{RUN_CODEBASE_INDEX_PIPELINE_LABEL}</ActionButton>
           {pipelineStatus && (
             <span className="truncate">
               {pipelineStatus}

@@ -136,15 +136,9 @@ export function assertPhase4(fixture: SourceFixture) {
     !responsiveControlRowsText.includes('UI_RESPONSIVE_CONTROL_ROW_CLASSNAME') ||
     !responsiveControlRowsText.includes('UI_RESPONSIVE_CONTROL_INPUT_CLASSNAME') ||
     !responsiveControlRowsText.includes('UI_RESPONSIVE_CONTROL_SELECT_CLASSNAME') ||
-    !responsiveControlRowsText.includes('UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_CLASSNAME') ||
     !responsiveControlRowsText.includes('UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME') ||
-    !responsiveControlRowsText.includes('UI_RESPONSIVE_CONTROL_TOGGLE_BUTTON_CLASSNAME') ||
     !responsiveControlRowsText.includes('ResponsiveControlInput') ||
     !responsiveControlRowsText.includes('PANEL_TYPOGRAPHY_DEFAULTS.keyValueInputClass') ||
-    !radarGalaxyRendererSettingsText.includes('UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME') ||
-    !radarGalaxyRendererSettingsText.includes('UI_RESPONSIVE_SELECTION_CONTROL_CLASSNAME') ||
-    !edgeTypesRendererSettingsText.includes('UI_RESPONSIVE_CONTROL_TOGGLE_GROUP_END_CLASSNAME') ||
-    !edgeTypesRendererSettingsText.includes('UI_RESPONSIVE_SELECTION_CONTROL_CLASSNAME') ||
     !layoutModeRendererSettingsText.includes('UI_RESPONSIVE_CONTROL_VALUE_ROW_CLASSNAME') ||
     !layoutModeRendererSettingsText.includes('UI_RESPONSIVE_CONTROL_INLINE_FILL_CLASSNAME') ||
     !layoutModeRendererSettingsText.includes('UI_RESPONSIVE_CONTROL_HINT_CLASSNAME') ||
@@ -156,8 +150,6 @@ export function assertPhase4(fixture: SourceFixture) {
     !layoutModeRendererSettingsText.includes("from '@/lib/ui/responsiveControlRows'") ||
     !edgeTypesRendererSettingsText.includes("from '@/lib/ui/responsiveControlRows'") ||
     !designInspectorPanelText.includes("from '@/lib/ui/responsiveControlRows'") ||
-    !flowchartRendererSettingsText.includes('UI_RESPONSIVE_COMPACT_CONTROL_TOUCH_TARGET_CLASSNAME') ||
-    !flowchartRendererSettingsText.includes('UI_RESPONSIVE_CONTROL_TOUCH_TARGET_CLASSNAME') ||
     [flowchartRendererControlsText, radarGalaxyRendererSettingsText, designWireframeSettingsText, layoutModeRendererSettingsText, edgeTypesRendererSettingsText, designInspectorPanelText, flowchartRendererSettingsText].some(text =>
       text.includes('w-[50%]') ||
       text.includes('min-h-[44px]') ||

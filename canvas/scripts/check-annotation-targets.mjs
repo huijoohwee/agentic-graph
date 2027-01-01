@@ -132,6 +132,22 @@ try {
     await home.locator('[data-selection-target="canvas-home"]').waitFor({ state: 'visible', timeout: 45_000 });
     await home.evaluate(assertAnnotationTargets, { requiredTargets: ['canvas-home'], checkOverlayStylesheet: true });
     await visit.close();
+    // A shared document link opens the workspace. Panels there need their own target as well.
+    const linked = await browser.newContext({ ...profile, serviceWorkers: 'block' });
+    const workspace = await linked.newPage();
+    await workspace.goto(new URL('?kgDoc=docs%2Fworkspace-seeds%2Fagentic-graph-hackamap.md', origin).href, { waitUntil: 'domcontentloaded' });
+    await workspace.locator('[data-selection-target="canvas-workspace"]').waitFor({ state: 'visible', timeout: 45_000 });
+    await workspace.evaluate(async () => {
+      const { useGraphStore } = await import('/src/hooks/useGraphStore.ts');
+      const state = useGraphStore.getState();
+      state.setFloatingPanelView('renderer');
+      state.setFloatingPanelOpen(true);
+    });
+    const floatingPanel = workspace.locator('[data-selection-target="graph-floating-panel"]');
+    await floatingPanel.getByRole('heading', { name: 'Renderer', exact: true }).waitFor({ timeout: 45_000 });
+    await floatingPanel.evaluate(assertAnnotationTargets, { requiredTargets: ['graph-floating-panel'] });
+    assert.equal(await floatingPanel.getByRole('navigation', { name: 'Graph editor tools' }).count(), 0, 'The canvas owns the graph tools');
+    await linked.close();
     process.stdout.write(`${device} rendered annotation targets and diagram authoring passed\n`);
   }
 } finally {
