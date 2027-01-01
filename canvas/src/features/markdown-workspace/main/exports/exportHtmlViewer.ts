@@ -491,7 +491,6 @@ export async function buildHtmlViewerSnapshotDocument(args: BuildHtmlViewerSnaps
             activeDocumentPath: String(args.activeDocumentPath || '').trim() || '__html_viewer_export__',
             highlightedLineRange: null,
             markdownWordWrap: true,
-            markdownPresentationMode: false,
             markdownTextHighlight: false,
             selectionKind: null,
             uiPanelTextFontClass: '',

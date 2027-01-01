@@ -16,6 +16,7 @@ export type ExportMenuActionKey =
   | 'svg'
   | 'docx'
   | 'pptx'
+  | 'xlsx'
   | 'pdfPortrait'
   | 'pdfLandscape'
 
@@ -43,6 +44,7 @@ export const WORKSPACE_EXPORT_MENU_ITEMS: readonly ExportMenuItem[] = [
   { id: 'svg', menuLabel: 'SVG (.svg)', toastLabel: 'SVG' },
   { id: 'docx', menuLabel: 'Word (.docx)', toastLabel: 'Word' },
   { id: 'pptx', menuLabel: 'PowerPoint (.pptx)', toastLabel: 'PowerPoint' },
+  { id: 'xlsx', menuLabel: 'Excel (.xlsx)', toastLabel: 'Excel' },
   { id: 'pdfPortrait', menuLabel: 'PDF — Portrait 9:16 (Print…)', toastLabel: 'PDF Portrait' },
   { id: 'pdfLandscape', menuLabel: 'PDF — Landscape 16:9 (Print…)', toastLabel: 'PDF Landscape' },
 ]

@@ -20,7 +20,7 @@ export async function testMarkdownViewerReferenceEditParity() {
     const [, setEditing] = React.useState(false)
     external = setText
     return <MarkdownPreview markdownText={text} activeDocumentPath="/reference-parity.md"
-      highlightedLineRange={null} markdownWordWrap markdownPresentationMode={false} markdownTextHighlight={false}
+      highlightedLineRange={null} markdownWordWrap markdownTextHighlight={false}
       uiPanelTextFontClass="font-sans text-xs" uiPanelMonospaceTextClass="font-mono text-xs"
       previewOverlayScope="container" previewOverlayPortalTarget={null} previewScrollable
       onInlineEditStateChange={setEditing} onInlineDraftTextChange={() => {}}

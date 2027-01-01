@@ -31,7 +31,6 @@ export function LocalDocumentSharePage() {
           activeDocumentPath={`shared/${encodeURIComponent(title)}`}
           highlightedLineRange={null}
           markdownWordWrap
-          markdownPresentationMode={false}
           markdownTextHighlight={false}
           uiPanelTextFontClass="font-sans"
           uiPanelMonospaceTextClass="font-mono"

@@ -57,6 +57,9 @@ export const decodeEntities = (value: string): string => value.replace(new RegEx
 })
 /** Keep `&amp;` that is text from turning into `&` when Markdown is read again. */
 export const escapeEntities = (value: string): string => value.replace(new RegExp(`&(?=${ENTITY.source.slice(2)})`, 'gi'), '&amp;')
+/** Words that stay words: nothing in them starts a style, a link, a tag or a code. */
+export const escapeMarkdown = (text: string): string => escapeEntities(text).replace(/[\\`*[\]]/g, '\\$&').replace(/(^|[^\p{L}\p{N}])_|_(?=$|[^\p{L}\p{N}])/gu, match => match.replace('_', '\\_'))
+  .replace(/~~/g, '\\~\\~').replace(/&(?=#?\w+;)/g, '&amp;').replace(/==/g, '=&#61;').replace(/</g, '&lt;')
 const SAFE_HREF = /^(?:https?:\/\/|mailto:)[^\s<>"]+$/i
 const COLOUR_CODE = /^(?:(?:bg)?#[0-9a-f]{6}(?:\|(?:bg)?#[0-9a-f]{6})?):(?=\S)/i
 

@@ -31,7 +31,6 @@ export const LS_KEYS = {
   timelineEnabled: 'kg:ui:timeline:enabled',
   minimapCollapsed: 'kg:ui:minimapCollapsed',
   markdownWordWrap: 'kg:ui:markdown:wordWrap',
-  markdownPresentationMode: 'kg:ui:markdown:presentationMode',
   markdownLayoutMode: 'kg:ui:markdown:layoutMode',
   markdownViewerWidthMode: 'kg:ui:markdown:viewerWidthMode',
   markdownViewerMediaMode: 'kg:ui:markdown:viewerMediaMode',

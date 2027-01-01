@@ -101,7 +101,6 @@ export async function testMarkdownPreviewRendersHtmlGridAndPreCodeBlocks() {
         activeDocumentPath: '/test.md',
         highlightedLineRange: null,
         markdownWordWrap: true,
-        markdownPresentationMode: false,
         markdownViewerMediaMode: 'image',
         markdownTextHighlight: false,
         uiPanelTextFontClass: 'font-sans',

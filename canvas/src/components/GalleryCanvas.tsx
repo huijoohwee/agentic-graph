@@ -219,7 +219,6 @@ export default function GalleryCanvas(props: GalleryCanvasProps) {
               activeDocumentPath={activeDocumentPath}
               highlightedLineRange={null}
               markdownWordWrap={true}
-              markdownPresentationMode={false}
               markdownTextHighlight={false}
               selectionKind={null}
               uiPanelTextFontClass={typography.fontClass}

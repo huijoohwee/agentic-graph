@@ -12,3 +12,11 @@ export {
   type MarkdownSpreadsheetArtifact,
   type MarkdownSpreadsheetArtifactInput,
 } from './markdownSpreadsheetArtifact.js'
+
+export {
+  buildWorkbookFromMarkdown,
+  formatWorkbookNumber,
+  listWorkbookSheets,
+  readWorkbookAsMarkdown,
+  type WorkbookMarkdown,
+} from './workbookMarkdown.js'

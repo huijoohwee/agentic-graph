@@ -32,7 +32,7 @@ import { buildScopedGraphSemanticKey } from '@/lib/graph/semanticKey'
 import { useMarkdownWorkspaceBootstrapState } from './useMarkdownWorkspaceBootstrapState'
 import { buildMarkdownWorkspaceDerivedViewsArgs, buildMarkdownWorkspaceFileActionsArgs, buildMarkdownWorkspaceIndexingArgs, buildMarkdownWorkspaceSaveArgs, buildMarkdownWorkspaceSelectionArgs } from './markdownWorkspaceRuntime.composition'
 import { UI_TOAST_TTL_MS } from '@/lib/ui/toastTiming'
-import { resolveWorkspaceExplorerDefaultWidthPx } from '@/features/workspace-table/workspaceViewCanvasDefaults'
+import { resolveWorkspaceExplorerDefaultWidthPx, resolveWorkspaceExplorerOpenWidthPx } from '@/features/workspace-table/workspaceViewCanvasDefaults'
 import { useSourceFilesPocketBaseYjsCollaborationRuntime } from '@/features/source-files/useSourceFilesPocketBaseYjsCollaborationRuntime'
 import { useMarkdownWorkspaceCollaborationRuntimeBridge } from './useMarkdownWorkspaceCollaborationRuntimeBridge'
 import { useMarkdownWorkspaceStreamingSelectionLock } from './useMarkdownWorkspaceStreamingSelectionLock'; import { useMarkdownWorkspaceOpenSourceFilesEvent } from './useMarkdownWorkspaceOpenSourceFilesEvent'
@@ -179,8 +179,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
     if (!workspaceEditorOverlayOpen || wasOpen) return
     setLayoutMode('split')
     setExplorerOpen(true)
-    const width = resolveWorkspaceExplorerDefaultWidthPx({ minPx: SIDEBAR_MIN_PX, maxPx: SIDEBAR_MAX_PX })
-    setSidebarWidthPx(width)
+    setSidebarWidthPx(widthPx => resolveWorkspaceExplorerOpenWidthPx({ widthPx, minPx: SIDEBAR_MIN_PX, maxPx: SIDEBAR_MAX_PX }))
   }, [workspaceEditorOverlayOpen])
   const widgetState = useMarkdownWorkspaceWidgetMode({
     active,

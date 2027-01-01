@@ -50,7 +50,6 @@ type MarkdownPreviewProps = {
   activeDocumentPath: string
   highlightedLineRange: HighlightedLineRange
   markdownWordWrap: boolean
-  markdownPresentationMode: boolean
   markdownTextHighlight: boolean
   sidebarPosition?: 'left' | 'right'
   selectionKind?: 'node' | 'edge' | null
@@ -119,7 +118,6 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
     activeDocumentPath,
     highlightedLineRange,
     markdownWordWrap,
-    markdownPresentationMode,
     markdownTextHighlight,
     sidebarPosition,
     selectionKind,
@@ -252,7 +250,7 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
   }, [headMeta])
 
   const frontmatterMermaidCode = frontmatterMermaidCodeProp ?? computedFrontmatterMermaidCode
-  const isPresentationMode = markdownPresentationMode || viewMode === 'presentation'
+  const isPresentationMode = viewMode === 'presentation'
 
   const [showSlidesSidebar, setShowSlidesSidebar] = React.useState<boolean>(() =>
     lsBool(LS_KEYS.previewSlidesShowThumbnails, false),
@@ -352,7 +350,7 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
 
   const scrollClass = previewScrollable ? 'overflow-auto' : 'overflow-hidden'
 
-  const currentView: SsotSurface = viewMode === 'gallery' ? 'markdown.gallery' : markdownPresentationMode ? 'markdown.presentation' : 'markdown.viewer'
+  const currentView: SsotSurface = viewMode === 'gallery' ? 'markdown.gallery' : isPresentationMode ? 'markdown.presentation' : 'markdown.viewer'
   const inlineSelectionActionsValue = React.useMemo(() => {
     return {
       onShowOnCanvas: handleShowOnCanvas,
@@ -424,7 +422,7 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
     )
   }
 
-  if (markdownPresentationMode || viewMode === 'presentation') {
+  if (isPresentationMode) {
     return (
       <React.Suspense fallback={null}>
           <MarkdownPreviewPresentation

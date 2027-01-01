@@ -21,7 +21,7 @@ function taskField(task: Task, name: string) { return task.fields.find(([field])
 export function WorkspaceTaskBoardViews({ content, path }: { content: string; path: string }) {
   return <React.Suspense fallback={null}><ImportedMarkdownTableContext.Provider value><section aria-label="Task board views" className="min-w-0 text-sm">
     <MarkdownPreview markdownText={content} activeDocumentPath={path} markdownTokenStoreSync={false} highlightedLineRange={null}
-      markdownWordWrap markdownPresentationMode={false} markdownTextHighlight={false} uiPanelTextFontClass="font-sans"
+      markdownWordWrap markdownTextHighlight={false} uiPanelTextFontClass="font-sans"
       uiPanelMonospaceTextClass="font-mono text-xs" previewOverlayScope="container" previewOverlayPortalTarget={null}
       previewScrollable={false} showSidebar={false} markdownViewerWidthMode="wide" contentClassName="w-full max-w-none mx-0 min-w-0 px-0"
       markdownCardPreviewMode />
