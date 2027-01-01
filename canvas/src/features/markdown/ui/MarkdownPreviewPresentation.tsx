@@ -2,6 +2,7 @@ import React from 'react'
 import { MarkdownPanelLayout } from '@/features/markdown/ui/MarkdownPanelLayout'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { LS_KEYS } from '@/lib/config'
+import { PRESENTATION_BASE_SLIDE_SIZE_PX } from '@/lib/print/printLayoutTokens'
 import PreviewOverlay from '@/features/panels/views/preview-panel/ui/PreviewOverlay'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { findSlideHeading } from 'grph-shared/presentation/slideSource'
@@ -29,6 +30,8 @@ import { resolvePresentationFrameModel } from './markdownPresentationFrame'
 import type { ReplaceLineRange } from './replaceChangedLines'
 
 export { SlidesSidebar }
+
+const BASE_SLIDE_SIZE = { w: PRESENTATION_BASE_SLIDE_SIZE_PX.width, h: PRESENTATION_BASE_SLIDE_SIZE_PX.height }
 
 type MarkdownPreviewPresentationProps = {
   rootRef: (el: HTMLElement | null) => void
@@ -164,12 +167,6 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
     if (!editSlide) setSlideOrder(order)
     else if (order.some((slide, at) => slide !== at)) editSlide({ type: 'order', order })
   }, [editSlide, setSlideOrder])
-
-  const baseSlideSize = React.useMemo(
-    // Keep presentation viewport stable at 16:9 for consistent editor/presentation framing.
-    () => ({ w: 1920, h: 1080 }),
-    [],
-  )
 
   const hasSlides = React.useMemo(
     () => slides.length > 0,
@@ -396,7 +393,7 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
             <MarkdownPresentationViewport
               isOpen={true}
               storageKey={LS_KEYS.previewZoomPanSlides}
-              baseSlideSize={baseSlideSize}
+              baseSlideSize={BASE_SLIDE_SIZE}
               slideFramePaddingPx={slideFramePaddingPx}
               baseFrameClass={baseFrameClass}
               slideClass={slideClass}
@@ -456,7 +453,7 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
             <MarkdownPresentationViewport
               isOpen={isSlidesFullscreenOpen}
               storageKey={LS_KEYS.previewZoomPanSlides}
-              baseSlideSize={baseSlideSize}
+              baseSlideSize={BASE_SLIDE_SIZE}
               slideFramePaddingPx={slideFramePaddingPx}
               baseFrameClass={baseFrameClass}
               slideClass={slideClass}

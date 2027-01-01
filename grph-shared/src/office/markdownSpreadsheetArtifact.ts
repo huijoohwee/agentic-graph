@@ -46,7 +46,8 @@ const CURRENCIES: readonly CurrencyDefinition[] = [
   { aliases: ['$'], label: '$' },
 ]
 
-const sanitizeSheetName = (value: unknown): string => {
+/** A name Excel accepts for a worksheet. */
+export const sanitizeSheetName = (value: unknown): string => {
   const cleaned = String(value ?? '')
     .replace(/[\\/*?:\[\]]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -57,7 +58,7 @@ const sanitizeSheetName = (value: unknown): string => {
   return cleaned || DEFAULT_SHEET_NAME
 }
 
-const toColumnName = (zeroBasedIndex: number): string => {
+export const toColumnName = (zeroBasedIndex: number): string => {
   let value = zeroBasedIndex + 1
   let output = ''
   while (value > 0) {
@@ -195,28 +196,32 @@ const buildWorksheetXml = (
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="${range}"/><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${columnXml}</cols><sheetData><row r="1" spans="1:${table.columns.length}" ht="24" customHeight="1">${headerXml}</row>${rowsXml}</sheetData><autoFilter ref="${range}"/><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`
 }
 
-/** Build workbook bytes from a table. Listed text columns keep labels such as `2026` as text. */
-export const buildWorkbookBytes = (
-  table: ParsedMarkdownPipeTable,
-  sheetName: string,
-  options: { textColumns?: readonly number[] } = {},
-): Uint8Array<ArrayBuffer> => {
-  const rows = table.rows.map(row => row.map((cell, index): WorkbookCell =>
-    options.textColumns?.includes(index) ? { kind: 'text', value: cell } : toWorkbookCell(cell)))
-  const formats = [...new Set(rows.flatMap(row => row.flatMap(cell => cell.kind === 'number' ? [cell.numberFormat] : [])))]
+/** One worksheet. Listed text columns keep labels such as `2026` as text. */
+export type WorkbookSheet = { name: string; table: ParsedMarkdownPipeTable; textColumns?: readonly number[] }
+
+/** Build workbook bytes with one worksheet for each table. The first name is also the title. */
+export const buildWorkbookFromSheets = (sheets: readonly WorkbookSheet[]): Uint8Array<ArrayBuffer> => {
+  const sheetName = sheets[0]!.name, each = (write: (sheet: WorkbookSheet, number: number) => string): string => sheets.map((sheet, index) => write(sheet, index + 1)).join('')
+  const sheetRows = sheets.map(({ table, textColumns }) => table.rows.map(row => row.map((cell, index): WorkbookCell =>
+    textColumns?.includes(index) ? { kind: 'text', value: cell } : toWorkbookCell(cell))))
+  const formats = [...new Set(sheetRows.flat(2).flatMap(cell => cell.kind === 'number' ? [cell.numberFormat] : []))]
   const styleIds = new Map(formats.map((format, index) => [format, 3 + index]))
   const parts: Record<string, string> = {
-    '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`,
+    '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${each((_, number) => `<Override PartName="/xl/worksheets/sheet${number}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`,
     '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>`,
-    'docProps/app.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>agentic-graph</Application><DocSecurity>0</DocSecurity><ScaleCrop>false</ScaleCrop><HeadingPairs><vt:vector size="2" baseType="variant"><vt:variant><vt:lpstr>Worksheets</vt:lpstr></vt:variant><vt:variant><vt:i4>1</vt:i4></vt:variant></vt:vector></HeadingPairs><TitlesOfParts><vt:vector size="1" baseType="lpstr"><vt:lpstr>${escapeOfficeXml(sheetName)}</vt:lpstr></vt:vector></TitlesOfParts><Company></Company><LinksUpToDate>false</LinksUpToDate><SharedDoc>false</SharedDoc><HyperlinksChanged>false</HyperlinksChanged><AppVersion>1.0</AppVersion></Properties>`,
+    'docProps/app.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>agentic-graph</Application><DocSecurity>0</DocSecurity><ScaleCrop>false</ScaleCrop><HeadingPairs><vt:vector size="2" baseType="variant"><vt:variant><vt:lpstr>Worksheets</vt:lpstr></vt:variant><vt:variant><vt:i4>${sheets.length}</vt:i4></vt:variant></vt:vector></HeadingPairs><TitlesOfParts><vt:vector size="${sheets.length}" baseType="lpstr">${each(({ name }) => `<vt:lpstr>${escapeOfficeXml(name)}</vt:lpstr>`)}</vt:vector></TitlesOfParts><Company></Company><LinksUpToDate>false</LinksUpToDate><SharedDoc>false</SharedDoc><HyperlinksChanged>false</HyperlinksChanged><AppVersion>1.0</AppVersion></Properties>`,
     'docProps/core.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${escapeOfficeXml(sheetName)}</dc:title><dc:creator>agentic-graph</dc:creator><cp:lastModifiedBy>agentic-graph</cp:lastModifiedBy><dcterms:created xsi:type="dcterms:W3CDTF">${FIXED_OFFICE_TIMESTAMP}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${FIXED_OFFICE_TIMESTAMP}</dcterms:modified></cp:coreProperties>`,
-    'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr defaultThemeVersion="164011"/><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="24000" windowHeight="12000"/></bookViews><sheets><sheet name="${escapeOfficeXml(sheetName)}" sheetId="1" state="visible" r:id="rId1"/></sheets><calcPr calcId="0"/></workbook>`,
-    'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr defaultThemeVersion="164011"/><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="24000" windowHeight="12000"/></bookViews><sheets>${each(({ name }, number) => `<sheet name="${escapeOfficeXml(name)}" sheetId="${number}" state="visible" r:id="rId${number}"/>`)}</sheets><calcPr calcId="0"/></workbook>`,
+    'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${each((_, number) => `<Relationship Id="rId${number}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${number}.xml"/>`)}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': buildStylesXml(formats),
-    'xl/worksheets/sheet1.xml': buildWorksheetXml(table, rows, styleIds),
+    ...Object.fromEntries(sheets.map(({ table }, index) => [`xl/worksheets/sheet${index + 1}.xml`, buildWorksheetXml(table, sheetRows[index]!, styleIds)])),
   }
   return zipOfficePackage(parts)
 }
+
+/** Build workbook bytes from one table. */
+export const buildWorkbookBytes = (table: ParsedMarkdownPipeTable, sheetName: string, options: Pick<WorkbookSheet, 'textColumns'> = {}): Uint8Array<ArrayBuffer> =>
+  buildWorkbookFromSheets([{ name: sheetName, table, ...options }])
 
 /** Build a deterministic, formula-safe XLSX while keeping Markdown authoritative. */
 export const buildSpreadsheetArtifactFromMarkdown = (

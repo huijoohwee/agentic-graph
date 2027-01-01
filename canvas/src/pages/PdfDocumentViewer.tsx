@@ -320,7 +320,6 @@ export default function PdfDocumentViewer() {
                 activeDocumentPath={`/pdf/${encodeURIComponent(docId)}.md`}
                 highlightedLineRange={null}
                 markdownWordWrap
-                markdownPresentationMode={false}
                 markdownTextHighlight={false}
                 uiPanelTextFontClass="font-sans"
                 uiPanelMonospaceTextClass="font-mono"

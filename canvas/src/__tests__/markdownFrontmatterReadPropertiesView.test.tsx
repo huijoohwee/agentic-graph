@@ -42,7 +42,6 @@ export async function testMarkdownFrontmatterReadRendersClickablePropertyChips()
           activeDocumentPath="docs/frontmatter.md"
           highlightedLineRange={null}
           markdownWordWrap
-          markdownPresentationMode={false}
           markdownTextHighlight={false}
           uiPanelTextFontClass="font-sans text-xs"
           uiPanelMonospaceTextClass="font-mono text-xs"

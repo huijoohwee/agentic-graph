@@ -50,7 +50,7 @@ export async function testMarkdownPresentationEnterFullscreenExposedOnApi() {
         activeDocumentPath: 'docs/fullscreen.md',
         highlightedLineRange: null,
         markdownWordWrap: true,
-        markdownPresentationMode: true,
+        viewMode: 'presentation',
         markdownTextHighlight: false,
         uiPanelTextFontClass: 'font-sans text-xs',
         uiPanelMonospaceTextClass: 'font-mono text-xs',

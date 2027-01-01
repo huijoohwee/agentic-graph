@@ -26,5 +26,6 @@ Notes:
 | SVG (.svg) | `svg` |
 | Word (.docx) | `docx` |
 | PowerPoint (.pptx) | `pptx` |
+| Excel (.xlsx) | `xlsx` |
 | PDF — Portrait 9:16 (Print…) | `pdfPortrait` |
 | PDF — Landscape 16:9 (Print…) | `pdfLandscape` |

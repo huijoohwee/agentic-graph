@@ -263,7 +263,8 @@ export const MarkdownHeadingBlock = React.memo(function MarkdownHeadingBlock({
             />
           </>
         ) : null}
-        <bdi>{content}</bdi>
+        {/* A heading in a document stays on one line. A slide title is read from afar, so it wraps. */}
+        {opts.markdownPresentationMode ? <span dir="auto" className="min-w-0 flex-1">{content}</span> : <bdi>{content}</bdi>}
         {id && (
           <HeadingActions headingId={id} expanded={!isCollapsed}
             onToggle={canCollapse ? () => opts.onToggleCollapse?.(id) : undefined} />

@@ -227,6 +227,12 @@ export function useWorkspaceExportBridge(args: UseWorkspaceExportBridgeArgs) {
     await exportDeckPptx({ exportBaseName, activeDocumentPath: activeDocumentKey, text: exportFallbackMarkdownText, pushUiToast })
   }, [activeDocumentKey, exportBaseName, exportFallbackMarkdownText, flushGraphWritebackForExport, pushUiToast])
 
+  const handleExportXlsx = React.useCallback(async () => {
+    flushGraphWritebackForExport()
+    const { exportTablesXlsx } = await import('./exports/exportXlsx')
+    await exportTablesXlsx({ exportBaseName, text: exportFallbackMarkdownText, pushUiToast })
+  }, [exportBaseName, exportFallbackMarkdownText, flushGraphWritebackForExport, pushUiToast])
+
   const handleExportDocx = React.useCallback(async () => {
     flushGraphWritebackForExport()
     const { exportDocumentDocx } = await import('./exports/exportDocx')
@@ -266,7 +272,7 @@ export function useWorkspaceExportBridge(args: UseWorkspaceExportBridgeArgs) {
         json: () => void handleExportJson(),
         csv: () => void handleExportCsv(),
         svg: () => void handleExportSvg(),
-        ...(exportsMarkdownDeck ? { docx: () => void handleExportDocx(), pptx: () => void handleExportPptx() } : {}),
+        ...(exportsMarkdownDeck ? { docx: () => void handleExportDocx(), pptx: () => void handleExportPptx(), xlsx: () => void handleExportXlsx() } : {}),
         pdfPortrait: () => void handleExportPdfPortrait(),
         pdfLandscape: () => void handleExportPdfLandscape(),
       },
@@ -288,6 +294,7 @@ export function useWorkspaceExportBridge(args: UseWorkspaceExportBridgeArgs) {
       exportsMarkdownDeck,
       handleExportDocx,
       handleExportPptx,
+      handleExportXlsx,
       handleExportSvg,
       handleExportWorkspaceFile,
       onSaveAs,
@@ -316,5 +323,6 @@ export function useWorkspaceExportBridge(args: UseWorkspaceExportBridgeArgs) {
     handleExportPdfLandscape,
     handleExportDocx,
     handleExportPptx,
+    handleExportXlsx,
   }
 }

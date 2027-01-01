@@ -1,5 +1,8 @@
 import { readFlatYaml, splitLines } from '../markdown/markdownLines.js'
 
+/** The page that slides are laid out on, in points: 16:9, as PowerPoint opens it. */
+export const SLIDE_STAGE = Object.freeze({ width: 960, height: 540 })
+
 export const SLIDE_LAYOUT_NAMES = ['default', 'cover', 'intro', 'center', 'two-cols'] as const
 export type SlideLayoutName = typeof SLIDE_LAYOUT_NAMES[number]
 

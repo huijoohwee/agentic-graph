@@ -374,7 +374,6 @@ export function MarkdownWorkspaceDerivedViewer(props: {
             activeDocumentPath={props.activeDocumentPath ?? null}
             highlightedLineRange={props.highlightedLineRange}
             markdownWordWrap={props.markdownWordWrap}
-            markdownPresentationMode={false}
             markdownTextHighlight={props.markdownTextHighlight}
             selectionKind={null}
             uiPanelTextFontClass={props.uiPanelTextFontClass}
@@ -425,7 +424,6 @@ export function MarkdownWorkspaceDerivedViewer(props: {
         activeDocumentPath={props.activeDocumentPath ?? null}
         highlightedLineRange={props.highlightedLineRange}
         markdownWordWrap={props.markdownWordWrap}
-        markdownPresentationMode={false}
         markdownTextHighlight={props.markdownTextHighlight}
         selectionKind={null}
         uiPanelTextFontClass={props.uiPanelTextFontClass}

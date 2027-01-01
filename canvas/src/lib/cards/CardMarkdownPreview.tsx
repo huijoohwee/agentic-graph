@@ -201,7 +201,7 @@ export function CardMarkdownPreview({
             markdownTokenStoreSync={false}
             highlightedLineRange={null}
             markdownWordWrap
-            markdownPresentationMode={markdownPresentationMode}
+            viewMode={markdownPresentationMode ? 'presentation' : 'viewer'}
             markdownTextHighlight={false}
             uiPanelTextFontClass={uiPanelTextFontClass}
             uiPanelMonospaceTextClass={uiPanelMonospaceTextClass}

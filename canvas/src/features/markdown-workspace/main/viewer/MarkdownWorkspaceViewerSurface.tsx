@@ -80,7 +80,6 @@ export const MarkdownWorkspaceViewerSurface = React.forwardRef<
           ref={ref}
           {...previewProps}
           {...trackedEdits}
-          markdownPresentationMode={false}
           previewOverlayScope="container"
           previewOverlayPortalTarget={null}
           previewScrollable

@@ -85,7 +85,7 @@ export async function testMarkdownWorkspaceStoryParagraphEditing() {
     if (++renders > 30) throw new Error('Viewer inline editing repeatedly restarted during render')
     return <div data-editing={editing}><MarkdownPreview markdownText={sourceLines.join('\n')}
       activeDocumentPath="docs/workspace-seeds/agentic-graph-ar-vr-xr-runtime-readiness-demo.md"
-      highlightedLineRange={null} markdownWordWrap markdownPresentationMode={false} markdownTextHighlight={false}
+      highlightedLineRange={null} markdownWordWrap markdownTextHighlight={false}
       uiPanelTextFontClass="font-sans text-xs" uiPanelMonospaceTextClass="font-mono text-xs"
       previewOverlayScope="container" previewOverlayPortalTarget={null} previewScrollable
       onReplaceLineRange={args => replacements.push(args.replacementLines)} onInlineDraftTextChange={setDraft}

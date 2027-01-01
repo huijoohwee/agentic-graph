@@ -79,7 +79,6 @@ export async function testInlineEditToolbarMoreMenuIncludesCentralizedSelectionA
         activeDocumentPath: 'docs/example.md',
         highlightedLineRange: null,
         markdownWordWrap: true,
-        markdownPresentationMode: false,
         markdownTextHighlight: false,
         uiPanelTextFontClass: 'font-sans text-xs',
         uiPanelMonospaceTextClass: 'font-mono text-xs',

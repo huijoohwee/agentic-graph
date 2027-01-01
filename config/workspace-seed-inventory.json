@@ -31,5 +31,8 @@
   "agentic-graph-strybldr-starter-template.md",
   "agentic-graph-video-demo.md",
   "agentic-reverse-engineering-demo.md",
-  "demo.md"
+  "demo.md",
+  "docx-demo.md",
+  "pptx-demo.md",
+  "xlsx-demo.md"
 ]

@@ -22,7 +22,6 @@ export async function testMarkdownPreviewRendersCodexUrlArtifact() {
         activeDocumentPath,
         highlightedLineRange: null,
         markdownWordWrap: true,
-        markdownPresentationMode: false,
         markdownTextHighlight: false,
         uiPanelTextFontClass: 'font-sans',
         uiPanelMonospaceTextClass: 'font-mono',

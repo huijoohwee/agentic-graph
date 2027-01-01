@@ -1,4 +1,4 @@
-import { escapeEntities, type DocumentRun, type InlineChange } from '../markdown/inlineRuns.js'
+import { escapeMarkdown, type DocumentRun, type InlineChange } from '../markdown/inlineRuns.js'
 import { embedPictures } from '../office/embedPictures.js'
 import { headingAnchorId } from '../markdown/slugify.js'
 import { listBlocks, pageEdgeParts, type DocumentBlock } from './documentBlocks.js'
@@ -127,8 +127,6 @@ const anchorName = (reader: Reader, bookmark: string): string => {
   return paragraph && headingLevel(reader.doc, paragraph) ? headingAnchorId(paragraphText(paragraph)) : bookmark.replace(/^_/, '')
 }
 
-const escapeMarkdown = (text: string): string => escapeEntities(text).replace(/[\\`*[\]]/g, '\\$&').replace(/(^|[^\p{L}\p{N}])_|_(?=$|[^\p{L}\p{N}])/gu, match => match.replace('_', '\\_'))
-  .replace(/~~/g, '\\~\\~').replace(/&(?=#?\w+;)/g, '&amp;').replace(/==/g, '=&#61;').replace(/</g, '&lt;')
 const escapeHtml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const quoteAttribute = (text: string): string => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 const sameFormat = (a: DocumentRun, b: DocumentRun): boolean => (['bold', 'italic', 'strike', 'code', 'script', 'href', 'underline', 'highlight', 'color', 'change'] as const).every(key => a[key] === b[key])
