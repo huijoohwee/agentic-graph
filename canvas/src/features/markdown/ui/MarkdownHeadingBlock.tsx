@@ -225,7 +225,7 @@ export const MarkdownHeadingBlock = React.memo(function MarkdownHeadingBlock({
       <MarkdownBlockContainer
         as={Tag}
         className={`${stickyHeadingEnabled ? `${UI_THEME_TOKENS.panel.bg} backdrop-blur-md h-full py-0.5` : 'py-1'} ${MARKDOWN_NORMAL_TEXT_READ_SURFACE_BASE_CLASS} agentic-action-heading group min-w-0 relative ${gutterReserved ? `${MARKDOWN_BLOCK_GUTTER_PADDING_LEFT_CLASS} ${MARKDOWN_BLOCK_GUTTER_PADDING_RIGHT_CLASS}` : ''} ${isDragging ? `${UI_THEME_TOKENS.button.activeBg} opacity-60` : ''}`}
-        data-agentic-heading-scale={opts.markdownPresentationMode ? 'presentation' : undefined}
+        data-agentic-heading-scale={opts.markdownPresentationMode ? 'presentation' : 'document'}
         highlightClass={highlightClass}
         highlightStyle={mergedStyle}
         startLine={startLine}

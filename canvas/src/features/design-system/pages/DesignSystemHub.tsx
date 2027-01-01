@@ -34,7 +34,7 @@ const QUICK_START: Record<TabKey, { title: string; snippet: string; pitfalls: st
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className={cn('p-4', UI_SURFACE_CARD)}>
-      <h3 className="m-0 text-sm font-semibold">{title}</h3>
+      <h3 className="m-0">{title}</h3>
       <section className="mt-3">{children}</section>
     </section>
   )
@@ -71,7 +71,7 @@ export default function DesignSystemHub() {
         </section>
 
         <section className="mt-3">
-          <h4 className={cn('m-0 text-sm font-semibold', UI_THEME_TOKENS.text.primary)}>{content.title}</h4>
+          <h4 className={cn('m-0', UI_THEME_TOKENS.text.primary)}>{content.title}</h4>
           <p className={cn('mt-2 mb-0 text-sm', UI_THEME_TOKENS.text.secondary)}>{content.snippet}</p>
           <ul className={cn('mt-3 mb-0 pl-5 text-sm', UI_THEME_TOKENS.text.secondary)}>
             {content.pitfalls.map(p => (

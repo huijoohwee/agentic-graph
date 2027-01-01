@@ -237,7 +237,7 @@ export default function ObservabilityWorkspace() {
   }
   return <main id="observability-workspace" aria-label="Observability workspace" data-selection-target="observability-workspace" className={`min-h-screen min-w-0 p-4 sm:p-6 ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}>
     <PanelScrollRegion aria-label="Workspace panels" className="mx-auto max-w-7xl space-y-5" style={{ '--agentic-scroll-block-size': 'calc(100dvh - 3rem)' } as React.CSSProperties}>
-      <SettingsSectionHeader stickyHeader title={<section className="space-y-2"><h1 className="text-xl font-semibold">{manifest?.title ?? 'Observability workspace'}</h1>
+      <SettingsSectionHeader stickyHeader title={<section className="space-y-2"><h1>{manifest?.title ?? 'Observability workspace'}</h1>
         <p className="text-sm">Inspect bounded source evidence. Source execution, native parsing, and evaluation are unavailable here.</p></section>} />
       <section aria-label="Repository selection" data-selection-target="observability-repository-selection" className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1 text-sm">Repository<PanelSelect aria-label="Repository" className={button} value={repository} onValueChange={choose}>
@@ -249,7 +249,7 @@ export default function ObservabilityWorkspace() {
         <p className="text-sm">Index service: <code>agentic-graph.agent_graph.ingest</code>. Use the local controls in this read-only workspace.</p></>}
       {!localHost && <p className="text-sm">Published mode reads only the reviewed immutable source bundle selected above. Local indexing and retained traces are unavailable.</p>}
       {repository && <section aria-label="Exact-hash source context" className="rounded border p-4 space-y-3">
-        <h2 className="font-semibold">Exact-hash source context</h2>
+        <h2>Exact-hash source context</h2>
         <p className="text-sm">Map, search, and read the selected repository through a bounded immutable evidence artifact. Reads verify stored bytes against the returned SHA-256.</p>
         <div className="flex flex-wrap items-end gap-3">
           <label className="grid gap-1 text-sm">Repository-relative scope<PanelTextInput className={`${button} min-w-56`} value={sourceScope} onChange={event => setSourceScope(event.target.value)} placeholder="src or a selected path" /></label>
@@ -271,7 +271,7 @@ export default function ObservabilityWorkspace() {
         </div>}
       </section>}
       {localHost && repository && <section aria-label="Target UI observation record" className="rounded border p-4 space-y-3">
-        <h2 className="font-semibold">Target UI observation record</h2>
+        <h2>Target UI observation record</h2>
         <p className="text-sm">Record what was actually visible and the inspection action. This operator-entered record is kept distinct from retained agent traces and source facts.</p>
         <React.Suspense fallback={<p role="status">Loading text controls…</p>}><form className="grid gap-3 sm:grid-cols-2" onSubmit={addManualObservation}>
           <label className="grid gap-1 text-sm">Target route<PanelTextInput name="route" required maxLength={512} className={button} placeholder="/settings or app route" /></label>
@@ -287,10 +287,10 @@ export default function ObservabilityWorkspace() {
       {error && <p role="alert" className="rounded border p-3">{error}</p>}
       {!observation && !busy && <p role="status">{repository ? 'Choose a read action to inspect this repository.' : 'Select a repository to begin. No observation is inferred.'}</p>}
       {observation && <>
-        {!trace && <section aria-label="Agent observation" className="rounded border p-4"><h2 className="font-semibold">Agent activity is unobserved</h2><p className="text-sm">No selected workflow archive is available for this repository.</p></section>}
+        {!trace && <section aria-label="Agent observation" className="rounded border p-4"><h2>Agent activity is unobserved</h2><p className="text-sm">No selected workflow archive is available for this repository.</p></section>}
         {graph && observation.codebase && <>
           <section aria-label="Indexed codebase evidence" className="rounded border p-4 space-y-2">
-            <h2 className="font-semibold">Indexed codebase evidence</h2>
+            <h2>Indexed codebase evidence</h2>
             <p className="text-sm">{indexSummary(observation.codebase, graph)}</p>
             <p className="text-sm">This snapshot records static source relationships and recognized binary metadata. Record live application behavior and agent activity as separate evidence.</p>
             <button type="button" className={button} disabled={busy} aria-expanded={exploringCodebase} onClick={() => setExploringCodebase(value => !value)}>{exploringCodebase ? 'Hide codebase graph' : 'Explore codebase graph'}</button>

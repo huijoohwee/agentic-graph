@@ -394,7 +394,7 @@ export function StoryboardRichMediaDropSmokePage() {
       >
         <section className="pointer-events-auto rounded-2xl border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-4 shadow-[var(--kg-shadow-overlay)] backdrop-blur">
           <header className="flex flex-col gap-2">
-            <h1 className="text-base font-semibold">Storyboard Rich Media Drop Smoke</h1>
+            <h1>Storyboard Rich Media Drop Smoke</h1>
             <p className="text-xs text-[var(--kg-text-secondary)]">
               Dev-only smoke route for dragging image and video payloads onto the shared Storyboard canvas and verifying that existing authored nodes keep their positions.
             </p>
@@ -402,7 +402,7 @@ export function StoryboardRichMediaDropSmokePage() {
         </section>
 
         <section className="pointer-events-auto rounded-2xl border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-4 shadow-[var(--kg-shadow-overlay)] backdrop-blur">
-            <h2 className="text-sm font-semibold">Drag Sources</h2>
+            <h2>Drag Sources</h2>
             <p className="mt-1 text-xs text-[var(--kg-text-secondary)]">
               Drag each semantic button onto the canvas. The smoke verifier expects one image and one video Rich Media panel to be created.
             </p>
@@ -413,7 +413,7 @@ export function StoryboardRichMediaDropSmokePage() {
         </section>
 
         <section className="pointer-events-auto rounded-2xl border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-4 shadow-[var(--kg-shadow-overlay)] backdrop-blur">
-            <h2 className="text-sm font-semibold">Runtime Readout</h2>
+            <h2>Runtime Readout</h2>
             <dl className="mt-3 grid gap-2 text-xs">
               <div className="flex items-start justify-between gap-3">
                 <dt>Graph Revision</dt>

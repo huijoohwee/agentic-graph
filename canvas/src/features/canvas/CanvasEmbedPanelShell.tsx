@@ -34,7 +34,7 @@ export function CanvasEmbedPanelShell(props: CanvasEmbedPanelShellProps) {
       >
         <header className={`flex items-center gap-3 border-b px-4 py-3 ${UI_THEME_TOKENS.code.border}`}>
           <section className="min-w-0 flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">{props.title}</h2>
+            <h2 id={titleId}>{props.title}</h2>
             <p className={`mt-0.5 truncate text-xs ${UI_THEME_TOKENS.text.secondary}`}>{props.sourceName}</p>
           </section>
           {props.badge ? <span className={`font-mono text-xs ${UI_THEME_TOKENS.text.secondary}`}>{props.badge}</span> : null}

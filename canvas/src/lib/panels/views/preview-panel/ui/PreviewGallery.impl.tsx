@@ -155,7 +155,7 @@ export default function PreviewGallery({
       aria-label="Slides"
     >
       <header className="mb-2">
-        <h3 className={`text-xs font-medium ${UI_THEME_TOKENS.text.primary}`}>Slides</h3>
+        <h3 className={` ${UI_THEME_TOKENS.text.primary}`}>Slides</h3>
         <p className={`mt-0.5 text-xs ${UI_THEME_TOKENS.text.tertiary}`}>
           Drag or use arrows to reorder
         </p>

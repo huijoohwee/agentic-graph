@@ -173,7 +173,7 @@ export function LiveCanvasHeroEditorial(props: LiveCanvasHeroEditorialProps) {
           />
           {content.eyebrow}
         </p>
-        <h1 id="agentic-graph-live-canvas-hero-title" className="mt-3 text-balance text-3xl font-semibold leading-[1.02] tracking-normal md:mt-4 md:text-5xl lg:text-5xl">
+        <h1 id="agentic-graph-live-canvas-hero-title" className="mt-3 text-balance text-3xl! font-semibold leading-[1.02]! tracking-normal md:mt-4 md:text-5xl! lg:text-5xl!">
           <span className="block">{content.headline[0]}</span>
           <span className="block">{content.headline[1]}</span>
           <span className="block text-[var(--kg-canvas-accent)]">{content.headline[2]}</span>

@@ -438,7 +438,7 @@ export function LaunchSpotlightStatusCard({
                   ) : null}
 
                   <section className="mt-2" aria-label="Viewport status">
-                    <h3 className={`${uiPanelKeyValueTextSizeClass} font-medium uppercase tracking-normal ${UI_THEME_TOKENS.text.tertiary} mb-0.5`}>
+                    <h3 className={`${uiPanelKeyValueTextSizeClass} ${UI_THEME_TOKENS.text.tertiary} mb-0.5`}>
                       Viewport
                     </h3>
                     <dl className={LAUNCH_SPOTLIGHT_VIEWPORT_STATUS_GRID_CLASS_NAME}>

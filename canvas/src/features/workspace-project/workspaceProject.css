@@ -1,7 +1,7 @@
 .workspace-project { container-type: inline-size; color: var(--kg-text-primary, inherit); min-width: 0; }
 .workspace-project * { box-sizing: border-box; }
 .workspace-project header, .workspace-project main, .workspace-project footer { margin: auto; padding: 12px 0; }
-.workspace-project h2 { margin: 0 0 8px; font-size: 1rem; font-weight: 600; }
+.workspace-project h2 { margin: 0 0 8px; }
 .workspace-project p { line-height: 1.5; }
 .workspace-project .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
 .workspace-project label { display: grid; gap: 5px; font-size: .9rem; min-width: 0; }

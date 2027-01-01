@@ -473,6 +473,7 @@ export function MarkdownPreviewViewer(props: MarkdownPreviewViewerProps) {
         UI_THEME_TOKENS.text.primary,
       ].join(' ')}
       data-testid="markdown-preview-root"
+      data-agentic-heading-scale="document"
       data-kg-card-markdown-viewer={markdownCardPreviewMode ? '1' : undefined}
       data-kg-large-markdown-viewer={markdownLargeDocumentMode ? '1' : undefined}
       aria-label="Markdown Preview Content"

@@ -51,7 +51,7 @@ test('task cards accept triage, show the title, and show the cycle only when it 
 test('an old board without title and cycle columns shows plain id cards', async () => {
   const old = ['## Task Rows', '', '| id | type | status | priority |', '|---|---|---|---:|', '| OLD-1 | task | ready | 2 |', '', '## Ledger Projection', ''].join('\n')
   const html = renderToStaticMarkup(<WorkspaceTaskSnapshotCards snapshot={await parseWorkspaceTaskSnapshot(snapshotJson(old))} writable />)
-  assert.match(html, /<h3 class="font-semibold">OLD-1<\/h3>/u)
+  assert.match(html, /<h3>OLD-1<\/h3>/u)
   assert.doesNotMatch(html, />(title|cycle)</u)
   assert.match(statusTrigger(html, 'OLD-1'), /data-value="ready"/u)
   assert.doesNotMatch(statusTrigger(html, 'OLD-1'), / disabled=""/u)

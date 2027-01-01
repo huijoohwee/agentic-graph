@@ -350,7 +350,7 @@ export const GraphDataTableKanbanView = React.memo(function GraphDataTableKanban
             {kanbanDrag.dragOverGroupKey === lane.id && kanbanDrag.dragSourceGroupKey !== lane.id ? <KanbanLaneDragOverIndicator /> : null}
             <header className={['px-3 py-2 border-b', UI_THEME_TOKENS.panel.border].join(' ')}>
               <section className={['flex min-w-0 max-w-full items-center justify-between gap-2 overflow-hidden', typography.microLabelClass].join(' ')}>
-                <h2 className={['min-w-0 font-medium', UI_TEXT_TRUNCATE, UI_THEME_TOKENS.text.primary].join(' ')} title={readMarkdownSigilDisplayText(lane.label)}>
+                <h2 className={['min-w-0', UI_TEXT_TRUNCATE, UI_THEME_TOKENS.text.primary].join(' ')} title={readMarkdownSigilDisplayText(lane.label)}>
                   {renderMarkdownSigilInlineText(lane.label)}
                 </h2>
                 <output className={UI_THEME_TOKENS.text.tertiary}>{lane.rows.length}</output>

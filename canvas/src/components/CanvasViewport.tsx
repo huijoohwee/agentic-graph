@@ -499,7 +499,7 @@ function AuthoredCanvasViewport(props: CanvasViewportProps & { learningScene?: {
               <p className="text-xs font-semibold uppercase tracking-normal text-[var(--kg-text-secondary)]">
                 {CANVAS_VIEWPORT_HEAVY_RUNTIME_INTENT_COPY[heavyRuntimeIntentSurface].eyebrow}
               </p>
-              <h2 className="mt-2 text-base font-semibold text-[var(--kg-text-primary)]">
+              <h2 className="mt-2 text-[var(--kg-text-primary)]">
                 {CANVAS_VIEWPORT_HEAVY_RUNTIME_INTENT_COPY[heavyRuntimeIntentSurface].title}
               </h2>
               <p className="mt-2 text-sm leading-6 text-[var(--kg-text-secondary)]">

@@ -60,7 +60,7 @@ export const StandaloneLinkCard = React.memo(function StandaloneLinkCard({ href,
       </section>
       <section className="flex flex-wrap min-w-0">
         <section className="p-3 flex flex-col h-full sm:p-4 min-w-0">
-          <h3 className={`font-semibold ${UI_THEME_TOKENS.text.primary} text-sm leading-snug truncate`}>
+          <h3 className={` ${UI_THEME_TOKENS.text.primary} truncate`}>
             {displayTitle}
           </h3>
           <p className={`mt-1 ${UI_THEME_TOKENS.text.secondary} text-xs truncate`}>

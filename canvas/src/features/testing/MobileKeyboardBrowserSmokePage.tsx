@@ -77,7 +77,7 @@ export function MobileKeyboardBrowserSmokePage() {
     >
       <section className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <header className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold">Mobile Keyboard Browser Smoke</h1>
+          <h1>Mobile Keyboard Browser Smoke</h1>
           <p className="max-w-3xl text-sm text-[var(--kg-text-secondary)]">
             Dev-only browser smoke for mobile viewport shrink, quick-bar reachability, and context retention across chat and workspace edit surfaces.
           </p>
@@ -90,7 +90,7 @@ export function MobileKeyboardBrowserSmokePage() {
         >
           <header className="border-b border-[var(--kg-border)] px-4 py-3">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold">FloatingPanel Chat mobile shell</h2>
+              <h2>FloatingPanel Chat mobile shell</h2>
               <button
                 type="button"
                 className="rounded-full border border-[var(--kg-border)] px-3 py-1 text-xs font-medium text-[var(--kg-text-secondary)]"
@@ -164,7 +164,7 @@ export function MobileKeyboardBrowserSmokePage() {
         >
           <header className="border-b border-[var(--kg-border)] px-4 py-3">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold">Markdown workspace mobile shell</h2>
+              <h2>Markdown workspace mobile shell</h2>
               <span
                 className="rounded-full border border-[var(--kg-border)] px-3 py-1 text-xs font-medium text-[var(--kg-text-secondary)]"
                 data-kg-mobile-workspace-preview-lines="true"
@@ -198,7 +198,7 @@ export function MobileKeyboardBrowserSmokePage() {
           </section>
           <section className="border-t border-[var(--kg-border)] px-4 py-4">
             <section className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--kg-text-secondary)]">
+              <h3 className="text-[var(--kg-text-secondary)]">
                 Workspace markdown editor
               </h3>
               <span
@@ -234,7 +234,7 @@ export function MobileKeyboardBrowserSmokePage() {
           </section>
           <section className="border-t border-[var(--kg-border)] px-4 py-4">
             <section className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--kg-text-secondary)]">
+              <h3 className="text-[var(--kg-text-secondary)]">
                 Workspace JSON editor
               </h3>
               <span
@@ -277,7 +277,7 @@ export function MobileKeyboardBrowserSmokePage() {
         >
           <header className="border-b border-[var(--kg-border)] px-4 py-3">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold">Heavy runtime mobile shell</h2>
+              <h2>Heavy runtime mobile shell</h2>
               <span className="rounded-full border border-[var(--kg-border)] px-3 py-1 text-xs font-medium text-[var(--kg-text-secondary)]">
                 explicit intent
               </span>
@@ -285,7 +285,7 @@ export function MobileKeyboardBrowserSmokePage() {
           </header>
           <section className="grid gap-4 px-4 py-4">
             <section>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--kg-text-secondary)]">
+              <h3 className="mb-2 text-[var(--kg-text-secondary)]">
                 Canvas 3D gate
               </h3>
               <div
@@ -303,7 +303,7 @@ export function MobileKeyboardBrowserSmokePage() {
               </div>
             </section>
             <section>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--kg-text-secondary)]">
+              <h3 className="mb-2 text-[var(--kg-text-secondary)]">
                 Canvas map gate
               </h3>
               <div
@@ -321,7 +321,7 @@ export function MobileKeyboardBrowserSmokePage() {
               </div>
             </section>
             <section>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--kg-text-secondary)]">
+              <h3 className="mb-2 text-[var(--kg-text-secondary)]">
                 Mermaid touch gate
               </h3>
               <div
@@ -339,7 +339,7 @@ export function MobileKeyboardBrowserSmokePage() {
               </div>
             </section>
             <section>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--kg-text-secondary)]">
+              <h3 className="mb-2 text-[var(--kg-text-secondary)]">
                 Schema serialization gate
               </h3>
               <output

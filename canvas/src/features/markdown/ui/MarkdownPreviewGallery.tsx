@@ -455,7 +455,7 @@ export function MarkdownPreviewGallery(props: MarkdownPreviewGalleryProps) {
     >
       <header className="flex min-w-0 items-center gap-3 border-b border-[var(--kg-border)] px-3 py-3">
         <section className="min-w-0">
-          <h3 className={`m-0 truncate text-sm font-semibold ${UI_THEME_TOKENS.text.primary}`}>Gallery</h3>
+          <h3 className={`m-0 truncate ${UI_THEME_TOKENS.text.primary}`}>Gallery</h3>
           <p className={`m-0 mt-0.5 truncate text-xs ${UI_THEME_TOKENS.text.tertiary}`}>
             {slideCount} slides{activeSlideHeading ? ` / ${activeSlideHeading}` : ''}
           </p>

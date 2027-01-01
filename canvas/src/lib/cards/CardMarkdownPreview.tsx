@@ -184,6 +184,7 @@ export function CardMarkdownPreview({
   return (
     <section
       data-kg-card-markdown-preview="1"
+      data-agentic-heading-scale="document"
       data-kg-card-inline-chip-density={inlineChipDensity === 'compact' ? 'compact' : undefined}
       data-kg-rich-media-markdown-preview={richMediaDataAttrs ? '1' : undefined}
       className={rootClassName}
