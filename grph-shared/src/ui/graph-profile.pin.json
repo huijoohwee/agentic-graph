@@ -4,13 +4,13 @@
     "id": "graph",
     "owner": "github.com/huijoohwee/agentic-design-system",
     "sourceRevision": "da697a9377649e7b35f98fb2136daf5a1f139ee2",
-    "registryRevision": "4ec051a0260422c341a89b9c2ee312309357c695",
+    "registryRevision": "ad5cbc2314a287edb757c98c577785e1328e7c48",
     "sourcePath": "site/tokens/graph-profile.json",
     "sourceSha256": "sha256:6ee8a528c69d1f299a5b1a6dc5695bb81efa7770dd96c58dab4ace8de14daca6",
     "originRevision": "be87de5c3dcc66f58d2cd1b4d96e5920dd284a46",
     "projectionPath": "site/vendor/graph-profile.css",
     "projectionSha256": "sha256:aae109309fecc28767e845bad7ad22638c88de39fc324a9ff5d01ccfa3c633bf",
     "runtimePath": "grph-shared/src/ui/design-runtime-profile.json",
-    "runtimeSha256": "sha256:f0f7d9703d480435d666fe3d2ec49ffce2e2bdbb46f9577ccba95e7f387a7030"
+    "runtimeSha256": "sha256:1fb4a76b874a9d62efd5d902f083242bfad87c1d830d21350e59fac979b5b099"
   }
 }
