@@ -1,5 +1,5 @@
 ---
-title: "Word Document Demo (DOCX)"
+title: "Agentic Office: Word Document Demo (DOCX)"
 doc_type: "Workspace Seed"
 status: "runtime-ready"
 publish_scope: "local-only"
@@ -11,7 +11,7 @@ document:
 
 # Harbour Café refit
 
-This is a Word document demo. Every name and figure below is made up. Open **Viewer** to read it as a page and to accept or reject the marked changes. Choose **Export → Word (.docx)** to save it with its comments, notes and changes, or import a `.docx` file of your own to open it the same way.
+This is the Agentic Office demo for Word documents. Every name and figure below is made up. Open **Viewer** to read it as a page and to accept or reject the marked changes. Choose **Export → Word (.docx)** to save it with its comments, notes and changes, or import a `.docx` file of your own to open it the same way.
 
 [[toc]]
 

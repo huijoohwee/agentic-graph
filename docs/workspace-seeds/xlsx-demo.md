@@ -1,5 +1,5 @@
 ---
-title: "Excel Workbook Demo (XLSX)"
+title: "Agentic Office: Excel Workbook Demo (XLSX)"
 doc_type: "Workspace Seed"
 status: "runtime-ready"
 publish_scope: "local-only"
@@ -7,7 +7,7 @@ publish_scope: "local-only"
 
 # Harbour Café workbook
 
-This is an Excel demo. Every figure is made up. Each heading with a table becomes one sheet when you choose **Export → Excel (.xlsx)**, and importing an `.xlsx` file opens its sheets the same way. Amounts, percentages and plain numbers are saved as numbers, so Excel can add them up. Formulas are not stored here: an opened file keeps their results, and Agentic Sheets calculates.
+This is the Agentic Office demo for Excel. Every figure is made up. Each heading with a table becomes one sheet when you choose **Export → Excel (.xlsx)**, and importing an `.xlsx` file opens its sheets the same way. Amounts, percentages and plain numbers are saved as numbers, so Excel can add them up. Formulas are not stored here: an opened file keeps their results, and Agentic Sheets calculates.
 
 ## Sales by quarter
 

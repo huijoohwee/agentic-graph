@@ -12,6 +12,16 @@ The same file is three things at once:
 
 agentic-graph is provider-neutral and project-agnostic: it operates on a brief, canvas graph, tool schema, or media provider without making that adapter the source owner. The narrower claim is that authored graph/program state lives in the Markdown/frontmatter document; runtime projections and supporting stores remain explicit.
 
+## Agentic Office
+
+**Agentic Office** is the product name for documents, slides, sheets and records across three repositories. They keep their own names.
+
+- **Documents and slides:** the Word and PowerPoint engines here, in `grph-shared/src/document` and `grph-shared/src/presentation`. Graph's workspace also opens and saves Excel files.
+- **Sheets:** [agentic-sheets](https://github.com/huijoohwee/agentic-sheets), which also uses these engines.
+- **Records:** [agentic-base](https://github.com/huijoohwee/agentic-base).
+
+Try the three demos in the Explorer under **Source Files → docs → workspace-seeds**: [docx-demo.md](docs/workspace-seeds/docx-demo.md), [pptx-demo.md](docs/workspace-seeds/pptx-demo.md) and [xlsx-demo.md](docs/workspace-seeds/xlsx-demo.md).
+
 ## Why agentic-graph exists
 
 Most agent frameworks separate "the agent's memory" from "the knowledge the human actually owns." That split creates two problems:
