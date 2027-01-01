@@ -91,7 +91,7 @@ export async function proveWarehouseRehearsal({
   await expect(camera).toHaveAttribute('data-warehouse-bounds', 'disabled')
   await expect(camera.locator('[data-warehouse-detection]')).toHaveCount(0)
   await feed.getByRole('button', { name: 'Open Motion Control', exact: true }).click()
-  const bounds = page.getByRole('checkbox', { name: /^Bounding box ·/ })
+  const bounds = page.getByLabel(/^Bounding box ·/)
   await expect(bounds).not.toBeChecked()
   await bounds.check()
   await expect(bounds).toBeChecked()
