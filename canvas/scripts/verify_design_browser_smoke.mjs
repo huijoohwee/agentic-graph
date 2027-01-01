@@ -94,11 +94,11 @@ async function verify() {
     if (await collapse.isVisible()) await collapse.click()
     await floatingPanel.getByRole('button', { name: 'Expand All', exact: true }).click()
     const fieldControls = [floatingPanel.getByRole('slider', { name: 'Voxel Idle Rotate Speed', exact: true }),
-      floatingPanel.getByRole('checkbox', { name: 'Voxel Animation', exact: true }),
+      floatingPanel.getByLabel('Voxel Animation', { exact: true }),
       floatingPanel.getByRole('button', { name: 'Node Sizing', exact: true })]
     for (const width of [360, 1280]) {
       await page.setViewportSize({ width, height: 800 })
-      const alignment = await sectionKeyAlignment(floatingPanel.getByRole('checkbox', { name: 'Enable Effects', exact: true }))
+      const alignment = await sectionKeyAlignment(floatingPanel.getByLabel('Enable Effects', { exact: true }))
       assert.ok(Math.abs(alignment.delta) < 1 && !alignment.overflow, 'FloatingPanel section title must align with KTV Key text')
       const rows = await Promise.all(fieldControls.map(control => control.evaluate(el => {
         const row = el.closest('dl'), value = row.querySelector('.agentic-ktv-value')
