@@ -134,7 +134,7 @@ export default function StoryboardWidgetInspector({
       className={cn('h-full min-h-0 overflow-auto p-3', UI_THEME_TOKENS.panel.bg, UI_THEME_TOKENS.text.primary, panelTextClass)}
     >
       <header className="flex items-center justify-between gap-2">
-        <h2 className={cn('font-semibold', UI_THEME_TOKENS.text.primary)}>Inspector</h2>
+        <h2 className={UI_THEME_TOKENS.text.primary}>Inspector</h2>
         <StoryboardWidgetInspectorTabs active={active} tab={tab} setTab={setTab} />
       </header>
 

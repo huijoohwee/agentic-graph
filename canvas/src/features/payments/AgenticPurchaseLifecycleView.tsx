@@ -46,7 +46,7 @@ export const AgenticPurchaseLifecycleView = ({
       data-agentic-purchase-lifecycle={invocation.lifecycle.lifecycleId}
       className={`mb-3 max-w-full min-w-0 overflow-x-hidden rounded-md border p-3 ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg}`}
     >
-      <h2 className={`text-sm font-semibold ${UI_THEME_TOKENS.text.primary}`}>
+      <h2 className={` ${UI_THEME_TOKENS.text.primary}`}>
         Agentic purchase lifecycle
       </h2>
       <p className={`mt-1 break-all ${textSizeClass} ${UI_THEME_TOKENS.text.tertiary}`}>

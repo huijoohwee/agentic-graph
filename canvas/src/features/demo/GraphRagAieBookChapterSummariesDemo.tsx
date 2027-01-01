@@ -43,12 +43,12 @@ const GraphRagAieBookChapterSummariesDemo = () => {
   const graphCommunityCount = typeof output.communities === 'number' ? output.communities : null
 
   return (
-    <section className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-900 p-8">
+    <section data-agentic-heading-scale="document" className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-900 p-8">
       <section className={AIE_BOOK_DEMO_CONTENT_CLASS_NAME}>
         <section className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 shadow-[var(--kg-shadow-overlay)] border border-white/20">
           <section className="flex items-center gap-3 mb-2">
             <BookOpen className="w-10 h-10 text-indigo-400" />
-            <h1 className="text-4xl font-bold text-white">GraphRAG Pipeline: AI Engineering Book</h1>
+            <h1 className="text-white">GraphRAG Pipeline: AI Engineering Book</h1>
           </section>
           <p className="text-indigo-200 mb-6">Extracting knowledge graphs from book chapter summaries</p>
 
@@ -96,7 +96,7 @@ const GraphRagAieBookChapterSummariesDemo = () => {
             <section className="bg-black/30 rounded-xl p-6 border border-white/10">
               <section className="flex items-center gap-2 mb-4">
                 <Icon className="w-6 h-6 text-indigo-400" />
-                <h3 className="text-xl font-bold text-white">{currentStep?.name || 'Stage'}</h3>
+                <h3 className="text-white">{currentStep?.name || 'Stage'}</h3>
               </section>
               <section className="bg-slate-800 rounded-lg p-4 mb-4">
                 <pre className="text-sm text-green-300 overflow-x-auto">{String(currentStep?.code || '')}</pre>
@@ -110,7 +110,7 @@ const GraphRagAieBookChapterSummariesDemo = () => {
             </section>
 
             <section className="bg-black/30 rounded-xl p-6 border border-white/10">
-              <h3 className="text-xl font-bold text-white mb-4">Output</h3>
+              <h3 className="text-white mb-4">Output</h3>
               <section className="space-y-3 max-h-96 overflow-y-auto">
                 {currentStep?.id === 'nltkPreprocess' && (
                   <>
@@ -221,7 +221,7 @@ const GraphRagAieBookChapterSummariesDemo = () => {
           </section>
 
           <section className="mt-8 bg-gradient-to-r from-indigo-900/40 to-purple-900/40 rounded-xl p-6 border border-indigo-500/30">
-            <h3 className="text-lg font-bold text-white mb-3">Insights from {chapter.title}</h3>
+            <h3 className="text-white mb-3">Insights from {chapter.title}</h3>
             <section className={AIE_BOOK_INSIGHTS_GRID_CLASS_NAME}>
               <section className="bg-black/20 p-3 rounded-lg">
                 <section className="text-indigo-300 font-medium mb-1">Entities (sample)</section>

@@ -120,7 +120,7 @@ export const WidgetEditorBeatByBeatSection = React.memo(function WidgetEditorBea
     return (
       <section className="min-w-0 mt-4" aria-label="Beat-by-beat script">
         <header className="min-w-0">
-          <h3 className={cn('font-semibold', UI_THEME_TOKENS.text.primary)}>
+          <h3 className={UI_THEME_TOKENS.text.primary}>
             <span>{beatRef}</span>
             <span>{' · '}</span>
             <code className={cn(monospaceTextClass, UI_THEME_TOKENS.text.secondary)}>{`{{timeline.beats.${beatRef}.label}}`}</code>
@@ -137,7 +137,7 @@ export const WidgetEditorBeatByBeatSection = React.memo(function WidgetEditorBea
   return (
     <section className="min-w-0 mt-4" aria-label="Beat-by-beat script">
       <header className="min-w-0">
-        <h3 className={cn('font-semibold', UI_THEME_TOKENS.text.primary)}>
+        <h3 className={UI_THEME_TOKENS.text.primary}>
           <span>{beatRef}</span>
           <span>{' · '}</span>
           <code className={cn(monospaceTextClass, UI_THEME_TOKENS.text.secondary)}>{`{{timeline.beats.${beatRef}.label}}`}</code>

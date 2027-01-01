@@ -10,7 +10,7 @@ export function TimelinePreviewMediaCanvasRender(args: TimelinePreviewMediaCanva
   return (
     <>
       <header className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <h1 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+        <h1 className="flex min-w-0 items-center gap-2">
           <Images className="h-4 w-4" aria-hidden="true" />
           {args.model.header.titleLabel}
         </h1>
@@ -35,7 +35,7 @@ export function TimelinePreviewMediaCanvasRender(args: TimelinePreviewMediaCanva
               {section.header.visible ? (
                 <header className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                   <section className="flex min-w-0 flex-col gap-1">
-                    <h2 className="min-w-0 truncate text-xs font-medium text-[var(--kg-text-secondary)]">{section.header.label}</h2>
+                    <h2 className="min-w-0 truncate text-[var(--kg-text-secondary)]">{section.header.label}</h2>
                     {section.summary.visible ? (
                       <p
                         className="text-xs text-[var(--kg-text-secondary)]"

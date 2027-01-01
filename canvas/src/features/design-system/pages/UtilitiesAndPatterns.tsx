@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className={cn('p-4', UI_SURFACE_CARD)}>
-      <h3 className="m-0 text-sm font-semibold">{title}</h3>
+      <h3 className="m-0">{title}</h3>
       <section className="mt-3">{children}</section>
     </section>
   )

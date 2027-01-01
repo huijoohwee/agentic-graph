@@ -138,7 +138,7 @@ export function MediaLightbox({
       >
         <header className="relative z-20 flex min-w-0 items-center justify-center px-14">
           {displayTitle ? (
-            <h2 className="truncate text-sm font-semibold text-white" data-kg-media-lightbox-title="1">
+            <h2 className="truncate text-white" data-kg-media-lightbox-title="1">
               {displayTitle}
             </h2>
           ) : (

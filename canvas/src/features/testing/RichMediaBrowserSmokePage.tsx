@@ -202,7 +202,7 @@ export function RichMediaBrowserSmokePage() {
       aria-label="Rich media browser smoke"
     >
       <header className="mx-auto flex w-full max-w-7xl flex-col gap-3">
-        <h1 className="text-2xl font-semibold">Rich Media Browser Smoke</h1>
+        <h1>Rich Media Browser Smoke</h1>
         <p className="max-w-3xl text-sm text-[var(--kg-text-secondary)]">
           Dev-only runtime harness for verifying rich media text, iframe, overlay, direct-media, image-to-Three.js Card, Widget, Panel, and storyboard-widget chrome interactions.
         </p>
@@ -215,14 +215,14 @@ export function RichMediaBrowserSmokePage() {
       >
         <article className={smokePanelCardClassName} data-kg-smoke-panel="text-preview">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">Text Preview</h2>
+            <h2>Text Preview</h2>
           </header>
           <RichMediaPanel title="Markdown Preview" url="" panel={previewPanel} style={smokePanelStyle} />
         </article>
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="text-edit">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">Text Edit</h2>
+            <h2>Text Edit</h2>
           </header>
           <RichMediaPanel
             title="Editable Text Panel"
@@ -238,14 +238,14 @@ export function RichMediaBrowserSmokePage() {
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="iframe-srcdoc">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">Inline SrcDoc Iframe</h2>
+            <h2>Inline SrcDoc Iframe</h2>
           </header>
           <RichMediaPanel title="Inline SrcDoc Preview" url="" srcDoc={SMOKE_INLINE_SRCDOC} style={smokePanelStyle} />
         </article>
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="iframe-snapshot">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">Snapshot Iframe</h2>
+            <h2>Snapshot Iframe</h2>
           </header>
           <RichMediaPanel
             title="Snapshot Iframe Preview"
@@ -256,7 +256,7 @@ export function RichMediaBrowserSmokePage() {
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="iframe-open-overlay">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">Click To Open Overlay</h2>
+            <h2>Click To Open Overlay</h2>
           </header>
           <RichMediaPanel
             title="Click To Open Overlay"
@@ -269,7 +269,7 @@ export function RichMediaBrowserSmokePage() {
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="image-zoom">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">Image Zoom Pan</h2>
+            <h2>Image Zoom Pan</h2>
           </header>
           <RichMediaPanel
             title="Image Zoom Panel"
@@ -281,7 +281,7 @@ export function RichMediaBrowserSmokePage() {
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="image-threejs-raster" data-kg-image-threejs-smoke-format="png">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">PNG To Three.js</h2>
+            <h2>PNG To Three.js</h2>
           </header>
           <RichMediaPanel
             title="PNG Three.js Panel"
@@ -292,7 +292,7 @@ export function RichMediaBrowserSmokePage() {
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="image-threejs-card-jpg" data-kg-image-threejs-smoke-format="jpg">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">JPG To Three.js Card</h2>
+            <h2>JPG To Three.js Card</h2>
           </header>
           <section className="h-[280px] overflow-hidden rounded-xl" aria-label="JPG Three.js Card">
             <CardMediaPreview
@@ -306,7 +306,7 @@ export function RichMediaBrowserSmokePage() {
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="image-threejs-svg" data-kg-image-threejs-smoke-format="svg">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">SVG To Three.js</h2>
+            <h2>SVG To Three.js</h2>
           </header>
           <RichMediaPanel
             title="SVG Three.js Panel"
@@ -317,7 +317,7 @@ export function RichMediaBrowserSmokePage() {
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="image-threejs-fallback" data-kg-image-threejs-smoke-format="svg-fallback">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">Three.js Load Fallback</h2>
+            <h2>Three.js Load Fallback</h2>
           </header>
           <RichMediaPanel
             title="SVG Three.js Fallback Panel"
@@ -328,7 +328,7 @@ export function RichMediaBrowserSmokePage() {
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="video-inline">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">Video HTML Fallback</h2>
+            <h2>Video HTML Fallback</h2>
           </header>
           <RichMediaPanel
             title="Video Inline Preview"
@@ -341,7 +341,7 @@ export function RichMediaBrowserSmokePage() {
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="audio">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">Audio</h2>
+            <h2>Audio</h2>
           </header>
           <RichMediaPanel
             title="Audio Panel"
@@ -353,7 +353,7 @@ export function RichMediaBrowserSmokePage() {
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="floating-media-preview">
           <header className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">FloatingPanel Media Preview</h2>
+            <h2>FloatingPanel Media Preview</h2>
             <menu className="m-0 flex list-none gap-2 p-0" aria-label="Floating media preview actions">
               <li><button type="button" data-kg-smoke-open-image-preview="1" onClick={() => setCatalogPreviewKind('image')}>Image</button></li>
               <li><button type="button" data-kg-smoke-open-video-preview="1" onClick={() => setCatalogPreviewKind('video')}>Video</button></li>
@@ -373,7 +373,7 @@ export function RichMediaBrowserSmokePage() {
 
         <article className={smokePanelCardClassName} data-kg-smoke-panel="storyboard-widget" data-kg-image-threejs-smoke-format="svg">
           <header className="mb-3">
-            <h2 className="text-sm font-semibold">Storyboard Widget Chrome</h2>
+            <h2>Storyboard Widget Chrome</h2>
           </header>
           <section
             aria-label="Storyboard widget panel stage"

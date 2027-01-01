@@ -34,7 +34,7 @@ export function WorkspaceTaskSnapshotCards({ snapshot, writable = false, busyTas
     id: 'task-snapshot', accent: 'primary', eyebrow: writable ? 'LOCAL TASKS' : 'SNAPSHOT', title: `${snapshot.tasks.length} tasks`,
     description: `${snapshot.sourcePath} · ${snapshot.freshness} · ${snapshot.sourceRevision}`,
     content: <ul className="grid gap-3">{snapshot.tasks.map(task => <li key={task.id} className="rounded border p-3">
-      <h3 className="font-semibold">{task.id}{taskField(task, 'title') && ` · ${taskField(task, 'title')}`}</h3><dl className="mt-2 grid gap-x-3 gap-y-1 sm:grid-cols-2">
+      <h3>{task.id}{taskField(task, 'title') && ` · ${taskField(task, 'title')}`}</h3><dl className="mt-2 grid gap-x-3 gap-y-1 sm:grid-cols-2">
         {task.fields.filter(([name, value]) => name !== 'title' && (name !== 'cycle' || value) && !(writable && ['status', 'priority'].includes(name)))
           .map(([name, value]) => <div key={name} className="min-w-0"><dt>{name.replaceAll('_', ' ')}</dt>
             <dd className="break-words">{value || '—'}</dd></div>)}

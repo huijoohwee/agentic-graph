@@ -97,7 +97,7 @@ export function MissionGraphExplorer({ graph, span, context = 'mission', onClear
       highlightedNodeIds={impact.nodeIds} highlightedEdgeIds={impact.edgeIds}
       rendererControls label="Codebase knowledge graph" description="Indexed sources, symbols and relationships; select a node to inspect source evidence" /></React.Suspense>
     {node && <section aria-label="Selected codebase evidence" className="rounded border p-3 text-xs">
-      <h4 className="font-semibold">{node.label} · {node.type}</h4>
+      <h4>{node.label} · {node.type}</h4>
       <p className="break-all">Source: {String(node.properties['corpus:sourcePath'] ?? 'Unreported')}</p>
       <p>{edges.length} relationships in this projection</p>
       <ul className="space-y-2 pt-2">{edges.slice(0, 12).map(edge => {

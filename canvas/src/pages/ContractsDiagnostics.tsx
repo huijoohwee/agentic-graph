@@ -136,7 +136,7 @@ export default function ContractsDiagnostics() {
       <section className={CONTRACTS_DIAGNOSTICS_PAGE_CONTENT_CLASS_NAME}>
         <header className="flex items-center justify-between gap-4">
           <section>
-            <h1 className="text-lg font-semibold">Contracts & Diagnostics</h1>
+            <h1>Contracts & Diagnostics</h1>
             <p className={`mt-1 text-sm ${UI_THEME_TOKENS.text.secondary}`}>Renderer contract + current runtime snapshot.</p>
           </section>
           <Link to="/" className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
@@ -146,7 +146,7 @@ export default function ContractsDiagnostics() {
 
         <section className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           <section className="rounded-lg border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-4">
-            <h2 className="text-sm font-semibold">Contract</h2>
+            <h2>Contract</h2>
             <section className={`mt-2 text-xs ${UI_THEME_TOKENS.text.secondary}`}>
               <section>Mode: {String(s.canvasRenderMode)}</section>
               <section>2D Renderer: {String(s.canvasRenderMode === '2d' ? s.canvas2dRenderer : 'n/a')}</section>
@@ -163,7 +163,7 @@ export default function ContractsDiagnostics() {
           </section>
 
           <section className="rounded-lg border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-4">
-            <h2 className="text-sm font-semibold">Diagnostics</h2>
+            <h2>Diagnostics</h2>
             <section className={`mt-2 text-xs ${UI_THEME_TOKENS.text.secondary}`}>
               <section>Doc: {docRef || '(none)'}</section>
               <section>Semantic mode: {String(s.documentSemanticMode)}</section>
@@ -182,7 +182,7 @@ export default function ContractsDiagnostics() {
         </section>
 
         <section className="mt-4 rounded-lg border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-4">
-          <h2 className="text-sm font-semibold">Full Snapshot</h2>
+          <h2>Full Snapshot</h2>
           <pre className={`mt-2 ${UI_RESPONSIVE_COMPACT_VIEWPORT_SCROLL_PANEL_CLASSNAME} rounded-md bg-black/10 p-3 text-xs leading-relaxed ${UI_THEME_TOKENS.text.secondary}`}>
             {JSON.stringify({ contract, diagnostics }, null, 2)}
           </pre>

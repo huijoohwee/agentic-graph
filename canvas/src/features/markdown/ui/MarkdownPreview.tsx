@@ -400,7 +400,7 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
 
   if (viewMode === 'gallery') {
     return (
-      <section className={`flex-1 min-h-0 flex flex-col overflow-hidden ${uiPanelTextFontClass} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}>
+      <section data-agentic-heading-scale="document" className={`flex-1 min-h-0 flex flex-col overflow-hidden ${uiPanelTextFontClass} ${UI_THEME_TOKENS.panel.bg} ${UI_THEME_TOKENS.text.primary}`}>
         <React.Suspense fallback={null}>
           <MarkdownPreviewGallery
             slides={slides}

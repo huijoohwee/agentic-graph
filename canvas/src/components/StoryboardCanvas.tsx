@@ -1824,7 +1824,7 @@ export default function StoryboardCanvas({
         <section className="min-w-0">
           <section className="flex items-center gap-2">
             <PanelsTopLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <h2 className={['m-0 text-sm font-semibold', UI_THEME_TOKENS.text.primary].join(' ')}>Storyboard</h2>
+            <h2 className={['m-0', UI_THEME_TOKENS.text.primary].join(' ')}>Storyboard</h2>
             <span className={['inline-flex h-5 min-w-5 items-center justify-center rounded px-1.5 text-xs', UI_THEME_TOKENS.badge.chip, UI_THEME_TOKENS.text.secondary].join(' ')}>
               {board.totalCards}
             </span>
@@ -1958,7 +1958,7 @@ export default function StoryboardCanvas({
                   className={['kg-data-view-new-record-hover-scope sticky top-0 z-10 flex items-center justify-between gap-2 border-b px-3 py-3 backdrop-blur-sm', UI_THEME_TOKENS.panel.divider, UI_THEME_TOKENS.kanban.groupBg].join(' ')}
                 >
                   <section className="min-w-0">
-                    <h3 className={['m-0 text-sm font-medium truncate', UI_THEME_TOKENS.text.primary].join(' ')} title={readMarkdownSigilDisplayText(lane.label)}>
+                    <h3 className={['m-0 truncate', UI_THEME_TOKENS.text.primary].join(' ')} title={readMarkdownSigilDisplayText(lane.label)}>
                       {renderMarkdownSigilInlineText(lane.label)}
                     </h3>
                     <p className={['m-0 mt-1 text-xs', UI_THEME_TOKENS.text.tertiary].join(' ')}>
@@ -2723,7 +2723,7 @@ export default function StoryboardCanvas({
         <section className="flex flex-1 items-center justify-center p-6" aria-label="Storyboard empty state">
           <section className="max-w-md text-center">
             <PanelsTopLeft className="mx-auto h-8 w-8" aria-hidden="true" />
-            <h3 className={['mb-2 mt-3 text-sm font-semibold', UI_THEME_TOKENS.text.primary].join(' ')}>No storyboard cards yet</h3>
+            <h3 className={['mb-2 mt-3', UI_THEME_TOKENS.text.primary].join(' ')}>No storyboard cards yet</h3>
             <p className={['m-0 text-sm', UI_THEME_TOKENS.text.secondary].join(' ')}>
               Add scene-like nodes, stage fields, summaries, script beats, prompts, or media references to project the active graph into storyboard lanes.
             </p>

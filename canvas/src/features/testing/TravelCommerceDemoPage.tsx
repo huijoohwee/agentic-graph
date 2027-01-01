@@ -184,7 +184,7 @@ export function TravelCommerceDemoPage() {
       <section className="mx-auto grid w-full max-w-[720px] min-w-0 gap-4">
         <header className="grid min-w-0 gap-2 rounded-3xl border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--kg-text-secondary)]">Dev-only · local service doubles</p>
-          <h1 className="break-words text-2xl font-semibold">Agentic Travel Commerce</h1>
+          <h1 className="break-words">Agentic Travel Commerce</h1>
           <p className="text-sm text-[var(--kg-text-secondary)]">
             Every presenter claim below is rendered from the validated executable record. This surface issues no provider, payment, deployment, or production request.
           </p>
@@ -214,12 +214,12 @@ export function TravelCommerceDemoPage() {
           >
             <header className="grid gap-2">
               <span role="img" aria-label={`Beat outcome: ${selected.outcome}`} className="grid size-11 place-items-center rounded-full border border-[var(--kg-border)]">●</span>
-              <h2 id="travel-demo-beat-title" className="break-words text-xl font-semibold">Beat {selected.beat}: {selected.title}</h2>
+              <h2 id="travel-demo-beat-title" className="break-words">Beat {selected.beat}: {selected.title}</h2>
               <p className="text-sm text-[var(--kg-text-secondary)]">{selected.summary}</p>
             </header>
             {detailsForBeat(selected, state.browserEvidence).map(detail => (
               <section key={detail.id} aria-label={detail.title} className="grid min-w-0 gap-2 rounded-2xl border border-[var(--kg-border)] p-3" data-kg-travel-commerce-detail={detail.id}>
-                <h3 className="font-semibold">{detail.title}</h3>
+                <h3>{detail.title}</h3>
                 <dl className="grid min-w-0 gap-2">
                   {detail.rows.map(row => (
                     <div key={row.label} className="grid min-w-0 gap-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -239,7 +239,7 @@ export function TravelCommerceDemoPage() {
 
         {bundle ? (
           <section aria-labelledby="travel-demo-bundle" className="grid min-w-0 gap-3">
-            <h2 id="travel-demo-bundle" className="text-lg font-semibold">Executed bundle snapshot</h2>
+            <h2 id="travel-demo-bundle">Executed bundle snapshot</h2>
             <ul className="grid min-w-0 list-none gap-3 p-0" data-kg-travel-commerce-leg-list="semantic">
               {bundle.legs.map(item => (
                 <li key={item.legId} aria-label={`Leg ${item.legId}`} className="grid min-w-0 gap-2 rounded-2xl border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-3" data-kg-travel-commerce-leg={item.legId} data-kg-travel-commerce-offer={item.committedOfferId} data-kg-travel-commerce-amount={item.committedAmountMinor}>

@@ -475,7 +475,7 @@ export function GrabMapsDiscoveryWidgetSection(): React.ReactElement {
         <section className="min-w-0 flex-1">
           <section className="flex items-center gap-2">
             <Compass className="h-4 w-4" aria-hidden="true" />
-            <h3 className={`font-semibold ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.primary}`}>
+            <h3 className={` ${uiPanelTextFontClass} ${UI_THEME_TOKENS.text.primary}`}>
               {getGrabMapsDiscoveryWidgetLabel()}
             </h3>
           </section>

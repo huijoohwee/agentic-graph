@@ -11,14 +11,6 @@ export const UI_TEXT_SCALE = Object.fromEntries(
   }]),
 ) as Record<'xs' | 'sm' | 'base' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl', { size: number; line: number }>
 
-export const UI_TYPOGRAPHY = {
-  caption: 'font-sans text-xs',
-  body: 'font-sans text-sm',
-  heading: 'font-sans text-base font-semibold',
-  title: 'font-sans text-3xl font-semibold',
-  code: 'font-mono text-xs',
-} as const
-
 /** Upgrade persisted pre-token micro sizes while preserving other user choices. */
 export function normalizeUiTextClasses(value: string): string {
   return value

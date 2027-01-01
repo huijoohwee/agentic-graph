@@ -12,7 +12,7 @@ export function XrSpatialCaptureFallbackSmokePage() {
       aria-label="XR spatial capture fallback browser smoke"
     >
       <header className="mx-auto flex w-full max-w-5xl flex-col gap-3">
-        <h1 className="text-2xl font-semibold">XR Spatial Capture Fallback Browser Smoke</h1>
+        <h1>XR Spatial Capture Fallback Browser Smoke</h1>
         <p className="max-w-3xl text-sm text-[var(--kg-text-secondary)]">
           Dev-only runtime harness for verifying the browser-native XR spatial-capture
           capability contract, including monocular fallback, its existing-owner camera route,

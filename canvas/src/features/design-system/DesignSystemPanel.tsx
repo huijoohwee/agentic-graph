@@ -69,7 +69,7 @@ export function DesignSystemPanel({
     <article className={cn('h-full min-h-0 flex flex-col', UI_THEME_TOKENS.text.primary)} aria-label={UI_LABELS.designSystem}>
       <header className={cn('flex items-center justify-between gap-3 px-3 py-2 border-b', UI_THEME_TOKENS.panel.divider)}>
         <section className="min-w-0">
-          <h2 className="m-0 text-sm font-semibold">{UI_LABELS.designSystem}</h2>
+          <h2 className="m-0">{UI_LABELS.designSystem}</h2>
           <p className={cn('m-0 text-xs', UI_THEME_TOKENS.text.secondary)}>
             Local SSOT tokens + utilities for Workspace, viewers, and data tables.
           </p>

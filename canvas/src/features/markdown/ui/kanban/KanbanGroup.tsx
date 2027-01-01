@@ -111,7 +111,7 @@ export const KanbanGroup = React.memo(function KanbanGroup(props: KanbanGroupPro
             ) : (
               <ChevronRight className={['w-4 h-4', UI_THEME_TOKENS.icon.color].join(' ')} aria-hidden="true" />
             )}
-            <h3 className="min-w-0 flex items-center gap-2 m-0 text-sm font-medium">
+            <h3 className="min-w-0 flex items-center gap-2 m-0">
               <DataViewTagChip value={groupLabel} />
               <span className={['inline-flex items-center justify-center w-5 h-5 rounded', UI_THEME_TOKENS.badge.chip, UI_THEME_TOKENS.text.secondary, 'text-xs'].join(' ')}>
                 {props.group.rows.length}

@@ -47,7 +47,7 @@ function TokenDetail({ token }: { token: TokenRow | null }) {
   const tsSnippet = `resolveCssVarWithKgFallback('${token.cssVar}')`
   return (
     <aside className={cn('p-4', UI_SURFACE_CARD)} aria-label="Token details">
-      <h3 className="m-0 text-sm font-semibold">{token.cssVar}</h3>
+      <h3 className="m-0">{token.cssVar}</h3>
       <p className="text-xs">{token.type} · {token.purpose}</p>
       <dl className={DESIGN_SYSTEM_TOKEN_DETAIL_GRID_CLASS_NAME}>
         <dt className={cn('m-0', UI_THEME_TOKENS.text.secondary)}>Current</dt>

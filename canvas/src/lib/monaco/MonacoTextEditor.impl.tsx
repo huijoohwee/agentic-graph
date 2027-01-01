@@ -1334,7 +1334,7 @@ export function MonacoTextEditor(props: MonacoTextEditorProps) {
           <p className="text-xs font-semibold uppercase tracking-normal text-[var(--kg-text-secondary)]">
             {MONACO_TOUCH_INTENT_COPY.eyebrow}
           </p>
-          <h2 className="mt-1 text-sm font-semibold text-[var(--kg-text-primary)]">
+          <h2 className="mt-1 text-[var(--kg-text-primary)]">
             {MONACO_TOUCH_INTENT_COPY.title}
           </h2>
           <p className="mt-1 text-sm leading-6 text-[var(--kg-text-secondary)]">

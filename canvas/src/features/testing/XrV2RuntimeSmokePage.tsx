@@ -522,7 +522,7 @@ export function XrV2RuntimeSmokePage() {
       <section className="mx-auto max-w-3xl rounded-3xl border border-slate-700 bg-slate-900/80 p-6 shadow-[var(--kg-shadow-overlay)]">
         <header>
           <p className="m-0 text-xs uppercase tracking-[0.2em] text-sky-300">Review-candidate observation</p>
-          <h1 className="mt-2 text-2xl font-semibold">XR v2 browser behavior</h1>
+          <h1 className="mt-2">XR v2 browser behavior</h1>
           <p className="text-sm text-slate-300">
             This page exercises canonical ECS, Three.js material, Timeline command, export, decode,
             playback, and cleanup without promoting its source-ready readiness snapshot.

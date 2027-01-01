@@ -153,7 +153,7 @@ function StageOverview({ onSelect, selectedFacilityId }: { onSelect: (facility: 
     { title: 'Delivery & returns', ids: ['facility.delivery', 'facility.destination', 'facility.returns'], icon: <Truck size={14}/>, accent: 'text-emerald-700' },
   ]
   return <section className="space-y-2" aria-label="Network stages">
-    <div className="flex items-center justify-between"><h2 className="text-xs font-bold uppercase tracking-normal text-slate-500">Network stages</h2><span className="text-xs text-slate-400">12 sites</span></div>
+    <div className="flex items-center justify-between"><h2 className="text-slate-500">Network stages</h2><span className="text-xs text-slate-400">12 sites</span></div>
     <div className="space-y-1">{groups.map(group => {
       const isExpanded = expanded[group.title] === true
       const groupId = `supply-chain-stage-${group.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
@@ -167,7 +167,7 @@ function StageOverview({ onSelect, selectedFacilityId }: { onSelect: (facility: 
 
 function ResourceRoster({ selectedConsignmentId, timeSeconds, onSelect }: { selectedConsignmentId: string; timeSeconds: number; onSelect: (consignment: SupplyChainConsignment) => void }) {
   return <section className="mt-2 space-y-1 border-t border-slate-100 pt-2" aria-label="Sample resource roster">
-    <div className="flex items-center justify-between"><h2 className="text-xs font-bold uppercase tracking-normal text-slate-500">Resources</h2><span className="text-xs text-slate-400">local scenario</span></div>
+    <div className="flex items-center justify-between"><h2 className="text-slate-500">Resources</h2><span className="text-xs text-slate-400">local scenario</span></div>
     {SCENARIO.resources.map(resource => {
       const consignment = scenarioConsignment(SCENARIO, resource.consignmentId)!
       const projection = projectSupplyChainScenario(SCENARIO, timeSeconds, consignment.id)
@@ -212,21 +212,21 @@ function EntityInspector({
     {selectedLeg && legFrom && legTo ? <>
       <header className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 shadow-[var(--kg-shadow-raised)]"><ArrowLeftRight size={18}/></span>
-        <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-normal text-blue-600">{MODE_LABELS[selectedLeg.mode]} segment</p><h2 className="mt-0.5 text-sm font-bold leading-tight text-slate-900">{selectedLeg.label}</h2><p className="mt-1 text-xs leading-4 text-slate-500">{legFrom.name} to {legTo.name}</p></div>
+        <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-normal text-blue-600">{MODE_LABELS[selectedLeg.mode]} segment</p><h2 className="mt-0.5 text-slate-900">{selectedLeg.label}</h2><p className="mt-1 text-xs leading-4 text-slate-500">{legFrom.name} to {legTo.name}</p></div>
       </header>
       <div className="grid grid-cols-2 gap-2"><div className="rounded-lg bg-slate-50 p-2"><p className="text-xs text-slate-400">From</p><p className="mt-1 text-xs font-semibold text-slate-700">{legFrom.code}</p></div><div className="rounded-lg bg-slate-50 p-2"><p className="text-xs text-slate-400">To</p><p className="mt-1 text-xs font-semibold text-slate-700">{legTo.code}</p></div></div>
       <p className="rounded-lg border border-blue-100 bg-blue-50/60 p-2.5 text-xs leading-4 text-blue-800">Selected route segment in the local scenario. Journey and timing values are illustrative.</p>
     </> : facility ? <>
       <header className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-[var(--kg-shadow-raised)]" style={{ backgroundColor: FACILITY_COLORS[facility.kind] }}><MapPin size={18}/></span>
-        <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-normal text-blue-600">{facility.code} · {facility.region}</p><h2 className="mt-0.5 text-sm font-bold leading-tight text-slate-900">{facility.name}</h2><p className="mt-1 text-xs leading-4 text-slate-500">{facility.summary}</p></div>
+        <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-normal text-blue-600">{facility.code} · {facility.region}</p><h2 className="mt-0.5 text-slate-900">{facility.name}</h2><p className="mt-1 text-xs leading-4 text-slate-500">{facility.summary}</p></div>
       </header>
       <div className="grid grid-cols-2 gap-2"><div className="rounded-lg bg-slate-50 p-2"><p className="text-xs text-slate-400">Scenario capacity</p><p className="mt-1 text-xs font-semibold text-slate-700">{facility.capacity}</p></div><div className="rounded-lg bg-slate-50 p-2"><p className="text-xs text-slate-400">Latest event</p><p className="mt-1 truncate text-xs font-semibold text-slate-700">{activeEventTitle}</p></div></div>
       <div className="rounded-lg border border-blue-100 bg-blue-50/60 p-2.5"><p className="text-xs font-bold uppercase tracking-normal text-blue-700">Consignment at this site</p><button type="button" onClick={() => onSelectConsignment(consignment)} className="mt-1 flex w-full items-center text-left text-xs font-bold text-slate-800 hover:text-blue-700">{consignment.reference}<ChevronRight size={14} className="ml-auto"/></button><p className="mt-1 text-xs text-slate-500">{formatClock(timeSeconds)} scenario time · {facilityCode} focus</p></div>
     </> : <>
       <header className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-white shadow-[var(--kg-shadow-raised)]"><Package size={18}/></span>
-        <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-normal text-blue-600">Selected consignment</p><h2 className="mt-0.5 text-base font-bold text-slate-900">{focusConsignment.reference}</h2><p className="mt-1 text-xs text-slate-500">{focusConsignment.service} · synthetic data</p></div>
+        <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-normal text-blue-600">Selected consignment</p><h2 className="mt-0.5 text-slate-900">{focusConsignment.reference}</h2><p className="mt-1 text-xs text-slate-500">{focusConsignment.service} · synthetic data</p></div>
       </header>
       <div className="grid grid-cols-2 gap-2"><div className="rounded-lg bg-slate-50 p-2"><p className="text-xs text-slate-400">Contents</p><p className="mt-1 truncate text-xs font-semibold text-slate-700">{focusConsignment.contents}</p></div><div className="rounded-lg bg-slate-50 p-2"><p className="text-xs text-slate-400">Quantity</p><p className="mt-1 text-xs font-semibold text-slate-700">{focusConsignment.quantity} {focusConsignment.unit}</p></div></div>
       <div className="rounded-lg border border-slate-100 p-2.5"><div className="flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-normal text-slate-500">Current journey</p><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${exception ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}`}>{activeEventTitle}</span></div>
@@ -235,7 +235,7 @@ function EntityInspector({
       {focusConsignment.returnConsignmentId && <div className="flex items-center gap-2 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-800"><RotateCcw size={13}/><span>Linked return <strong>{focusConsignment.returnConsignmentId}</strong></span></div>}
     </>}
     <section className="space-y-1.5 border-t border-slate-100 pt-3" aria-label={selectedLeg ? 'Journeys using selected route segment' : 'Sample consignments'}>
-      <div className="mb-1 flex items-center justify-between"><h3 className="text-xs font-bold uppercase tracking-normal text-slate-500">{selectedLeg ? 'Linked journeys' : 'Sample consignments'}</h3><span className="text-xs text-slate-400">Choose a journey</span></div>
+      <div className="mb-1 flex items-center justify-between"><h3 className="text-slate-500">{selectedLeg ? 'Linked journeys' : 'Sample consignments'}</h3><span className="text-xs text-slate-400">Choose a journey</span></div>
       {linkedConsignments.map(item => <button key={item.id} type="button" onClick={() => onSelectConsignment(item)} aria-pressed={focusConsignment.id === item.id} className={`flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition ${focusConsignment.id === item.id ? 'border-blue-200 bg-blue-50' : 'border-transparent bg-slate-50 hover:border-slate-200 hover:bg-white'}`}>
         <span className="grid h-7 w-7 place-items-center rounded-md bg-white text-slate-500 shadow-[var(--kg-shadow-raised)]">{item.service.includes('air') ? <Plane size={13}/> : item.service.includes('Ocean') ? <Ship size={13}/> : <TrainFront size={13}/>}</span>
         <span className="min-w-0 flex-1"><span className="block text-xs font-bold text-slate-800">{item.reference}</span><span className="block truncate text-xs text-slate-400">{item.service} · {item.quantity} {item.unit}</span></span>
@@ -373,7 +373,7 @@ export function SupplyChainOverview() {
       {offline && <OfflineSupplyChainMap entityFilter={entityFilter} modeFilter={modeFilter} selectedFacilityId={activeFacilityId}
         showLabels={showLabels} timeSeconds={timeSeconds} onSelectFacility={chooseFacility} onSelectConsignment={chooseConsignment} />}
       <aside className="pointer-events-auto absolute bottom-[202px] left-3 top-[158px] z-20 hidden w-[244px] overflow-y-auto rounded-xl border border-slate-200/90 bg-white/95 p-3 shadow-[0_8px_28px_rgba(15,23,42,.10)] backdrop-blur xl:block" aria-label="Geospatial panel">
-        <header className="mb-3 flex items-start justify-between"><div><p className="text-xs font-bold uppercase tracking-normal text-blue-600">Global movement</p><h2 className="mt-0.5 text-sm font-bold text-slate-900">Connected network</h2></div><span className="rounded-md bg-blue-50 px-1.5 py-1 text-xs font-bold text-blue-700">12 sites</span></header>
+        <header className="mb-3 flex items-start justify-between"><div><p className="text-xs font-bold uppercase tracking-normal text-blue-600">Global movement</p><h2 className="mt-0.5 text-slate-900">Connected network</h2></div><span className="rounded-md bg-blue-50 px-1.5 py-1 text-xs font-bold text-blue-700">12 sites</span></header>
         <div className="mb-2 flex items-center gap-2 rounded-lg bg-slate-50 px-2 py-1.5"><span className="grid h-7 w-7 place-items-center rounded-md bg-white text-blue-600 shadow-[var(--kg-shadow-raised)]"><Activity size={14}/></span><div className="min-w-0"><p className="text-xs font-semibold text-slate-700">Scenario clock</p><p className="text-xs text-slate-400">{formatClock(timeSeconds)} elapsed · {transport.playing ? 'playing' : 'paused'}</p></div><span className="ml-auto rounded-full bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700">LOCAL</span></div>
         <label className="relative mb-2 block"><Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"/><PanelTextInput value={search} onChange={event => setSearch(event.target.value)} placeholder="Find a site or consignment" aria-label="Search network entities" className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs outline-none placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"/></label>
         <StageOverview selectedFacilityId={activeFacilityId} onSelect={chooseFacility}/>
@@ -381,7 +381,7 @@ export function SupplyChainOverview() {
         <p className="mt-3 border-t border-slate-100 pt-2 text-xs leading-4 text-slate-400">Illustrative topology. Synthetic local source · seed {SCENARIO.seed} · revision {SCENARIO.revision}.</p>
       </aside>
       <aside className={`pointer-events-auto absolute left-2 right-2 top-64 z-30 max-h-[min(38vh,18rem)] w-auto overflow-y-auto rounded-xl border border-slate-200/90 bg-white/95 p-3 shadow-[0_8px_28px_rgba(15,23,42,.10)] backdrop-blur xl:bottom-[202px] xl:left-auto xl:right-3 xl:top-[158px] xl:max-h-none xl:w-[278px] ${showMobileEdgeInspector ? 'block' : 'hidden'} xl:block`} aria-label="Geospatial panel">
-        <div className="mb-3 flex items-center justify-between"><h2 className="text-xs font-bold uppercase tracking-normal text-slate-500">Operations detail</h2><button type="button" aria-label="Help with synthetic scenario" title="All values are generated locally for this scenario." className="text-slate-400 hover:text-slate-700"><CircleHelp size={14}/></button></div>
+        <div className="mb-3 flex items-center justify-between"><h2 className="text-slate-500">Operations detail</h2><button type="button" aria-label="Help with synthetic scenario" title="All values are generated locally for this scenario." className="text-slate-400 hover:text-slate-700"><CircleHelp size={14}/></button></div>
         <EntityInspector selection={selection} selectedConsignmentId={selectedConsignmentId} selectedLeg={selectedLeg} timeSeconds={timeSeconds} activeEvent={projection.latestEvent} onSelectConsignment={chooseConsignment}/>
       </aside>
       {search && <section className="pointer-events-auto absolute left-1/2 top-24 z-30 max-h-[45%] w-[min(360px,calc(100%-24px))] -translate-x-1/2 overflow-auto rounded-xl border border-slate-200 bg-white p-2.5 shadow-[var(--kg-shadow-overlay)]" aria-label="Search results and selected site">

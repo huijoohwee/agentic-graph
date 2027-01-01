@@ -12,7 +12,7 @@ export function SourceGeospatialControls({ capture }: { capture: EvidenceSourceC
   const surfaces = features.filter(feature => ['surface', 'volume'].includes(feature.properties.role))
   const gaps = features.filter(feature => feature.properties.status === 'gap')
   return <section aria-label="Source map context" className="grid min-w-0 gap-2 rounded border p-2" data-kg-source-context="1">
-    <h4 className="font-semibold">{state.title || 'Source map context'}</h4>
+    <h4>{state.title || 'Source map context'}</h4>
     <p>{state.description}</p>
     <p role="status">{current ? state.error || state.status : 'Source changed. The previous map context is no longer displayed.'}</p>
     <p>{state.airspaceQualification}</p>

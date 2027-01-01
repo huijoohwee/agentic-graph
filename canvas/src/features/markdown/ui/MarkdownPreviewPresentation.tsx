@@ -384,6 +384,7 @@ export function MarkdownPreviewPresentation(props: MarkdownPreviewPresentationPr
             uiPanelTextFontClass,
           ].join(' ')}
           data-testid="markdown-presentation-root"
+          data-agentic-heading-scale="presentation"
         >
           {showSlideBar ? (
             <PresentationSlideBar slides={slides} headMeta={headMeta} activeSlideId={activeSlideId} order={orderedSlideIndices} step={activeFragmentStep}

@@ -182,7 +182,7 @@ export default function PdfDocumentViewer() {
       <header className={`w-full border-b ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg}`} aria-label="Viewer header">
         <section className={PDF_DOCUMENT_VIEWER_HEADER_ROW_CLASS_NAME} aria-label="Header row">
           <section className="min-w-0" aria-label="Header title">
-            <h1 className="text-sm font-semibold truncate" aria-label="Document title">
+            <h1 className="truncate" aria-label="Document title">
               {title}
             </h1>
             <output className={`block text-xs ${UI_THEME_TOKENS.text.tertiary}`} aria-label="Viewer state summary">
@@ -215,7 +215,7 @@ export default function PdfDocumentViewer() {
       <section className={PDF_DOCUMENT_VIEWER_GRID_CLASS_NAME} aria-label="Viewer Grid">
         <aside className={`${PDF_DOCUMENT_VIEWER_TOC_CLASS_NAME} rounded border ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg} p-3`} aria-label="TOC">
           <header className="flex items-center justify-between" aria-label="TOC Header">
-            <h2 className="text-xs font-semibold">Outline</h2>
+            <h2>Outline</h2>
             <span className={`text-xs ${UI_THEME_TOKENS.text.tertiary}`}>{toc.length}</span>
           </header>
           <nav className={`mt-2 ${UI_RESPONSIVE_VIEWPORT_SCROLL_PANEL_CLASSNAME}`} aria-label="TOC entries">

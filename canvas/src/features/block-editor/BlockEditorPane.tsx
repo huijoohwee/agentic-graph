@@ -95,7 +95,7 @@ export default function BlockEditorPane(props: {
   const editStale = !!edit && (edit.documentId !== props.documentId || edit.source !== props.source)
   return <section className={`flex h-full min-h-0 flex-col ${UI_THEME_TOKENS.panel.bg}`} aria-label="Block editor" data-kg-block-canvas="true">
     <header className={`border-b px-3 py-2 ${UI_THEME_TOKENS.panel.border}`}>
-      <h2 className="text-sm font-semibold">Block</h2>
+      <h2>Block</h2>
       <p className="truncate text-xs opacity-70">{props.documentId.split('/').pop()} · {parsed.error ? 'Source preserved' : `${rows.length - 1} nodes`}</p>
       <div className="mt-1 flex flex-wrap gap-1 text-xs">
         <button type="button" onClick={openLibrary} className="rounded border px-2 py-1">Block library</button>

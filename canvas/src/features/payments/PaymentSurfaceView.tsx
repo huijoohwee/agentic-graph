@@ -195,7 +195,7 @@ export const PaymentSurfaceView = ({
       data-payment-state={snapshot.state}
       className={`w-full max-w-full min-w-0 break-words rounded-md border p-3 ${UI_THEME_TOKENS.panel.border} ${UI_THEME_TOKENS.panel.bg}`}
     >
-      <h2 className={`text-sm font-semibold ${UI_THEME_TOKENS.text.primary}`}>
+      <h2 className={` ${UI_THEME_TOKENS.text.primary}`}>
         {snapshot.label}
       </h2>
       <p className={`mt-1 ${textSizeClass} ${UI_THEME_TOKENS.text.secondary}`}>
@@ -269,7 +269,7 @@ export const PaymentSurfaceView = ({
         className={`mt-3 max-w-full overflow-x-hidden rounded-md border p-3 ${UI_THEME_TOKENS.panel.border}`}
       >
         <header className="flex max-w-full flex-wrap items-center justify-between gap-2">
-          <h2 className={`text-sm font-semibold ${UI_THEME_TOKENS.text.primary}`}>
+          <h2 className={` ${UI_THEME_TOKENS.text.primary}`}>
             Offline receipt
           </h2>
           <ActionButton
