@@ -90,6 +90,10 @@ export function assertCentralIconAppearance<K extends keyof typeof UI_ICON_APPEA
 }
 
 // A stronger primary wash distinguishes keyboard focus even on a selected icon; central palette owns it.
+/** A status is its intent: the design system keeps one color set for both. */
+const intentStatusClassName = (id: 'success' | 'info' | 'warning' | 'danger' | 'neutral') =>
+  `${palette.intents[id].text} ${palette.intents[id].border} ${palette.intents[id].bg}`
+
 const ICON_FOCUS_CLASS_NAME = palette.focus.iconWash
 
 export const UI_THEME_TOKENS = {
@@ -197,11 +201,11 @@ export const UI_THEME_TOKENS = {
     primarySofterRing: palette.focus.primarySofterRing,
   },
   status: {
-    success: palette.statuses.success,
-    info: palette.statuses.info,
-    warning: palette.statuses.warning,
-    error: palette.statuses.error,
-    neutral: palette.statuses.neutral,
+    success: intentStatusClassName('success'),
+    info: intentStatusClassName('info'),
+    warning: intentStatusClassName('warning'),
+    error: intentStatusClassName('danger'),
+    neutral: intentStatusClassName('neutral'),
     neutralDot: 'bg-[color:var(--kg-text-tertiary)]',
     lilac: palette.statuses.lilac,
     pink: palette.statuses.pink,
