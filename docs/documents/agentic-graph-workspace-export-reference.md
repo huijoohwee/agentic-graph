@@ -24,6 +24,7 @@ Notes:
 | JSON (.json) | `json` |
 | CSV (.csv) | `csv` |
 | SVG (.svg) | `svg` |
+| Word (.docx) | `docx` |
 | PowerPoint (.pptx) | `pptx` |
 | PDF — Portrait 9:16 (Print…) | `pdfPortrait` |
 | PDF — Landscape 16:9 (Print…) | `pdfLandscape` |

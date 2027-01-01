@@ -514,8 +514,6 @@ export const UI_COPY = {
     'Apply is not supported for JSON → Markdown preview. Edit graph via UI Editor instead.',
   markdownLargeSummaryHelperText:
     'Large markdown summary: long slide decks are summarized; original file stays unchanged.',
-  markdownPreviewTruncatedHelperText:
-    'Preview truncated for very large markdown; edit source for full text.',
   markdownWorkspaceJsonBackedPreviewBadgeLabel: 'JSON-backed preview',
   markdownWorkspaceJsonBackedPreviewBadgeTooltip:
     'Preview of the last JSON/JSON-LD import. Edit graph structure via UI Editor; Apply from Markdown is disabled.',
@@ -554,7 +552,6 @@ export const UI_COPY = {
   toolbarParserExportYamlButtonLabel: 'YAML',
   toolbarParserExportPythonButtonLabel: 'Python',
   markdownWorkspaceNoSelectionLabel: 'Imported markdown loaded.',
-  markdownWorkspaceMissingDocumentPathLabel: 'Selected row has no metadata.documentPath.',
   bottomSurfaceImportHistoryJsonLdAgenticRagButtonLabel: 'Import History JSON-LD (AgenticRAG)',
   markdownPreviewShowOnCanvasLabel: 'Show on Canvas',
   markdownSlideIndexLabel: (index: number) => `Slide ${index}`,

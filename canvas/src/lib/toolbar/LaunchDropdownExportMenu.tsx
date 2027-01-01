@@ -82,6 +82,8 @@ export function LaunchDropdownExportMenu({
                     e.stopPropagation()
                     runExportAction(item.toastLabel, exportActions[item.id])
                   }}
+                  // The keyboard sends a click without a press.
+                  onClick={e => { if (e.detail === 0) runExportAction(item.toastLabel, exportActions[item.id]) }}
                 >
                   <span className="truncate">{item.menuLabel}</span>
                 </button>

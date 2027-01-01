@@ -1,7 +1,7 @@
-import { strFromU8, strToU8, unzipSync } from 'fflate'
+import { strFromU8, strToU8 } from 'fflate'
 
 import { escapeOfficeXml, MARKDOWN_PRESENTATION_MIME_TYPE } from '../office/markdownOfficeModel.js'
-import { OFFICE_REL, zipOfficePackage } from '../office/officePackage.js'
+import { OFFICE_REL, openOfficeArchive, zipOfficePackage } from '../office/officePackage.js'
 import { inspectAsset } from './slideAssets.js'
 
 export type TemplateShapeText = { slide: number; shape: string; text: string }
@@ -25,22 +25,12 @@ export type FilledPresentationTemplate = {
   unfilled: Array<{ slide: number; name: string }>
 }
 
-const LIMITS = { archive: 200 * 1024 * 1024, unpacked: 512 * 1024 * 1024, entries: 8_192 }
 const MARK = /\{\{\s*([^{}]+?)\s*\}\}/g
 const fail = (message: string): never => { throw new Error(`Presentation template: ${message}`) }
 const unescapeXml = (value: string): string => value.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(x?)([0-9a-f]+);/gi, (_, hex: string, code: string) => String.fromCodePoint(parseInt(code, hex ? 16 : 10))).replace(/&amp;/g, '&')
 
 const openArchive = (bytes: Uint8Array): Record<string, Uint8Array> => {
-  if (bytes.length > LIMITS.archive) fail('the file is larger than 200 MB.')
-  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) fail('the file is not a .pptx or .potx package.')
-  let entries = 0, unpacked = 0
-  const files = unzipSync(bytes, { filter: file => {
-    entries += 1
-    unpacked += file.originalSize
-    if (entries > LIMITS.entries || unpacked > LIMITS.unpacked) fail('the file unpacks to more than the allowed size.')
-    if (file.name.includes('..') || file.name.startsWith('/')) fail('the file contains an unsafe path.')
-    return !file.name.endsWith('/')
-  } })
+  const files = openOfficeArchive(bytes, 'Presentation template', '.pptx or .potx')
   if (!files['[Content_Types].xml'] || !files['ppt/presentation.xml']) fail('the file is not a presentation.')
   return files
 }

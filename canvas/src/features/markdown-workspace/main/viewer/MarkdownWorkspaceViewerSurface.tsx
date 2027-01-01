@@ -3,6 +3,7 @@ import { getWorkspaceFs } from '@/features/workspace-fs/workspaceFs'
 import { TranscriptFrameSourceContext, timestampLinkSeconds } from '@/lib/rich-media/videoTimestampLink'
 import { selectSavedVideoFrame } from '@/lib/rich-media/savedVideoFrameSelection'
 import MarkdownPreview from '@/features/markdown/ui/MarkdownPreview'
+import { useTrackedEdits, WorkspaceReviewBar } from './WorkspaceReviewBar'
 import {
   UI_VIEW_EDIT_SURFACE_DATA_ATTRIBUTES,
   UI_VIEW_EDIT_SURFACE_VIEWER_CLASS_NAME,
@@ -53,9 +54,12 @@ export const MarkdownWorkspaceViewerSurface = React.forwardRef<
     return () => { active = false }
   }, [path])
   const source = owner?.path === path ? owner.source : ''
+  const surfaceRef = React.useRef<HTMLElement>(null), readSurface = React.useCallback(() => surfaceRef.current, [])
+  const trackedEdits = useTrackedEdits(previewProps)
   return (
     <TranscriptFrameSourceContext.Provider value={source}>
       <section
+        ref={surfaceRef}
         onClickCapture={event => {
           if (!source || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
           const link = event.target instanceof Element && event.target.closest('a[href]')
@@ -71,9 +75,11 @@ export const MarkdownWorkspaceViewerSurface = React.forwardRef<
         {...UI_VIEW_EDIT_SURFACE_DATA_ATTRIBUTES}
         {...dataAttributes}
       >
+        <WorkspaceReviewBar markdownText={previewProps.markdownText} replaceLineRange={previewProps.onReplaceLineRange} viewer={readSurface} />
         <MarkdownPreview
           ref={ref}
           {...previewProps}
+          {...trackedEdits}
           markdownPresentationMode={false}
           previewOverlayScope="container"
           previewOverlayPortalTarget={null}

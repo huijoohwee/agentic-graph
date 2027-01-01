@@ -12,20 +12,20 @@ const contract = await readContract()
 const command = contract.ci_scopes.presentation_export.commands.at(-1)
 const wired = command.filter(argument => argument.endsWith('.test.mjs'))
 const owned = Object.entries({
-  'grph-shared/__tests__': /^(?:presentation-|markdown-office-)/u,
+  'grph-shared/__tests__': /^(?:presentation-|document-|markdown-office-)/u,
   'mcp/__tests__': /^export-/u,
   'scripts/__tests__': /^export-/u,
 }).flatMap(([directory, name]) => fs.readdirSync(path.join(root, directory))
   .filter(file => name.test(file) && file.endsWith('.test.mjs')).map(file => `${directory}/${file}`))
 
-test('CI runs every slide and export test', () => {
+test('CI runs every slide, document and export test', () => {
   assert.ok(owned.length > 0)
   assert.deepEqual([...wired].sort(), [...owned, self].sort(), 'list every test in ci_scopes.presentation_export')
   assert.deepEqual(contract.ci_scopes.presentation_export.commands[0], ['npm', '--prefix', 'grph-shared', 'run', 'build'],
     'the tests read grph-shared/dist, so it must be built from the changed sources first')
 })
 
-test('a change to any source of a slide or export test selects the tests', async () => {
+test('a change to any source of a slide, document or export test selects the tests', async () => {
   // The tests import built files; follow them back to the sources they are built from.
   const builtToSource = {
     name: 'built-to-source',

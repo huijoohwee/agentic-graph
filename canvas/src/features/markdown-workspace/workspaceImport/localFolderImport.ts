@@ -16,6 +16,7 @@ import {
 import { isCsvJsonConvertibleImportName, materializeCsvJsonImportArtifacts } from './csvJsonConversion'
 import { buildModelAssetMarkdownFromFile, deriveModelWorkspaceDocumentName } from './glbAsset'
 import { importTextFileOrWorkspaceJsonLd } from './workspaceFileJsonLd'
+import { convertWordFiles } from './localImportDocx'
 import type { WorkspaceImportResult } from './types'
 import {
   buildCorpusMediaMetadataMarkdown,
@@ -54,13 +55,12 @@ export async function importWorkspaceLocalFolder(args: {
     bytesTotal?: number
   }) => void
 }): Promise<WorkspaceImportResult> {
-  const files = toFileArray(args.files)
-  if (files.length === 0) return { createdPaths: [], sources: [], skipped: [], failed: [] }
+  const { files, failed } = await convertWordFiles(toFileArray(args.files))
+  if (files.length === 0) return { createdPaths: [], sources: [], skipped: [], failed }
   const inventory: ImportInventoryItem[] = []
   const createdPaths: WorkspacePath[] = []
   const sources: Array<{ path: WorkspacePath; source: WorkspaceEntrySource }> = []
   const skipped: Array<{ name: string; reason: 'unsupported' | 'missing-name' }> = []
-  const failed: Array<{ name: string; error: string }> = []
   const sourceUnits: CorpusSourceUnit[] = []
   const videoSequenceAssets: VideoSequenceImportAsset[] = []
   const recordSourceUnit = createCorpusSourceUnitRecorder({ sourceUnits, importMode: 'folder' })

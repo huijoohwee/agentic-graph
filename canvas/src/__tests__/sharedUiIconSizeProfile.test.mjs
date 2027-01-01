@@ -51,7 +51,7 @@ test('Graph glyph roles consume the pinned Design System icon-size projection', 
   assert.match(profileCss.toString('utf8'), /--agentic-control-hover-background: light-dark\(#fffbeb, rgb\(251 191 36 \/ 0\.16\)\);/u)
   assert.match(profileCss.toString('utf8'), /\.agentic-icon \{[^}]*inline-size: var\(--agentic-icon-size-default\); block-size: var\(--agentic-icon-size-default\);/s)
   assert.equal(pin.metrics.floatingPanelRadius, 8)
-  assert.match(profileCss.toString('utf8'), /--agentic-floating-panel-radius:\s*var\(--agentic-panel-radius\);/)
+  assert.doesNotMatch(profileCss.toString('utf8'), /--agentic-floating-panel-radius\s*:/)
   assert.match(profileCss.toString('utf8'), /--agentic-panel-radius:\s*8px;/)
   assert.doesNotMatch(applicationCss, /@import[^;]*shared-ui-profile/)
   for (const file of ['main.tsx', 'observability.tsx']) {

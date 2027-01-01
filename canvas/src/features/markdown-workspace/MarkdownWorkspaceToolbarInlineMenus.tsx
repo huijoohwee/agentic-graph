@@ -3,6 +3,7 @@ import type { MarkdownPresentationApi } from './markdownWorkspaceTypes'
 import { uiToolbarRowScrollListClassName } from '@/features/toolbar/ui/toolbarStyles'
 import { useActiveGraphRenderData } from '@/hooks/useActiveGraphData'
 import { useGraphStore } from '@/hooks/useGraphStore'
+import { setTrackedChangeRecording, useTrackedChangeRecording } from '@/features/markdown/ui/trackedChangeMode'
 import { extractMarkdownAnnotationsFromText } from '@/lib/markdown/markdownSigil'
 import { countMarkdownTextHighlightLineMatches } from '@/lib/markdown/markdownTextHighlights'
 import {
@@ -19,6 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  FilePen,
   WrapText,
 } from 'lucide-react'
 
@@ -89,6 +91,7 @@ export function MarkdownWorkspaceDisplayMenu(props: {
   setMarkdownWordWrap: (next: boolean) => void
   highlightCount?: number
 }) {
+  const trackingChanges = useTrackedChangeRecording()
   const markdownDocumentText = useGraphStore(s => s.markdownDocumentText || '')
   const selectedNodeId = useGraphStore(s => s.selectedNodeId || null)
   const selectedEdgeId = useGraphStore(s => s.selectedEdgeId || null)
@@ -153,6 +156,17 @@ export function MarkdownWorkspaceDisplayMenu(props: {
           onClick={() => props.setMarkdownWordWrap(!props.markdownWordWrap)}
         >
           <WrapText className={markdownWorkspaceToolbarGlyphClassName} />
+        </button>
+      </li>
+      <li className="list-none">
+        <button
+          type="button"
+          className={props.toolbarButtonClassName}
+          aria-pressed={trackingChanges}
+          title="Track changes"
+          onClick={() => setTrackedChangeRecording(!trackingChanges)}
+        >
+          <FilePen className={markdownWorkspaceToolbarGlyphClassName} />
         </button>
       </li>
     </menu>

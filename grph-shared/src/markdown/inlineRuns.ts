@@ -1,9 +1,26 @@
 export type InlineRun = { text: string; bold?: boolean; italic?: boolean; code?: boolean; strike?: boolean; script?: 'sub' | 'super'; href?: string }
-type InlineStyle = Omit<InlineRun, 'text'>
+/** Formatting that only Word documents carry. Slides never set it. */
+export type DocumentRun = InlineRun & {
+  underline?: boolean; highlight?: string; color?: string; size?: number; font?: string
+  change?: InlineChange; object?: InlineObject
+}
+export type InlineChange = { kind: 'insert' | 'delete'; author?: string; date?: string }
+/** Something that sits between words: a comment mark, a note, a picture, a field, a bookmark or a break. */
+export type InlineObject =
+  | { kind: 'comment'; id: string }
+  | { kind: 'note'; id: string }
+  | { kind: 'picture'; source: string; alt: string; width?: number }
+  | { kind: 'field'; code: string }
+  | { kind: 'bookmark'; name: string }
+  | { kind: 'break'; type: 'page' | 'column' }
+type InlineStyle = Omit<DocumentRun, 'text'>
+/** Read extra syntax at the start of `rest`. Return how many characters it used, or 0. */
+export type InlineExtension = (rest: string, write: { run: (run: DocumentRun) => void; nested: (text: string, style?: InlineStyle) => void }) => number
 
-const sameStyle = (a: InlineRun, b: InlineRun): boolean => (['bold', 'italic', 'code', 'strike', 'script', 'href'] as const).every(key => (a[key] || '') === (b[key] || ''))
-const append = (runs: InlineRun[], next: InlineRun): void => {
-  if (!next.text) return
+const sameStyle = (a: DocumentRun, b: DocumentRun): boolean =>
+  (['bold', 'italic', 'code', 'strike', 'script', 'href', 'underline', 'highlight', 'color', 'size', 'font', 'change', 'object'] as const).every(key => (a[key] || '') === (b[key] || ''))
+const append = (runs: DocumentRun[], next: DocumentRun): void => {
+  if (!next.text && !next.object) return
   const last = runs[runs.length - 1]
   if (last && sameStyle(last, next)) last.text += next.text
   else runs.push({ ...next })
@@ -38,9 +55,9 @@ const COLOUR_CODE = /^(?:(?:bg)?#[0-9a-f]{6}(?:\|(?:bg)?#[0-9a-f]{6})?):(?=\S)/i
  * Split one line of Markdown into styled runs. Only http, https and mailto addresses become links.
  * `html: 'strip'` removes tags the way the slide viewer does; `'keep'` leaves them as text.
  */
-export const parseInlineRuns = (text: string, options: { html?: 'strip' | 'keep' } = {}, style: InlineStyle = {}, depth = 0): InlineRun[] => {
+export const parseInlineRuns = (text: string, options: { html?: 'strip' | 'keep'; extension?: InlineExtension } = {}, style: InlineStyle = {}, depth = 0): DocumentRun[] => {
   if (depth > 8) return text ? [{ text, ...style }] : []
-  const runs: InlineRun[] = []
+  const runs: DocumentRun[] = []
   const codeSpans = new Map(findCodeSpans(text).map(span => [span.start, span])), lastLink = text.lastIndexOf('](')
   const nested = (value: string, extra: InlineStyle = {}): void => {
     for (const run of parseInlineRuns(value, options, { ...style, ...extra }, depth + 1)) append(runs, run)
@@ -52,6 +69,11 @@ export const parseInlineRuns = (text: string, options: { html?: 'strip' | 'keep'
     if (/^\\[\\`*_~[\]{}()#+\-.!|>$]/.test(rest)) {
       append(runs, { text: rest[1]!, ...style })
       take(2)
+      continue
+    }
+    const used = options.extension?.(rest, { run: run => append(runs, { ...style, ...run }), nested }) ?? 0
+    if (used > 0) {
+      take(used)
       continue
     }
     const ticks = /^`+/.exec(rest)?.[0].length ?? 0

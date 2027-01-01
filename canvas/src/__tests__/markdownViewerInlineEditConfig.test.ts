@@ -273,14 +273,14 @@ export const testMarkdownViewerInlineEditConfigSupportsImagesTasksHrTable = () =
   if (!listText.includes('const editRange = rowRange || undefined')) {
     throw new Error('expected list row inline editor to isolate edit mode to source-mapped row ranges only')
   }
-  if (!listText.includes('editLineRange={editRange}')) {
+  if (!listText.includes('editLineRange={ownEditRange}')) {
     throw new Error('expected list row inline editor to edit one row token range at a time')
   }
   if (!listText.includes('const resolvedRowRange = rowRange || {')) {
     throw new Error('expected list row inline editor to resolve fallback row range per item token without mutating SSOT')
   }
-  if (!listText.includes('inlineEditable={rowEditingEnabled && !!editRange && useHtmlInlineRow}')) {
-    throw new Error('expected paragraph-only list rows to own their source-mapped inline editor while composite rows delegate to nested blocks')
+  if (!listText.includes('inlineEditable={rowEditingEnabled && !!ownEditRange && useHtmlInlineRow}')) {
+    throw new Error('expected list rows to edit their own words in place while composite rows delegate to nested blocks')
   }
   if (!listText.includes('rowControlsEnabled={gutterEnabled}') || !listText.includes('const rowCanInsert = rowControlsEnabled && !!opts.onInsertLineAfter')) {
     throw new Error('expected each list row token to own insert control eligibility')
@@ -322,7 +322,7 @@ export const testMarkdownViewerInlineEditConfigSupportsImagesTasksHrTable = () =
   if (!listText.includes('editStripLinePrefix={stripListLinePrefix}')) {
     throw new Error('expected list row inline editor to strip/reapply list prefixes for row editing parity')
   }
-  if (!listText.includes('renderInlineTokens(onlyParagraph')) {
+  if (!listText.includes('renderInlineTokens(ownParagraph')) {
     throw new Error('expected list row view renderer to inline-render paragraph-only items to keep marker/first-character baseline alignment')
   }
   if (!listText.includes('as="span"') || !listText.includes('className={MARKDOWN_LIST_ROW_VIEW_INLINE_CLASS}')) {
@@ -331,14 +331,14 @@ export const testMarkdownViewerInlineEditConfigSupportsImagesTasksHrTable = () =
   if (!listText.includes('editInlineFlow')) {
     throw new Error('expected list row inline editor to force inline edit flow to avoid first-character dropping below list marker baseline')
   }
-  if (!listText.includes('const useHtmlInlineRow = !!onlyParagraph')) {
+  if (!listText.includes('const useHtmlInlineRow = !!ownParagraph')) {
     throw new Error('expected list row inline editor to enable html-inline mode for paragraph-only rows so existing inline semantics stay rendered during edit')
   }
   if (!listText.includes('editPresentation="html"') || !listText.includes('editHtmlRender="inline"')) {
     throw new Error('expected list row inline editor to preserve rendered html-inline semantics')
   }
   if (
-    !listText.includes('const nestedBlockEditingEnabled = rowEditingEnabled && !useHtmlInlineRow')
+    !listText.includes('const nestedBlockEditingEnabled = rowEditingEnabled && (!useHtmlInlineRow || nestedLists.length > 0)')
     || !listText.includes('viewerBlockEditingEnabled={nestedBlockEditingEnabled}')
     || !listText.includes('onReplaceLineRange={nestedBlockEditingEnabled ? opts.onReplaceLineRange : undefined}')
   ) {

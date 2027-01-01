@@ -17,6 +17,7 @@ import {
 } from './MarkdownBlockGutter'
 import {
   getMarkdownListSurfaceClass,
+  MARKDOWN_LIST_NESTED_CLASS,
   MARKDOWN_LIST_ROW_EDITOR_CLASS,
   MARKDOWN_LIST_ROW_GUTTER_GROUP_CLASS,
   MARKDOWN_LIST_ROW_GUTTER_PADDING_CLASS,
@@ -116,14 +117,54 @@ function MarkdownListRow(props: {
   ]
     .filter(Boolean)
     .join(' ')
-  const onlyParagraph = (() => {
-    if (!Array.isArray(item.tokens) || item.tokens.length !== 1) return null
+  // The item's own words sit beside its marker. Lists inside it come after them, one step in.
+  const nestedLists = Array.isArray(item.tokens) && item.tokens.length > 1 && item.tokens.slice(1).every(token => token.type === 'list') ? item.tokens.slice(1) : []
+  const ownParagraph = (() => {
+    if (!Array.isArray(item.tokens) || item.tokens.length - nestedLists.length !== 1) return null
     const first = item.tokens[0] as unknown as { type?: string; tokens?: Token[] }
     if (first?.type !== 'paragraph' || !Array.isArray(first.tokens)) return null
     return first.tokens as Token[]
   })()
-  const useHtmlInlineRow = !!onlyParagraph
-  const nestedBlockEditingEnabled = rowEditingEnabled && !useHtmlInlineRow
+  const useHtmlInlineRow = !!ownParagraph
+  const ownEditRange = (() => {
+    if (!editRange || nestedLists.length === 0) return editRange
+    const source = opts.markdownSourceLines || []
+    let endLine = editRange.startLine
+    while (endLine < editRange.endLine && !/^\s*(?:[-+*]|\d+[.)])\s/.test(String(source[endLine] || ''))) endLine += 1
+    return { startLine: editRange.startLine, endLine }
+  })()
+  const nestedBlockEditingEnabled = rowEditingEnabled && (!useHtmlInlineRow || nestedLists.length > 0)
+  const renderBlocks = (tokens: readonly Token[]) => (
+    <MarkdownTokenRenderer
+      tokens={addLineRangesToTokens(tokens as Token[], 0)}
+      blockNestingLevel={0}
+      activeDocumentPath={opts.activeDocumentPath}
+      highlightedLineRange={null}
+      markdownWordWrap={opts.markdownWordWrap}
+      markdownPresentationMode={opts.markdownPresentationMode}
+      uiPanelTextFontClass={opts.uiPanelTextFontClass}
+      uiPanelMonospaceTextClass={opts.uiPanelMonospaceTextClass}
+      markdownCardPreviewMode={opts.markdownCardPreviewMode}
+      markdownViewerMediaMode={opts.markdownViewerMediaMode}
+      markdownVariablePreviewByKey={opts.markdownVariablePreviewByKey}
+      mermaidFrontmatterConfig={opts.mermaidFrontmatterConfig}
+      rootThemeMode={opts.rootThemeMode}
+      previewOverlayScope={opts.previewOverlayScope}
+      previewOverlayPortalTarget={opts.previewOverlayPortalTarget}
+      viewerBlockEditingEnabled={nestedBlockEditingEnabled}
+      onReplaceLineRange={nestedBlockEditingEnabled ? opts.onReplaceLineRange : undefined}
+      markdownSourceLines={opts.markdownSourceLines}
+      markdownParagraphEditStripLinePrefix={stripListLinePrefix}
+      markdownParagraphEditDefaultLinePrefix={rowDefaultLinePrefix}
+      forbidCopy={!!opts.forbidCopy}
+      onInlineEditStateChange={opts.onInlineEditStateChange}
+      onInlineDraftTextChange={opts.onInlineDraftTextChange}
+      fragmentsEnabled={fragmentsEnabled}
+      fragmentStep={fragmentStep}
+      fragmentClassNames={fragmentClassNames}
+      fragmentTags={fragmentTags}
+    />
+  )
   return (
     <li
       data-kg-list-item-index={itemIndex}
@@ -156,9 +197,9 @@ function MarkdownListRow(props: {
         className={MARKDOWN_LIST_ROW_VIEW_INLINE_CLASS}
         highlightClass=""
         startLine={rowStartLine}
-        endLine={rowEndLine}
-        editLineRange={editRange}
-        inlineEditable={rowEditingEnabled && !!editRange && useHtmlInlineRow}
+        endLine={ownEditRange?.endLine ?? rowEndLine}
+        editLineRange={ownEditRange}
+        inlineEditable={rowEditingEnabled && !!ownEditRange && useHtmlInlineRow}
         sourceLines={opts.markdownSourceLines}
         onReplaceLineRange={opts.onReplaceLineRange}
         onInlineEditStateChange={opts.onInlineEditStateChange}
@@ -174,7 +215,7 @@ function MarkdownListRow(props: {
       >
         {useHtmlInlineRow ? (
           <span>
-            {renderInlineTokens(onlyParagraph, {
+            {renderInlineTokens(ownParagraph, {
               activeDocumentPath: opts.activeDocumentPath,
               uiPanelTextFontClass: opts.uiPanelTextFontClass,
               uiPanelMonospaceTextClass: opts.uiPanelMonospaceTextClass,
@@ -185,37 +226,10 @@ function MarkdownListRow(props: {
             })}
           </span>
         ) : (
-          <MarkdownTokenRenderer
-            tokens={addLineRangesToTokens(item.tokens as unknown as Token[], 0)}
-            blockNestingLevel={0}
-            activeDocumentPath={opts.activeDocumentPath}
-            highlightedLineRange={null}
-            markdownWordWrap={opts.markdownWordWrap}
-            markdownPresentationMode={opts.markdownPresentationMode}
-            uiPanelTextFontClass={opts.uiPanelTextFontClass}
-            uiPanelMonospaceTextClass={opts.uiPanelMonospaceTextClass}
-            markdownCardPreviewMode={opts.markdownCardPreviewMode}
-            markdownViewerMediaMode={opts.markdownViewerMediaMode}
-            markdownVariablePreviewByKey={opts.markdownVariablePreviewByKey}
-            mermaidFrontmatterConfig={opts.mermaidFrontmatterConfig}
-            rootThemeMode={opts.rootThemeMode}
-            previewOverlayScope={opts.previewOverlayScope}
-            previewOverlayPortalTarget={opts.previewOverlayPortalTarget}
-            viewerBlockEditingEnabled={nestedBlockEditingEnabled}
-            onReplaceLineRange={nestedBlockEditingEnabled ? opts.onReplaceLineRange : undefined}
-            markdownSourceLines={opts.markdownSourceLines}
-            markdownParagraphEditStripLinePrefix={stripListLinePrefix}
-            markdownParagraphEditDefaultLinePrefix={rowDefaultLinePrefix}
-            forbidCopy={!!opts.forbidCopy}
-            onInlineEditStateChange={opts.onInlineEditStateChange}
-            onInlineDraftTextChange={opts.onInlineDraftTextChange}
-            fragmentsEnabled={fragmentsEnabled}
-            fragmentStep={fragmentStep}
-            fragmentClassNames={fragmentClassNames}
-            fragmentTags={fragmentTags}
-          />
+          renderBlocks(item.tokens as unknown as Token[])
         )}
       </MarkdownBlockContainer>
+      {useHtmlInlineRow && nestedLists.length > 0 ? <div className={MARKDOWN_LIST_NESTED_CLASS}>{renderBlocks(nestedLists as unknown as Token[])}</div> : null}
     </li>
   )
 }

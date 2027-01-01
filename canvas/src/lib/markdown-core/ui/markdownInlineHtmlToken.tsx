@@ -1,3 +1,4 @@
+import { describeChange } from 'agentic-design-system/react/viewer'
 import React from 'react'
 import { readMarkdownFragmentGate } from './markdownFragmentGate'
 import type { TokensHTML } from '@/features/markdown/ui/MarkdownTokens'
@@ -201,7 +202,15 @@ export const renderInlineHtmlElement = (args: RenderInlineHtmlElementArgs): Reac
     if (tag === 'em' || tag === 'i') {
       return <em key={args.key}>{fallbackChildren(el.textContent || '')}</em>
     }
-    if (tag === 's' || tag === 'del') {
+    if (tag === 'ins' || tag === 'del') {
+      const author = el.getAttribute('data-author') || '', date = el.getAttribute('datetime') || '', kind = tag === 'ins' ? 'insert' : 'delete', Tag = tag
+      return (
+        <Tag key={args.key} data-agentic-change={kind} data-author={author || undefined} dateTime={date || undefined} title={describeChange({ kind, author, date })}>
+          {fallbackChildren(el.textContent || '')}
+        </Tag>
+      )
+    }
+    if (tag === 's') {
       return <del key={args.key}>{fallbackChildren(el.textContent || '')}</del>
     }
     if (tag === 'sub') {

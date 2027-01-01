@@ -50,6 +50,7 @@ Cloudflare deployment.
 | Markdown source safety | Traversal, external symlinks, malformed/secret-like frontmatter, oversize input, and source drift fail closed | Implemented; focused coverage available |
 | XLSX conversion | ZIP/OpenXML parts, typed numeric/currency/percentage cells, formula-safe text, deterministic bytes | Implemented; focused coverage available |
 | PPTX conversion | ZIP/OpenXML relationships, slide count/content, deterministic bytes; native tables, charts with an embedded workbook, pictures, video, notes pages, comments on request, transitions, click steps, six named layouts, `continuity_id@version` stamp and design-token theme; findings for anything left out | Implemented; focused coverage available. A ten-slide sample that uses every form opened in PowerPoint for Mac 16.107, read-only, without a repair prompt. Editing, saving and presenting there are unproven |
+| DOCX conversion | Lossless parts, lists, merged cells, pictures, notes, headers, footers, contents, comments with replies, tracked changes, deterministic bytes, and a checker for what Word would repair | Implemented; focused coverage available. Text boxes, charts and equations stay in an opened file but are not written to Markdown |
 | Template filling | Only named marks, shapes and pictures change; every other part keeps its bytes; macro-enabled files are refused | Implemented; focused coverage available. No audience-supplied brand template has been filled |
 | Local deck export | `npm run export:deck` and the Canvas menu write a file without an account or network request | Implemented; focused coverage available |
 | Google adapter | Native Sheet mutation; deck upload with conversion, slide-count read-back, identity reuse, partial cleanup | Implemented with mocked HTTPS; live unproven, including replacement of an existing converted deck |
@@ -138,6 +139,12 @@ These commands write files on this computer. They need no credentials and make n
 ```bash
 npm run export:deck -- --source deck.md --out deck.pptx --preview preview
 npm run export:deck -- --template brand.pptx --fill values.json --out deck.pptx
+```
+
+```bash
+npm run export:document -- --source report.md --out report.docx --template brand.dotx
+npm run export:document -- --source report.docx --out report.md
+npm run export:document -- --source letter.docx --out final.docx --fill values.json --accept
 ```
 
 Read each printed `Check:` line; it names a slide and what the file does not carry. Open review comments are

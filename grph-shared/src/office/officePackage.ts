@@ -1,4 +1,4 @@
-import { strToU8, zipSync } from 'fflate'
+import { strToU8, unzipSync, zipSync } from 'fflate'
 
 import { FIXED_ZIP_DATE } from './markdownOfficeModel.js'
 
@@ -46,3 +46,21 @@ export const contentTypesXml = (paths: readonly string[], xmlTypes: ReadonlyArra
 /** Zip parts with fixed dates, so equal input gives equal bytes. */
 export const zipOfficePackage = (parts: PackageParts): Uint8Array<ArrayBuffer> =>
   Uint8Array.from(zipSync(Object.fromEntries(Object.entries(parts).map(([path, part]) => [path, typeof part === 'string' ? strToU8(part) : part])), { level: 6, mtime: FIXED_ZIP_DATE }))
+
+const ARCHIVE_LIMITS = { archive: 200 * 1024 * 1024, unpacked: 512 * 1024 * 1024, entries: 8_192 }
+
+/** Unpack an Office file within fixed limits. `label` starts each error, and `kind` names the files it should be. */
+export const openOfficeArchive = (bytes: Uint8Array, label: string, kind: string): Record<string, Uint8Array> => {
+  const fail = (message: string): never => { throw new Error(`${label}: ${message}`) }
+  if (bytes.length > ARCHIVE_LIMITS.archive) fail('the file is larger than 200 MB.')
+  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) fail(`the file has a password or an older format. Save it as ${kind} without a password.`)
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) fail(`the file is not a ${kind} package.`)
+  let entries = 0, unpacked = 0
+  return unzipSync(bytes, { filter: file => {
+    entries += 1
+    unpacked += file.originalSize
+    if (entries > ARCHIVE_LIMITS.entries || unpacked > ARCHIVE_LIMITS.unpacked) fail('the file unpacks to more than the allowed size.')
+    if (file.name.includes('..') || file.name.startsWith('/')) fail('the file contains an unsafe path.')
+    return !file.name.endsWith('/')
+  } })
+}

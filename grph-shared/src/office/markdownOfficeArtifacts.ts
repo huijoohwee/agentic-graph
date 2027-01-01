@@ -12,13 +12,3 @@ export {
   type MarkdownSpreadsheetArtifact,
   type MarkdownSpreadsheetArtifactInput,
 } from './markdownSpreadsheetArtifact.js'
-
-export {
-  buildDocumentArtifactFromMarkdown,
-  extractDocumentPreviewFromDocxBytes,
-  MARKDOWN_DOCUMENT_MIME_TYPE,
-  type ExtractedDocumentPreview,
-  type MarkdownDocumentArtifact,
-  type MarkdownDocumentArtifactInput,
-  type MarkdownDocumentComment,
-} from './markdownDocumentArtifact.js'
