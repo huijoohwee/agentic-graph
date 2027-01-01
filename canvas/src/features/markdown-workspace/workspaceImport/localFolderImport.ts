@@ -16,7 +16,7 @@ import {
 import { isCsvJsonConvertibleImportName, materializeCsvJsonImportArtifacts } from './csvJsonConversion'
 import { buildModelAssetMarkdownFromFile, deriveModelWorkspaceDocumentName } from './glbAsset'
 import { importTextFileOrWorkspaceJsonLd } from './workspaceFileJsonLd'
-import { convertWordFiles } from './localImportDocx'
+import { convertOfficeFiles } from './localImportOffice'
 import type { WorkspaceImportResult } from './types'
 import {
   buildCorpusMediaMetadataMarkdown,
@@ -55,7 +55,7 @@ export async function importWorkspaceLocalFolder(args: {
     bytesTotal?: number
   }) => void
 }): Promise<WorkspaceImportResult> {
-  const { files, failed } = await convertWordFiles(toFileArray(args.files))
+  const { files, failed } = await convertOfficeFiles(toFileArray(args.files))
   if (files.length === 0) return { createdPaths: [], sources: [], skipped: [], failed }
   const inventory: ImportInventoryItem[] = []
   const createdPaths: WorkspacePath[] = []

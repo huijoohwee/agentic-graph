@@ -1,21 +1,27 @@
 import { readFencedBlock, splitLines } from '../markdown/markdownLines.js'
 import { extractHtmlAttr, parseHtmlNumberAttr } from '../markdown/mediaHtml.js'
 import { isMermaidCodeFenceLang } from '../markdown/mermaidInput.js'
-import { inlineText, parseInlineRuns, type InlineRun } from '../markdown/inlineRuns.js'
+import { inlineText, parseInlineRuns, type DocumentRun, type InlineRun } from '../markdown/inlineRuns.js'
 import { parseBoundedMarkdownPipeTable, type ParsedMarkdownPipeTable } from '../office/markdownOfficeModel.js'
 import { inferMediaKindFromUrl } from '../rich-media/mediaKind.js'
 import { parseSlideChart, type SlideChart } from './slideChart.js'
+import { resolveStepEffect, type SlideStepEffect } from './slideSettings.js'
 import { findColumnBreak } from './slideSource.js'
 
-export type SlideParagraph = { runs: InlineRun[]; marker: '' | 'bullet' | 'number'; level: number; step: number; strong?: boolean; code?: boolean; ordinal?: number }
-export type SlideImage = { src: string; alt: string; width: number | null; height: number | null }
+/** Words with their look. Colour (RRGGBB), size and underline come only from opened files; the slide grammar has no syntax for them. */
+export type SlideRun = InlineRun & Pick<DocumentRun, 'color' | 'size' | 'underline'>
+export type SlideParagraph = { runs: SlideRun[]; marker: '' | 'bullet' | 'number'; level: number; step: number; effect?: SlideStepEffect; strong?: boolean; code?: boolean; ordinal?: number; align?: 'center' | 'right' }
+/** `runs` holds every row's styled cells, header first, when any cell carries a style. */
+export type SlideTable = ParsedMarkdownPipeTable & { runs?: SlideRun[][][] }
+/** `crop` hides these shares of the picture, left, top, right and bottom, and then fills the box. Only opened files state one. */
+export type SlideImage = { src: string; alt: string; width: number | null; height: number | null; crop?: [number, number, number, number] }
 export type SlideVideo = { src: string; poster: string; title: string; autoplay: boolean; loop: boolean; muted: boolean }
-export type SlideVisual = { step: number } & (
-  | { kind: 'table'; table: ParsedMarkdownPipeTable }
+export type SlideVisual = { step: number; effect?: SlideStepEffect } & (
+  | { kind: 'table'; table: SlideTable }
   | { kind: 'chart'; chart: SlideChart }
   | { kind: 'image'; image: SlideImage }
   | { kind: 'video'; video: SlideVideo })
-export type SlideMetric = { label: string; value: string; step: number }
+export type SlideMetric = { label: string; value: string; step: number; effect?: SlideStepEffect }
 export type SlideColumn = { paragraphs: SlideParagraph[]; visuals: SlideVisual[] }
 export type SlideContentIssue = { code: 'chart_as_text' | 'diagram_as_text' | 'media_as_link' | 'step_not_exported'; message: string }
 export type SlideContent = { title: string; columns: SlideColumn[]; metrics: SlideMetric[]; evidence: string; issues: SlideContentIssue[] }
@@ -46,7 +52,9 @@ export const parseSlideContent = (text: string, options: { definitions?: Record<
   const columns: SlideColumn[] = [{ paragraphs: [], visuals: [] }]
   const issues: SlideContentIssue[] = [], quotes: string[] = [], footnotes = new Set<string>()
   const metrics: SlideMetric[] = []
-  let onlyMetrics = true, title = '', wrapper = 0, list: { step: number; count: number } | null = null
+  let onlyMetrics = true, title = '', wrapper = 0, list: { step: number; count: number } | null = null, wrapperEffect: SlideStepEffect = 'appear', effect: SlideStepEffect = 'appear'
+  /** How the current step enters. Most steps just appear, so that is left out. */
+  const entering = (step: number): { effect?: SlideStepEffect } => step && effect !== 'appear' ? { effect } : {}
   let buffer: { text: string; paragraph: Omit<SlideParagraph, 'runs'> } | null = null
   const column = (): SlideColumn => columns[columns.length - 1]!
   const resolve = (value: string): string => value
@@ -58,12 +66,12 @@ export const parseSlideContent = (text: string, options: { definitions?: Record<
     if (inlineText(runs).trim()) column().paragraphs.push({ runs, ...buffer.paragraph })
     buffer = null
   }
-  const addVisual = (visual: SlideVisual): void => { flush(); onlyMetrics = false; column().visuals.push(visual) }
+  const addVisual = (visual: SlideVisual): void => { flush(); onlyMetrics = false; column().visuals.push({ ...visual, ...entering(visual.step) }) }
   const addLink = (address: string, label: string, kind: string): void => {
     flush()
     onlyMetrics = false
     const text = label || address
-    column().paragraphs.push({ runs: /^https?:/i.test(address) ? [{ text, href: address }] : [{ text }], marker: '', level: 0, step: wrapper })
+    column().paragraphs.push({ runs: /^https?:/i.test(address) ? [{ text, href: address }] : [{ text }], marker: '', level: 0, step: wrapper, ...entering(wrapper) })
     issues.push({ code: 'media_as_link', message: `${kind} "${text.slice(0, 80)}" is exported as text, not as playable media.` })
   }
   const addMedia = (address: string, label: string, step: number, size: Pick<SlideImage, 'width' | 'height'> = { width: null, height: null }): void => {
@@ -91,7 +99,9 @@ export const parseSlideContent = (text: string, options: { definitions?: Record<
 
   const lines = splitLines(text), columnBreak = findColumnBreak(lines)
   for (let index = 0; index < lines.length; index += 1) {
-    let line = lines[index]!
+    // A picture may name its address once, at the end of the document.
+    let line = lines[index]!.replace(/!\[([^\]]*)\]\[([^\]]+)\]/g, (full, alt: string, id: string) => definitions[id] ? `![${alt}](${definitions[id]!.split(/\s/)[0]})` : full)
+    effect = wrapperEffect
     const fence = readFencedBlock(lines, index)
     if (fence) {
       flush()
@@ -106,7 +116,7 @@ export const parseSlideContent = (text: string, options: { definitions?: Record<
             : { code: 'diagram_as_text', message: 'Only bar, line and pie charts are exported as charts; this diagram is shown as its source text.' })
         }
         onlyMetrics = false
-        for (const row of code) column().paragraphs.push({ runs: [{ text: row || ' ', code: true }], marker: '', level: 0, step: wrapper, code: true })
+        for (const row of code) column().paragraphs.push({ runs: [{ text: row || ' ', code: true }], marker: '', level: 0, step: wrapper, ...entering(wrapper), code: true })
       }
       continue
     }
@@ -123,6 +133,7 @@ export const parseSlideContent = (text: string, options: { definitions?: Record<
       const step = wrapperOpen && stepsOn ? Number(extractHtmlAttr(wrapperOpen[2]!, 'at')) || 0 : 0
       list = wrapperOpen?.[1]!.toLowerCase() === 'v-clicks' ? { step, count: 0 } : null
       wrapper = wrapperOpen && !list ? step : 0
+      wrapperEffect = resolveStepEffect(wrapperOpen && extractHtmlAttr(wrapperOpen[2]!, 'effect'))
       continue
     }
     let step = wrapper
@@ -131,6 +142,7 @@ export const parseSlideContent = (text: string, options: { definitions?: Record<
     if (whole) {
       if (stepsOn) step = Number(extractHtmlAttr(whole[1] ?? '', 'at') || extractHtmlAttr(whole[4] ?? '', 'data-fragment-index')) || wrapper
       const content = whole[2] ?? whole[5] ?? ''
+      if (/\beffect\s*=/i.test(whole[1] ?? '')) effect = resolveStepEffect(extractHtmlAttr(whole[1]!, 'effect'))
       line = item ? `${item[1]}${item[2]} ${content}` : content
     } else if (stepsOn && /<v-click\b|\bdata-fragment-index\b|<v-mark\b[^>]*\bat\s*=/i.test(line)) {
       issues.push({ code: 'step_not_exported', message: 'A click step covers only part of a line, so that text shows from the start in the exported file.' })
@@ -144,8 +156,10 @@ export const parseSlideContent = (text: string, options: { definitions?: Record<
       while (end < lines.length && isPipeRow(lines[end]!)) end += 1
       const table = parseBoundedMarkdownPipeTable(lines.slice(index, end).join('\n'))
       if (table) {
-        const clean = (cell: string): string => plain(resolve(cell))
-        addVisual({ kind: 'table', step, table: { ...table, columns: table.columns.map(clean), rows: table.rows.map(row => row.map(clean)) } })
+        const runs = [table.columns, ...table.rows].map(row => row.map(cell => inline(resolve(cell))))
+        const [columns, ...rows] = runs.map(row => row.map(cell => inlineText(cell).trim()))
+        const styled = runs.some(row => row.some(cell => cell.some(run => Object.keys(run).length > 1)))
+        addVisual({ kind: 'table', step, table: { ...table, columns: columns!, rows, ...(styled ? { runs } : {}) } })
         index = end - 1
         continue
       }
@@ -171,7 +185,7 @@ export const parseSlideContent = (text: string, options: { definitions?: Record<
       if (!title && words) title = words
       else if (words) {
         onlyMetrics = false
-        column().paragraphs.push({ runs: [{ text: words, bold: true }], marker: '', level: 0, step, strong: true })
+        column().paragraphs.push({ runs: [{ text: words, bold: true }], marker: '', level: 0, step, ...entering(step), strong: true })
       }
       continue
     }
@@ -187,17 +201,17 @@ export const parseSlideContent = (text: string, options: { definitions?: Record<
     }
     if (/^\s*https?:\/\/\S+\s*$/i.test(line) && /youtube\.com|youtu\.be|vimeo\.com|bilibili\.com|\.mp4(?:\?|$)/i.test(line)) { addLink(line.trim(), '', 'Online video'); continue }
     const metric = METRIC.exec(line)
-    if (metric) metrics.push({ label: plain(metric[1]!), value: plain(metric[2]!), step })
+    if (metric) metrics.push({ label: plain(metric[1]!), value: plain(metric[2]!), step, ...entering(step) })
     else onlyMetrics = false
     const entry = LIST_ITEM.exec(line)
     if (entry) {
       flush()
       const task = /^\[([ xX])\]\s+(.*)$/.exec(entry[4]!)
-      buffer = { text: task ? `${task[1] === ' ' ? '☐' : '☑'} ${task[2]}` : entry[4]!, paragraph: { ...readListItem(entry), step } }
+      buffer = { text: task ? `${task[1] === ' ' ? '☐' : '☑'} ${task[2]}` : entry[4]!, paragraph: { ...readListItem(entry), step, ...entering(step) } }
     } else if (buffer && buffer.paragraph.step === step) buffer.text += ` ${line.trim()}`
     else {
       flush()
-      buffer = { text: line.trim(), paragraph: { marker: '', level: 0, step } }
+      buffer = { text: line.trim(), paragraph: { marker: '', level: 0, step, ...entering(step) } }
     }
     if (/(?: {2,}|\\)$/.test(line)) {
       if (buffer && buffer.text.endsWith('\\')) buffer.text = buffer.text.slice(0, -1)

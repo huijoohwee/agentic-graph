@@ -9,7 +9,6 @@ import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { WorkspaceHeaderRow } from '@/components/ui/WorkspaceHeader'
 import { CollapsibleToolbar } from '@/components/ui/CollapsibleToolbar'
 import { useMediaQuery } from '@/lib/ui/useMediaQuery'
-import type { MarkdownPresentationApi } from './markdownWorkspaceTypes'
 import { ToggleButtonGroup, ToggleButton } from '@agentic-base/views-react/controls'
 import { PanelControlButton } from 'agentic-design-system/react/panels'
 import type { WebpageFrontmatterMeta, WebpageViewMode } from '@/lib/markdown/frontmatter'
@@ -34,7 +33,6 @@ import {
 import type { MarkdownWorkspaceDerivedViewerMode } from './main/viewer/MarkdownWorkspaceDerivedViewer'
 import {
   MarkdownWorkspaceDisplayMenu,
-  MarkdownWorkspacePresentationNavMenu,
 } from '@/features/markdown-workspace/MarkdownWorkspaceToolbarInlineMenus'
 
 const MARKDOWN_WORKSPACE_TOOLBAR_GLYPH_CLASSNAME = UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME
@@ -69,7 +67,6 @@ export type MarkdownWorkspaceToolbarProps = {
   onExportJson?: () => void
   onExportSvg?: () => void
   onToggleFullscreen: () => void
-  presentationApiRef: React.MutableRefObject<MarkdownPresentationApi | null>
 
   webpageWorkspaceMeta?: WebpageFrontmatterMeta | null
   onWebpageChangeView?: (view: WebpageViewMode) => void
@@ -107,7 +104,6 @@ export function MarkdownWorkspaceToolbar({
   onExportJson,
   onExportSvg,
   onToggleFullscreen,
-  presentationApiRef,
   webpageWorkspaceMeta,
   onWebpageChangeView,
   contentFormat,
@@ -118,7 +114,6 @@ export function MarkdownWorkspaceToolbar({
   const setWorkspaceViewState = useGraphStore(s => s.setWorkspaceViewState)
   const workspaceViewMode = useGraphStore(s => s.workspaceViewMode)
   const isTouchToolbarViewport = useMediaQuery('(max-width: 768px), (pointer: coarse)')
-  const canNavigateSlides = layoutMode === 'presentation'
   const effectiveSplitPanes = React.useMemo(
     () => splitPaneVisibility || DEFAULT_MARKDOWN_WORKSPACE_PANE_VISIBILITY,
     [splitPaneVisibility],
@@ -355,11 +350,6 @@ export function MarkdownWorkspaceToolbar({
             </button>
           </li>
         </menu>
-        <MarkdownWorkspacePresentationNavMenu
-          canNavigateSlides={canNavigateSlides}
-          toolbarButtonClassName={TOOLBAR_BUTTON_CLASSNAME}
-          presentationApiRef={presentationApiRef}
-        />
         {showMarkdownDisplayMenu ? (
           <MarkdownWorkspaceDisplayMenu
             toolbarButtonClassName={TOOLBAR_BUTTON_CLASSNAME}

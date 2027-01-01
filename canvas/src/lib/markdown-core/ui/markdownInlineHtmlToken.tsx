@@ -106,7 +106,8 @@ export const renderInlineHtmlElement = (args: RenderInlineHtmlElementArgs): Reac
       (rawLower.startsWith('</v-click') && !rawLower.includes('<v-click')) ||
       (rawLower.startsWith('<v-mark') && !rawLower.includes('</v-mark>')) ||
       (rawLower.startsWith('</v-mark') && !rawLower.includes('<v-mark'))
-    if (isStandalone) return <React.Fragment key={args.key}>{''}</React.Fragment>
+    // A step around styled words arrives as its opening tag with the words already rendered.
+    if (isStandalone && args.children === undefined) return <React.Fragment key={args.key}>{''}</React.Fragment>
   }
   if (typeof window === 'undefined') return <React.Fragment key={args.key}>{raw}</React.Fragment>
   try {
@@ -161,6 +162,7 @@ export const renderInlineHtmlElement = (args: RenderInlineHtmlElementArgs): Reac
     const gate = readMarkdownFragmentGate(el, args.opts.fragmentOptions, () => { args.fragmentIndexRef.current += 1; return args.fragmentIndexRef.current })
     if (gate?.hidden) return <React.Fragment key={args.key}>{''}</React.Fragment>
     if (tag === 'v-click') {
+      if (gate?.effect) return <span key={args.key} data-agentic-step-effect={gate.effect}>{fallbackChildren(el.textContent || '')}</span>
       return <React.Fragment key={args.key}>{fallbackChildren(el.textContent || '')}</React.Fragment>
     }
     if (tag === 'v-mark') {

@@ -1,5 +1,5 @@
 import React from 'react'
-import { readMarkdownFragmentGate } from './markdownFragmentGate'
+import { readMarkdownFragmentGate, resolveStepEffect } from './markdownFragmentGate'
 import { Download, Volume2 } from 'lucide-react'
 import { parseAsciiBoxTable } from '@/features/markdown/ui/codeblock/asciiBoxTable'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
@@ -207,7 +207,7 @@ export const renderSafeHtmlBlockImpl = (
       if (gate?.hidden) return <React.Fragment key={key}>{''}</React.Fragment>
       const shouldUnwrapAfterFragmentGate = gate?.matchedTag === true
 
-      if (tag === 'v-click') return <React.Fragment key={key}>{children}</React.Fragment>
+      if (tag === 'v-click') return gate?.effect ? <section key={key} data-agentic-step-effect={gate.effect}>{children}</section> : <React.Fragment key={key}>{children}</React.Fragment>
       if (tag === 'v-mark') {
         const type = String(el.getAttribute('type') || '').trim().toLowerCase()
         const color = String(el.getAttribute('color') || '').trim().toLowerCase()
@@ -237,11 +237,11 @@ export const renderSafeHtmlBlockImpl = (
         const startIndex = fragmentEnabled && Number.isFinite(explicitStart) && explicitStart > 0 ? explicitStart : fragmentEnabled ? fragmentIndex + 1 : 1
         if (fragmentEnabled) fragmentIndex = Math.max(fragmentIndex, startIndex + items.length - 1)
         const visibleCount = fragmentEnabled ? Math.max(0, Math.min(items.length, current - startIndex + 1)) : items.length
-        const ListTag = (ordered ? 'ol' : 'ul') as 'ol' | 'ul'
+        const ListTag = (ordered ? 'ol' : 'ul') as 'ol' | 'ul', effect = fragmentEnabled && el.hasAttribute('effect') ? resolveStepEffect(el.getAttribute('effect')) : ''
         return (
           <section key={key} className={['mt-2 mb-2', opts.uiPanelTextFontClass].filter(Boolean).join(' ')}>
             <ListTag className={[ordered ? 'list-decimal' : 'list-disc', 'pl-5'].join(' ')}>
-              {items.slice(0, visibleCount).map((text, idx) => <li key={idx}>{text}</li>)}
+              {items.slice(0, visibleCount).map((text, idx) => <li key={idx} data-agentic-step-effect={effect ? idx === visibleCount - 1 && current === startIndex + idx ? effect : 'appear' : undefined}>{text}</li>)}
             </ListTag>
           </section>
         )

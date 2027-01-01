@@ -53,7 +53,6 @@ export async function testMarkdownWorkspaceToolbarContentFormatUsesPaneChecks() 
           splitPaneVisibility={visibility}
           setSplitPaneVisibility={setVisibility}
           onToggleFullscreen={() => {}}
-          presentationApiRef={{ current: null }}
           contentFormat={format}
           onContentFormatChange={next => {
             formatCalls.push(next)
@@ -133,7 +132,6 @@ export async function testMarkdownWorkspaceToolbarViewerToggleKeepsEditablePane(
           splitPaneVisibility={visibility}
           setSplitPaneVisibility={setVisibility}
           onToggleFullscreen={() => {}}
-          presentationApiRef={{ current: null }}
           contentFormat="markdown"
         />
       )
@@ -206,7 +204,6 @@ export async function testMarkdownWorkspaceToolbarRemovesMultiDimTableToggleAndV
             splitPaneVisibility={visibility}
             setSplitPaneVisibility={setVisibility}
             onToggleFullscreen={() => {}}
-            presentationApiRef={{ current: null }}
             contentFormat="markdown"
           />
           <output data-testid="layout-mode">{layoutMode}</output>

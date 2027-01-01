@@ -2,7 +2,7 @@ import { baseCommentsXml } from './documentDefaults.js'
 import { ensureExtended, paragraphKey, storeComment, styleId, type DocumentCommentInput } from './documentContent.js'
 import { editPart, ensureRolePart, failDocument, readPart, relationshipsOf, rolePart, storyParts, type WordDocument } from './documentPackage.js'
 import { allParagraphs, isolateRuns, paragraphText } from './documentText.js'
-import { attribute, descendants, elements, first, isElement, parseFragment, setAttribute, type XmlElement, type XmlNode } from './xmlTree.js'
+import { attribute, descendants, elements, first, isElement, parseFragment, setAttribute, type XmlElement, type XmlNode } from '../office/xmlTree.js'
 
 export type DocumentChange = {
   id: string

@@ -2,6 +2,7 @@ import React from 'react'
 import MarkdownPreview from '@/features/markdown/ui/MarkdownPreview'
 import type { MarkdownGeoDatasetIntegration } from '@/features/markdown/ui/MarkdownRendererTypes'
 import type { HighlightedLineRange, MarkdownPresentationApi } from '../../markdownWorkspaceTypes'
+import type { ReplaceLineRange } from '@/features/markdown/ui/replaceChangedLines'
 import { MarkdownWorkspaceWebpageSurface } from './MarkdownWorkspaceWebpageSurface'
 
 export function MarkdownWorkspacePresentationSurface(props: {
@@ -25,6 +26,8 @@ export function MarkdownWorkspacePresentationSurface(props: {
   showInPresentation: (line: number) => void
   showInGallery: (line: number) => void
   onSurfaceRef?: (el: HTMLElement | null) => void
+  /** Left out for a deck that cannot be changed here. */
+  onReplaceLineRange?: ReplaceLineRange
 }) {
   if (props.showWebpageHtml) {
     return (
@@ -60,6 +63,8 @@ export function MarkdownWorkspacePresentationSurface(props: {
         presentationApiRef={props.presentationApiRef as unknown as React.MutableRefObject<MarkdownPresentationApi | null>}
         viewMode="presentation"
         showSidebar={false}
+        showSlideBar
+        onReplaceLineRange={props.onReplaceLineRange}
         onShowInViewer={props.showInViewer}
         onShowInEditor={(line: number) => props.revealLineInEditor(line)}
         onShowInPresentation={props.showInPresentation}

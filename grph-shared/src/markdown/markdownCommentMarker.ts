@@ -15,6 +15,8 @@ export type MarkdownCommentMarker =
       text: string
       ref: string | null
       resolved: boolean
+      /** When it was written, as the source states it. */
+      date?: string
       previewText: string
     }
   | {
@@ -139,6 +141,7 @@ export const parseMarkdownCommentMarker = (rawComment: string): MarkdownCommentM
       text,
       ref,
       resolved,
+      ...(meta.date ? { date: meta.date } : {}),
       previewText: [previewPrefix, text].filter(Boolean).join(': '),
     }
   }

@@ -31,7 +31,7 @@ import {
 } from './videoSequenceTimelineImport'
 import { materializeSpatialCaptureFilesetImports } from './spatialCaptureFilesetImport'
 import { importPdfFile } from './localImportPdf'
-import { convertWordFiles } from './localImportDocx'
+import { convertOfficeFiles } from './localImportOffice'
 import { deriveSpatialCaptureStandaloneManifestName, resolveSpatialCaptureStandaloneFormat } from './spatialCaptureFileset'
 import { getModelAssetFormat, isCorpusMediaImportFile, isLocalTextWorkspaceImportName, isPdfFile, isSupportedWorkspaceImportFile, toFileArray } from './localImportFormats'
 import {
@@ -83,7 +83,7 @@ export async function importWorkspaceLocalFiles(args: {
     bytesTotal?: number
   }) => void
 }): Promise<WorkspaceImportResult> {
-  const { files, failed } = await convertWordFiles(toFileArray(args.files))
+  const { files, failed } = await convertOfficeFiles(toFileArray(args.files))
   if (files.length === 0) return { createdPaths: [], sources: [], skipped: [], failed }
   const parentPath = args.parentPath || WORKSPACE_ROOT_PATH
   const inventory: ImportInventoryItem[] = []

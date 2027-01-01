@@ -1,5 +1,6 @@
-import { readPart, relationshipsOf, rolePart, storyParts, type WordDocument } from './documentPackage.js'
-import { attribute, descendants, elements, first } from './xmlTree.js'
+import { checkRelationships } from '../office/officeParts.js'
+import { readPart, rolePart, storyParts, type WordDocument } from './documentPackage.js'
+import { attribute, descendants, elements, first } from '../office/xmlTree.js'
 
 export type DocumentProblem = { part: string; message: string }
 
@@ -11,13 +12,8 @@ export const checkDocument = (doc: WordDocument): DocumentProblem[] => {
   const styles = new Set((path => elements(path ? readPart(doc, path) : undefined, 'w:style').map(entry => attribute(entry, 'w:styleId') ?? ''))(rolePart(doc, 'styles')))
   const lists = new Set((path => elements(path ? readPart(doc, path) : undefined, 'w:num').map(entry => attribute(entry, 'w:numId') ?? ''))(rolePart(doc, 'numbering')))
   for (const part of storyParts(doc)) {
-    const root = readPart(doc, part)!, known = new Map(relationshipsOf(doc, part).map(entry => [entry.id, entry]))
-    for (const entry of known.values()) if (!entry.external && !Object.hasOwn(doc.files, entry.target)) report(part, `It points to ${entry.target}, which is missing.`)
-    const visit = (element: typeof root): void => {
-      for (const [name, value] of element.attributes) if (/^r:(?:id|embed|link|pict)$/.test(name) && value && !known.has(value)) report(part, `<${element.name}> uses the unknown relationship ${value}.`)
-      elements(element).forEach(visit)
-    }
-    visit(root)
+    const root = readPart(doc, part)!
+    checkRelationships(doc, part, report)
     for (const [start, end, what] of [['w:bookmarkStart', 'w:bookmarkEnd', 'Bookmark'], ['w:commentRangeStart', 'w:commentRangeEnd', 'Comment range']] as const) {
       const opened = descendants(root, start).map(entry => attribute(entry, 'w:id')), closed = descendants(root, end).map(entry => attribute(entry, 'w:id'))
       for (const id of opened) if (!closed.includes(id)) report(part, `${what} ${id} has no end.`)

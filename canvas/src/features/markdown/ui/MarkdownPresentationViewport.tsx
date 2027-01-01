@@ -14,7 +14,8 @@ type MarkdownPresentationViewportProps = {
   baseFrameClass: string
   slideClass: string
   slideStyle: React.CSSProperties
-  slideTransitionStyle: React.CSSProperties
+  /** How the slide with this key enters. */
+  slideTransition?: { key: number; name: string }
   onDoubleClick: (e: React.MouseEvent) => void
   children: React.ReactNode
   showSpeakerNotes?: boolean
@@ -40,7 +41,7 @@ export function MarkdownPresentationViewport(props: MarkdownPresentationViewport
     baseFrameClass,
     slideClass,
     slideStyle,
-    slideTransitionStyle,
+    slideTransition,
     onDoubleClick,
     children,
     showSpeakerNotes,
@@ -77,9 +78,10 @@ export function MarkdownPresentationViewport(props: MarkdownPresentationViewport
           aria-label="Slide Canvas"
         >
           <SlideFrame
+            key={slideTransition?.key}
             frameClassName="w-full h-full"
             slideStyle={slideStyle}
-            slideTransitionStyle={slideTransitionStyle}
+            transition={slideTransition?.name}
             onDoubleClick={onDoubleClick}
           >
             {children}

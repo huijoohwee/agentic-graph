@@ -3,6 +3,7 @@ import { PanelSelect, PanelTextInput } from '@/lib/ui/panelFormControls'
 import React from 'react'
 import { DASHBOARD_TEMPLATE_PATH, readDashboardTemplate } from '@/components/DashboardCanvas/dashboardTemplateSource'
 import type { DashboardEvent } from '@/components/DashboardCanvas/dashboardMarkdownDocument'
+import { dashboardDeckMarkdown } from '@/components/DashboardCanvas/dashboardDeck'
 import { saveDashboardSnapshot } from '@/components/DashboardCanvas/dashboardSnapshotSave'
 import { readDashboardSnapshotStream } from '@/components/DashboardCanvas/dashboardSnapshotStream'
 import { useDashboardWidgets } from '@/components/DashboardCanvas/dashboardWidgetConfiguration'
@@ -82,20 +83,21 @@ export default function AgentMissionDashboardExport() {
     } catch (error) { if (!active.signal.aborted) setStatus((error as Error).message) }
     finally { if (!active.signal.aborted) setBusy(false) }
   }
-  const saveWord = async (path: string) => {
-    setBusy(true); setStatus('Preparing the Word file…')
+  const saveOffice = async (path: string, kind: 'Word' | 'PowerPoint') => {
+    setBusy(true); setStatus(`Preparing the ${kind} file…`)
     try {
-      const text = await (await getWorkspaceFs()).readFileText(path)
-      if (!text) throw Error(`${path} could not be read.`)
-      const { exportDocumentDocx } = await import('@/features/markdown-workspace/main/exports/exportDocx')
-      let message = 'The Word export has finished.'
-      await exportDocumentDocx({ exportBaseName: path.split('/').pop()!.replace(/\.md$/, ''), activeDocumentPath: path, text, pushUiToast: toast => { message = String(toast.message) } })
+      const source = await (await getWorkspaceFs()).readFileText(path)
+      if (!source) throw Error(`${path} could not be read.`)
+      const text = kind === 'PowerPoint' ? dashboardDeckMarkdown(source) ?? source : source
+      const write = kind === 'Word' ? (await import('@/features/markdown-workspace/main/exports/exportDocx')).exportDocumentDocx : (await import('@/features/markdown-workspace/main/exports/exportPptx')).exportDeckPptx
+      let message = `The ${kind} export has finished.`
+      await write({ exportBaseName: path.split('/').pop()!.replace(/\.md$/, ''), activeDocumentPath: path, text, pushUiToast: toast => { message = String(toast.message) } })
       setStatus(message)
     } catch (error) { setStatus((error as Error).message) }
     finally { setBusy(false) }
   }
   // An opened dashboard file is its own source, wherever it was imported to.
-  const wordPath = savedFiles?.output ?? (settings.dashboard ? settings.sourcePath : '')
+  const officePath = savedFiles?.output ?? (settings.dashboard ? settings.sourcePath : '')
   const inputPath = files?.input ?? (source === 'file' ? '' : nativePath)
   return <DashboardPrimitive kind="disclosure" title="Markdown dashboard" ariaLabel="Create Markdown dashboard">
     <section className="grid gap-3">
@@ -116,7 +118,8 @@ export default function AgentMissionDashboardExport() {
       </fieldset>
       <p>Template owner: GitHub/huijoohwee.github.io/template. Saved input and output are local workspace files; cloud sync is available from Source Files.</p>
       <section className="min-w-0"><button type="button" title="Save dashboard Markdown" className={button} disabled={busy || (source === 'mission' ? !inspection : source === 'file' && !input)} onClick={() => void save()}>Save dashboard Markdown</button>{' '}
-        <button type="button" title="Save the dashboard as a Word file" className={button} disabled={busy || !wordPath} onClick={() => void saveWord(wordPath!)}>Save as Word</button></section>
+        {(['Word', 'PowerPoint'] as const).map(kind => <React.Fragment key={kind}>
+          <button type="button" title={`Save the dashboard as a ${kind} file`} className={button} disabled={busy || !officePath} onClick={() => void saveOffice(officePath!, kind)}>Save as {kind}</button>{' '}</React.Fragment>)}</section>
       <p role="status">{status}</p>
     </section>
   </DashboardPrimitive>

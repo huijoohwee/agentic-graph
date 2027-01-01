@@ -273,6 +273,7 @@ Continuation of agentic-graph-frontend-document.md covering canvas-markdown inte
 - `MarkdownEditorPane`: Dedicated editor component
 - `MarkdownWorkspaceViewerSurface`: Dedicated viewer component with the review bar for tracked changes
 - `MarkdownPreviewPresentation`: Presentation mode component
+- `PresentationSlideBar`: Steps through slides and adds, copies, moves, hides, deletes and annotates them in the source
 - `GalleryCanvas`: Canvas View Mode 2D renderer for thumbnail-grid navigation
 
 **View Mode Toolbar**: Explicit Markdown Workspace controls for "Viewer", "Editor", and "Markdown Presentation"; Gallery is consolidated under Canvas View Mode as `2D Renderer: Gallery`.

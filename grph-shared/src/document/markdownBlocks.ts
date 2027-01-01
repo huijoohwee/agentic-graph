@@ -1,9 +1,10 @@
-import { inlineText, parseInlineRuns, type DocumentRun, type InlineExtension } from '../markdown/inlineRuns.js'
+import { decodeEntities, inlineText, parseInlineRuns, type DocumentRun, type InlineExtension } from '../markdown/inlineRuns.js'
 import { parseMarkdownCommentMarker } from '../markdown/markdownCommentMarker.js'
 import { createFenceTracker, readFencedBlock, readFlatYaml, splitFrontmatter, splitLines } from '../markdown/markdownLines.js'
+import { blankSlideSettings } from '../presentation/slideSource.js'
 import { extractHtmlAttr } from '../markdown/mediaHtml.js'
 import { parseBoundedMarkdownPipeTable, type MarkdownPipeTableAlignment } from '../office/markdownOfficeModel.js'
-import { attribute, descendants, elements, parseFragment, serializeNode, type XmlElement } from './xmlTree.js'
+import { attribute, descendants, elements, parseFragment, serializeNode, type XmlElement } from '../office/xmlTree.js'
 
 export type MarkdownCell = { runs: DocumentRun[]; columns?: number; rows?: number; align?: 'left' | 'center' | 'right'; shading?: string }
 export type MarkdownBlock =
@@ -23,12 +24,6 @@ const STYLED_TAGS: Record<string, Partial<DocumentRun>> = {
   b: { bold: true }, strong: { bold: true }, i: { italic: true }, em: { italic: true }, s: { strike: true }, strike: { strike: true }, u: { underline: true },
   mark: { highlight: '#FFF59D' }, sub: { script: 'sub' }, sup: { script: 'super' }, code: { code: true }, kbd: { code: true }, span: {}, a: {}, ins: {}, del: {},
 }
-const ENTITY = /^&(?:(amp|lt|gt|quot|nbsp)|#(\d{1,7})|#x([\da-f]{1,6}));/i
-const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: '\u00a0' }
-export const decodeEntities = (value: string): string => value.replace(new RegExp(ENTITY.source.slice(1), 'gi'), (_, name?: string, decimal?: string, hex?: string) => {
-  const code = decimal ? Number.parseInt(decimal, 10) : Number.parseInt(hex ?? '', 16)
-  return name ? NAMED[name.toLowerCase()]! : code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '\ufffd'
-})
 const tagAttribute = (tag: string, name: string): string => decodeEntities(extractHtmlAttr(tag, `(?:^|\\s)${name}`))
 
 /** Find where an HTML element that opens at the start of `text` ends. */
@@ -71,11 +66,6 @@ export const documentInline: InlineExtension = (rest, { run, nested }) => {
     const marked = /^==(?=\S)([\s\S]*?\S)==(?![\p{L}\p{N}])/u.exec(rest)
     if (marked) nested(marked[1]!, STYLED_TAGS.mark)
     return marked?.[0].length ?? 0
-  }
-  if (at === '&') {
-    const entity = ENTITY.exec(rest)
-    if (entity) run({ text: decodeEntities(entity[0]) })
-    return entity?.[0].length ?? 0
   }
   if (at !== '<') return 0
   const broken = /^<br\s*\/?>/i.exec(rest)
@@ -149,7 +139,7 @@ export const parseMarkdownDocument = (markdown: string): ParsedMarkdownDocument 
   // A saved dashboard keeps its data in the header, which the document does not show.
   if (source.slice(bodyStart).reduce((total, line) => total + line.length + 1, 0) > MAX_CHARACTERS + 1) tooLong()
   const settings: DocumentSettings = typeof group === 'object' && !Array.isArray(group) ? Object.fromEntries(SETTING_KEYS.filter(key => group[key]).map(key => [key, group[key]])) : {}
-  const lines = inlineDefinitions(source.slice(bodyStart)), blocks: MarkdownBlock[] = [], notes = new Map<string, DocumentRun[]>(), comments: MarkdownComment[] = []
+  const lines = inlineDefinitions(blankSlideSettings(source, bodyStart).slice(bodyStart)), blocks: MarkdownBlock[] = [], notes = new Map<string, DocumentRun[]>(), comments: MarkdownComment[] = []
   let prose: string[] = [], quote: string[] = [], item: { block: Extract<MarkdownBlock, { kind: 'item' }>; text: string[] } | null = null, levels: number[] = [], list = 0, appendix = false
   const flushItem = (): void => { if (item) item.block.runs = documentRuns(item.text.join(' ')); item = null }
   const flush = (): void => {

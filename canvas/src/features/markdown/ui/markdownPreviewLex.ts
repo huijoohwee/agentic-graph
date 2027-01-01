@@ -3,6 +3,7 @@ import { parseMarkdownFrontmatter, splitMarkdownLines, type MarkdownFrontmatter 
 import { hashText } from '@/features/parsers/hash'
 import { normalizeMarkdownWikiLinksAndBlockIds } from 'grph-shared/markdown/wikiLinks'
 import { normalizeMarkdownAsciiBlocks } from 'grph-shared/markdown/asciiBlocks'
+import { blankSlideSettings } from 'grph-shared/presentation/slideSource'
 import { normalizeHtmlHrefLikeValue } from 'grph-shared/markdown/mediaHtml'
 import {
   MdToken,
@@ -216,13 +217,13 @@ export const lexMarkdown = (
 ): { tokens: TokenWithLines[]; startLineOffset: number; meta: MarkdownFrontmatter } => {
   const text = String(markdownText || '')
   if (!text.startsWith('---')) {
-    const { tokens } = lexMarkdownContent(text, 0)
+    const { tokens } = lexMarkdownContent(blankSlideSettings(splitMarkdownLines(text), 0).join('\n'), 0)
     return { tokens, startLineOffset: 0, meta: {} }
   }
 
   const lines = splitMarkdownLines(text)
   const { startIndex, meta } = parseMarkdownFrontmatter(lines)
-  const content = lines.slice(startIndex).join('\n')
+  const content = blankSlideSettings(lines, startIndex).slice(startIndex).join('\n')
   const { tokens } = lexMarkdownContent(content, startIndex)
   return { tokens, startLineOffset: startIndex, meta }
 }

@@ -109,6 +109,8 @@ type MarkdownPreviewProps = {
   markdownCardPreviewMode?: boolean
   markdownViewerMediaMode?: MarkdownViewerMediaMode
   galleryZoomScale?: number
+  /** In a presentation, show the bar that steps through slides and, with `onReplaceLineRange`, edits them. */
+  showSlideBar?: boolean
 }
 
 const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(function MarkdownPreview(
@@ -172,6 +174,7 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
     markdownCardPreviewMode,
     markdownViewerMediaMode: markdownViewerMediaModeProp,
     galleryZoomScale,
+    showSlideBar,
   },
   ref,
 ) {
@@ -452,6 +455,11 @@ const MarkdownPreview = React.forwardRef<HTMLElement, MarkdownPreviewProps>(func
             effectiveHighlightUnderlineColor={effectiveHighlightUnderlineColor}
             onPreviewClick={onPreviewClick}
             onShowInEditor={onShowInEditor}
+            showSlideBar={showSlideBar}
+            markdownText={markdownText || ''}
+            onReplaceLineRange={onReplaceLineRange}
+            onPrevious={goPrev}
+            onNext={goNext}
             showSidebar={showSidebar || false}
             showSlidesSidebar={showSlidesSidebar}
             setShowSlidesSidebar={setShowSlidesSidebar}

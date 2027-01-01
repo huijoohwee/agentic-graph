@@ -1,5 +1,6 @@
 import React from 'react'
 import { isEditableTarget } from '@/lib/canvas/arrangeShortcuts'
+import { isSlideHidden } from 'grph-shared/presentation/slideSettings'
 import type { Slide } from '@/features/markdown/ui/markdownPreviewSlides'
 import type { HighlightedLineRange } from './MarkdownRendererTypes'
 import {
@@ -15,6 +16,12 @@ type MarkdownPresentationApiRef = React.MutableRefObject<{
   enterFullscreen?: () => void
   setShowSlideThumbnails?: (show: boolean) => void
 } | null>
+
+/** The next place that is not hidden, or -1 at the end of the show. */
+export const nextShownPosition = (slides: readonly Slide[], order: readonly number[], from: number, by: 1 | -1): number => {
+  for (let at = Math.min(Math.max(0, from), order.length - 1) + by; at >= 0 && at < order.length; at += by) if (!isSlideHidden(slides[order[at]!]?.meta.hidden)) return at
+  return -1
+}
 
 type MarkdownPresentationSlideState = {
   activeSlideIndex: number
@@ -125,10 +132,8 @@ export const useMarkdownPresentation = (args: UseMarkdownPresentationArgs) => {
       setActiveFragmentStep(step => (step > 0 ? step - 1 : 0))
       return
     }
-    const maxOrderedIndex = Math.max(0, orderedSlideIndices.length - 1)
-    const currentOrderedIndex = Math.min(Math.max(0, activeSlideIndex), maxOrderedIndex)
-    const prevOrderedIndex = Math.max(0, currentOrderedIndex - 1)
-    if (prevOrderedIndex === currentOrderedIndex) return
+    const prevOrderedIndex = nextShownPosition(slides, orderedSlideIndices, activeSlideIndex, -1)
+    if (prevOrderedIndex < 0) return
     openOnLastStepRef.current = true
     setActiveSlideIndex(prevOrderedIndex)
   }, [
@@ -136,6 +141,7 @@ export const useMarkdownPresentation = (args: UseMarkdownPresentationArgs) => {
     activeFragmentStep,
     activeSlideIndex,
     orderedSlideIndices,
+    slides,
   ])
 
   const goNext = React.useCallback(() => {
@@ -147,10 +153,8 @@ export const useMarkdownPresentation = (args: UseMarkdownPresentationArgs) => {
       })
       return
     }
-    const maxOrderedIndex = Math.max(0, orderedSlideIndices.length - 1)
-    const currentOrderedIndex = Math.min(Math.max(0, activeSlideIndex), maxOrderedIndex)
-    if (currentOrderedIndex >= maxOrderedIndex) return
-    const nextOrderedIndex = Math.min(maxOrderedIndex, currentOrderedIndex + 1)
+    const nextOrderedIndex = nextShownPosition(slides, orderedSlideIndices, activeSlideIndex, 1)
+    if (nextOrderedIndex < 0) return
     setActiveSlideIndex(nextOrderedIndex)
     setActiveFragmentStep(0)
   }, [
@@ -158,6 +162,7 @@ export const useMarkdownPresentation = (args: UseMarkdownPresentationArgs) => {
     activeFragmentStep,
     activeSlideIndex,
     orderedSlideIndices,
+    slides,
   ])
 
   React.useEffect(() => {

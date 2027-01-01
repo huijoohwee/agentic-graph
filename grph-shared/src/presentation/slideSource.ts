@@ -2,7 +2,7 @@ import { findCodeSpans, inlineText, parseInlineRuns } from '../markdown/inlineRu
 import { createFenceTracker, looksLikeYaml, splitFrontmatter, splitLines } from '../markdown/markdownLines.js'
 import { parseMarkdownCommentMarker } from '../markdown/markdownCommentMarker.js'
 
-export type SlideComment = { id: string; author: string; text: string; resolved: boolean }
+export type SlideComment = { id: string; author: string; text: string; resolved: boolean; date?: string }
 
 export type SlideSource = {
   index: number
@@ -36,22 +36,23 @@ export type SplitSlideSourceOptions = {
   headingSlides?: boolean
 }
 
-const PRESENTATIONAL_KEYS = ['layout', 'transition', 'background', 'backgroundSize', 'backgroundPosition', 'class', 'theme', 'frame', 'framePadding',
+const PRESENTATIONAL_KEYS = ['layout', 'transition', 'advance', 'hidden', 'background', 'backgroundSize', 'backgroundPosition', 'class', 'theme', 'frame', 'framePadding',
   'fragments', 'fragmentEnabled', 'fragmentSteps', 'fragmentStepCount', 'fragmentTags', 'fragmentClassNames', 'mermaidConfig', 'mermaidTheme', 'mermaidThemeVariables']
 const SETTING_KEYS = new Set([...PRESENTATIONAL_KEYS, 'authors', 'meeting', 'date', 'venue', 'institution', 'url'])
 const isBreak = (line: string): boolean => line.trim() === '---'
 const isBlank = (line: string): boolean => !line.trim()
 
 /** Settings between two breaks: every key is a known slide setting and at least one changes the look. */
-const isSettingsBlock = (lines: readonly string[]): boolean => {
+export const isSettingsBlock = (lines: readonly string[]): boolean => {
   if (!looksLikeYaml(lines)) return false
   const keys = lines.flatMap(line => /^([A-Za-z_][\w.-]*)[ \t]*:/.exec(line)?.[1] ?? [])
   return keys.every(key => SETTING_KEYS.has(key)) && keys.some(key => PRESENTATIONAL_KEYS.includes(key))
 }
 
-type Range = { start: number; end: number; settings: [number, number] | null }
+/** Lines `start` up to `end` of one slide, and the lines of its settings when it has some. */
+export type SlideRange = { start: number; end: number; settings: [number, number] | null }
 
-const findRanges = (lines: readonly string[], hidden: readonly boolean[], bodyStart: number, headingSlides: boolean): Range[] => {
+const findRanges = (lines: readonly string[], hidden: readonly boolean[], bodyStart: number, headingSlides: boolean): SlideRange[] => {
   const breaks: number[] = []
   for (let index = bodyStart; index < lines.length; index += 1) if (!hidden[index] && isBreak(lines[index]!)) breaks.push(index)
   if (breaks.length === 0) {
@@ -62,7 +63,7 @@ const findRanges = (lines: readonly string[], hidden: readonly boolean[], bodySt
     if (starts.length === 0) return [{ start: bodyStart, end: lines.length, settings: null }]
     return starts.map((start, index) => ({ start, end: starts[index + 1] ?? lines.length, settings: null }))
   }
-  const ranges: Range[] = []
+  const ranges: SlideRange[] = []
   const edges = [bodyStart - 1, ...breaks, lines.length]
   for (let index = 0; index < edges.length - 1; index += 1) {
     const start = edges[index]! + 1, end = edges[index + 1]!
@@ -91,7 +92,7 @@ const findCommentOpen = (line: string, from = 0): number => {
 }
 
 /** Mark lines inside code fences and multi-line comments, where `---` and `#` mean nothing. */
-const findHiddenLines = (lines: readonly string[], bodyStart: number): boolean[] => {
+export const findHiddenLines = (lines: readonly string[], bodyStart: number): boolean[] => {
   const hidden = lines.map(() => false)
   const inFence = createFenceTracker()
   for (let index = bodyStart; index < lines.length; index += 1) {
@@ -126,8 +127,31 @@ export const findColumnBreak = (lines: readonly string[]): number => {
   return lines.findIndex(line => !inFence(line) && line.trim() === '::right::')
 }
 
+const MACHINE = /^[\w.-]+(?::[\w.-]+)+$/
+const SPOKEN = /^<!--\s*(?:speaker[- ])?notes\s*:/i
 const DIRECTIVE = /^(?:(?:slide-)?layout\s*:|column$|_\w+\s*:)/i
 const DEFINITION = /^ {0,3}\[(\^?[^\]]+)\]:\s+(.+)$/
+
+const isNote = (raw: string): boolean => {
+  const marker = parseMarkdownCommentMarker(raw)
+  return SPOKEN.test(raw) || marker.kind === 'plain-comment' && marker.text !== '' && !marker.text.startsWith('/') && !DIRECTIVE.test(marker.text)
+}
+/** Take the speaker notes out of a slide's lines: comments on lines of their own, and the retired `Notes:` form. */
+export const withoutNotes = (lines: readonly string[]): string[] => {
+  const inFence = createFenceTracker(), out: string[] = []
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]!
+    if (inFence(line)) { out.push(line); continue }
+    if (/^\s*(?:speaker\s+notes?|notes)\s*:\s+\S/i.test(line)) continue
+    if (/^\s*<!--/.test(line)) {
+      let end = index
+      while (end < lines.length - 1 && !lines[end]!.includes('-->')) end += 1
+      if (/-->\s*$/.test(lines[end]!) && isNote(lines.slice(index, end + 1).join('\n').trim())) { index = end; continue }
+    }
+    out.push(line)
+  }
+  return out
+}
 
 type SlideParts = { lines: string[]; notes: string[]; comments: SlideComment[]; anchors: string[]; retired: string[] }
 
@@ -136,10 +160,14 @@ const readSlide = (lines: string[], state: { appendix: boolean; definitions: Rec
   const classify = (raw: string): void => {
     const marker = parseMarkdownCommentMarker(raw)
     if (marker.kind === 'appendix-open' || marker.kind === 'appendix-close') state.appendix = marker.kind === 'appendix-open'
-    else if (marker.kind === 'review-comment') comments.push({ id: marker.id, author: marker.author, text: marker.text, resolved: marker.resolved })
-    else if (marker.kind === 'plain-comment' && marker.text && !marker.text.startsWith('/') && !state.appendix) {
-      if (DIRECTIVE.test(marker.text)) retired.push(`<!-- ${marker.text.split('\n')[0]} -->`)
-      else notes.push(marker.text.replace(/^(?:speaker[- ])?notes\s*:\s*/i, '').split('\n').map(line => line.trim()).join('\n').trim())
+    else if (marker.kind === 'review-comment') comments.push({ id: marker.id, author: marker.author, text: marker.text, resolved: marker.resolved, ...(marker.date ? { date: marker.date } : {}) })
+    else if ((marker.kind === 'plain-comment' || SPOKEN.test(raw)) && !state.appendix) {
+      // A note that says so may use `|`, which otherwise starts a machine-readable marker.
+      const text = marker.kind === 'plain-comment' ? marker.text : raw.slice(4, -3).replace(/\r/g, '').trim()
+      // Markers such as `dashboard:generated:start` are for programs, not for a speaker.
+      if (!text || text.startsWith('/') || MACHINE.test(text)) return
+      if (DIRECTIVE.test(text)) retired.push(`<!-- ${text.split('\n')[0]} -->`)
+      else notes.push(text.replace(/^(?:speaker[- ])?notes\s*:\s*/i, '').split('\n').map(line => line.trim()).join('\n').trim())
     }
   }
   const inFence = createFenceTracker()
@@ -255,4 +283,22 @@ export const splitSlideSource = (markdown: string, options: SplitSlideSourceOpti
       notes: parts.notes.join('\n\n'), comments: anchored, clickSteps: steps, retired: parts.retired }
   })
   return { frontmatter: front.yaml.join('\n'), slides, definitions: state.definitions, unplacedComments: [...comments.values()].filter(comment => !placed.has(comment.id)) }
+}
+
+/** Where each slide that `splitSlideSource` returns sits in the source. */
+export const findSlideRanges = (lines: readonly string[], bodyStart: number): SlideRange[] => {
+  const ranges = findRanges(lines, findHiddenLines(lines, bodyStart), bodyStart, true)
+  const starts = new Set(splitSlideSource(lines.join('\n'), { bodyStart }).slides.map(slide => slide.startLine - 1))
+  return ranges.filter(range => starts.has(range.start))
+}
+
+/**
+ * Blank the settings of each slide for views that show the whole document. Markdown reads `layout: cover` above `---`
+ * as a heading. Line numbers stay true, and a document without slide settings comes back unchanged.
+ */
+export const blankSlideSettings = (lines: readonly string[], bodyStart: number): readonly string[] => {
+  if (!lines.some((line, index) => index >= bodyStart && /^(?:layout|transition|advance|hidden|background)[ \t]*:/.test(line))) return lines
+  const out = [...lines]
+  for (const { start, settings } of findRanges(lines, findHiddenLines(lines, bodyStart), bodyStart, true)) if (settings) out.fill('', start, settings[1] + 1)
+  return out
 }

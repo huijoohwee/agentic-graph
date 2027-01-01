@@ -485,6 +485,7 @@ export const MarkdownWorkspaceMain = React.memo(function MarkdownWorkspaceMain(i
         revealLineInEditor={(line: number) => revealLineInEditor(line)}
         showInPresentation={showInPresentation}
         showInGallery={showInGallery}
+        onReplaceLineRange={disableDerivedMarkdownMutations || showWebpageHtml ? undefined : handleReplaceLineRange}
         onSurfaceRef={handleMarkdownViewerRootRef}
       />
     </React.Suspense>
@@ -519,7 +520,6 @@ export const MarkdownWorkspaceMain = React.memo(function MarkdownWorkspaceMain(i
         onExportJson: props.passive ? undefined : handleExportJson,
         onExportSvg: props.passive ? undefined : handleExportSvg,
         onToggleFullscreen,
-        presentationApiRef,
         webpageWorkspaceMeta, onWebpageChangeView, contentFormat, onContentFormatChange,
         forceMarkdownEditorInEditorMode,
       }}

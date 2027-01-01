@@ -1,10 +1,11 @@
-import { type DocumentRun, type InlineChange } from '../markdown/inlineRuns.js'
+import { escapeEntities, type DocumentRun, type InlineChange } from '../markdown/inlineRuns.js'
+import { embedPictures } from '../office/embedPictures.js'
 import { headingAnchorId } from '../markdown/slugify.js'
 import { listBlocks, pageEdgeParts, type DocumentBlock } from './documentBlocks.js'
 import { bodyOf, documentProperties, MEDIA_TYPES, openDocument, readPart, relationshipsOf, rolePart, type WordDocument } from './documentPackage.js'
 import { listComments } from './documentReview.js'
 import { allParagraphs, hasElements, headingLevel, paragraphText } from './documentText.js'
-import { attribute, descendants, elements, first, textOf, type XmlElement } from './xmlTree.js'
+import { attribute, descendants, elements, first, textOf, type XmlElement } from '../office/xmlTree.js'
 
 export type DocumentMarkdown = {
   markdown: string
@@ -126,7 +127,7 @@ const anchorName = (reader: Reader, bookmark: string): string => {
   return paragraph && headingLevel(reader.doc, paragraph) ? headingAnchorId(paragraphText(paragraph)) : bookmark.replace(/^_/, '')
 }
 
-const escapeMarkdown = (text: string): string => text.replace(/[\\`*[\]]/g, '\\$&').replace(/(^|[^\p{L}\p{N}])_|_(?=$|[^\p{L}\p{N}])/gu, match => match.replace('_', '\\_'))
+const escapeMarkdown = (text: string): string => escapeEntities(text).replace(/[\\`*[\]]/g, '\\$&').replace(/(^|[^\p{L}\p{N}])_|_(?=$|[^\p{L}\p{N}])/gu, match => match.replace('_', '\\_'))
   .replace(/~~/g, '\\~\\~').replace(/&(?=#?\w+;)/g, '&amp;').replace(/==/g, '=&#61;').replace(/</g, '&lt;')
 const escapeHtml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const quoteAttribute = (text: string): string => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -242,22 +243,6 @@ const edgeText = (doc: WordDocument, path: string): string => allParagraphs(read
   visit(paragraph)
   return text.trim()
 }).filter(Boolean).join(' ')
-
-const toBase64 = (bytes: Uint8Array): string => { let text = ''; for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode(...bytes.subarray(at, at + 0x8000)); return btoa(text) }
-/** Move pictures into link definitions after the text. Those that do not fit are counted in `dropped`. */
-const embedPictures = (read: DocumentMarkdown, limit: number): DocumentMarkdown => {
-  let { markdown } = read, used = 0, left = 0
-  const definitions: string[] = []
-  for (const [name, bytes] of Object.entries(read.assets)) {
-    const type = MEDIA_TYPES[name.split('.').pop()?.toLowerCase() ?? '']
-    if (!type || used + bytes.length > limit) { left += 1; continue }
-    used += bytes.length
-    const data = `data:${type};base64,${toBase64(bytes)}`
-    markdown = markdown.split(`](${name})`).join(`][${name}]`).split(`src="${name}"`).join(`src="${data}"`)
-    if (markdown.includes(`][${name}]`)) definitions.push(`[${name}]: ${data}`)
-  }
-  return { ...read, markdown: definitions.length > 0 ? `${markdown}\n${definitions.join('\n')}\n` : markdown, dropped: [...read.dropped, ...(left > 0 ? [`${left} ${left === 1 ? 'picture that is' : 'pictures that are'} too large or of another type`] : [])] }
-}
 
 /** Read a Word file as Markdown, with its comments and tracked changes. */
 export const readDocumentAsMarkdown = (source: Uint8Array | WordDocument, options: DocumentToMarkdownOptions = {}): DocumentMarkdown => {

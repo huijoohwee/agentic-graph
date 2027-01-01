@@ -1,3 +1,7 @@
+import { resolveStepEffect } from 'grph-shared/presentation/slideSettings'
+
+export { resolveStepEffect }
+
 export type MarkdownFragmentGateOptions = {
   enabled?: boolean
   tags?: string[]
@@ -5,7 +9,8 @@ export type MarkdownFragmentGateOptions = {
   currentStep?: number
 } | null | undefined
 
-export type MarkdownFragmentGate = { step: number; hidden: boolean; matchedTag: boolean }
+/** `effect` is set when the step names one. It plays on the click that shows the step and not again. */
+export type MarkdownFragmentGate = { step: number; hidden: boolean; matchedTag: boolean; effect?: string }
 
 /**
  * Decide whether an element is a click step and whether it is still hidden.
@@ -24,5 +29,6 @@ export const readMarkdownFragmentGate = (
   const parsed = explicit ? Number.parseInt(explicit, 10) : nextStep()
   const step = Number.isFinite(parsed) && parsed > 0 ? parsed : 0
   const current = Number.isFinite(options.currentStep) ? Math.max(0, options.currentStep || 0) : 0
-  return { step, hidden: step <= 0 || current < step, matchedTag }
+  const named = element.hasAttribute('effect') ? resolveStepEffect(element.getAttribute('effect')) : ''
+  return { step, hidden: step <= 0 || current < step, matchedTag, ...(named ? { effect: current === step ? named : 'appear' } : {}) }
 }

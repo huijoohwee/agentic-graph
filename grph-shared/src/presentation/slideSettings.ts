@@ -3,7 +3,7 @@ import { readFlatYaml, splitLines } from '../markdown/markdownLines.js'
 export const SLIDE_LAYOUT_NAMES = ['default', 'cover', 'intro', 'center', 'two-cols'] as const
 export type SlideLayoutName = typeof SLIDE_LAYOUT_NAMES[number]
 
-export const SLIDE_TRANSITIONS = ['none', 'fade', 'slide-left', 'slide-right', 'slide-up', 'slide-down', 'zoom'] as const
+export const SLIDE_TRANSITIONS = ['none', 'fade', 'slide-left', 'slide-right', 'slide-up', 'slide-down', 'zoom', 'wipe', 'cover', 'split'] as const
 export type SlideTransition = typeof SLIDE_TRANSITIONS[number]
 
 /** An unknown name plays as a fade, on screen and in the exported file. */
@@ -13,10 +13,28 @@ export const resolveSlideTransition = (value: unknown): SlideTransition => {
   return (SLIDE_TRANSITIONS as readonly string[]).includes(name) ? name as SlideTransition : 'fade'
 }
 
+/** How a click step enters, on screen and in the exported file. */
+export const SLIDE_STEP_EFFECTS = ['appear', 'fade', 'fly-in', 'wipe', 'zoom'] as const
+export type SlideStepEffect = typeof SLIDE_STEP_EFFECTS[number]
+export const resolveStepEffect = (value: unknown): SlideStepEffect => {
+  const name = String(value ?? '').trim().toLowerCase()
+  return (SLIDE_STEP_EFFECTS as readonly string[]).includes(name) ? name as SlideStepEffect : 'appear'
+}
+/** Seconds before a slide moves on by itself; 0 waits for a click. */
+export const resolveSlideAdvance = (value: unknown): number => {
+  const seconds = Number.parseFloat(String(value ?? ''))
+  return Number.isFinite(seconds) && seconds > 0 ? Math.min(3_600, Math.round(seconds * 10) / 10) : 0
+}
+export const isSlideHidden = (value: unknown): boolean => /^(?:true|yes)$/i.test(String(value ?? '').trim())
+
 export type SlideSettings = {
   layout: SlideLayoutName
   unknownLayout: string
   transition: SlideTransition
+  /** Seconds before the slide moves on by itself. */
+  advance?: number
+  /** Kept in the deck and the file, and skipped when presenting. */
+  hidden?: boolean
   background: string
   footer: string
   /** False when the deck or slide turns click steps off. */
@@ -40,6 +58,8 @@ export const readSlideSettings = (deckYaml: string, slideYaml: string, index: nu
     layout: known ? name as SlideLayoutName : 'default',
     unknownLayout: known ? '' : name,
     transition: resolveSlideTransition(read('transition')),
+    ...(resolveSlideAdvance(read('advance')) ? { advance: resolveSlideAdvance(read('advance')) } : {}),
+    ...(isSlideHidden(slide.hidden) ? { hidden: true } : {}),
     background: read('background'),
     footer: ['authors', 'institution', 'meeting', 'date', 'venue'].map(read).filter(Boolean).join(' · ').slice(0, 160),
     steps: (switchOf(slide) || switchOf(deck)).toLowerCase() !== 'false',

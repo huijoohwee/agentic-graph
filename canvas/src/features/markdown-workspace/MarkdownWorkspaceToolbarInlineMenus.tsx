@@ -1,5 +1,4 @@
 import React from 'react'
-import type { MarkdownPresentationApi } from './markdownWorkspaceTypes'
 import { uiToolbarRowScrollListClassName } from '@/features/toolbar/ui/toolbarStyles'
 import { useActiveGraphRenderData } from '@/hooks/useActiveGraphData'
 import { useGraphStore } from '@/hooks/useGraphStore'
@@ -17,8 +16,6 @@ import {
   SEMANTIC_HIGHLIGHT_SURFACES,
 } from '@/lib/ui/semanticHighlight'
 import {
-  ChevronLeft,
-  ChevronRight,
   Eye,
   FilePen,
   WrapText,
@@ -49,38 +46,6 @@ const readSelectedHighlightLabel = (
     return String(edge?.label || '').trim()
   }
   return ''
-}
-
-export function MarkdownWorkspacePresentationNavMenu(props: {
-  canNavigateSlides: boolean
-  toolbarButtonClassName: string
-  presentationApiRef: React.MutableRefObject<MarkdownPresentationApi | null>
-}) {
-  if (!props.canNavigateSlides) return null
-  return (
-    <menu className={`${uiToolbarRowScrollListClassName} gap-1`} aria-label="Presentation navigation">
-      <li className="list-none">
-        <button
-          type="button"
-          className={props.toolbarButtonClassName}
-          title="Previous slide"
-          onClick={() => props.presentationApiRef.current?.prev()}
-        >
-          <ChevronLeft className={markdownWorkspaceToolbarGlyphClassName} />
-        </button>
-      </li>
-      <li className="list-none">
-        <button
-          type="button"
-          className={props.toolbarButtonClassName}
-          title="Next slide"
-          onClick={() => props.presentationApiRef.current?.next()}
-        >
-          <ChevronRight className={markdownWorkspaceToolbarGlyphClassName} />
-        </button>
-      </li>
-    </menu>
-  )
 }
 
 export function MarkdownWorkspaceDisplayMenu(props: {

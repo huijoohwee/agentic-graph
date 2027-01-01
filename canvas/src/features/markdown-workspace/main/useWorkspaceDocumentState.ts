@@ -407,7 +407,7 @@ export function useWorkspaceDocumentState(args: WorkspaceDocumentStateArgs) {
       })
       if (next === persistedEditableMarkdownText) return
       commitMarkdownEditText(next)
-      if (layoutMode === 'viewer') return
+      if (layoutMode === 'viewer' || layoutMode === 'presentation') return
       if (viewerInlineEditActiveRef.current) return
       try {
         revealLineInEditor(startLine)

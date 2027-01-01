@@ -61,67 +61,6 @@ const buildTokenRendererProps = (
   stickyHeadingTopPx,
 })
 
-export const buildSlideTransitionStyle = (
-  activeTransitionKey: string,
-  slideTransitionPhase: 'from' | 'to',
-): React.CSSProperties => {
-  const key = (activeTransitionKey || '').toLowerCase()
-  if (!key || key === 'none') return {}
-  const phase = slideTransitionPhase
-  const base: React.CSSProperties = {
-    transitionProperty: 'opacity, transform',
-    transitionDuration: '280ms',
-    transitionTimingFunction: 'cubic-bezier(0.33, 1, 0.68, 1)',
-  }
-  if (key === 'fade') {
-    return {
-      ...base,
-      opacity: phase === 'from' ? 0 : 1,
-      transform: 'none',
-    }
-  }
-  if (key === 'slide-left') {
-    return {
-      ...base,
-      opacity: phase === 'from' ? 0 : 1,
-      transform: phase === 'from' ? 'translateX(48px)' : 'translateX(0px)',
-    }
-  }
-  if (key === 'slide-right') {
-    return {
-      ...base,
-      opacity: phase === 'from' ? 0 : 1,
-      transform: phase === 'from' ? 'translateX(-48px)' : 'translateX(0px)',
-    }
-  }
-  if (key === 'slide-up') {
-    return {
-      ...base,
-      opacity: phase === 'from' ? 0 : 1,
-      transform: phase === 'from' ? 'translateY(48px)' : 'translateY(0px)',
-    }
-  }
-  if (key === 'slide-down') {
-    return {
-      ...base,
-      opacity: phase === 'from' ? 0 : 1,
-      transform: phase === 'from' ? 'translateY(-48px)' : 'translateY(0px)',
-    }
-  }
-  if (key === 'zoom') {
-    return {
-      ...base,
-      opacity: phase === 'from' ? 0 : 1,
-      transform: phase === 'from' ? 'scale(0.94)' : 'scale(1)',
-    }
-  }
-  return {
-    ...base,
-    opacity: phase === 'from' ? 0 : 1,
-    transform: 'none',
-  }
-}
-
 type TwoColumnTokens = {
   left: TokenWithLines[]
   right: TokenWithLines[]

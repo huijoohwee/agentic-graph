@@ -30,6 +30,7 @@ import { HtmlCodeBlockRenderer } from './codeblock/HtmlCodeBlockRenderer'
 import { encodeUtf8ToBase64 } from '@/features/markdown/markdownRoundTrip'
 import { useForbidBrowserZoomWheel } from '@/lib/ui/forbidBrowserZoom'
 import { MermaidVisibilityGate } from './MermaidVisibilityGate'
+import { hasSlideChartStyle, SlideChartDiagram } from './SlideChartDiagram'
 import { buildMarkdownGeoDatasetRegistrationRequest } from '@/features/geospatial/markdownGeoDatasetRequest'
 import {
   MARKDOWN_CODE_BLOCK_READ_SPACING_CLASS,
@@ -357,7 +358,7 @@ export const MarkdownCodeBlock = React.memo(function MarkdownCodeBlock({
                 const diagrams = splitMermaidIntoDiagrams(base)
                 const fm = mergeMermaidInitConfig(opts.mermaidFrontmatterConfig, mermaidBlock?.mergedInitConfig ?? null)
                 const useEnhancedMermaid = !!(fm && Object.keys(fm).length)
-                return diagrams.map((diagramCode, index) => (
+                return diagrams.map((diagramCode, index) => hasSlideChartStyle(diagramCode) ? <SlideChartDiagram key={index} code={diagramCode} /> : (
                   <React.Suspense key={index} fallback={null}>
                     <MermaidVisibilityGate>
                       {useEnhancedMermaid ? (
