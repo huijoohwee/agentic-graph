@@ -7,7 +7,7 @@ import { normalizeCloudflarePublicHtml } from './cloudflare-public-html.mjs'
 import { assertSafeRoot, resolveWithin } from './production-mirror-artifact-paths.mjs'
 
 const scriptRoot = path.dirname(fileURLToPath(import.meta.url))
-const routeName = 'sheets-route.json'
+const routeName = 'sheets-route.json', digestName = 'artifact-digest.json'
 const digest = body => createHash('sha256').update(body).digest('hex')
 const git = (root, args) => execFileSync('git', args, { cwd: root, maxBuffer: 1_000_000, stdio: ['ignore', 'pipe', 'pipe'] })
 const baseFiles = ['app.mjs', 'core.mjs', 'formula.mjs', 'index.html', 'LICENSE', 'LICENSE.design-system', 'manifest.webmanifest', 'schema.mjs', 'shared-ui-profile.css', 'storage.mjs', 'styles.css', 'sw.js']
@@ -17,22 +17,41 @@ const panelFiles = sortNames([...baseFiles, panelFile])
 const panelAssets = [panelFile, 'collection-layout.js', 'floating-panel.js', 'icons.json', 'panel-section.js', 'skills-commands.js', 'toolbar-icons.js']
 const nativeFiles = sortNames([...baseFiles, ...panelAssets])
 // The office workbook also serves a packed copy of most files. Its service worker installs those copies,
-// and fetches the on-demand ones when a workbook first needs slides.
-export const onDemandFiles = ['graph-slides.mjs', 'presentation.mjs']
+// and fetches the on-demand ones when a workbook first needs them.
+const officeOnDemandFiles = ['graph-slides.mjs', 'presentation.mjs']
+export const onDemandFiles = [
+  ...officeOnDemandFiles, 'command-dialogs.mjs', 'data-tools.mjs', 'document-panel.mjs', 'document-review.css', 'document-review.js',
+  'document.mjs', 'graph-document.mjs', 'print.mjs',
+]
 const packedFiles = [
   'app.mjs', 'browser-data-view.css', 'browser-data-view.js', 'collection-layout.css', 'collection-layout.js', 'core.mjs', 'csv.mjs', 'exchange.mjs',
   'facade.mjs', 'floating-panel.css', 'floating-panel.js', 'formula-catalog.mjs', 'formula-engine.mjs', 'formula-parser.mjs', 'formula-stats.mjs',
   'formula-v1.mjs', 'grid-editing.mjs', 'grid-panes.mjs', 'hover.css', 'panel-section.css', 'record-views.mjs', 'schema.mjs', 'sheet-charts.mjs',
   'skills-commands.css', 'skills-commands.js', 'storage.mjs', 'structural-edit.mjs', 'styles.css', 'table-summary.mjs', 'table-view.mjs',
-  'toolbar-icons.js', 'toolbar.css', 'workbench.mjs', 'workbook-model.mjs', ...onDemandFiles,
+  'toolbar-icons.js', 'toolbar.css', 'workbench.mjs', 'workbook-model.mjs', ...officeOnDemandFiles,
 ]
 export const officeFiles = sortNames([
   'floating-panel.mjs', 'formula.mjs', 'icons.json', 'index.html', 'LICENSE', 'LICENSE.base', 'LICENSE.design-system', 'manifest.webmanifest',
   'panel-section.js', 'shared-ui-profile.css', 'sw.js', ...packedFiles.flatMap(name => [name, `${name}.gz`]),
 ])
-const inventories = [baseFiles, panelFiles, nativeFiles, officeFiles]
-const ownedFiles = new Set([...inventories.flat(), 'artifact-manifest.json', routeName])
-const limits = { file: 500_000, install: 400_000, total: 2_000_000 }
+// The full editor, with Word documents, packs every file a browser loads except these three.
+const editorPackedFiles = [
+  'action.css', 'action.js', 'color.js', 'command-menu.js', 'command-ribbon.css', 'command-ribbon.js', 'commands.mjs', 'conditional-format.mjs',
+  'dialog-shell.css', 'dialog-shell.js', 'dialog.js', 'dropdown-menu.js', 'exchange-layout.mjs', 'field.css', 'field.js', 'fill-series.mjs',
+  'floating-panel.mjs', 'formula-library.mjs', 'grid-tools.mjs', 'hover-text.js', 'icons.json', 'index.html', 'LICENSE', 'LICENSE.base',
+  'LICENSE.design-system', 'panel-section.js', 'pivot.mjs', 'popover-surface.css', 'ribbon.mjs', 'rich-text.css', 'shared-ui-profile.css',
+  'sheet-commands.mjs', 'worksheet.css', 'worksheet.js', 'xml.mjs', 'zoom-control.js',
+  ...onDemandFiles.filter(name => !officeOnDemandFiles.includes(name)),
+]
+export const editorFiles = sortNames([
+  'formula.mjs', 'manifest.webmanifest', 'sw.js',
+  ...[...packedFiles, ...editorPackedFiles].flatMap(name => [name, `${name}.gz`]),
+])
+const inventories = [baseFiles, panelFiles, nativeFiles, officeFiles, editorFiles]
+const ownedFiles = new Set([...inventories.flat(), 'artifact-manifest.json', digestName, routeName])
+const limits = { file: 500_000, install: 400_000, total: 2_200_000 }
+// The editor publishes its digest in a small file outside the inventory, so a browser never downloads the manifest.
+const publishedFiles = names => names === editorFiles ? [...names, digestName] : names
 
 // Select a known producer inventory before using any manifest entry as a path.
 function artifactFileNames(manifest) {
@@ -87,7 +106,10 @@ function validateArtifact(manifest, files) {
     if (!files.has(`${row.path}.gz`) && !onDemandFiles.includes(row.path.replace(/\.gz$/, ''))) install += body.length
   }
   if (install !== (manifest.installAssetBytes ?? total)) throw new Error('Sheets install size mismatch')
-  if (total !== manifest.totalBytes || total > limits.total || install + files.get('artifact-manifest.json').length > limits.install) throw new Error('Sheets artifact byte budget exceeded')
+  const identity = files.get(digestName)
+  if (identity && identity.toString() !== JSON.stringify({ artifactDigest: manifest.artifactDigest }) + '\n') throw new Error('Sheets artifact digest drift')
+  const downloaded = identity || files.get('artifact-manifest.json')
+  if (total !== manifest.totalBytes || total > limits.total || install + downloaded.length > limits.install) throw new Error('Sheets artifact byte budget exceeded')
   if (digest(files.get('shared-ui-profile.css')) !== manifest.designSystem.profileSha256
     || digest(files.get('LICENSE.design-system')) !== manifest.designSystem.licenseSha256) throw new Error('Sheets profile/license drift')
 }
@@ -96,7 +118,7 @@ export async function createSheetsArtifact({ graphRoot = path.resolve(scriptRoot
   // Read immutable Git blobs. Unrelated local drafts never enter a release.
   const read = relative => git(sourceRoot, ['show', `${pin.revision}:${relative}`])
   const manifestBytes = read('sheets/dist/artifact-manifest.json'), manifest = JSON.parse(manifestBytes)
-  const files = new Map(artifactFileNames(manifest).map(name => [name, read(`sheets/dist/${name}`)]))
+  const files = new Map(publishedFiles(artifactFileNames(manifest)).map(name => [name, read(`sheets/dist/${name}`)]))
   files.set('artifact-manifest.json', manifestBytes)
   validateArtifact(manifest, files)
   for (const row of manifest.inputs) {
@@ -172,7 +194,7 @@ export async function verifySheetsRoute({ artifactRoot, origins, publicOrigin, f
   const pin = await loadSheetsPin()
   if (route.schema !== 'agentic-graph/sheets-route/v1' || route.sourceRepository !== pin.repository || route.sourceRevision !== (sourceRevision || pin.revision)) throw new Error('Sheets route source mismatch')
   const manifestBytes = await fs.readFile(resolveWithin(root, 'artifact-manifest.json'))
-  const manifest = JSON.parse(manifestBytes), names = artifactFileNames(manifest)
+  const manifest = JSON.parse(manifestBytes), names = publishedFiles(artifactFileNames(manifest))
   const files = new Map([['artifact-manifest.json', manifestBytes]])
   for (const name of [...names, routeName]) files.set(name, await fs.readFile(resolveWithin(root, name)))
   validateArtifact(manifest, files)
