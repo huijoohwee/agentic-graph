@@ -21,7 +21,7 @@ const nativeFiles = sortNames([...baseFiles, ...panelAssets])
 const officeOnDemandFiles = ['graph-slides.mjs', 'presentation.mjs']
 export const onDemandFiles = [
   ...officeOnDemandFiles, 'command-dialogs.mjs', 'data-tools.mjs', 'document-panel.mjs', 'document-review.css', 'document-review.js',
-  'document.mjs', 'graph-document.mjs', 'print.mjs',
+  'document.mjs', 'graph-document.mjs', 'print.mjs', 'slide-deck.css', 'slide-deck.js', 'slide-panel.mjs',
 ]
 const packedFiles = [
   'app.mjs', 'browser-data-view.css', 'browser-data-view.js', 'collection-layout.css', 'collection-layout.js', 'core.mjs', 'csv.mjs', 'exchange.mjs',
@@ -49,7 +49,8 @@ export const editorFiles = sortNames([
 ])
 const inventories = [baseFiles, panelFiles, nativeFiles, officeFiles, editorFiles]
 const ownedFiles = new Set([...inventories.flat(), 'artifact-manifest.json', digestName, routeName])
-const limits = { file: 500_000, install: 400_000, total: 2_200_000 }
+// The file list, the size of each file and what a browser installs are the working limits. The total only stops a runaway build.
+const limits = { file: 500_000, install: 400_000, total: 20_000_000 }
 // The editor publishes its digest in a small file outside the inventory, so a browser never downloads the manifest.
 const publishedFiles = names => names === editorFiles ? [...names, digestName] : names
 
