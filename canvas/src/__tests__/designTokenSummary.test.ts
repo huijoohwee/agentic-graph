@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { DESIGN_SCAN_LIMITS, summarizeDesignTokens } from '@/features/design/designTokenSummary'
 import type { GraphData } from '@/lib/graph/types'
+import { AG_TOKEN_DEFS } from '@/lib/ui/tokens-ssot'
 
 const makeGraph = (): GraphData => ({
   type: 'Graph',
@@ -68,7 +69,7 @@ export async function testDesignContextReviewProvenance() {
   assert.equal(context.intent.intent, 'Clear reading order')
   assert.equal(context.intent.motion, null)
   assert.ok(context.unresolved.includes('motion'))
-  assert.equal(context.tokens.length, 49)
+  assert.equal(context.tokens.length, AG_TOKEN_DEFS.length)
   for (const rule of ['token-reference', 'token-value', 'declared-contrast']) {
     assert.ok(context.audit.findings.some(f => f.rule === rule && f.nodeId === 'card' && f.path && f.action))
   }

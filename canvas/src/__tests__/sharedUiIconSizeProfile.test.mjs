@@ -119,7 +119,6 @@ test('Graph FloatingPanel consumes the pinned Design System shell without a loca
 
 test('Graph toolbar, table and virtualized row metrics share the Base and Design System owner', () => {
   assert.match(centralGraphCss, /--kg-toolbar-compact-surface-height: var\(--agentic-row-height\);/)
-  assert.match(centralGraphCss, /--kg-table-row-height: var\(--agentic-row-height\);/)
   for (const [key, cssName] of [['rowHeight', 'row-height'], ['rowHeightTouch', 'row-height-touch']]) {
     assert.ok(profileCss.toString().includes(`--agentic-${cssName}: ${pin.metrics[key]}px;`))
   }

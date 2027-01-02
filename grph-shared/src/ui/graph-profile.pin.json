@@ -4,13 +4,13 @@
     "id": "graph",
     "owner": "github.com/huijoohwee/agentic-design-system",
     "sourceRevision": "0d44d269fb3364ea15b321a8c67c68b7810d0f0f",
-    "registryRevision": "96c3c5783a970105d2be15a99f533a478a7f3441",
+    "registryRevision": "cf156ecda1a86a14279076c8fe8b4338978ef0f9",
     "sourcePath": "site/tokens/graph-profile.json",
-    "sourceSha256": "sha256:ba47de812c28ac16ef21e85ac2ea775f64811775db4bee4d4cff9a307aa05c46",
+    "sourceSha256": "sha256:e4775c1b22746862d15219b5a4e6031deec54b46f89860f3882ae6fab42b1157",
     "originRevision": "be87de5c3dcc66f58d2cd1b4d96e5920dd284a46",
     "projectionPath": "site/vendor/graph-profile.css",
-    "projectionSha256": "sha256:2f100b62410ceb747466b8ba21e8b8f8ca2a538b871b670a4b9cb32f8026e03e",
+    "projectionSha256": "sha256:de4239581782ca9c6f4a529d7ac650add6f3f13fe79927a91c82cf4b3975eafd",
     "runtimePath": "grph-shared/src/ui/design-runtime-profile.json",
-    "runtimeSha256": "sha256:4e1f013cdf440e67aa90ca443cfb8a4cc8c2a21fa78c35ed8cc3fd5f3cd986dd"
+    "runtimeSha256": "sha256:745e4b6a6151b574bd65355ea4a10909048cc2a2537788ee732d2ed9c5ca7dd6"
   }
 }

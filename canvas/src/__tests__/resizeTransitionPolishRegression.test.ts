@@ -7,25 +7,25 @@ const readUtf8 = (filePath: string): string => readFileSync(filePath, 'utf8')
 export function testResizeTransitionPolishKeepsSharedShapeAndLabelTransitions() {
   const groupsText = readUtf8(resolve(process.cwd(), 'src/components/GraphCanvas/layers/groups.ts'))
   const cssText = ['src/index.css', 'src/styles/kgTokens.generated.css'].map(file => readUtf8(resolve(process.cwd(), file))).join('\n')
-  if (!cssText.includes('--kg-motion-duration-fast: 140ms;') || !cssText.includes('--kg-motion-fast: var(--kg-motion-duration-fast);')) {
+  if (!cssText.includes('--kg-motion-duration-fast: 140ms;')) {
     throw new Error('expected root CSS to define a shared fast motion token')
   }
-  if (!cssText.includes('--kg-motion-ease: var(--kg-motion-ease-standard);') || !cssText.includes('--kg-motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);')) {
+  if (!cssText.includes('--kg-motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);')) {
     throw new Error('expected root CSS to define a shared motion easing token')
   }
-  if (!cssText.includes('--kg-transition-action: transform var(--kg-motion-fast) var(--kg-motion-ease), box-shadow var(--kg-motion-fast) var(--kg-motion-ease), background var(--kg-motion-fast) var(--kg-motion-ease);')) {
+  if (!cssText.includes('--kg-transition-action: transform var(--kg-motion-duration-fast) var(--kg-motion-ease-standard), box-shadow var(--kg-motion-duration-fast) var(--kg-motion-ease-standard), background var(--kg-motion-duration-fast) var(--kg-motion-ease-standard);')) {
     throw new Error('expected root CSS to define a shared action-button transition token')
   }
-  if (!cssText.includes('--kg-transition-group-shape: stroke-width var(--kg-motion-fast) var(--kg-motion-ease), fill-opacity var(--kg-motion-fast) var(--kg-motion-ease);')) {
+  if (!cssText.includes('--kg-transition-group-shape: stroke-width var(--kg-motion-duration-fast) var(--kg-motion-ease-standard), fill-opacity var(--kg-motion-duration-fast) var(--kg-motion-ease-standard);')) {
     throw new Error('expected root CSS to define a shared group-shape transition token')
   }
-  if (!cssText.includes('--kg-transition-group-label: opacity var(--kg-motion-fast) var(--kg-motion-ease);')) {
+  if (!cssText.includes('--kg-transition-group-label: opacity var(--kg-motion-duration-fast) var(--kg-motion-ease-standard);')) {
     throw new Error('expected root CSS to define a shared group-label transition token')
   }
   if (!cssText.includes('@media (prefers-reduced-motion: reduce)')) {
     throw new Error('expected root CSS to override motion tokens for reduced-motion users')
   }
-  if (!cssText.includes('--kg-motion-fast: 0ms;')) {
+  if (!cssText.includes('--kg-motion-duration-fast: 0ms;')) {
     throw new Error('expected reduced-motion CSS to zero fast motion durations')
   }
   if (!groupsText.includes("const groupShapeTransition = 'var(--kg-transition-group-shape)'")) {
@@ -51,10 +51,10 @@ export function testResizeTransitionPolishKeepsChevronAndHandleDotTransitions() 
   const htmlViewerText = readUtf8(resolve(process.cwd(), 'src/lib/graph/htmlViewer/buildGraphHtmlViewerMarkup.ts'))
   const htmlViewerRuntimeText = readUtf8(resolve(process.cwd(), 'src/lib/graph/htmlViewer/runtimeScript.ts'))
   const htmlViewerLiveExportText = readUtf8(resolve(process.cwd(), 'src/lib/graph/htmlViewer/liveOverlayExport.ts'))
-  if (!cssText.includes('--kg-transition-group-chevron: stroke-width var(--kg-motion-fast) var(--kg-motion-ease), opacity var(--kg-motion-fast) var(--kg-motion-ease);')) {
+  if (!cssText.includes('--kg-transition-group-chevron: stroke-width var(--kg-motion-duration-fast) var(--kg-motion-ease-standard), opacity var(--kg-motion-duration-fast) var(--kg-motion-ease-standard);')) {
     throw new Error('expected root CSS to define a shared group-chevron transition token')
   }
-  if (!cssText.includes('--kg-transition-group-shape: stroke-width var(--kg-motion-fast) var(--kg-motion-ease), fill-opacity var(--kg-motion-fast) var(--kg-motion-ease);')) {
+  if (!cssText.includes('--kg-transition-group-shape: stroke-width var(--kg-motion-duration-fast) var(--kg-motion-ease-standard), fill-opacity var(--kg-motion-duration-fast) var(--kg-motion-ease-standard);')) {
     throw new Error('expected root CSS to define a shared group resize-dot transition token')
   }
   if (!groupsText.includes("const groupChevronTransition = 'var(--kg-transition-group-chevron)'")) {

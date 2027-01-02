@@ -121,7 +121,7 @@ export async function testKgTokenExportsAreDeterministicAndBounded() {
   assert.equal(runtime, JSON.stringify(deriveDesignRuntimeProfile([profile, shared])) + '\n')
   assert.equal(pin.profile.runtimeSha256, `sha256:${createHash('sha256').update(runtime).digest('hex')}`)
   assert.throws(() => deriveDesignRuntimeProfile([profile, profile]), /Duplicate/)
-  assert.equal(AG_TOKEN_DEFS.length, 49)
+  assert.equal(AG_TOKEN_DEFS.length, 36)
   assert.equal(pin.profile.projectionSha256, `sha256:${createHash('sha256').update(generated).digest('hex')}`)
   assert.equal(pin.profile.sourceSha256, `sha256:${createHash('sha256').update(readUtf8(path.resolve(process.cwd(), '../grph-shared/src/ui/graph-profile.json'))).digest('hex')}`)
   assert.ok(generated.includes(":root[data-theme='dark'][data-dark-variant='black']"))
