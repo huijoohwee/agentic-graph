@@ -1,7 +1,7 @@
 import { oauthPrivacyPage } from './storageOAuthPages'
-import { readOAuthConfiguration, type OAuthConfiguration, type OAuthFetch } from './storageOAuthProviders'
+import { signInCookie, type SignInConfiguration, type SignInFetch } from 'agentic-gateway/connectors/identity-sign-in'
+import { readOAuthConfiguration, STORAGE_SIGN_IN } from './storageOAuthConfiguration'
 import { runOAuthFlow } from './storageOAuthFlow'
-import { oauthCookie } from './storageOAuthState'
 import {
   readAccessJwtConfiguration,
   verifyAccessJwt,
@@ -71,7 +71,7 @@ const errorResponse = (
 type BrowserSessionConfiguration = { ttlSeconds: number } & (
   | { mode: 'cloudflare-access'; access: AccessJwtConfiguration }
   | { mode: 'session-exchange' }
-  | { mode: 'oauth'; oauth: OAuthConfiguration }
+  | { mode: 'oauth'; oauth: SignInConfiguration }
 )
 
 type BrowserSessionConfigurationResult =
@@ -167,7 +167,7 @@ type AccessJwtVerifier = (
 
 type BrowserSessionDependencies = {
   now?: () => Date
-  oauthFetch?: OAuthFetch
+  oauthFetch?: SignInFetch
   verifyAccessToken?: AccessJwtVerifier
   createOpaqueToken?: (byteLength: number) => string
 }
@@ -257,7 +257,7 @@ const handleLogin = async (args: {
       ...CORS_HEADERS,
     },
   })
-  if (configuration.value.mode === 'oauth' && !operatorExchange) response.headers.append('set-cookie', oauthCookie(''))
+  if (configuration.value.mode === 'oauth' && !operatorExchange) response.headers.append('set-cookie', signInCookie(STORAGE_SIGN_IN, ''))
   return response
 }
 

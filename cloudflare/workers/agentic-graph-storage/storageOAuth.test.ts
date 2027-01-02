@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readdir, readFile } from 'node:fs/promises'
 import { createFixture, migrations, syncMigrations } from '../../../canvas/src/__tests__/helpers/native-agentic-graph-storage-fixture'
 import { readAgenticGraphStorageBrowserSessionConfiguration, handleAgenticGraphStorageBrowserSessionRoute as route } from './storageBrowserSession'
-import { readOAuthConfiguration, isAllowedOAuthOrigin, exchangeOAuthIdentity, OAuthFailure } from './storageOAuthProviders'
-import { oauthRandom, openOAuthState, sealOAuthState, OAUTH_COOKIE, safeOAuthReturnTo } from './storageOAuthState'
+import { isAllowedSignInOrigin } from 'agentic-gateway/connectors/identity-sign-in'
+import { resetSignedIdentityKeyCacheForTest } from 'agentic-gateway/connectors/signed-identity-token'
+import { readOAuthConfiguration, STORAGE_SIGN_IN } from './storageOAuthConfiguration'
 import { admitOAuthRequest, OAUTH_DAILY_REQUESTS } from './storageOAuthQuota'
 import { AGENTIC_OS_STORAGE_ROUTE_PATHS, AGENTIC_OS_STORAGE_SYNC_API_VERSION, hashAgenticGraphStorageContent } from './contract'
-import { resetAccessJwksCacheForTest } from '../agentic-graph-travel-operator-gateway/access-jwt'
 import { registerOAuthPersonalWorkspace, OAUTH_SIGNUP_ACCOUNT_LIMIT } from './storageOAuthSignup'
 
 const origin = 'https://storage.example.test', now = Date.now(), secret = 'test-secret-'.repeat(4)
@@ -54,26 +55,16 @@ test('OAuth configuration fails closed and rejects open redirects', () => {
   }
   assert.equal(readOAuthConfiguration({ ...env, AGENTIC_OS_STORAGE_GITHUB_APP_CLIENT_SECRET: '' }), null)
   const fixedOriginConfig = readOAuthConfiguration(env)!
-  assert.equal(isAllowedOAuthOrigin('http://127.0.0.1:4188', fixedOriginConfig), true)
-  assert.equal(isAllowedOAuthOrigin('http://127.0.0.1:5175', fixedOriginConfig), false)
+  assert.equal(isAllowedSignInOrigin('http://127.0.0.1:4188', fixedOriginConfig), true)
+  assert.equal(isAllowedSignInOrigin('http://127.0.0.1:5175', fixedOriginConfig), false)
   const loopbackConfig = readOAuthConfiguration({ ...env, AGENTIC_OS_STORAGE_OAUTH_ALLOW_LOOPBACK_PORTS: 'true' })!
-  assert.equal(isAllowedOAuthOrigin('http://127.0.0.1:5175', loopbackConfig), true)
-  assert.equal(isAllowedOAuthOrigin('http://127.0.0.1:65535', loopbackConfig), true)
+  assert.equal(isAllowedSignInOrigin('http://127.0.0.1:5175', loopbackConfig), true)
+  assert.equal(isAllowedSignInOrigin('http://127.0.0.1:65535', loopbackConfig), true)
   for (const candidate of ['http://localhost:5175', 'http://127.0.0.2:5175', 'https://127.0.0.1:5175',
     'http://127.0.0.1:5175/path', 'http://127.0.0.1:65536']) {
-    assert.equal(isAllowedOAuthOrigin(candidate, loopbackConfig), false, candidate)
+    assert.equal(isAllowedSignInOrigin(candidate, loopbackConfig), false, candidate)
   }
   assert.equal(readOAuthConfiguration({ ...env, AGENTIC_OS_STORAGE_OAUTH_ALLOW_LOOPBACK_PORTS: 'yes' }), null)
-  for (const path of ['//evil.test', '/\\evil.test', '/\nsecret', 'https://evil.test']) assert.equal(safeOAuthReturnTo(path), null)
-})
-test('sealed state rejects tampering, expiry and future timestamps', async () => {
-  const state = { provider: 'github' as const, origin, returnTo: '/', clientId: 'client',
-    state: oauthRandom(), verifier: oauthRandom(), nonce: oauthRandom(), issuedAt: now }
-  const sealed = await sealOAuthState(state, secret)
-  assert.deepEqual(await openOAuthState(sealed, secret, now), state)
-  assert.equal(await openOAuthState(sealed + 'a', secret, now), null)
-  assert.equal(await openOAuthState(sealed, secret, now + 300000), null)
-  assert.equal(await openOAuthState(sealed, secret, now - 1), null)
 })
 test('public privacy page works without storage credentials and login does not ask for an access key', async () => {
   const request = (method: string) => route({ request: new Request(origin + AGENTIC_OS_STORAGE_ROUTE_PATHS.browserPrivacy, { method }), db: null, env })
@@ -160,54 +151,6 @@ test('quota is atomic under concurrency, bounded in rows, and resets without all
     assert.ok(Number(f.sql.prepare('SELECT count(*) AS n FROM storage_oauth_budget').get()!.n) <= 65)
   } finally { await f.close() }
 })
-test('provider failures and oversized responses do not retry or expose tokens', async () => {
-  const config = readOAuthConfiguration(env)!
-  const state = { provider: 'github' as const, origin, returnTo: '/', clientId: config.clients.github!.id,
-    state: oauthRandom(), verifier: oauthRandom(), nonce: oauthRandom(), issuedAt: now }
-  for (const response of [new Response('limited', { status: 429 }), Response.json({}, { headers: { 'x-ratelimit-remaining': '0' } }),
-    new Response('x'.repeat(65537)),
-    new Response(null, { status: 302, headers: { location: 'https://untrusted.example/collect' } }),
-    ...['ghp_', 'ghu_'].map(prefix => Response.json({ access_token: prefix + 'a'.repeat(40), token_type: 'bearer', scope: '' }))]) {
-    let calls = 0
-    await assert.rejects(exchangeOAuthIdentity(state, 'code', config, (async () => { calls++; return response }) as typeof fetch, now))
-    assert.equal(calls, 1)
-  }
-})
-test('Google token rejection distinguishes owner configuration from fresh authorization without reflecting provider data', async () => {
-  const config = readOAuthConfiguration(env)!
-  const state = { provider: 'google' as const, origin, returnTo: '/', clientId: config.clients.google!.id,
-    state: oauthRandom(), verifier: oauthRandom(), nonce: oauthRandom(), issuedAt: now }
-  const sensitive = 'fixture-code-secret-token-description'
-  for (const [error, expectedStatus, message] of [
-    ['invalid_client', 503, /client ID or secret/], ['redirect_uri_mismatch', 503, /callback address/],
-    ['unauthorized_client', 503, /not enabled/], ['deleted_client', 503, /not enabled/],
-    ['invalid_grant', 401, /fresh authorization/], ['invalid_request', 502, /request format/],
-    ['unsupported_grant_type', 502, /request format/], ['temporarily_unavailable', 503, /temporarily/],
-    [sensitive, 401, /not accepted/],
-  ] as const) {
-    let calls = 0
-    await assert.rejects(exchangeOAuthIdentity(state, sensitive, config, (async (input, init) => {
-      calls++
-      assert.equal(String(input), 'https://oauth2.googleapis.com/token')
-      const form = new URLSearchParams(await new Request(String(input), init).text())
-      assert.equal(form.get('grant_type'), 'authorization_code')
-      assert.equal(form.get('redirect_uri'), origin + '/api/storage/auth/callback')
-      assert.equal(form.get('code_verifier'), state.verifier)
-      assert.equal(form.get('client_id'), config.clients.google!.id)
-      assert.equal(form.get('client_secret'), config.clients.google!.secret)
-      return Response.json({ error, error_description: sensitive, access_token: sensitive }, { status: 400 })
-    }) as typeof fetch, now), failure => {
-      assert.ok(failure instanceof OAuthFailure)
-      assert.equal(failure.status, expectedStatus); assert.match(failure.message, message)
-      assert.doesNotMatch(failure.message, new RegExp(sensitive)); return true
-    })
-    assert.equal(calls, 1)
-  }
-  let cancelled = false
-  const large = new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(65537)) }, cancel() { cancelled = true } }), { status: 400 })
-  await assert.rejects(exchangeOAuthIdentity(state, 'code', config, (async () => large) as typeof fetch, now), /response too large/)
-  assert.equal(cancelled, true)
-})
 test('Google callback renders a safe owner action, consumes its challenge once and creates no session on rejection', async () => {
   const f = await fixture()
   try {
@@ -231,44 +174,38 @@ test('Google callback renders a safe owner action, consumes its challenge once a
     assert.equal(Number(f.sql.prepare('SELECT count(*) AS n FROM auth_sessions').get()!.n), before)
   } finally { await f.close() }
 })
-test('Google verifies the signature, audience, nonce and issuance time using fixed JWKS', async () => {
-  resetAccessJwksCacheForTest()
-  const config = readOAuthConfiguration(env)!, clientId = config.clients.google!.id
-  const state = { provider: 'google' as const, origin, returnTo: '/', clientId,
-    state: oauthRandom(), verifier: oauthRandom(), nonce: oauthRandom(), issuedAt: now }
-  const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify'])
-  const jwk = { ...await crypto.subtle.exportKey('jwk', pair.publicKey), kid: 'test-google', alg: 'RS256', use: 'sig' }
-  const encode = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url')
-  const signed = async (claims: Record<string, unknown>) => {
-    const unsigned = `${encode({ alg: 'RS256', kid: jwk.kid })}.${encode(claims)}`
-    return unsigned + '.' + Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, new TextEncoder().encode(unsigned))).toString('base64url')
-  }
-  const base = { iss: 'https://accounts.google.com', sub: '12345678', aud: clientId, nonce: state.nonce,
-    iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 300 }
-  const signedToken = await signed(base)
-  for (const type of ['default', 'opaqueredirect']) {
-    resetAccessJwksCacheForTest()
-    let attempts = 0, cancelled = false
-    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (String(input) === 'https://oauth2.googleapis.com/token') return Response.json({ id_token: signedToken })
-      assert.equal(init?.redirect, 'manual')
-      attempts++
-      const body = new ReadableStream({ cancel() { cancelled = true } })
-      return Object.defineProperty(new Response(body, { status: type === 'default' ? 302 : 200 }), 'type', { value: type })
+test('Google sign-in reaches the workspace through the shared Gateway module', async () => {
+  const f = await fixture()
+  try {
+    resetSignedIdentityKeyCacheForTest()
+    provision(f, 'google', 'google-owner')
+    const begin = await invoke(f, '/api/storage/auth/login?provider=google&return_to=%2Feditor')
+    const authorize = new URL(begin.headers.get('location')!).searchParams
+    assert.equal(authorize.get('scope'), 'openid')
+    assert.equal(authorize.get('redirect_uri'), origin + AGENTIC_OS_STORAGE_ROUTE_PATHS.browserCallback)
+    const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify'])
+    const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
+    const oauthFetch = (async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/certs')) return Response.json({ keys: [{ ...await crypto.subtle.exportKey('jwk', pair.publicKey), kid: 'test', alg: 'RS256', use: 'sig' }] })
+      const unsigned = `${encode({ alg: 'RS256', kid: 'test' })}.${encode({ iss: 'https://accounts.google.com', sub: 'google-owner',
+        aud: env.AGENTIC_OS_STORAGE_GOOGLE_CLIENT_ID, nonce: authorize.get('nonce'), iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + 300 })}`
+      const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, new TextEncoder().encode(unsigned))
+      return Response.json({ id_token: `${unsigned}.${Buffer.from(signature).toString('base64url')}` })
     }) as typeof fetch
-    await assert.rejects(exchangeOAuthIdentity(state, 'code', config, fetcher, now))
-    assert.deepEqual([attempts, cancelled], [1, true])
-  }
-  resetAccessJwksCacheForTest()
-  for (const [claims, valid] of [[base, true], [{ ...base, nonce: 'wrong' }, false], [{ ...base, aud: 'wrong' }, false], [{ ...base, iat: base.iat - 100 }, false]] as const) {
-    const token = await signed(claims)
-    const fetcher = (async (input: RequestInfo | URL) => {
-      if (String(input) === 'https://oauth2.googleapis.com/token') return Response.json({ id_token: token })
-      assert.equal(String(input), 'https://www.googleapis.com/oauth2/v3/certs')
-      return Response.json({ keys: [jwk] })
-    }) as typeof fetch
-    if (valid) assert.equal(await exchangeOAuthIdentity(state, 'code', config, fetcher, now), '12345678')
-    else await assert.rejects(exchangeOAuthIdentity(state, 'code', config, fetcher, now))
+    const result = await route({ request: new Request(`${origin}/api/storage/auth/callback?state=${authorize.get('state')}&code=valid-code`,
+      { headers: { cookie: cookieOf(begin) } }), db: f.d1, env: { ...env, DB: f.d1 }, dependencies: { now: () => new Date(now), oauthFetch } })
+    assert.equal(result.status, 303, await result.clone().text())
+    assert.equal(result.headers.get('location'), '/editor')
+  } finally { await f.close() }
+})
+test('Graph keeps no provider protocol of its own', async () => {
+  for (const directory of ['.', '../agentic-graph-travel-operator-gateway']) {
+    const root = new URL(`${directory}/`, import.meta.url)
+    for (const name of await readdir(root)) {
+      if (!name.endsWith('.ts') || name.endsWith('.test.ts')) continue
+      assert.doesNotMatch(await readFile(new URL(name, root), 'utf8'),
+        /accounts\.google\.com|oauth2\.googleapis\.com|googleapis\.com\/oauth2|github\.com\/login\/oauth|RSASSA-PKCS1/, name)
+    }
   }
 })
 test('account linking requires same-origin active session and refuses an identity owned by someone else', async () => {
@@ -401,7 +338,7 @@ test('explicit signup completes private upload/readback while foreign workspace 
 test('concurrent signup is idempotent and cannot revive a revoked user or membership', async () => {
   const f = await fixture()
   try {
-    const register = () => registerOAuthPersonalWorkspace({ db: f.d1, provider: 'github', subject: 'new-user', now })
+    const register = () => registerOAuthPersonalWorkspace({ db: f.d1, identity: { provider: 'github', issuer: 'https://github.com', subject: 'new-user' }, now })
     const users = await Promise.all([register(), register()])
     assert.equal(users[0], users[1])
     assert.equal(Number(f.sql.prepare('SELECT count(*) n FROM users').get()!.n), 2)
@@ -420,15 +357,15 @@ test('signup capacity never rolls over and failed D1 batches leave no partial ac
   try {
     f.sql.prepare("INSERT INTO storage_oauth_budget VALUES ('signup-total',0,?)").run(OAUTH_SIGNUP_ACCOUNT_LIMIT - 1)
     const outcomes = await Promise.allSettled(['one', 'two'].map(subject =>
-      registerOAuthPersonalWorkspace({ db: f.d1, provider: 'github', subject, now })))
+      registerOAuthPersonalWorkspace({ db: f.d1, identity: { provider: 'github', issuer: 'https://github.com', subject }, now })))
     assert.equal(outcomes.filter(result => result.status === 'fulfilled').length, 1)
-    await assert.rejects(registerOAuthPersonalWorkspace({ db: f.d1, provider: 'github', subject: 'later', now: now + 86400000 }), /capacity is full/)
+    await assert.rejects(registerOAuthPersonalWorkspace({ db: f.d1, identity: { provider: 'github', issuer: 'https://github.com', subject: 'later' }, now: now + 86400000 }), /capacity is full/)
     assert.equal(Number(f.sql.prepare("SELECT used FROM storage_oauth_budget WHERE bucket='signup-total'").get()!.used), OAUTH_SIGNUP_ACCOUNT_LIMIT)
     f.sql.prepare("DELETE FROM storage_oauth_budget WHERE bucket='signup-total'").run()
     const counts = () => ['users', 'workspaces', 'auth_identities', 'workspace_memberships'].map(table => f.sql.prepare('SELECT count(*) n FROM ' + table).get()!.n)
     const before = counts()
     f.sql.exec("CREATE TRIGGER fail_signup BEFORE INSERT ON workspaces BEGIN SELECT RAISE(ABORT, 'fixture batch failure'); END")
-    await assert.rejects(registerOAuthPersonalWorkspace({ db: f.d1, provider: 'google', subject: 'batch-fails', now }), /fixture batch failure/)
+    await assert.rejects(registerOAuthPersonalWorkspace({ db: f.d1, identity: { provider: 'google', issuer: 'https://accounts.google.com', subject: 'batch-fails' }, now }), /fixture batch failure/)
     assert.deepEqual(counts(), before)
     assert.equal(Number(f.sql.prepare("SELECT used FROM storage_oauth_budget WHERE bucket='signup-total'").get()!.used), 1)
   } finally { await f.close() }

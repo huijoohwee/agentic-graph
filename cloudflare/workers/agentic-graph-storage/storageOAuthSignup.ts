@@ -1,19 +1,17 @@
 /** Explicit personal-workspace registration; shared workspace grants remain independent. */
 import { readAuthIdentityUser, queryFirst, type D1DatabaseLike } from './db'
-import { OAUTH_ISSUERS, OAuthFailure } from './storageOAuthProviders'
-import { oauthHash, type OAuthProvider } from './storageOAuthState'
+import { SignInFailure, signInHash, type SignInIdentity } from 'agentic-gateway/connectors/identity-sign-in'
 
 export const OAUTH_SIGNUP_ACCOUNT_LIMIT = 100
 export const registerOAuthPersonalWorkspace = async (args: {
-  db: D1DatabaseLike; provider: OAuthProvider; subject: string; now: number
+  db: D1DatabaseLike; identity: SignInIdentity; now: number
 }): Promise<string> => {
-  const { db, provider, subject, now } = args
-  if (!db.batch) throw new OAuthFailure(503, 'Account creation is unavailable. Your local files remain available.')
-  const issuer = OAUTH_ISSUERS[provider]
+  const { db, now } = args, { provider, issuer, subject } = args.identity
+  if (!db.batch) throw new SignInFailure(503, 'Account creation is unavailable. Your local files remain available.')
   const identityKey = { provider, issuer, subject }
   const existing = await readAuthIdentityUser(db, identityKey)
   if (existing) {
-    if (existing.user_status !== 'active') throw new OAuthFailure(403, 'This account is unavailable.')
+    if (existing.user_status !== 'active') throw new SignInFailure(403, 'This account is unavailable.')
     return existing.user_id
   }
   // A lifetime reservation cannot reset at a time-window boundary. Failed attempts consume
@@ -21,8 +19,8 @@ export const registerOAuthPersonalWorkspace = async (args: {
   const admitted = await queryFirst(db, `INSERT INTO storage_oauth_budget (bucket, window, used)
     VALUES ('signup-total', 0, 1) ON CONFLICT(bucket) DO UPDATE SET used = used + 1
     WHERE window = 0 AND used < ? RETURNING used`, [OAUTH_SIGNUP_ACCOUNT_LIMIT])
-  if (!admitted) throw new OAuthFailure(429, 'Free account capacity is full. Existing accounts and local files remain available.')
-  const digest = await oauthHash(JSON.stringify([provider, issuer, subject]))
+  if (!admitted) throw new SignInFailure(429, 'Free account capacity is full. Existing accounts and local files remain available.')
+  const digest = await signInHash(JSON.stringify([provider, issuer, subject]))
   const userId = `oauth:${digest}`, workspaceId = `kgws:personal:${digest}`
   const stamp = new Date(now).toISOString()
   const statement = (sql: string, values: unknown[]) => db.prepare(sql).bind(...values)
@@ -50,10 +48,10 @@ export const registerOAuthPersonalWorkspace = async (args: {
     [`membership:${digest}`, stamp, stamp, userId, workspaceId, provider, issuer, subject]),
   ])
   if (results.length !== 4 || results.some(result => result.success !== true))
-    throw new OAuthFailure(503, 'Account creation could not be verified. Your local files remain available.')
+    throw new SignInFailure(503, 'Account creation could not be verified. Your local files remain available.')
   const identity = await readAuthIdentityUser(db, identityKey)
   if (identity?.user_id !== userId || identity.user_status !== 'active')
-    throw new OAuthFailure(403, 'This account is unavailable.')
+    throw new SignInFailure(403, 'This account is unavailable.')
   return userId
 }
 

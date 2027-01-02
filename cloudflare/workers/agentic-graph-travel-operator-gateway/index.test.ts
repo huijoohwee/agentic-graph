@@ -117,7 +117,8 @@ const envWithService = (
 const jwksFetch = async (request: Request): Promise<Response> => {
   const { publicJwk } = await keyMaterial
   assert.equal(request.url, `${ISSUER}/cdn-cgi/access/certs`)
-  assert.equal(request.redirect, 'error')
+  // Cloudflare Workers refuse 'error'; the verifier rejects any redirect itself.
+  assert.equal(request.redirect, 'manual')
   return Response.json({ keys: [publicJwk] })
 }
 
