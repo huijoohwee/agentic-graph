@@ -49,8 +49,9 @@ export const editorFiles = sortNames([
 ])
 const inventories = [baseFiles, panelFiles, nativeFiles, officeFiles, editorFiles]
 const ownedFiles = new Set([...inventories.flat(), 'artifact-manifest.json', digestName, routeName])
-// The file list, the size of each file and what a browser installs are the working limits. The total only stops a runaway build.
-const limits = { file: 500_000, install: 400_000, total: 20_000_000 }
+// The file list and the size of each file are the working limits. The total, and what a browser installs, only stop a runaway build.
+// Agentic Sheets applies the same install limit when it builds.
+const limits = { file: 500_000, install: 20_000_000, total: 20_000_000 }
 // The editor publishes its digest in a small file outside the inventory, so a browser never downloads the manifest.
 const publishedFiles = names => names === editorFiles ? [...names, digestName] : names
 
