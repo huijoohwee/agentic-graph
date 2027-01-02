@@ -4,61 +4,61 @@ export function assertPhase2(fixture: SourceFixture) {
   const { root, searchPanelText, toolbarStylesText, toolMenuText, launchDropdownText, collaborationViewText, flowchartRendererSettingsText, layoutModeRendererSettingsText, floatingPropsPanelText, storyboardWidgetSpecificationTabText, mainPanelStoryboardWidgetManagerHeaderText, storyboardWidgetInspectorTabsText, designFloatingPanelText, designTokensPanelText, designDomTreePanelText, designLayersPanelText, designDomInspectPanelText, toolbarDropdownSelectText, interactionModeSelectText, zoomModeSelectText, documentModeSelectText, editorWorkspaceSelectText, canvas2dRendererSelectText, historyViewText, responsiveToolbarCssText, toolbarSettingsPanelBodyTexts, designPanelTexts } = fixture
   if (
     !responsiveToolbarCssText.includes('.kg-data-view-field-input') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-field-input-height') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-field-input-padding-inline') ||
+    !responsiveToolbarCssText.includes('min-height: 1.75rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-import-url-preset-action') ||
-    !responsiveToolbarCssText.includes('--kg-import-url-preset-action-height') ||
-    !responsiveToolbarCssText.includes('--kg-import-url-preset-action-padding-inline') ||
+    !responsiveToolbarCssText.includes('height: 1.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-import-url-addon-action') ||
     !responsiveToolbarCssText.includes('--kg-import-url-addon-action-size') ||
     !responsiveToolbarCssText.includes('.kg-import-url-field') ||
-    !responsiveToolbarCssText.includes('--kg-import-url-field-height') ||
-    !responsiveToolbarCssText.includes('--kg-import-url-field-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-import-url-confirm-height') ||
-    !responsiveToolbarCssText.includes('--kg-import-url-confirm-padding-inline') ||
+    !responsiveToolbarCssText.includes('height: var(--kg-control-height, 28px);') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('height: var(--kg-control-height, 28px);') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-header-cell') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-header-height') ||
+    !responsiveToolbarCssText.includes('height: 2rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-body-cell') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-cell-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-cell-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.25rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-text-input') ||
     !responsiveToolbarCssText.includes('--kg-graph-data-table-input-height') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-input-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-choice') ||
     !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-choice-height') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-choice-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-choice-padding-inline') ||
     !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-choice-height: var(--kg-touch-target, 44px)') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-header-row') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-header-row-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-search-row') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-search-row-margin-block-end') ||
+    !responsiveToolbarCssText.includes('margin-block-end: 0.75rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-inline-row') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-split-row') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-row-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-field-row') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-field-row-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-inline-control') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-inline-control-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.25rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-stack') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-stack-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-scroll-stack') ||
     !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-scroll-stack-gap') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-scroll-stack--spacious') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-divider-stack') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-divider-stack-padding-block-start') ||
+    !responsiveToolbarCssText.includes('padding-block-start: 0.75rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-group-frame') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-group-frame-padding') ||
+    !responsiveToolbarCssText.includes('padding: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-wrap-row') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-footer-row') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-footer-row-margin-block-start') ||
+    !responsiveToolbarCssText.includes('margin-block-start: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-index-column') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-index-column-width') ||
+    !responsiveToolbarCssText.includes('width: 2rem;') ||
     !responsiveToolbarCssText.includes('.kg-data-view-table-value') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-table-value-max-width') ||
+    !responsiveToolbarCssText.includes('max-width: min(24rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-data-view-table-progress') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-table-progress-width') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-table-progress-height') ||
+    !responsiveToolbarCssText.includes('width: min(6rem, 55%);') ||
+    !responsiveToolbarCssText.includes('height: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-toolbar-dropdown-menu--wide') ||
     !responsiveToolbarCssText.includes('.kg-toolbar-dropdown-menu--extra-wide') ||
     !responsiveToolbarCssText.includes('--kg-toolbar-dropdown-inline-clearance') ||
@@ -73,26 +73,26 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-markdown-geo-panel-frame') ||
     !responsiveToolbarCssText.includes('.kg-markdown-geo-panel-frame--presentation') ||
     !responsiveToolbarCssText.includes('.kg-markdown-table-frame') ||
-    !responsiveToolbarCssText.includes('--kg-markdown-table-frame-max-height') ||
+    !responsiveToolbarCssText.includes('max-height: min(80vh, calc(100dvh - var(--kg-safe-top) - var(--kg-safe-bottom) - 1rem));') ||
     !responsiveToolbarCssText.includes('.kg-markdown-bounded-image') ||
-    !responsiveToolbarCssText.includes('--kg-markdown-bounded-image-max-height') ||
+    !responsiveToolbarCssText.includes('max-height: min(80vh, calc(100dvh - var(--kg-safe-top) - var(--kg-safe-bottom) - 1rem));') ||
     !responsiveToolbarCssText.includes('.kg-markdown-safe-html-table-shell') ||
     !responsiveToolbarCssText.includes('.kg-markdown-safe-html-embed-frame') ||
     !responsiveToolbarCssText.includes('.kg-markdown-safe-html-embed-frame--presentation') ||
     !responsiveToolbarCssText.includes('.kg-markdown-inline-menu-list') ||
     !responsiveToolbarCssText.includes('.kg-markdown-presentation-meta-text') ||
-    !responsiveToolbarCssText.includes('--kg-markdown-presentation-meta-text-max-width') ||
+    !responsiveToolbarCssText.includes('max-width: min(28rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-preview-overlay-panel') ||
     !responsiveToolbarCssText.includes('.kg-preview-gallery-drag-card') ||
     !responsiveToolbarCssText.includes('.kg-responsive-wide-dialog-panel') ||
     !responsiveToolbarCssText.includes('.kg-responsive-wide-dialog-message') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-wide-dialog-message-max-width') ||
+    !responsiveToolbarCssText.includes('max-width: min(46rem, 100%);') ||
     responsiveToolbarCssText.includes('.kg-main-panel-card') ||
     responsiveToolbarCssText.includes('.kg-main-panel-card--open') ||
     responsiveToolbarCssText.includes('.kg-main-panel-card--collapsed') ||
     !readUtf8(path.resolve(root, 'src/features/panels/ui/MainPanelContainer.tsx')).includes('panelKind="main"') ||
     !responsiveToolbarCssText.includes('.kg-responsive-floating-notice-card') ||
-    !responsiveToolbarCssText.includes('--kg-floating-notice-card-width') ||
+    !responsiveToolbarCssText.includes('width: min(20rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem));') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-editor') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-editor--description') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-editor--template') ||
@@ -101,7 +101,7 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-graph-fields-editor--default-text-expanded') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-editor--default-json') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-owner-value') ||
-    !responsiveToolbarCssText.includes('--kg-graph-fields-owner-value-width') ||
+    !responsiveToolbarCssText.includes('width: min(10rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-panel-header') ||
     !responsiveToolbarCssText.includes('--kg-graph-fields-panel-header-height') ||
     !responsiveToolbarCssText.includes('--kg-graph-fields-panel-header-height: var(--kg-touch-target, 44px)') ||
@@ -123,7 +123,7 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('--kg-graph-fields-short-field-input-width: 100%') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-type-select') ||
     !responsiveToolbarCssText.includes('--kg-graph-fields-type-select-height') ||
-    !responsiveToolbarCssText.includes('--kg-graph-fields-type-select-width') ||
+    !responsiveToolbarCssText.includes('width: min(11rem, 100%);') ||
     !responsiveToolbarCssText.includes('--kg-graph-fields-type-select-height: var(--kg-touch-target, 44px)') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-inline-field-shell') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-inline-field') ||
@@ -132,7 +132,7 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('--kg-graph-fields-inline-field-height: var(--kg-touch-target, 44px)') ||
     !responsiveToolbarCssText.includes('--kg-graph-fields-inline-field-padding-inline: 0.75rem') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-compact-icon-cell') ||
-    !responsiveToolbarCssText.includes('--kg-graph-fields-compact-icon-cell-size') ||
+    !responsiveToolbarCssText.includes('width: 1.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-option-row') ||
     !responsiveToolbarCssText.includes('--kg-graph-fields-option-row-min-height') ||
     !responsiveToolbarCssText.includes('--kg-graph-fields-option-row-min-height: var(--kg-touch-target, 44px)') ||
@@ -149,7 +149,7 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-graph-fields-option-row .kg-graph-fields-option-action') ||
     !responsiveToolbarCssText.includes('visibility: visible') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-list-row') ||
-    !responsiveToolbarCssText.includes('--kg-graph-fields-list-row-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('--kg-graph-fields-list-row-padding-block') ||
     !responsiveToolbarCssText.includes('--kg-graph-fields-list-row-padding-block: 0.5rem') ||
     !responsiveToolbarCssText.includes('.kg-graph-fields-sample-row') ||
@@ -172,52 +172,52 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-graph-rag-workflow-token--compact') ||
     !responsiveToolbarCssText.includes('--kg-graph-rag-workflow-token-max-width') ||
     !responsiveToolbarCssText.includes('.kg-stats-token-chart-slot') ||
-    !responsiveToolbarCssText.includes('--kg-stats-token-chart-slot-min-height')
+    !responsiveToolbarCssText.includes('min-height: min(4.5rem, calc(100dvh - var(--kg-safe-top) - var(--kg-safe-bottom) - 1.5rem));')
   ) {
     throw new Error('expected safe viewport panels, side panels, canvas status panels, diagnostic overlays, structured editors, floating action rows, kanban lanes, data-view panels, markdown geo/safe-html panels, preview overlays, wide dialogs, main panel cards, graph-fields editors, schema serialization editors, multiline text input editors, schema rules text editors, panel code editor frames, graph-stats token chart slots, responsive min-width owners, constrained value fields, split controls, touch targets, text action buttons, panel field rows, Storyboard Widget manager frames, History recent-file paths, and anchor previews to use shared responsive owner classes')
   }
 
   if (
     !responsiveToolbarCssText.includes('.kg-compact-inline-control') ||
-    !responsiveToolbarCssText.includes('--kg-compact-inline-control-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-compact-inline-control-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 2px;') ||
     !responsiveToolbarCssText.includes('.kg-compact-inline-chip') ||
-    !responsiveToolbarCssText.includes('--kg-compact-inline-chip-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.25rem;') ||
     !responsiveToolbarCssText.includes('.kg-micro-inline-control') ||
-    !responsiveToolbarCssText.includes('--kg-micro-inline-control-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-micro-inline-control-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.25rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 1px;') ||
     !responsiveToolbarCssText.includes('.kg-micro-inline-chip') ||
     !responsiveToolbarCssText.includes('.kg-compact-list-row') ||
-    !responsiveToolbarCssText.includes('--kg-compact-list-row-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-compact-list-row-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.25rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 2px;') ||
     !responsiveToolbarCssText.includes('.kg-responsive-chip') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-chip-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-chip-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.375rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 1px;') ||
     !responsiveToolbarCssText.includes('.kg-responsive-badge-chip') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-badge-chip-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-badge-chip-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.25rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 1px;') ||
     !responsiveToolbarCssText.includes('.kg-inline-status-chip') ||
-    !responsiveToolbarCssText.includes('--kg-inline-status-chip-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-inline-status-chip-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 1px;') ||
     responsiveToolbarCssText.includes('kg-panel-sticky-overlap') ||
     !responsiveToolbarCssText.includes('.kg-responsive-tooltip-expanded-body') ||
     !responsiveToolbarCssText.includes('.kg-responsive-tooltip-key-label') ||
     !responsiveToolbarCssText.includes('.kg-responsive-status-badge') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-status-badge-min-width') ||
+    !responsiveToolbarCssText.includes('min-width: min(7.5rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-responsive-status-badge-message') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-status-badge-message-max-width') ||
+    !responsiveToolbarCssText.includes('max-width: min(10rem, 60%);') ||
     !responsiveToolbarCssText.includes('.kg-responsive-status-badge-detail') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-status-badge-detail-max-width') ||
+    !responsiveToolbarCssText.includes('max-width: min(8rem, 45%);') ||
     !responsiveToolbarCssText.includes('.kg-compact-error-feedback-badge') ||
-    !responsiveToolbarCssText.includes('--kg-compact-error-feedback-badge-height') ||
+    !responsiveToolbarCssText.includes('height: 1.125rem;') ||
     !responsiveToolbarCssText.includes('.kg-embedded-workspace-left') ||
-    !responsiveToolbarCssText.includes('--kg-embedded-workspace-left-min-width') ||
+    !responsiveToolbarCssText.includes('min-width: min(17.5rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-responsive-tag-input-form') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-tag-input-form-min-width') ||
+    !responsiveToolbarCssText.includes('min-width: min(7.5rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-responsive-constrained-value-field') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-constrained-value-field-max-width') ||
+    !responsiveToolbarCssText.includes('max-width: min(11.25rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-settings-value-wrapper') ||
-    !responsiveToolbarCssText.includes('--kg-settings-value-wrapper-min-height') ||
+    !responsiveToolbarCssText.includes('min-height: 1.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-responsive-panel-flex-input') ||
     !responsiveToolbarCssText.includes('.kg-responsive-panel-flex-input--compact') ||
     !responsiveToolbarCssText.includes('--kg-responsive-panel-flex-input-min-width') ||
@@ -229,7 +229,7 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('--kg-responsive-panel-inline-field-padding-inline: 0.75rem') ||
     !responsiveToolbarCssText.includes('--kg-responsive-panel-inline-field-padding-block: 0.5rem') ||
     !responsiveToolbarCssText.includes('.kg-schema-property-name') ||
-    !responsiveToolbarCssText.includes('--kg-schema-property-name-width') ||
+    !responsiveToolbarCssText.includes('flex: 0 1 min(6rem, 45%);') ||
     !responsiveToolbarCssText.includes('.kg-responsive-control-row') ||
     !responsiveToolbarCssText.includes('--kg-responsive-control-row-gap') ||
     !responsiveToolbarCssText.includes('.kg-responsive-split-control-half') ||
@@ -240,14 +240,14 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-responsive-control-input') ||
     !responsiveToolbarCssText.includes('.kg-responsive-control-select') ||
     !responsiveToolbarCssText.includes('.kg-responsive-control-toggle-group') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-control-toggle-group-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.25rem;') ||
     !responsiveToolbarCssText.includes('.kg-responsive-control-value-row') ||
     !responsiveToolbarCssText.includes('--kg-responsive-control-value-row-gap') ||
     !responsiveToolbarCssText.includes('.kg-responsive-control-value-row--compact') ||
     !responsiveToolbarCssText.includes('.kg-responsive-control-inline-fill') ||
     !responsiveToolbarCssText.includes('.kg-responsive-control-hint') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-control-hint-min-width') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-control-hint-font-size') ||
+    !responsiveToolbarCssText.includes('min-width: min(3rem, 40%);') ||
+    !responsiveToolbarCssText.includes('font-size: var(--kg-text-xs);') ||
     !responsiveToolbarCssText.includes('.kg-responsive-text-action-button') ||
     !responsiveToolbarCssText.includes('--kg-responsive-text-action-button-min-width') ||
     !responsiveToolbarCssText.includes('.kg-responsive-text-action-button--wide') ||
@@ -261,52 +261,52 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-responsive-panel-field-label--wide') ||
     !responsiveToolbarCssText.includes('.kg-responsive-panel-field-value') ||
     !responsiveToolbarCssText.includes('.kg-responsive-panel-header-row') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-panel-header-row-min-height') ||
+    !responsiveToolbarCssText.includes('min-height: 2.25rem;') ||
     !responsiveToolbarCssText.includes('.kg-responsive-panel-header-actions') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-panel-header-actions-max-width') ||
+    !responsiveToolbarCssText.includes('max-width: min(45%, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-responsive-panel-header-secondary') ||
     !responsiveToolbarCssText.includes('--kg-responsive-panel-header-secondary-max-width') ||
     !responsiveToolbarCssText.includes('.kg-responsive-panel-header-secondary--wide') ||
     !responsiveToolbarCssText.includes('.kg-design-panel-search-field') ||
-    !responsiveToolbarCssText.includes('--kg-design-panel-search-field-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-design-panel-content') ||
-    !responsiveToolbarCssText.includes('--kg-design-panel-content-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.25rem;') ||
     !responsiveToolbarCssText.includes('.kg-design-panel-empty-row') ||
-    !responsiveToolbarCssText.includes('--kg-design-panel-empty-row-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-design-panel-list-row') ||
-    !responsiveToolbarCssText.includes('--kg-design-panel-list-row-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-design-panel-tree-row') ||
-    !responsiveToolbarCssText.includes('--kg-design-panel-tree-row-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-design-panel-row-action') ||
-    !responsiveToolbarCssText.includes('--kg-design-panel-row-action-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-design-panel-reorder-row') ||
-    !responsiveToolbarCssText.includes('--kg-design-panel-reorder-row-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.25rem;') ||
     !responsiveToolbarCssText.includes('.kg-data-view-table-frame') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-table-frame-max-height') ||
+    !responsiveToolbarCssText.includes('max-height: min(70vh, calc(100dvh - var(--kg-safe-top) - var(--kg-safe-bottom) - 1rem));') ||
     !responsiveToolbarCssText.includes('.kg-data-view-settings-row-value') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-settings-row-value-max-width') ||
+    !responsiveToolbarCssText.includes('max-width: min(11.25rem, 45%);') ||
     !responsiveToolbarCssText.includes('.kg-data-view-settings-layout-choice') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-settings-layout-choice-min-width') ||
+    !responsiveToolbarCssText.includes('min-width: min(6rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-panel-header') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-panel-header-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-panel-header-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.75rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-panel-body') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-panel-body-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-panel-body-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.75rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.75rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-panel-frame') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-panel-frame-padding') ||
+    !responsiveToolbarCssText.includes('padding: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-toolbar-row') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-toolbar-row-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-section-header') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-section-header-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-section-grid') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-section-grid-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-action-group') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-action-group-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-inline-control') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-inline-control-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-frame') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-table-frame-height') ||
+    !responsiveToolbarCssText.includes('height: min(22.5rem, calc(100dvh - var(--kg-safe-top) - var(--kg-safe-bottom) - 1.5rem));') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-cell-text') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-cell-text--node') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-cell-text--editor') ||
@@ -314,35 +314,35 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('--kg-flow-manager-table-cell-text-max-width') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-header-cell') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-header-cell--actions') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-table-header-cell-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-table-header-cell-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-cell') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-cell--actions') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-table-cell-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-table-cell-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.25rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-registry-table-header-cell') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-table-header-cell-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-table-header-cell-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.75rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-registry-table-cell') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-registry-table-cell--empty') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-table-cell-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.75rem;') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-registry-table-cell-padding-block') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-form-field') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-margin-block-start') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-padding-block') ||
+    !responsiveToolbarCssText.includes('margin-block-start: 0.25rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.25rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-spec-editor') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-spec-editor-margin-block-start') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-spec-editor-padding-inline')
+    !responsiveToolbarCssText.includes('margin-block-start: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;')
   ) {
     throw new Error('expected safe viewport panels, side panels, canvas status panels, diagnostic overlays, structured editors, floating action rows, kanban lanes, data-view panels, markdown geo/safe-html panels, preview overlays, wide dialogs, main panel cards, graph-fields editors, schema serialization editors, multiline text input editors, schema rules text editors, panel code editor frames, graph-stats token chart slots, responsive min-width owners, constrained value fields, split controls, touch targets, text action buttons, panel field rows, Storyboard Widget manager frames, History recent-file paths, and anchor previews to use shared responsive owner classes')
   }
 
   if (
-    !responsiveToolbarCssText.includes('--kg-flow-manager-spec-editor-padding-block') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-spec-editor-min-height') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.25rem;') ||
+    !responsiveToolbarCssText.includes('min-height: min(20rem, calc(100dvh - var(--kg-safe-top) - var(--kg-safe-bottom) - 1.5rem));') ||
     !responsiveToolbarCssText.includes('.kg-history-recent-file-location') ||
-    !responsiveToolbarCssText.includes('--kg-history-recent-file-location-max-width') ||
+    !responsiveToolbarCssText.includes('max-width: min(12.5rem, 100%);') ||
     !responsiveToolbarCssText.includes('inset-block-end: calc(var(--kg-safe-bottom) + var(--kg-mobile-bottom-dock-clearance) + 0.5rem);')
   ) {
     throw new Error('expected safe viewport panels, side panels, canvas status panels, diagnostic overlays, structured editors, floating action rows, kanban lanes, data-view panels, markdown geo/safe-html panels, preview overlays, wide dialogs, main panel cards, graph-fields editors, schema serialization editors, multiline text input editors, schema rules text editors, panel code editor frames, graph-stats token chart slots, responsive min-width owners, constrained value fields, split controls, touch targets, text action buttons, panel field rows, Storyboard Widget manager frames, History recent-file paths, and anchor previews to use shared responsive owner classes')
@@ -400,10 +400,10 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-toolbar-settings-panel-action-group') ||
     responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-body-padding-inline') ||
     responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-body-gap') ||
-    !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-subsection-padding-block-start') ||
-    !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-subsection-gap') ||
-    !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-footer-gap') ||
-    !responsiveToolbarCssText.includes('--kg-toolbar-settings-panel-action-group-gap') ||
+    !responsiveToolbarCssText.includes('padding-block-start: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('margin-block-start: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !toolbarSettingsPanelBodyTexts.every(text => text.includes('<CollapsibleSection') && !text.includes('uiToolbarSettingsPanelBodyClassName')) ||
     !layoutModeRendererSettingsText.includes('uiToolbarSettingsPanelSubsectionClassName') ||
     !layoutModeRendererSettingsText.includes('uiToolbarSettingsPanelFooterClassName') ||

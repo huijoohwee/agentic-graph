@@ -8,6 +8,6 @@
 
 @media (min-width: 1024px) {
   .kg-storyboard-widget-mapping-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, min(var(--kg-storyboard-widget-mapping-panel-width, 32.5rem), calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1.5rem)));
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(32.5rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1.5rem)));
   }
 }

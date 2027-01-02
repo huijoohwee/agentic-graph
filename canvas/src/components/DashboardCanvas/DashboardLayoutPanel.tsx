@@ -31,8 +31,8 @@ export default function DashboardLayoutPanel() {
   const rows = dashboardWidgetRows(config.document.boards?.[board.id], board.ids, board.columns)
   return <DashboardPrimitive kind="disclosure" title="Rows and columns" open>
     <p className="my-2 text-xs">Apply columns here or drag beside a card. Both save the same layout.</p>
-    <label className="block text-xs">Container<PanelSelect aria-label="Layout container" className="my-1 w-full rounded border bg-[var(--kg-surface)] p-2" value={board.id} onValueChange={selectedValueInput => setSelected(selectedValueInput)}>{boards.filter((item, index) => boards.findIndex(other => other.id === item.id) === index).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</PanelSelect></label>
-    <label className="block text-xs">Columns<input aria-label="Layout columns" type="number" min={1} max={12} className="my-1 w-full rounded border bg-[var(--kg-surface)] p-2" value={columns} onChange={event => setColumns(Number(event.target.value))} /></label>
+    <label className="block text-xs">Container<PanelSelect aria-label="Layout container" className="my-1 w-full rounded border bg-[var(--kg-surface-bg)] p-2" value={board.id} onValueChange={selectedValueInput => setSelected(selectedValueInput)}>{boards.filter((item, index) => boards.findIndex(other => other.id === item.id) === index).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</PanelSelect></label>
+    <label className="block text-xs">Columns<input aria-label="Layout columns" type="number" min={1} max={12} className="my-1 w-full rounded border bg-[var(--kg-surface-bg)] p-2" value={columns} onChange={event => setColumns(Number(event.target.value))} /></label>
     <p className="text-xs">{rows.length} rows · {rows.flat().length} widgets</p>
     <button type="button" className="my-2 rounded border px-3 py-2 text-xs" disabled={!config.ready || !Number.isInteger(columns) || columns < 1 || columns > 12} onClick={() => {
       const ids = rows.flat(), next: string[][] = []

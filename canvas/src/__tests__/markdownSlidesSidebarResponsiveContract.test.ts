@@ -23,8 +23,8 @@ export function testMarkdownSlidesSidebarUsesResponsiveOwner() {
   if (
     !indexCssText.includes("@import './styles/markdown-presentation-responsive.css';") ||
     !cssText.includes('.kg-markdown-slides-sidebar') ||
-    !cssText.includes('--kg-markdown-slides-sidebar-width') ||
-    !cssText.includes('--kg-markdown-slides-sidebar-min-width') ||
+    !cssText.includes('width: min(16rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem));') ||
+    !cssText.includes('min-width: min(12rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem));') ||
     !cssText.includes('calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem)')
   ) {
     throw new Error('expected Markdown slides sidebar sizing to stay viewport-safe in the presentation responsive stylesheet')

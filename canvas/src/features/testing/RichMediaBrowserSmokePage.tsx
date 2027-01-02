@@ -198,7 +198,7 @@ export function RichMediaBrowserSmokePage() {
   return (
     <main
       data-kg-rich-media-smoke-page="1"
-      className="min-h-screen bg-[var(--kg-canvas-bg)] px-6 py-8 text-[var(--kg-text)]"
+      className="min-h-screen bg-[var(--kg-canvas-bg)] px-6 py-8 text-[var(--kg-text-primary)]"
       aria-label="Rich media browser smoke"
     >
       <header className="mx-auto flex w-full max-w-7xl flex-col gap-3">

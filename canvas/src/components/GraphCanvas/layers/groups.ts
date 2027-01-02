@@ -78,7 +78,7 @@ export const createGroupsLayer = (args: {
   const boundsOverridesById = readSchemaGroupBoundsOverrides(schema)
 
   const shape: 'rect' | 'geo' = cfg.shape === 'geo' ? 'geo' : 'rect'
-  const groupResizeDotTransition = 'var(--kg-transition-group-resize-dot)'
+  const groupResizeDotTransition = 'var(--kg-transition-group-shape)'
 
   const displayNodes: GraphNode[] = []
   const headingLevelByGroupId = new Map<string, number>()

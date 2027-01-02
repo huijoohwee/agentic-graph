@@ -153,7 +153,7 @@ export const buildSemanticTextHighlightOverlayStyle = (
     top: `${markerTop}px`,
     width: `${width + padX * 2}px`,
     height: `${markerHeight}px`,
-    background: 'var(--kg-semantic-highlight-selection-bg, rgba(245, 158, 11, 0.28))',
+    background: 'rgba(245, 158, 11, 0.28)',
     borderTopLeftRadius: `${radiusA}px`,
     borderTopRightRadius: `${radiusB}px`,
     borderBottomRightRadius: `${radiusA}px`,

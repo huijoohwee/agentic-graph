@@ -7,7 +7,7 @@ export function MarqueeBoxOverlay(props: {
   return (
     <section
       aria-hidden={true}
-      className="absolute pointer-events-none border border-[var(--kg-canvas-node-selected)] bg-[color-mix(in_srgb,var(--kg-canvas-node-selected)_15%,transparent)]"
+      className="absolute pointer-events-none border border-[var(--kg-canvas-accent)] bg-[color-mix(in_srgb,var(--kg-canvas-accent)_15%,transparent)]"
       style={{ left: marqueeBox.left, top: marqueeBox.top, width: marqueeBox.width, height: marqueeBox.height }}
     />
   )

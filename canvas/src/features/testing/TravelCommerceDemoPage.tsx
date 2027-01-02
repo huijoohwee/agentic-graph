@@ -175,7 +175,7 @@ export function TravelCommerceDemoPage() {
   return (
     <main
       aria-label="Travel commerce deterministic local demo"
-      className="min-h-screen overflow-x-hidden bg-[var(--kg-canvas-bg)] px-3 py-5 text-[var(--kg-text)]"
+      className="min-h-screen overflow-x-hidden bg-[var(--kg-canvas-bg)] px-3 py-5 text-[var(--kg-text-primary)]"
       data-kg-travel-commerce-demo="v1"
       data-kg-travel-commerce-demo-mode={DEMO_MODE}
       data-kg-travel-commerce-offline-ready={String(offlineReady)}

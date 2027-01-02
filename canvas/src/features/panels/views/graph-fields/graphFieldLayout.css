@@ -6,7 +6,7 @@
   --agentic-base-settings-border: var(--kg-border);
   --agentic-base-settings-text: var(--kg-text-primary);
   --agentic-base-settings-surface: var(--kg-panel-bg);
-  --agentic-base-settings-header: var(--kg-panel-header-bg, var(--kg-panel-bg));
+  --agentic-base-settings-header: var(--kg-panel-bg);
   --agentic-base-settings-muted: var(--kg-text-tertiary);
 }
 .kg-graph-fields-base-workbench .agentic-base-field-workbench-split { height: 100%; min-height: 0; }

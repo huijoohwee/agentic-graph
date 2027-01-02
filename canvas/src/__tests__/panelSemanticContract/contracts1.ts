@@ -116,7 +116,7 @@ export const testPanelShellUsesResponsiveRowScrolling = () => {
     tabHeader.includes('UI_RESPONSIVE_PANEL_HEADER_ROW_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_PANEL_HEADER_ROW_CLASSNAME') ||
     !responsiveCss.includes('.kg-responsive-panel-header-row') ||
-    !responsiveCss.includes('--kg-responsive-panel-header-row-min-height') ||
+    !responsiveCss.includes('min-height: 2.25rem;') ||
     tabHeader.includes('min-h-[36px]') ||
     floatingPanel.includes('min-h-[36px]')
   ) {
@@ -166,10 +166,10 @@ export const testPanelShellUsesResponsiveRowScrolling = () => {
     !responsiveCss.includes('.kg-toolbar-settings-panel-action-group') ||
     responsiveCss.includes('--kg-toolbar-settings-panel-body-padding-inline') ||
     !readUtf8(path.resolve(root, 'src/styles/shared-ui-profile.css')).includes('.agentic-panel-section-body') ||
-    !responsiveCss.includes('--kg-toolbar-settings-panel-subsection-padding-block-start') ||
-    !responsiveCss.includes('--kg-toolbar-settings-panel-subsection-gap') ||
-    !responsiveCss.includes('--kg-toolbar-settings-panel-footer-gap') ||
-    !responsiveCss.includes('--kg-toolbar-settings-panel-action-group-gap')
+    !responsiveCss.includes('padding-block-start: 0.5rem;') ||
+    !responsiveCss.includes('margin-block-start: 0.5rem;') ||
+    !responsiveCss.includes('gap: 0.5rem;') ||
+    !responsiveCss.includes('gap: 0.5rem;')
   ) {
     throw new Error('Expected toolbar area rows and settings panel bodies to use shared toolbarStyles identities with CSS-owned spacing')
   }
@@ -196,7 +196,7 @@ export const testPanelShellUsesResponsiveRowScrolling = () => {
     !responsiveCss.includes('--kg-responsive-control-value-row-gap') ||
     !responsiveCss.includes('.kg-responsive-control-inline-fill') ||
     !responsiveCss.includes('.kg-responsive-control-hint') ||
-    !responsiveCss.includes('--kg-responsive-control-hint-min-width')
+    !responsiveCss.includes('min-width: min(3rem, 40%);')
   ) {
     throw new Error('Expected shared responsive CSS to own control value-row, fill, and hint sizing')
   }
@@ -257,7 +257,7 @@ export const testResponsiveWorkspaceAndTableSurfacesStayBounded = () => {
     embeddedWorkspace.includes('sm:min-w-[280px]') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_EMBEDDED_WORKSPACE_LEFT_CLASSNAME') ||
     !responsiveCss.includes('.kg-embedded-workspace-left') ||
-    !responsiveCss.includes('--kg-embedded-workspace-left-min-width')
+    !responsiveCss.includes('min-width: min(17.5rem, 100%);')
   ) {
     throw new Error('Expected EmbeddedWorkspaceShell to release fixed minimum width on mobile')
   }
@@ -327,36 +327,36 @@ export const testResponsiveWorkspaceAndTableSurfacesStayBounded = () => {
     !responsiveElementClasses.includes('UI_RESPONSIVE_GRAPH_DATA_TABLE_SECONDARY_BUTTON_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_GRAPH_DATA_TABLE_TOOLBAR_BUTTON_CLASSNAME') ||
     !responsiveCss.includes('.kg-graph-data-table-header-cell') ||
-    !responsiveCss.includes('--kg-graph-data-table-header-height') ||
+    !responsiveCss.includes('height: 2rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-body-cell') ||
-    !responsiveCss.includes('--kg-graph-data-table-cell-padding-inline') ||
-    !responsiveCss.includes('--kg-graph-data-table-cell-padding-block') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
+    !responsiveCss.includes('padding-block: 0.25rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-text-input') ||
     !responsiveCss.includes('--kg-graph-data-table-input-height') ||
-    !responsiveCss.includes('--kg-graph-data-table-input-padding-inline') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-panel-search-input') ||
-    !responsiveCss.includes('--kg-graph-data-table-panel-search-input-padding-start') ||
+    !responsiveCss.includes('padding-inline-start: 1.75rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-panel-value-input') ||
-    !responsiveCss.includes('--kg-graph-data-table-panel-value-input-width') ||
+    !responsiveCss.includes('width: min(10rem, 100%);') ||
     !responsiveCss.includes('.kg-graph-data-table-panel-header-row') ||
-    !responsiveCss.includes('--kg-graph-data-table-panel-header-row-gap') ||
+    !responsiveCss.includes('gap: 0.5rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-panel-search-row') ||
-    !responsiveCss.includes('--kg-graph-data-table-panel-search-row-margin-block-end') ||
+    !responsiveCss.includes('margin-block-end: 0.75rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-panel-inline-row') ||
     !responsiveCss.includes('.kg-graph-data-table-panel-split-row') ||
-    !responsiveCss.includes('--kg-graph-data-table-panel-row-gap') ||
+    !responsiveCss.includes('gap: 0.5rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-panel-field-row') ||
-    !responsiveCss.includes('--kg-graph-data-table-panel-field-row-padding-inline') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-panel-inline-control') ||
-    !responsiveCss.includes('--kg-graph-data-table-panel-inline-control-gap') ||
+    !responsiveCss.includes('gap: 0.25rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-panel-scroll-stack') ||
     !responsiveCss.includes('--kg-graph-data-table-panel-scroll-stack-gap') ||
     !responsiveCss.includes('.kg-graph-data-table-panel-group-frame') ||
-    !responsiveCss.includes('--kg-graph-data-table-panel-group-frame-padding') ||
+    !responsiveCss.includes('padding: 0.5rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-panel-footer-row') ||
-    !responsiveCss.includes('--kg-graph-data-table-panel-footer-row-margin-block-start') ||
+    !responsiveCss.includes('margin-block-start: 0.5rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-index-column') ||
-    !responsiveCss.includes('--kg-graph-data-table-index-column-width') ||
+    !responsiveCss.includes('width: 2rem;') ||
     !responsiveCss.includes('.kg-graph-data-table-cell-text') ||
     !responsiveCss.includes('--kg-graph-data-table-cell-text-max-width') ||
     !responsiveCss.includes('.kg-graph-data-table-icon-button') ||
@@ -380,7 +380,7 @@ export const testResponsiveWorkspaceAndTableSurfacesStayBounded = () => {
     !graphDataTableFilterPanel.includes('UI_RESPONSIVE_GRAPH_DATA_TABLE_PANEL_GROUP_FRAME_CLASSNAME') ||
     !graphDataTableFilterPanel.includes('UI_RESPONSIVE_GRAPH_DATA_TABLE_PANEL_FOOTER_ROW_CLASSNAME') ||
     !graphDataTable.includes('UI_RESPONSIVE_GRAPH_DATA_TABLE_INDEX_COLUMN_CLASSNAME') ||
-    !graphDataTableHeader.includes('var(--kg-graph-data-table-index-column-width, 2rem)') ||
+    !graphDataTableHeader.includes('2rem') ||
     !graphDataTableBody.includes('UI_RESPONSIVE_GRAPH_DATA_TABLE_KIND_CELL_TEXT_CLASSNAME') ||
     !graphDataTableBody.includes('UI_RESPONSIVE_GRAPH_DATA_TABLE_ID_CELL_TEXT_CLASSNAME') ||
     !graphDataTableBody.includes('UI_RESPONSIVE_GRAPH_DATA_TABLE_COMPACT_CELL_TEXT_CLASSNAME') ||

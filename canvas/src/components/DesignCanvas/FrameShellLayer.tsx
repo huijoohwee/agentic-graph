@@ -124,7 +124,7 @@ export function DesignCanvasFrameShellLayer(props: {
                 ref={el => registerFrameStatusEl(node.id, el)}
                 data-kg-frame-status="1"
                 d={`M 0 8 Q 0 0 8 0 L ${rect.w - 8} 0 Q ${rect.w} 0 ${rect.w} 8 L ${rect.w} 32 L 0 32 Z`}
-                fill="var(--kg-statusbar-bg)"
+                fill="var(--kg-panel-bg-hover)"
                 opacity={0.5}
               />
             ) : null}

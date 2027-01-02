@@ -66,7 +66,7 @@
 
 .kg-canvas-minimap-overlay {
   inset-inline-start: 0.75rem;
-  inset-block-end: var(--kg-canvas-minimap-full-bottom-clearance, calc(var(--kg-control-height, 28px) + 1.5rem));
+  inset-block-end: calc(var(--kg-control-height, 28px) + 1.5rem);
 }
 
 .kg-canvas-minimap-overlay--pane {

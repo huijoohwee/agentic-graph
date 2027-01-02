@@ -46,7 +46,7 @@ export function CanvasArrangeActionBar(props: {
   return (
     <section
       className={[
-        `pointer-events-auto absolute right-3 ${offsetBelowWorkspaceToolbar ? 'top-14' : 'top-3'} flex max-w-[calc(100%-1.5rem)] flex-nowrap gap-1 overflow-x-auto rounded-md border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-2 text-xs text-[var(--kg-text)] shadow`,
+        `pointer-events-auto absolute right-3 ${offsetBelowWorkspaceToolbar ? 'top-14' : 'top-3'} flex max-w-[calc(100%-1.5rem)] flex-nowrap gap-1 overflow-x-auto rounded-md border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] p-2 text-xs text-[var(--kg-text-primary)] shadow`,
         UI_RESPONSIVE_CANVAS_FLOATING_ACTION_ROW_CLASSNAME,
       ].join(' ')}
       aria-label={ariaLabel}
@@ -89,7 +89,7 @@ export function CanvasArrangeActionBar(props: {
             <button
               key={button.action}
               type="button"
-              className="shrink-0 rounded border border-[var(--kg-border)] px-2 py-1 hover:bg-[var(--kg-hover)]"
+              className="shrink-0 rounded border border-[var(--kg-border)] px-2 py-1 hover:bg-[var(--kg-panel-bg-hover)]"
               onClick={() => onArrange(button.action)}
             >
               {button.label}

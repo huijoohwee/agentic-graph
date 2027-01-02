@@ -457,7 +457,7 @@ export const testGraphFieldsResponsiveSizingOwnersStayShared = () => {
     !responsiveElementClasses.includes('UI_RESPONSIVE_GRAPH_FIELDS_OWNER_VALUE_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_WIDE_PANEL_HEADER_SECONDARY_CLASSNAME') ||
     !responsiveCss.includes('.kg-graph-fields-owner-value') ||
-    !responsiveCss.includes('--kg-graph-fields-owner-value-width') ||
+    !responsiveCss.includes('width: min(10rem, 100%);') ||
     !responsiveCss.includes('.kg-responsive-panel-header-secondary--wide') ||
     !fieldLayout.includes('UI_RESPONSIVE_GRAPH_FIELDS_OWNER_VALUE_CLASSNAME') ||
     !fieldEndpoints.includes('UI_RESPONSIVE_GRAPH_FIELDS_OWNER_VALUE_CLASSNAME') ||

@@ -18,6 +18,6 @@ export const GRAPH_DATA_TABLE_GRID_SPACER_STYLE: CSSProperties = {
 }
 
 export const GRAPH_DATA_TABLE_DATE_PICKER_STYLE: CSSProperties = {
-  width: 'min(var(--kg-graph-data-table-date-picker-width, 16.25rem), calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem))',
+  width: 'min(16.25rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem))',
   maxWidth: 'calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem)',
 }

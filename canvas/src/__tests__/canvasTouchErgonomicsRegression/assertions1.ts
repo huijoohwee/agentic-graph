@@ -304,9 +304,9 @@ export function assertPhase1(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-content-start-offset') ||
     !responsiveToolbarCssText.includes('.kg-content-start-offset-before::before') ||
     !responsiveToolbarCssText.includes('--kg-content-start-offset-left') ||
-    !responsiveToolbarCssText.includes('--kg-safe-viewport-panel-width') ||
+    !responsiveToolbarCssText.includes('width: min(20rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem));') ||
     !responsiveToolbarCssText.includes('.kg-floating-panel-subpanel') ||
-    !responsiveToolbarCssText.includes('--kg-floating-panel-subpanel-min-width') ||
+    !responsiveToolbarCssText.includes('min-width: min(14rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem));') ||
     !responsiveToolbarCssText.includes('.kg-responsive-side-panel') ||
     !responsiveToolbarCssText.includes('.kg-canvas-status-row') ||
     !responsiveToolbarCssText.includes('.kg-canvas-status-panel') ||
@@ -331,12 +331,12 @@ export function assertPhase1(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('--kg-responsive-selection-control-size: 0.75rem') ||
     !responsiveToolbarCssText.includes('--kg-responsive-selection-control-size: 1rem') ||
     !responsiveToolbarCssText.includes('.kg-anchor-preview-overlay') ||
-    !responsiveToolbarCssText.includes('--kg-anchor-preview-overlay-width') ||
+    !responsiveToolbarCssText.includes('width: min(14rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem));') ||
     !responsiveToolbarCssText.includes('.kg-media-overlay-action') ||
     !responsiveToolbarCssText.includes('.kg-media-overlay-action--sm') ||
-    !responsiveToolbarCssText.includes('--kg-media-overlay-action-sm-size') ||
+    !responsiveToolbarCssText.includes('width: 1.75rem;') ||
     !responsiveToolbarCssText.includes('.kg-media-overlay-action--default') ||
-    !responsiveToolbarCssText.includes('--kg-media-overlay-action-size') ||
+    !responsiveToolbarCssText.includes('width: 2rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-floating-panel') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-floating-panel--narrow') ||
     !responsiveToolbarCssText.includes('--kg-graph-data-table-floating-panel-width') ||
@@ -347,29 +347,29 @@ export function assertPhase1(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-graph-data-table-cell-text--compact') ||
     !responsiveToolbarCssText.includes('--kg-graph-data-table-cell-text-max-width') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-scope-indicator') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-scope-indicator-width') ||
+    !responsiveToolbarCssText.includes('width: 3px;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-icon-button') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-secondary-button') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-toolbar-button') ||
     !responsiveToolbarCssText.includes('.kg-responsive-kanban-lane') ||
     !responsiveToolbarCssText.includes('.kg-kanban-drop-indicator') ||
-    !responsiveToolbarCssText.includes('--kg-kanban-drop-indicator-thickness') ||
+    !responsiveToolbarCssText.includes('height: 2px;') ||
     !responsiveToolbarCssText.includes('.kg-data-view-kanban-card-list') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-kanban-card-list-max-height') ||
+    !responsiveToolbarCssText.includes('max-height: min(65vh, 720px);') ||
     !responsiveToolbarCssText.includes('.kg-data-view-kanban-status-row') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-kanban-status-row-min-height') ||
+    !responsiveToolbarCssText.includes('min-height: min(28px, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-data-view-reorder-indicator') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-reorder-indicator-thickness') ||
+    !responsiveToolbarCssText.includes('height: 2px;') ||
     !responsiveToolbarCssText.includes('.kg-storyboard-reference-link') ||
-    !responsiveToolbarCssText.includes('--kg-storyboard-reference-link-height') ||
-    !responsiveToolbarCssText.includes('--kg-storyboard-reference-link-min-width') ||
-    !responsiveToolbarCssText.includes('--kg-storyboard-reference-link-max-width') ||
+    !responsiveToolbarCssText.includes('height: 3.5rem;') ||
+    !responsiveToolbarCssText.includes('min-width: min(3.5rem, 100%);') ||
+    !responsiveToolbarCssText.includes('max-width: min(8rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-card-title-editor') ||
-    !responsiveToolbarCssText.includes('--kg-card-title-editor-min-height') ||
+    !responsiveToolbarCssText.includes('min-height: min(1.5rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-card-multiline-editor') ||
-    !responsiveToolbarCssText.includes('--kg-card-multiline-editor-min-height') ||
+    !responsiveToolbarCssText.includes('min-height: min(4.5rem, calc(100dvh - var(--kg-safe-top) - var(--kg-safe-bottom) - 1.5rem));') ||
     !responsiveToolbarCssText.includes('.kg-storyboard-index-badge') ||
-    !responsiveToolbarCssText.includes('--kg-storyboard-index-badge-min-width') ||
+    !responsiveToolbarCssText.includes('min-width: min(2rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-canvas-floating-action-row') ||
     !responsiveToolbarCssText.includes('.kg-canvas-diagnostic-panel') ||
     !responsiveToolbarCssText.includes('.kg-canvas-diagnostic-anchor') ||
@@ -380,27 +380,27 @@ export function assertPhase1(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-data-view-menu-panel--narrow') ||
     !responsiveToolbarCssText.includes('.kg-data-view-search-input') ||
     !responsiveToolbarCssText.includes('.kg-workspace-mode-tab') ||
-    !responsiveToolbarCssText.includes('--kg-workspace-mode-tab-height') ||
-    !responsiveToolbarCssText.includes('--kg-workspace-mode-tab-max-width') ||
+    !responsiveToolbarCssText.includes('height: 1.75rem;') ||
+    !responsiveToolbarCssText.includes('max-width: min(12rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-markdown-toolbar-highlight-badge') ||
-    !responsiveToolbarCssText.includes('--kg-markdown-toolbar-highlight-badge-min-width') ||
+    !responsiveToolbarCssText.includes('min-width: min(1rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem));') ||
     !responsiveToolbarCssText.includes('.kg-data-view-action--sm') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-action-sm-height') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-action-sm-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-action-sm-gap') ||
+    !responsiveToolbarCssText.includes('min-height: 1.75rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('gap: 0.375rem;') ||
     !responsiveToolbarCssText.includes('.kg-data-view-action--default') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-action-height') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-action-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-action-gap') ||
+    !responsiveToolbarCssText.includes('min-height: 2rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.75rem;') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-menu-icon-action') ||
-    !responsiveToolbarCssText.includes('--kg-menu-icon-action-size') ||
+    !responsiveToolbarCssText.includes('width: 2rem;') ||
     !responsiveToolbarCssText.includes('.kg-small-icon-action') ||
-    !responsiveToolbarCssText.includes('--kg-small-icon-action-size') ||
+    !responsiveToolbarCssText.includes('width: 1.75rem;') ||
     !responsiveToolbarCssText.includes('.kg-data-view-icon-action') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-icon-action-sm-size') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-icon-action-size') ||
+    !responsiveToolbarCssText.includes('width: 1.75rem;') ||
+    !responsiveToolbarCssText.includes('width: 2rem;') ||
     !responsiveToolbarCssText.includes('.kg-media-overlay-action-icon') ||
-    !responsiveToolbarCssText.includes('--kg-media-overlay-action-icon-size')
+    !responsiveToolbarCssText.includes('width: 1rem;')
   ) {
     throw new Error('expected safe viewport panels, side panels, canvas status panels, diagnostic overlays, structured editors, floating action rows, kanban lanes, data-view panels, markdown geo/safe-html panels, preview overlays, wide dialogs, main panel cards, graph-fields editors, schema serialization editors, multiline text input editors, schema rules text editors, panel code editor frames, graph-stats token chart slots, responsive min-width owners, constrained value fields, split controls, touch targets, text action buttons, panel field rows, Storyboard Widget manager frames, History recent-file paths, and anchor previews to use shared responsive owner classes')
   }

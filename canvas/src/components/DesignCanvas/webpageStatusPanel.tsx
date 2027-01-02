@@ -32,7 +32,7 @@ export const DesignCanvasWebpageStatusPanel = React.memo(function DesignCanvasWe
   const { progress, message } = useWebpageStatusUi(webpageStatusStore)
   if (!active) return null
   return (
-    <section className={`pointer-events-none absolute left-3 top-3 z-50 ${UI_RESPONSIVE_CANVAS_STATUS_PANEL_CLASSNAME} rounded-md border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] px-3 py-2 text-xs text-[var(--kg-text)] shadow`}>
+    <section className={`pointer-events-none absolute left-3 top-3 z-50 ${UI_RESPONSIVE_CANVAS_STATUS_PANEL_CLASSNAME} rounded-md border border-[var(--kg-border)] bg-[var(--kg-panel-bg)] px-3 py-2 text-xs text-[var(--kg-text-primary)] shadow`}>
       <section className="flex items-center justify-between gap-3">
         <section className="min-w-0">
           <section className="font-semibold">Webpage Wireframe</section>
@@ -66,7 +66,7 @@ export const DesignCanvasWebpageStatusPanel = React.memo(function DesignCanvasWe
         </section>
       ) : webpageLayoutStatus === 'error' ? (
         <section className="mt-2">
-          <section className="text-[var(--kg-danger,#c0392b)]">{message || 'Export failed'}</section>
+          <section className="text-[var(--agentic-intent-danger-text)]">{message || 'Export failed'}</section>
           <section className="mt-2 flex gap-2">
             <button
               type="button"

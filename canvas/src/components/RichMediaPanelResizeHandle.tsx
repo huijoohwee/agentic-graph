@@ -126,7 +126,7 @@ export function RichMediaPanelResizeHandle(props: {
           borderBottom: '1px solid var(--kg-text-tertiary, rgba(100, 116, 139, 0.6))',
           boxShadow: 'none',
           opacity: 0.72,
-          transition: 'var(--kg-transition-group-resize-dot)',
+          transition: 'var(--kg-transition-group-shape)',
         }}
       />
     </button>

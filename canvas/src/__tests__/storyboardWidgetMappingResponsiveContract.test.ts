@@ -20,7 +20,7 @@ export function testStoryboardWidgetMappingLayoutUsesResponsiveOwner() {
   if (!indexCssText.includes("@import './styles/storyboard-widget-manager-responsive.css';")) {
     throw new Error('expected app CSS to import the Storyboard Widget Manager responsive stylesheet')
   }
-  if (!cssText.includes('.kg-storyboard-widget-mapping-layout') || !cssText.includes('--kg-storyboard-widget-mapping-panel-width')) {
+  if (!cssText.includes('.kg-storyboard-widget-mapping-layout') || !cssText.includes('grid-template-columns: minmax(0, 1fr) minmax(0, min(32.5rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1.5rem)));')) {
     throw new Error('expected Storyboard Widget Manager responsive CSS to own the mapping panel width')
   }
   if (!cssText.includes('grid-template-columns: minmax(0, 1fr)')) {
