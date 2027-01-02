@@ -220,6 +220,12 @@ export const resolveWorkspaceDocsMirrorAbsolutePath = (workspacePath: string): s
   const chatLogRoot = readWorkspaceInitializationChatLogAbsRoot()
   const baseRoot = readWorkspaceMirrorBaseAbsRoot()
   const loweredRootSegment = rootSegment.toLowerCase()
+  // XR imports are local workspace output. The published image tree is sealed by Graph.
+  if (loweredRootSegment === 'image' && parts[1]?.toLowerCase() === 'agentic-graph'
+    && parts[2]?.toLowerCase() === 'xr') {
+    const outputRoot = readWorkspaceInitializationOutputDocsAbsRoot()
+    return outputRoot ? [outputRoot, 'image', 'agentic-graph', 'xr', ...parts.slice(3)].join('/') : null
+  }
   const root = loweredRootSegment === 'websites'
     ? `${readWorkspaceInitializationOutputDocsAbsRoot()}/websites`
     : loweredRootSegment === 'docs'
