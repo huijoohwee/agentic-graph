@@ -6,8 +6,10 @@ import { queryFirst, readActiveAuthSessionByHash, readAuthIdentityUser, type D1D
 import { admitOAuthRequest, consumeOAuthChallenge, saveOAuthChallenge } from './storageOAuthQuota'
 import { STORAGE_SIGN_IN as binding } from './storageOAuthConfiguration'
 import { completeSignIn, isAllowedSignInOrigin, openSignInCallback, safeSignInReturnTo, signInCookie, SignInFailure, signInRandom,
-  startSignIn, type SignInConfiguration, type SignInFetch } from 'agentic-gateway/connectors/identity-sign-in'
+  startSignIn, SIGN_IN_PROVIDERS, type SignInConfiguration, type SignInFetch } from 'agentic-gateway/connectors/identity-sign-in'
 
+const noAccess = (name: string): string => `Your ${name} sign-in worked, but it is not connected to a workspace yet. `
+  + `If you already sign in another way, use that first, then open the sign-in page again and connect ${name}. If you are new, create an account there.`
 export const oauthFailureResponse = (status: number, message: string, clear = false, returnTo = '/', origin = ''): Response => new Response(oauthErrorBody(message, returnTo, origin), {
   status, headers: { ...headers, 'content-type': 'text/html; charset=utf-8',
     ...(status === 429 ? { 'retry-after': '86400' } : {}), ...(clear ? { 'set-cookie': signInCookie(binding, '') } : {}) },
@@ -45,7 +47,7 @@ export const runOAuthFlow = async (args: { request: Request; db: D1DatabaseLike;
       if (state.signup) return { userId: await registerOAuthPersonalWorkspace({ db, identity: identityKey, now }), returnTo: state.returnTo }
       const identity = await readAuthIdentityUser(db, identityKey)
       if (!identity || identity.user_status !== 'active') throw new SignInFailure(403,
-        'This identity has no workspace access. Sign in with a connected account, then connect this provider from the sign-in page.')
+        noAccess(SIGN_IN_PROVIDERS[state.provider].label))
       return { userId: identity.user_id, returnTo: state.returnTo }
     }
     const origin = url.searchParams.get('return_origin') || url.origin

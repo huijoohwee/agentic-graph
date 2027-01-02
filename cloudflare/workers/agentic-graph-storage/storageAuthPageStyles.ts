@@ -35,6 +35,7 @@ p{margin:0;color:var(--kg-text-secondary)}
   border:var(--auth-border) solid var(--kg-divider);border-radius:var(--auth-radius);
   background:var(--kg-surface-bg);color:var(--kg-text-primary);font:inherit;
   font-weight:var(--auth-weight);text-decoration:none;cursor:pointer;text-align:center}
+.kg-auth>.kg-auth-action{margin-block-start:var(--auth-space-xl)}
 .kg-auth-action:hover{background:var(--kg-panel-bg-hover);border-color:var(--kg-text-secondary)}
 a{color:inherit;text-underline-offset:var(--auth-border)}
 a:focus-visible,button:focus-visible{outline:var(--auth-focus-width) solid var(--kg-canvas-accent);
