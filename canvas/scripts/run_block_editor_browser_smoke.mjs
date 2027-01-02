@@ -24,8 +24,8 @@ const retain = (items, value) => { items.push(value); if (items.length > 40) ite
 let phase = 'startup'
 try {
   await mkdir(output, { recursive: true })
-  if (!dev) server = await preview({ root: canvas, configFile: join(canvas, 'vite.config.ts'), configLoader: 'runner', base: '/agentic-graph/', preview: { host: '127.0.0.1', port: 4199, strictPort: true } })
-  const origin = dev ? 'http://127.0.0.1:5175' : 'http://127.0.0.1:4199'
+  if (!dev) server = await preview({ root: canvas, configFile: join(canvas, 'vite.config.ts'), configLoader: 'runner', base: '/agentic-graph/', preview: { host: '127.0.0.1', port: 0, strictPort: true } })
+  const origin = dev ? 'http://127.0.0.1:5175' : new URL(server.resolvedUrls.local[0]).origin
   browser = await chromium.launch({ headless: true, args: ['--enable-unsafe-swiftshader'] })
   const context = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
   await context.route('**/*', route => {
