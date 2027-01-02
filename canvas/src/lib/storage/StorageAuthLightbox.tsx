@@ -11,8 +11,8 @@ import { AGENTIC_OS_STORAGE_ROUTE_PATHS as paths } from './agentic-graph-storage
 import { clearOtherStorageAccountSelection, readAgenticGraphStorageWorkspaceOverride, selectAgenticGraphStorageWorkspace } from './agentic-graph-storage-workspace-selection'
 import { writeWorkspaceCloudSyncEnabledSetting } from '@/lib/workspace/workspaceStoreSyncSettings'
 
-type Provider = { id: 'github' | 'google'; label: string; href: string; method: 'GET' | 'POST'; linkHref?: string }
-type Options = { mode: 'signin' | 'signup'; providers: Provider[]; privacyHref: string }
+type Provider = { id: 'github' | 'google'; label: string; href: string }
+type Options = { providers: Provider[]; privacyHref: string }
 const actionClass = 'flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border px-4 py-3 text-sm font-medium '
   + theme.panel.border + ' ' + theme.button.hoverBg + ' ' + theme.focus.primaryRing
 const linkClass = 'rounded underline underline-offset-4 ' + theme.focus.primaryRing
@@ -28,27 +28,25 @@ const parseOptions = (value: unknown, origin: string): Options => {
   if (!value || typeof value !== 'object') throw new Error('Sign-in response is invalid.')
   const data = value as Record<string, unknown>
   if (data.schema !== 'agentic-graph/storage-login-options/v1'
-    || !['signin', 'signup'].includes(String(data.mode)) || data.privacyHref !== paths.browserPrivacy
+    || data.mode !== 'signin' || data.privacyHref !== paths.browserPrivacy
     || !Array.isArray(data.providers) || !data.providers.length || data.providers.length > 2)
     throw new Error('Sign-in is unavailable on this server. Your local files remain available.')
   const providers = data.providers.map((value: unknown): Provider => {
     if (!value || typeof value !== 'object') throw new Error('Sign-in provider is invalid.')
     const provider = value as Record<string, unknown>
     if ((provider.id !== 'github' && provider.id !== 'google') || typeof provider.label !== 'string'
-      || !provider.label || provider.label.length > 40 || (provider.method !== 'GET' && provider.method !== 'POST'))
+      || !provider.label || provider.label.length > 40 || provider.method !== 'GET')
       throw new Error('Sign-in provider is invalid.')
     const href = loginHref(provider.href, origin)
     if (new URL(href).searchParams.get('provider') !== provider.id) throw new Error('Sign-in provider is invalid.')
-    return { id: provider.id, label: provider.label, method: provider.method, href,
-      ...(provider.linkHref ? { linkHref: loginHref(provider.linkHref, origin) } : {}) }
+    return { id: provider.id, label: provider.label, href }
   })
   if (new Set(providers.map(provider => provider.id)).size !== providers.length) throw new Error('Sign-in providers are duplicated.')
-  return { mode: data.mode as Options['mode'], providers, privacyHref: paths.browserPrivacy }
+  return { providers, privacyHref: paths.browserPrivacy }
 }
 
 function StorageAuthLightbox({ loginUrl, onClose, readSession }: { loginUrl: string; onClose: () => void; readSession: typeof readAgenticGraphStorageBrowserSession }) {
   const workspaceFieldId = React.useId()
-  const [signup, setSignup] = React.useState(false)
   const [revision, setRevision] = React.useState(0)
   const [options, setOptions] = React.useState<Options | null>(null)
   const [session, setSession] = React.useState<AgenticGraphStorageBrowserSessionState | null>(null)
@@ -63,7 +61,6 @@ function StorageAuthLightbox({ loginUrl, onClose, readSession }: { loginUrl: str
     const load = async () => {
       const url = new URL(loginUrl)
       url.searchParams.set('format', 'json')
-      if (signup) url.searchParams.set('intent', 'signup'); else url.searchParams.delete('intent')
       const [response, account] = await Promise.all([
         fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' }, signal: controller.signal }),
         readSession({ signal: controller.signal }),
@@ -81,10 +78,13 @@ function StorageAuthLightbox({ loginUrl, onClose, readSession }: { loginUrl: str
     void load().catch(error => { if (current) setError(error instanceof Error ? error.message : 'Sign-in is unavailable.') })
       .finally(() => clearTimeout(deadline))
     return () => { current = false; clearTimeout(deadline); controller.abort() }
-  }, [loginUrl, signup, revision, readSession])
+  }, [loginUrl, revision, readSession])
 
   const authenticated = session?.status === 'authenticated' && !!session.userId
-  const title = authenticated ? 'Your cloud workspace' : signup ? 'Create your Airvio account' : 'Sign in to Airvio'
+  const title = authenticated ? 'Your cloud workspace' : 'Sign in to Airvio'
+  // App pages forbid form submissions (form-action), so creating and connecting accounts happen on the sign-in page itself.
+  const signupUrl = new URL(loginUrl)
+  signupUrl.searchParams.set('intent', 'signup')
   const continueToWorkspace = () => {
     try {
       if (!session?.userId || !session.workspaces?.some(workspace => workspace.id === workspaceId))
@@ -121,8 +121,7 @@ function StorageAuthLightbox({ loginUrl, onClose, readSession }: { loginUrl: str
           <h1>{title}</h1>
           <p className={'mt-2 text-sm leading-relaxed ' + theme.text.secondary}>
             {authenticated ? 'Choose the private workspace for this account. Sync stays off until you enable it in Settings.'
-              : signup ? 'Create a private workspace with your existing provider account.'
-                : 'Continue to your workspace and sync your files.'}
+              : 'Continue to your workspace and sync your files.'}
           </p>
         </header>
         {error ? <section className="mb-5 space-y-3"><p role="alert" className="text-sm">{error}</p>
@@ -141,36 +140,22 @@ function StorageAuthLightbox({ loginUrl, onClose, readSession }: { loginUrl: str
               </section>
               <button type="button" className={actionClass + ' ' + theme.button.primarySolid} onClick={continueToWorkspace}>Select workspace</button>
             </> : <p role="status" className="text-sm">This account has no workspace available for sync. Ask the workspace owner for access.</p>}
-            <details className="text-sm">
-              <summary className={'cursor-pointer rounded py-2 ' + theme.focus.primaryRing}>Connect another sign-in method</summary>
-              <section className="mt-3 space-y-3" aria-label="Connect sign-in provider">
-                {options.providers.filter(provider => provider.linkHref).map(provider =>
-                  <form key={provider.id} method="post" action={provider.linkHref}>
-                    <button type="submit" className={actionClass}>Connect {provider.label} to this account</button>
-                  </form>)}
-              </section>
-            </details>
+            <a className={linkClass + ' block text-sm'} href={loginUrl}>Connect another sign-in method</a>
             <button type="button" className={linkClass + ' text-sm'} disabled={busy} onClick={() => void signOut()}>
               {busy ? 'Signing out…' : 'Sign out'}
             </button>
           </section>
         ) : options ? (
           <section className="space-y-5">
-            <nav className="space-y-3" aria-label={signup ? 'Create account with a provider' : 'Sign-in providers'}>
-              {options.providers.map(provider => {
-                const content = <>{provider.id === 'github' ? <Github className="h-5 w-5" aria-hidden="true" /> : <Globe className="h-5 w-5" aria-hidden="true" />}Continue with {provider.label}</>
-                return provider.method === 'POST'
-                  ? <form key={provider.id} method="post" action={provider.href}><button type="submit" className={actionClass}>{content}</button></form>
-                  : <a key={provider.id} className={actionClass} href={provider.href}>{content}</a>
-              })}
+            <nav className="space-y-3" aria-label="Sign-in providers">
+              {options.providers.map(provider => <a key={provider.id} className={actionClass} href={provider.href}>
+                {provider.id === 'github' ? <Github className="h-5 w-5" aria-hidden="true" /> : <Globe className="h-5 w-5" aria-hidden="true" />}Continue with {provider.label}
+              </a>)}
             </nav>
             <p className={'text-xs leading-relaxed ' + theme.text.secondary}>
-              {signup ? 'Shared workspaces still require an invitation. ' : 'Use an account connected to your workspace. '}
-              <a className={linkClass} href={options.privacyHref}>Privacy and storage</a>
+              Use an account connected to your workspace. <a className={linkClass} href={options.privacyHref}>Privacy and storage</a>
             </p>
-            <button type="button" className={linkClass + ' text-sm'} onClick={() => setSignup(value => !value)}>
-              {signup ? 'Already have an account? Sign in' : 'New to Airvio? Create an account'}
-            </button>
+            <a className={linkClass + ' block text-sm'} href={signupUrl.href}>New to Airvio? Create an account</a>
           </section>
         ) : null}
         <footer className={'mt-7 border-t pt-5 text-center ' + theme.panel.border}>
