@@ -101,6 +101,7 @@ test('Base demo route is deterministic, subpath-safe, and refuses unowned mirror
       '<html><head>',
       '    <link rel="manifest" href="/demo/manifest.webmanifest">',
       '    <link rel="stylesheet" href="/demo/styles.css?v=5">',
+      '    <link rel="stylesheet" href="/demo/toolbar.css">',
       '    <title>agentic-base local demo</title>',
       '</head><body><script type="module" src="/demo/app.mjs?v=5"></script></body></html>',
     ].join('\n')),
@@ -110,6 +111,7 @@ test('Base demo route is deterministic, subpath-safe, and refuses unowned mirror
       'document.body.dataset.value = value;',
     ].join('\n')),
     writeFile(sourceRoot, 'demo/styles.css', 'body { color: #123; }\n'),
+    writeFile(sourceRoot, 'packages/views-react/src/controls/toolbar.css', '.bar { gap: 0; }\n'),
     writeFile(sourceRoot, 'demo/manifest.webmanifest', JSON.stringify({ start_url: '/demo/', scope: '/demo/' })),
     writeFile(sourceRoot, 'sw.js', [
       "const CACHE = 'agentic-base-app-v5';",
@@ -134,7 +136,9 @@ test('Base demo route is deterministic, subpath-safe, and refuses unowned mirror
   assert.deepEqual(JSON.parse(readArtifact('manifest.webmanifest')), { start_url: './', scope: './' })
   assert.match(readArtifact('sw.js'), new RegExp('agentic-base-route-' + revision))
   assert.match(readArtifact('sw.js'), /"\.\/src\/nested\.mjs"/)
-  assert.ok(artifact.totalBytes < 500 * 1024)
+  assert.equal(readArtifact('toolbar.css'), '.bar { gap: 0; }\n')
+  assert.match(readArtifact('sw.js'), /"\.\/styles\.css\?v=5"/)
+  assert.ok(artifact.totalBytes < 1024 * 1024)
 
   const firstPlan = await planAgenticBaseDemoSync({ graphRoot, sourceRoot, sourcePin, mirrorRoot })
   assert.equal(firstPlan.hasDrift, true)

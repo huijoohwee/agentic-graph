@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url'
 
 import { verifySheetsRoute, verifySheetsBrowser } from './production-sheets.mjs'
 import { normalizeCloudflarePublicHtml } from './cloudflare-public-html.mjs'
+import { MAX_AGENTIC_BASE_DEMO_BYTES } from './build-agentic-base-demo.mjs'
 
 export { normalizeCloudflarePublicHtml }
 
@@ -42,7 +43,7 @@ function loadArtifact(rootValue, sourceRevision) {
     || manifest.sourceRevision !== sourceRevision
     || !Array.isArray(manifest.files)
     || !Number.isSafeInteger(manifest.totalBytes)
-    || manifest.totalBytes < 1 || manifest.totalBytes >= 512_000
+    || manifest.totalBytes < 1 || manifest.totalBytes >= MAX_AGENTIC_BASE_DEMO_BYTES
     || !HASH.test(String(manifest.artifactDigest || ''))) {
     throw new Error('Base route manifest does not match the pinned source or size budget')
   }
