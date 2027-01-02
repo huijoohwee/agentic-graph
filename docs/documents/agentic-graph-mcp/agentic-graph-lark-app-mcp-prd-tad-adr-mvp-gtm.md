@@ -186,7 +186,7 @@ are:
 
 | Kind | Server-only pinned identifiers | Exact Lark reads |
 |---|---|---|
-| Base | `appToken`, `tableId`, `viewId`, 1–100 unique operator-approved `fieldNames`, `minimumRecordCount` 1–2000 | Pre/post `GET /open-apis/bitable/v1/apps/{app_token}/tables`; `GET /open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/fields` with `view_id`; `POST /open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/records/search?page_size=200[&page_token=...]` with `{ view_id, field_names, automatic_fields: false }` |
+| Base | `baseToken`, `tableId`, `viewId`, 1–100 unique operator-approved `fieldNames`, `minimumRecordCount` 1–2000 | Pre/post `GET /open-apis/bitable/v1/apps/{app_token}/tables`; `GET /open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/fields` with `view_id`; `POST /open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/records/search?page_size=200[&page_token=...]` with `{ view_id, field_names, automatic_fields: false }` |
 | Wiki | `spaceId`, `nodeToken`, `documentId` | `GET /open-apis/wiki/v2/spaces/get_node?token={node_token}`; require matching `space_id`, `node_token`, `obj_type: "docx"`, and `obj_token: documentId`, then read that pinned Doc's raw content |
 | Doc | `documentId` | `GET /open-apis/docx/v1/documents/{document_id}/raw_content` for the pinned document |
 
