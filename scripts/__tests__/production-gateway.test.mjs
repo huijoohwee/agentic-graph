@@ -12,6 +12,7 @@ import {
   bindGatewayProofToTransportEvidence,
   loadGatewayPin,
   planGatewayProjections,
+  planOwnerCopyProjections,
   validateGatewayPin,
   verifyGatewayRoute,
 } from '../production-gateway.mjs'
@@ -137,6 +138,17 @@ test('projection planning refuses an outdated owner copy', () => {
   const policy = { pins: { owner: 'c'.repeat(40) }, assets: [['owner', 'a.js', gitBlob(current), gitBlob(earlier)]] }
   assert.throws(() => planGatewayProjections({ files: new Map([['a.js', earlier]]), projections: {}, policy }), /outdated owner\/a\.js/)
   assert.deepEqual(planGatewayProjections({ files: new Map([['b.js', text('own\n')]]), projections: {}, policy }), {})
+})
+
+test('owner copies are listed at the catalog pin and stale entries under the same folder are dropped', () => {
+  const [current, earlier] = [text('new\n'), text('old\n')]
+  const policy = { pins: { owner: 'c'.repeat(40) }, assets: [['owner', 'a.js', gitBlob(current), gitBlob(earlier)]] }
+  const projections = { 'content/app/gone.js': { owner: 'owner' }, 'content/other/kept.js': { owner: 'owner' } }
+  const files = new Map([['a.js', current], ['old.js', earlier], ['own.js', text('own\n')]])
+  assert.deepEqual(planOwnerCopyProjections({ files, projections, policy, prefix: 'content/app/' }), {
+    'content/app/a.js': { owner: 'owner', source: 'a.js', pin: 'c'.repeat(40) },
+    'content/other/kept.js': { owner: 'owner' },
+  })
 })
 
 test('artifact drift and route policy drift refuse admission before replacing content', async t => {

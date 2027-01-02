@@ -224,7 +224,7 @@ async function readOwnerProjections(mirrorRoot) {
 }
 
 // The mirror's owner-reuse gate accepts a copied owner file only when it is enrolled at the catalog pin.
-export function planGatewayProjections({ files, projections, policy }) {
+function ownerRows(policy) {
   const owners = new Map()
   for (const [owner, source, current, ...earlier] of policy.assets) {
     if (!owners.has(current)) owners.set(current, { owner, source, pin: policy.pins[owner] })
@@ -234,6 +234,23 @@ export function planGatewayProjections({ files, projections, policy }) {
   for (const [owner, source, current] of policy.assets) {
     if (!owners.get(current).pin) owners.set(current, { owner, source, pin: policy.pins[owner] })
   }
+  return owners
+}
+
+// Base and Sheets copies. A file matching only an older owner version is left for the gate to judge,
+// since it accepts one that the mirror already carried.
+export function planOwnerCopyProjections({ files, projections, policy, prefix }) {
+  const owners = ownerRows(policy)
+  const next = Object.fromEntries(Object.entries(projections).filter(([name]) => !name.startsWith(prefix)))
+  for (const [name, body] of files) {
+    const row = owners.get(gitBlob(body))
+    if (row?.pin) next[prefix + name] = row
+  }
+  return Object.fromEntries(Object.entries(next).sort(([left], [right]) => left.localeCompare(right)))
+}
+
+export function planGatewayProjections({ files, projections, policy }) {
+  const owners = ownerRows(policy)
   const next = Object.fromEntries(Object.entries(projections).filter(([name]) => !name.startsWith(mirrorPrefix)))
   for (const [name, body] of files) {
     const row = owners.get(gitBlob(body))

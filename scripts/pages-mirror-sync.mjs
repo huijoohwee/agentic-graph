@@ -12,6 +12,7 @@ import { buildAgenticGraphRedirects } from './production-pages-routing.mjs'
 import { assertPagesRuleLimits } from './lib/pages-rule-limits.mjs'
 import { applyAgenticBaseDemoSync, planAgenticBaseDemoSync } from './sync-agentic-base-demo.mjs'
 import { planSheetsSync, applySheetsSync } from './production-sheets.mjs'
+import { planOwnerCopyProjections } from './production-gateway.mjs'
 import { offlinePrecacheEntries } from '../canvas/vitePythonLearningOffline.mjs'
 import {
   buildProductionRuntimeReadiness,
@@ -125,11 +126,6 @@ export const runPagesMirrorSync = async ({ checkMode = false } = {}) => {
   if (previousProjection && (previousProjection.owner !== projection.owner || previousProjection.source !== projection.source)) {
     throw new Error(`Production mirror projection has a conflicting owner: ${projectionPath}`)
   }
-  const nextOwnerProjections = Object.fromEntries(Object.entries({
-    ...existingOwnerProjections,
-    [projectionPath]: projection,
-  }).sort(([left], [right]) => left.localeCompare(right)))
-  const ownerProjectionsBody = `${JSON.stringify(nextOwnerProjections, null, 2)}\n`
   const miaoxyzProductSource = inspectMiaoxyzProductSource({
     repoRoot: agenticGraphRoot,
     productRoot: miaoxyzSourceRoot,
@@ -137,6 +133,11 @@ export const runPagesMirrorSync = async ({ checkMode = false } = {}) => {
   })
   const baseDemoSyncPlan = await planAgenticBaseDemoSync({ graphRoot: agenticGraphRoot, mirrorRoot })
   const sheetsSyncPlan = await planSheetsSync({ graphRoot: agenticGraphRoot, mirrorRoot })
+  let nextOwnerProjections = { ...existingOwnerProjections, [projectionPath]: projection }
+  for (const [prefix, plan] of [['content/agentic-base/', baseDemoSyncPlan], ['content/agentic-sheets/', sheetsSyncPlan]]) {
+    nextOwnerProjections = planOwnerCopyProjections({ files: plan.artifact.files, projections: nextOwnerProjections, policy: ownerReusePolicy, prefix })
+  }
+  const ownerProjectionsBody = `${JSON.stringify(nextOwnerProjections, null, 2)}\n`
   const offlineAssetManifestPath = path.resolve(
     agenticGraphRoot,
     'canvas', 'src', 'features', 'evidence-analysis', 'profiles', 'offline-assets.json',
@@ -365,7 +366,7 @@ export const runPagesMirrorSync = async ({ checkMode = false } = {}) => {
     summaryList('MiaoXYZ public files needing sync', miaoxyzFilesToCopy)
     summaryList('stale generated MiaoXYZ files needing removal', miaoxyzFilesToRemove)
     if (miaoxyzMarkerNeedsUpdate) console.error(`  - pinned MiaoXYZ source marker needs update (${miaoxyzSourceRevision})`)
-    if (ownerProjectionsNeedUpdate) console.error('  - `.agentic-os/owner-projections.json` must enroll pinned MiaoXYZ typography projection')
+    if (ownerProjectionsNeedUpdate) console.error('  - `.agentic-os/owner-projections.json` must enroll the copied owner files')
     summaryList('public route files needing sync', publicFilesToCopy)
     summaryList('public root-managed source files needing sync', publicRootManagedFilesToCopy, entry => entry.rel)
     summaryList('stale public route files needing removal', publicFilesToRemove)
