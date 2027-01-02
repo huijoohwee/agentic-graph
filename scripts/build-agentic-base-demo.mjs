@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const MAX_AGENTIC_BASE_DEMO_BYTES = 500 * 1024
+export const MAX_AGENTIC_BASE_DEMO_BYTES = 1024 * 1024
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const pinPath = path.join(scriptDirectory, 'agentic-base-demo-source.json')
 
@@ -58,6 +58,18 @@ async function listModules(directory, prefix = '') {
   return files
 }
 
+// Page files that Base serves from outside demo/, as its dev server maps them.
+const basePageSources = {
+  'browser-data-view.js': 'packages/views-react/dist/browser-data-view.js',
+  'browser-data-view.css': 'packages/views-react/dist/browser-data-view.css',
+  'dropdown-menus.js': 'packages/views-react/dist/dropdown-menus.js',
+  'toolbar.css': 'packages/views-react/src/controls/toolbar.css',
+}
+// Owned by the Design System, so it comes from the revision Graph pins.
+const designSystemPageSources = {
+  'panel-section.css': 'node_modules/agentic-design-system/site/panel-section.css',
+}
+
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 
 export function resolveAgenticBaseDemoSourceRoot(graphRoot) {
@@ -105,10 +117,8 @@ export async function createAgenticBaseDemoArtifact({
     : fs.readFile(path.join(root, relativePath))
   const readText = async relativePath => (await readBytes(relativePath)).toString('utf8')
 
-  let html = await readText('demo/index.html')
-  html = replaceOnce(html, '/demo/manifest.webmanifest', './manifest.webmanifest', 'demo/index.html')
-  html = replaceOnce(html, '/demo/styles.css?v=5', './styles.css?v=5', 'demo/index.html')
-  html = replaceOnce(html, '/demo/app.mjs?v=5', './app.mjs?v=5', 'demo/index.html')
+  const html0 = await readText('demo/index.html')
+  let html = html0.replaceAll('"/demo/', '"./')
   html = replaceOnce(
     html,
     '    <title>agentic-base local demo</title>',
@@ -129,20 +139,20 @@ export async function createAgenticBaseDemoArtifact({
   manifest.scope = './'
 
   let serviceWorker = await readText('sw.js')
-  serviceWorker = replaceOnce(
-    serviceWorker,
-    "const CACHE = 'agentic-base-app-v5';",
-    "const CACHE = 'agentic-base-route-" + sourceRevision + "';",
-    'sw.js',
-  )
+  const cacheLine = /const CACHE = 'agentic-base-app-v\d+';/u
+  if (!cacheLine.test(serviceWorker)) throw new Error('Base service worker cache name contract changed')
+  serviceWorker = serviceWorker.replace(cacheLine, "const CACHE = 'agentic-base-route-" + sourceRevision + "';")
   const assetBlock = /const ASSETS = \[[\s\S]*?\];/u
   if (!assetBlock.test(serviceWorker)) throw new Error('Base service worker asset list contract changed')
+  // Every file the page or its script names, with the same query so the offline cache matches.
+  const pageReferences = [
+    ...html.matchAll(/(?:href|src)="\.\/([^"]+)"/gu),
+    ...app.matchAll(/from '\.\/((?!src\/)[^']+)'/gu),
+  ].map(match => match[1])
   const assets = [
     './',
     './index.html',
-    './app.mjs?v=5',
-    './styles.css?v=5',
-    './manifest.webmanifest',
+    ...new Set(pageReferences.map(reference => './' + reference)),
     ...modulePaths.map(relativePath => './src/' + relativePath),
   ]
   const nextAssetBlock = 'const ASSETS = [\n'
@@ -155,6 +165,13 @@ export async function createAgenticBaseDemoArtifact({
   add('styles.css', await readBytes('demo/styles.css'))
   add('manifest.webmanifest', JSON.stringify(manifest, null, 2) + '\n')
   add('sw.js', serviceWorker)
+  for (const name of new Set(pageReferences.map(reference => reference.split('?')[0]))) {
+    if (outputs.has(name)) continue
+    if (!/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+$/u.test(name)) throw new Error('Unsupported Base page reference: ' + name)
+    add(name, Object.hasOwn(designSystemPageSources, name)
+      ? await fs.readFile(path.join(graphRoot, designSystemPageSources[name]))
+      : await readBytes(basePageSources[name] || 'demo/' + name))
+  }
   add('LICENSE', await readBytes('LICENSE'))
   for (const relativePath of modulePaths) {
     add('src/' + relativePath, await readBytes('src/' + relativePath))
