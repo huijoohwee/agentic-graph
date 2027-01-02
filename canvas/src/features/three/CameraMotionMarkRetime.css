@@ -120,7 +120,7 @@
 .xr-timeline-scene-stage-select {
   width: clamp(92px, 14vw, 156px);
   font-size: var(--kg-text-xs);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .xr-timeline-scene-stage-summary-chip {
@@ -192,7 +192,7 @@
   overflow: hidden;
   color: var(--kg-text-secondary, #475569);
   font-size: var(--kg-text-xs);
-  font-weight: 700;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

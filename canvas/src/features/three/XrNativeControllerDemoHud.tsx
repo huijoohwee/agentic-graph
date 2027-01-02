@@ -46,7 +46,7 @@ export function XrNativeControllerDemoHud() {
       <span className="sr-only">Physics runtime {runtime.phase} with {runtime.mode} selected.</span>
       <output
         aria-live="polite"
-        className={`absolute left-1/2 top-[max(4rem,env(safe-area-inset-top))] w-max max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-full border px-4 py-2 text-center text-sm font-bold shadow-[var(--kg-shadow-overlay)] backdrop-blur-sm ${runtime.objective === 'complete' ? 'border-amber-200 bg-amber-300/95 text-amber-950' : 'border-sky-100 bg-sky-600/92 text-white'}`}
+        className={`absolute left-1/2 top-[max(4rem,env(safe-area-inset-top))] w-max max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-full border px-4 py-2 text-center text-sm font-semibold shadow-[var(--kg-shadow-overlay)] backdrop-blur-sm ${runtime.objective === 'complete' ? 'border-amber-200 bg-amber-300/95 text-amber-950' : 'border-sky-100 bg-sky-600/92 text-white'}`}
         data-kg-xr-playground-objective-copy="1"
       >
         {OBJECTIVE_COPY[runtime.objective]}

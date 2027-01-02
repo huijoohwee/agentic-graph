@@ -42,7 +42,7 @@
   white-space: nowrap;
   color: var(--kg-text-primary, rgb(241 245 249 / 1));
   font-size: var(--kg-text-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--kg-text-xs-line);
 }
 .timeline-transport-chrome-subtitle {
@@ -338,7 +338,7 @@
   padding-inline: 3px;
   color: rgb(255 255 255 / 0.94);
   font-size: var(--kg-text-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--kg-text-xs-line);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -461,7 +461,7 @@
   border-bottom: var(--kg-surface-border);
   color: var(--kg-text-secondary);
   font-size: var(--kg-text-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--kg-video-sequence-lane-height);
   text-transform: uppercase;
 }

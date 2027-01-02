@@ -218,7 +218,7 @@
   color: var(--kg-panel-bg, #fff);
   font-family: var(--kg-font-mono);
   font-size: var(--kg-text-xs);
-  font-weight: 800;
+  font-weight: 600;
   line-height: var(--kg-text-xs-line);
   padding-inline: 4px;
   pointer-events: none;

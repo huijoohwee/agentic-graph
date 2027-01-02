@@ -48,7 +48,7 @@ export function BlockProgramRow(props: Props) {
           className="flex h-6 w-5 shrink-0 items-center justify-center rounded border text-sm hover:bg-black/5 dark:hover:bg-white/10">
           {expanded ? '−' : '+'}
         </button>}
-        <span className="rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-normal text-white"
+        <span className="rounded px-1.5 py-0.5 text-xs font-semibold uppercase tracking-normal text-white"
           style={{ background: tone }}>{blockKindBadge(row.kind)}</span>
         <span className="min-w-0 flex-1 break-words text-sm font-semibold leading-5" title={row.title}>{row.title}</span>
         {row.line > 0 && !compact && <span className="shrink-0 text-xs opacity-70">L{row.line}</span>}

@@ -50,7 +50,7 @@
 }
 .timeline-timecode-current {
   color: var(--kg-text-primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 .timeline-timecode-divider,
 .timeline-timecode-total {

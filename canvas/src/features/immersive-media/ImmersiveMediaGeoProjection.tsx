@@ -187,7 +187,7 @@ export function ImmersiveMediaGeoProjection({
           aria-orientation="vertical"
         />
         <abbr
-          className="pointer-events-none absolute left-1/2 top-[9%] -translate-x-1/2 text-xs font-bold text-cyan-50/80 no-underline"
+          className="pointer-events-none absolute left-1/2 top-[9%] -translate-x-1/2 text-xs font-semibold text-cyan-50/80 no-underline"
           title="North"
         >
           N

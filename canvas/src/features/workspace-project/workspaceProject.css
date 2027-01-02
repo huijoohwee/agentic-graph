@@ -4,7 +4,7 @@
 .workspace-project h2 { margin: 0 0 8px; }
 .workspace-project p { line-height: 1.5; }
 .workspace-project .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
-.workspace-project label { display: grid; gap: 5px; font-size: .9rem; min-width: 0; }
+.workspace-project label { display: grid; gap: 5px; font-size: .875rem; min-width: 0; }
 .workspace-project input, .workspace-project select, .workspace-project textarea, .workspace-project button { font: inherit; color: inherit; border: var(--agentic-control-border); background: var(--agentic-panel-background); border-radius: var(--agentic-control-radius); padding: 10px; min-width: 0; max-width: 100%; }
 .workspace-project button { cursor: pointer; min-height: 44px; }
 .workspace-project button.primary { color: var(--agentic-panel-background); background: var(--agentic-dashboard-success); border-color: var(--agentic-dashboard-success); }
@@ -18,9 +18,9 @@
 .workspace-project #editor { display: block; width: 100%; min-height: 240px; resize: vertical; font-family: var(--agentic-font-mono); line-height: 1.5; tab-size: 2; }
 .workspace-project #status { min-height: 48px; padding: 10px 0; overflow-wrap: anywhere; }
 .workspace-project #status[data-error=true] { color: var(--agentic-dashboard-danger); font-weight: 600; }
-.workspace-project #version-id, .workspace-project pre { font-family: var(--agentic-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
+.workspace-project #version-id, .workspace-project pre { font-family: var(--agentic-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; }
 .workspace-project details { margin-top: 16px; }
-.workspace-project footer { font-size: .85rem; opacity: .8; }
+.workspace-project footer { font-size: .875rem; opacity: .8; }
 .workspace-project .hidden { display: none; }
 .workspace-project :focus-visible { outline: var(--agentic-control-border-width) solid var(--agentic-control-active-border-color); outline-offset: var(--agentic-control-focus-offset); }
 @container (min-width: 700px) { .workspace-project .layout { grid-template-columns: 230px minmax(0, 1fr); } }

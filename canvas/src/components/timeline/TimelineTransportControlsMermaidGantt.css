@@ -279,7 +279,7 @@
   padding: 6px 12px;
   color: color-mix(in srgb, var(--kg-text-secondary, #475569) 86%, transparent);
   font-size: var(--kg-text-xs);
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
 }
 
@@ -364,7 +364,7 @@
   background: color-mix(in srgb, var(--kg-panel-bg, #fff) 86%, transparent);
   color: color-mix(in srgb, var(--kg-timeline-inline-clip-accent) 76%, var(--kg-text-primary, #0f172a) 24%);
   font-size: var(--kg-text-xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--kg-text-xs-line);
   padding-inline: 5px;
 }

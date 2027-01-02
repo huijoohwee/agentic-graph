@@ -51,7 +51,7 @@
   background: rgb(2 6 23 / 58%);
   color: white;
   font-size: var(--kg-text-xs);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: normal;
   pointer-events: none;
 }
