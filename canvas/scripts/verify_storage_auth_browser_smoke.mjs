@@ -75,7 +75,8 @@ const server = createServer(async (incoming, outgoing) => {
       const callback = new URL('/api/storage/auth/callback', origin)
       callback.searchParams.set('state', url.searchParams.get('state')); callback.searchParams.set('code', 'fixture-code')
       response = new Response(null, { status: 303, headers: { location: callback.href } })
-    } else if (url.pathname === proofPath) response = new Response(html, { headers: { 'content-type': 'text/html' } })
+    } else if (url.pathname === proofPath) // App pages on the live site forbid form submissions, so this page must too.
+    response = new Response(html, { headers: { 'content-type': 'text/html', 'content-security-policy': "form-action 'none'" } })
     else if (!url.pathname.startsWith('/api/storage/')) response = await fetch(viteOrigin + url.pathname + url.search, { redirect: 'error', signal: AbortSignal.timeout(coldLoadMs) })
     else if (metadataFailure && url.searchParams.get('format') === 'json') response = new Response('Unavailable', { status: 503 })
     else if (url.pathname.startsWith('/api/storage/auth/')) response = await handleAgenticGraphStorageBrowserSessionRoute({
@@ -157,9 +158,9 @@ try {
   results.push('native dialog focus trap, Escape restores focus, mobile dark layout, local continuation')
   await page.setViewportSize({ width: 1280, height: 900 }); await page.emulateMedia({ colorScheme: 'light' })
   await page.evaluate(() => document.documentElement.dataset.theme = 'light')
-  await open(); await page.getByRole('button', { name: 'New to Airvio? Create an account' }).click()
+  await open(); await page.getByRole('link', { name: 'New to Airvio? Create an account' }).click()
   await page.getByRole('heading', { name: 'Create your Airvio account' }).waitFor()
-  assert.equal(await page.getByRole('button', { name: 'Continue with GitHub' }).evaluate(button => button.closest('form').method), 'post')
+  assert.equal(new URL(page.url()).pathname, '/api/storage/auth/login')
   await screenshot('signup')
   await page.getByRole('button', { name: 'Continue with GitHub' }).click()
   await page.getByRole('heading', { name: 'Your cloud workspace' }).waitFor()
@@ -197,7 +198,7 @@ try {
     return { status: response.status, text: await response.text() }
   }, workspaceId)
   assert.deepEqual(read, { status: 200, text })
-  await open(); await page.getByText('Connect another sign-in method', { exact: true }).click()
+  await open(); await page.getByRole('link', { name: 'Connect another sign-in method', exact: true }).click()
   await page.getByRole('button', { name: 'Connect Google to this account', exact: true }).click()
   await page.getByRole('heading', { name: 'Your cloud workspace' }).waitFor()
   assert.equal(await readCloudWorkspace(), workspaceId)
