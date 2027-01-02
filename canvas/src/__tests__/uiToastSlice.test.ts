@@ -121,7 +121,7 @@ export function testToastHostRendersBusySpinnerIcon() {
   if (!indexCssText.includes("@import './styles/toast-responsive.css';")) {
     throw new Error('expected app CSS to import the toast responsive owner stylesheet')
   }
-  if (!stylesText.includes('.kg-toast-row-grid') || !stylesText.includes('--kg-toast-status-column-width')) {
+  if (!stylesText.includes('.kg-toast-row-grid') || !stylesText.includes('grid-template-columns: minmax(0, 1rem) minmax(0, 1fr) auto;')) {
     throw new Error('expected toast row responsive CSS to own the bounded status column')
   }
 }

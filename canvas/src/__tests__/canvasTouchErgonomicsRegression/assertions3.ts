@@ -57,59 +57,59 @@ export function assertPhase3(fixture: SourceFixture) {
     !responsiveElementClassesText.includes('UI_RESPONSIVE_FLOW_MANAGER_TABLE_FIELD_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_FLOW_MANAGER_FORM_FIELD_CLASSNAME') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-panel-header') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-panel-header-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-panel-header-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.75rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-panel-header-row') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-panel-header-row-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.75rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-panel-body') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-panel-body-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-panel-body-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.75rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.75rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-panel-frame') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-panel-frame-padding') ||
+    !responsiveToolbarCssText.includes('padding: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-toolbar-row') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-toolbar-row-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-section-header') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-section-header-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-section-grid') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-section-grid-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-action-group') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-action-group-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-inline-control') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-inline-control-gap') ||
+    !responsiveToolbarCssText.includes('gap: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-status-text') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-status-text-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-status-text-padding-block-start') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.75rem;') ||
+    !responsiveToolbarCssText.includes('padding-block-start: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-status-alert') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-status-alert-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-status-alert-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-footer-row') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-footer-row-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-header-cell') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-header-cell--actions') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-table-header-cell-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-table-header-cell-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-cell') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-cell--actions') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-table-cell-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-table-cell-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.25rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-registry-table-header-cell') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-table-header-cell-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-table-header-cell-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.75rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-registry-table-cell') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-registry-table-cell--empty') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-registry-table-cell-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.75rem;') ||
     !responsiveToolbarCssText.includes('--kg-flow-manager-registry-table-cell-padding-block') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-table-field') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-table-field-height') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-table-field-padding-inline') ||
+    !responsiveToolbarCssText.includes('height: 1.75rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-flow-manager-form-field') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-margin-block-start') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-form-field-padding-block') ||
+    !responsiveToolbarCssText.includes('margin-block-start: 0.25rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.25rem;') ||
     !storyboardWidgetSpecificationTabText.includes('UI_RESPONSIVE_FLOW_MANAGER_SPEC_EDITOR_CLASSNAME') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-spec-editor-margin-block-start') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-spec-editor-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-flow-manager-spec-editor-padding-block') ||
+    !responsiveToolbarCssText.includes('margin-block-start: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.25rem;') ||
     storyboardWidgetGraphTabText.includes('h-[360px]') ||
     storyboardWidgetGraphTabText.includes('min-h-[280px]') ||
     storyboardWidgetSpecificationTabText.includes('min-h-[320px]') ||
@@ -263,8 +263,8 @@ export function assertPhase3(fixture: SourceFixture) {
     !['UI_RESPONSIVE_COMPACT_PANEL_FIELD_INPUT_CLASSNAME', 'UI_RESPONSIVE_CONTROL_COMPACT_VALUE_ROW_CLASSNAME', 'UI_RESPONSIVE_CONTROL_INLINE_FILL_CLASSNAME', 'htmlFor={chatModelSelectId}', 'data-kg-chat-model-select="true"'].every(snippet => chatModelCredentialControlsText.includes(snippet)) ||
     !grabMapsDiscoverySettingsGridText.includes('UI_RESPONSIVE_COMPACT_PANEL_FIELD_INPUT_CLASSNAME') ||
     !responsiveToolbarCssText.includes('.kg-responsive-compact-panel-field-input') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-compact-panel-field-input-height') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-compact-panel-field-input-padding-inline') ||
+    !responsiveToolbarCssText.includes('height: 1.75rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     chatModelCredentialControlsText.includes('h-7 px-2') ||
     grabMapsDiscoverySettingsGridText.includes(staleCompactPanelFieldInputSizingClass())
   ) {
@@ -274,8 +274,8 @@ export function assertPhase3(fixture: SourceFixture) {
   if (
     !widgetEditorSchemaTableText.includes('UI_RESPONSIVE_PANEL_TABLE_FIELD_INPUT_CLASSNAME') || !widgetEditorSchemaTableText.includes('UI_RESPONSIVE_PANEL_TABLE_ICON_ACTION_CLASSNAME') ||
     !responsiveToolbarCssText.includes('.kg-responsive-panel-table-field-input') || !responsiveToolbarCssText.includes('.kg-responsive-panel-table-icon-action') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-panel-table-field-input-height') ||
-    !responsiveToolbarCssText.includes('--kg-responsive-panel-table-field-input-padding-inline') ||
+    !responsiveToolbarCssText.includes('height: 2rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     widgetEditorSchemaTableText.includes(stalePanelTableFieldInputSizingClass()) || widgetEditorSchemaTableText.includes("style={{ width: '32px', height: '32px' }}")
   ) {
     throw new Error('expected panel table field input sizing to live in the shared responsive owner class')

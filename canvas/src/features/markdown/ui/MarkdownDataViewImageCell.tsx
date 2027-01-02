@@ -226,7 +226,7 @@ const renderSourceLineNestedTableCell = (cell: SourceLineNestedTableCell): React
   return (
     <figure
       aria-label="Nested source table"
-      className="m-0 min-w-[14rem] max-w-[42rem] overflow-auto rounded border border-[color:var(--kg-border)] bg-[color:var(--kg-surface)] p-1"
+      className="m-0 min-w-[14rem] max-w-[42rem] overflow-auto rounded border border-[color:var(--kg-border)] bg-[color:var(--kg-surface-bg)] p-1"
       data-kg-markdown-data-view-nested-source-table="1"
       data-kg-markdown-data-view-nested-source-lines={String(cell.lineCount)}
       data-kg-markdown-data-view-nested-source-line-range={cell.sourceLineRange}

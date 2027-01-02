@@ -37,7 +37,7 @@ export function assertPhase1(fixture: SourceFixture) {
     throw new Error('Expected data-view column, type, filter, kanban, toolbar dropdown, floating subpanel, and panel input surfaces to expose shared responsive owner class names')
   }
 
-  if (!responsiveCss.includes('.kg-toolbar-dropdown-menu') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--wide') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--extra-wide') || !responsiveCss.includes('--kg-toolbar-dropdown-inline-clearance') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--narrow') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--compact') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--slim') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--tiny') || !responsiveCss.includes('--kg-toolbar-dropdown-width') || !responsiveCss.includes('.kg-floating-panel-subpanel') || !responsiveCss.includes('--kg-floating-panel-subpanel-min-width') || !responsiveCss.includes('.kg-responsive-panel-flex-input') || !responsiveCss.includes('--kg-responsive-panel-flex-input-min-width') || !responsiveCss.includes('.kg-responsive-panel-inline-field') || !responsiveCss.includes('--kg-responsive-panel-inline-field-height') || !responsiveCss.includes('--kg-responsive-panel-inline-field-padding-inline') || !responsiveCss.includes('--kg-responsive-panel-inline-field-padding-block') || !responsiveCss.includes('.kg-column-header-menu')) {
+  if (!responsiveCss.includes('.kg-toolbar-dropdown-menu') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--wide') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--extra-wide') || !responsiveCss.includes('--kg-toolbar-dropdown-inline-clearance') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--narrow') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--compact') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--slim') || !responsiveCss.includes('.kg-toolbar-dropdown-menu--tiny') || !responsiveCss.includes('--kg-toolbar-dropdown-width') || !responsiveCss.includes('.kg-floating-panel-subpanel') || !responsiveCss.includes('min-width: min(14rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem));') || !responsiveCss.includes('.kg-responsive-panel-flex-input') || !responsiveCss.includes('--kg-responsive-panel-flex-input-min-width') || !responsiveCss.includes('.kg-responsive-panel-inline-field') || !responsiveCss.includes('--kg-responsive-panel-inline-field-height') || !responsiveCss.includes('--kg-responsive-panel-inline-field-padding-inline') || !responsiveCss.includes('--kg-responsive-panel-inline-field-padding-block') || !responsiveCss.includes('.kg-column-header-menu')) {
     throw new Error('Expected shared responsive CSS to bound toolbar and column menus')
   }
 
@@ -45,11 +45,11 @@ export function assertPhase1(fixture: SourceFixture) {
     throw new Error('Expected toolbar dropdown options to use shared menu controls')
   }
 
-  if (!responsiveCss.includes('.kg-column-header-filter-editor') || !responsiveCss.includes('.kg-column-header-filter-label') || !responsiveCss.includes('--kg-column-header-filter-label-width') || !responsiveCss.includes('.kg-column-header-filter-field') || !/\.kg-column-header-filter-field\s*\{[^}]*height:\s*var\(--kg-control-height, 28px\)/.test(responsiveCss) || !responsiveCss.includes('--kg-column-header-filter-field-padding-inline') || !responsiveCss.includes('.kg-column-header-filter-action') || !/\.kg-column-header-filter-action\s*\{[^}]*height:\s*var\(--kg-control-height, 28px\)/.test(responsiveCss) || !responsiveCss.includes('--kg-column-header-filter-action-padding-inline') || !responsiveCss.includes('.kg-column-header-type-value') || !responsiveCss.includes('--kg-column-header-type-value-max-width') || !responsiveCss.includes('.kg-type-menu') || !responsiveCss.includes('.kg-data-view-filter-menu')) {
+  if (!responsiveCss.includes('.kg-column-header-filter-editor') || !responsiveCss.includes('.kg-column-header-filter-label') || !responsiveCss.includes('flex: 0 1 min(3rem, 35%);') || !responsiveCss.includes('.kg-column-header-filter-field') || !/\.kg-column-header-filter-field\s*\{[^}]*height:\s*var\(--kg-control-height, 28px\)/.test(responsiveCss) || !responsiveCss.includes('padding-inline: 0.5rem;') || !responsiveCss.includes('.kg-column-header-filter-action') || !/\.kg-column-header-filter-action\s*\{[^}]*height:\s*var\(--kg-control-height, 28px\)/.test(responsiveCss) || !responsiveCss.includes('padding-inline: 0.5rem;') || !responsiveCss.includes('.kg-column-header-type-value') || !responsiveCss.includes('max-width: min(7.5rem, 45%);') || !responsiveCss.includes('.kg-type-menu') || !responsiveCss.includes('.kg-data-view-filter-menu')) {
     throw new Error('Expected shared responsive CSS to own column filter actions, type menu, and data-view filter menu sizing')
   }
 
-  if (!responsiveCss.includes('.kg-data-view-settings-panel') || !responsiveCss.includes('.kg-data-view-settings-row-value') || !responsiveCss.includes('--kg-data-view-settings-row-value-max-width') || !responsiveCss.includes('.kg-data-view-settings-layout-choice') || !responsiveCss.includes('--kg-data-view-settings-layout-choice-min-width') || !responsiveCss.includes('.kg-data-view-table-frame') || !responsiveCss.includes('--kg-data-view-table-frame-max-height') || !responsiveCss.includes('.kg-data-view-kanban-group') || !responsiveCss.includes('.kg-kanban-drop-indicator') || !responsiveCss.includes('--kg-kanban-drop-indicator-thickness') || !responsiveCss.includes('.kg-data-view-kanban-card-list') || !responsiveCss.includes('--kg-data-view-kanban-card-list-max-height') || !responsiveCss.includes('.kg-data-view-kanban-status-row') || !responsiveCss.includes('--kg-data-view-kanban-status-row-min-height') || !responsiveCss.includes('.kg-data-view-reorder-indicator') || !responsiveCss.includes('--kg-data-view-reorder-indicator-thickness')) {
+  if (!responsiveCss.includes('.kg-data-view-settings-panel') || !responsiveCss.includes('.kg-data-view-settings-row-value') || !responsiveCss.includes('max-width: min(11.25rem, 45%);') || !responsiveCss.includes('.kg-data-view-settings-layout-choice') || !responsiveCss.includes('min-width: min(6rem, 100%);') || !responsiveCss.includes('.kg-data-view-table-frame') || !responsiveCss.includes('max-height: min(70vh, calc(100dvh - var(--kg-safe-top) - var(--kg-safe-bottom) - 1rem));') || !responsiveCss.includes('.kg-data-view-kanban-group') || !responsiveCss.includes('.kg-kanban-drop-indicator') || !responsiveCss.includes('height: 2px;') || !responsiveCss.includes('.kg-data-view-kanban-card-list') || !responsiveCss.includes('max-height: min(65vh, 720px);') || !responsiveCss.includes('.kg-data-view-kanban-status-row') || !responsiveCss.includes('min-height: min(28px, 100%);') || !responsiveCss.includes('.kg-data-view-reorder-indicator') || !responsiveCss.includes('height: 2px;')) {
     throw new Error('Expected shared responsive CSS to bound data-view panels and kanban groups')
   }
 
@@ -113,8 +113,8 @@ export function assertPhase1(fixture: SourceFixture) {
     !floatingPanelChatSections.includes('UI_RESPONSIVE_CHAT_MESSAGE_BUBBLE_CLASSNAME') ||
     !['UI_RESPONSIVE_COMPACT_PANEL_FIELD_INPUT_CLASSNAME', 'UI_RESPONSIVE_CONTROL_COMPACT_VALUE_ROW_CLASSNAME', 'UI_RESPONSIVE_CONTROL_INLINE_FILL_CLASSNAME', 'htmlFor={chatModelSelectId}', 'data-kg-chat-model-select="true"'].every(snippet => chatModelCredentialControls.includes(snippet)) ||
     !grabMapsDiscoverySettingsGrid.includes('UI_RESPONSIVE_COMPACT_PANEL_FIELD_INPUT_CLASSNAME') || !responsiveCss.includes('.kg-floating-chat-message-bubble') || !responsiveCss.includes('.kg-responsive-compact-panel-field-input') ||
-    !responsiveCss.includes('--kg-responsive-compact-panel-field-input-height') ||
-    !responsiveCss.includes('--kg-responsive-compact-panel-field-input-padding-inline') ||
+    !responsiveCss.includes('height: 1.75rem;') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
     floatingPanelChatSections.includes('max-w-[85%]') || chatModelCredentialControls.includes('h-7 px-2') ||
     grabMapsDiscoverySettingsGrid.includes('h-7 w-full rounded border px-2')
   ) {
@@ -135,8 +135,8 @@ export function assertPhase1(fixture: SourceFixture) {
   if (
     !widgetEditorSchemaTable.includes('UI_RESPONSIVE_PANEL_TABLE_FIELD_INPUT_CLASSNAME') ||
     !responsiveCss.includes('.kg-responsive-panel-table-field-input') ||
-    !responsiveCss.includes('--kg-responsive-panel-table-field-input-height') ||
-    !responsiveCss.includes('--kg-responsive-panel-table-field-input-padding-inline') ||
+    !responsiveCss.includes('height: 2rem;') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
     widgetEditorSchemaTable.includes('w-full h-8 rounded-md px-2')
   ) {
     throw new Error('Expected panel table fields to reuse the shared responsive input owner')
@@ -164,19 +164,19 @@ export function assertPhase1(fixture: SourceFixture) {
     !responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_ROW_ACTION_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_DESIGN_PANEL_REORDER_ROW_CLASSNAME') ||
     !responsiveCss.includes('.kg-design-panel-search-field') ||
-    !responsiveCss.includes('--kg-design-panel-search-field-padding-inline') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
     !responsiveCss.includes('.kg-design-panel-content') ||
-    !responsiveCss.includes('--kg-design-panel-content-padding-inline') ||
+    !responsiveCss.includes('padding-inline: 0.25rem;') ||
     !responsiveCss.includes('.kg-design-panel-empty-row') ||
-    !responsiveCss.includes('--kg-design-panel-empty-row-padding-inline') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
     !responsiveCss.includes('.kg-design-panel-list-row') ||
-    !responsiveCss.includes('--kg-design-panel-list-row-padding-inline') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
     !responsiveCss.includes('.kg-design-panel-tree-row') ||
-    !responsiveCss.includes('--kg-design-panel-tree-row-padding-inline') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
     !responsiveCss.includes('.kg-design-panel-row-action') ||
-    !responsiveCss.includes('--kg-design-panel-row-action-padding-inline') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
     !responsiveCss.includes('.kg-design-panel-reorder-row') ||
-    !responsiveCss.includes('--kg-design-panel-reorder-row-gap') ||
+    !responsiveCss.includes('gap: 0.25rem;') ||
     !designDomTreePanel.includes('UI_RESPONSIVE_DESIGN_PANEL_CONTENT_CLASSNAME') ||
     !['TreeScope', 'TreeRow', 'TreeDisclosure', 'TreeLabel', 'agentic-design-system/react/tree'].every(owner => designDomTreePanel.includes(owner)) ||
     !designLayersPanel.includes('UI_RESPONSIVE_DESIGN_PANEL_LIST_ROW_CLASSNAME') ||
@@ -290,7 +290,7 @@ export function assertPhase1(fixture: SourceFixture) {
     !dataViewProperties.includes('UI_RESPONSIVE_DATA_VIEW_REORDER_INDICATOR_CLASSNAME') ||
     !dataViewProperties.includes('UI_RESPONSIVE_DATA_VIEW_PROPERTY_ROW_CLASSNAME') ||
     dataViewProperties.includes('absolute left-2 right-2 bottom-0') || dataViewProperties.includes('h-[2px]') ||
-    dataViewProperties.includes('px-2 py-1 rounded border') || !responsiveCss.includes('inset-inline: var(--kg-data-view-reorder-indicator-inline-offset, 0.5rem)') || !responsiveCss.includes('inset-block-end: 0')
+    dataViewProperties.includes('px-2 py-1 rounded border') || !responsiveCss.includes('inset-inline: 0.5rem') || !responsiveCss.includes('inset-block-end: 0')
   ) {
     throw new Error('Expected Data View Properties row shell sizing and reorder indicator geometry to live in shared responsive owners')
   }

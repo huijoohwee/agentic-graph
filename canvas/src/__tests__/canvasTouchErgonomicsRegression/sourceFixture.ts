@@ -336,10 +336,9 @@ export function createToolbarFixture() {
     '.kg-toolbar-area-action-row--compact',
     '.kg-toolbar-area-action-row--wrap',
     '.kg-toolbar-area-label',
-    '--kg-toolbar-area-stack-gap',
-    '--kg-toolbar-area-stack-inset-padding-inline',
+    'gap: 0.25rem;',
+    'padding-inline: 0.25rem;',
     '--kg-toolbar-area-action-row-gap',
-    '--kg-toolbar-area-label-gap',
   ]
   const toolbarAreaContracts: Array<[string, string, string[]]> = [
     ['ToolbarSettingsArea', toolbarSettingsAreaText, ['uiToolbarAreaInsetStackClassName', 'uiToolbarAreaActionRowClassName', 'uiToolbarAreaLabelClassName']],

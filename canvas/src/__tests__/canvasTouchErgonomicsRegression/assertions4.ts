@@ -267,10 +267,10 @@ export function assertPhase4(fixture: SourceFixture) {
     !columnHeaderMenuText.includes('UI_RESPONSIVE_COLUMN_HEADER_FILTER_ACTION_CLASSNAME') ||
     !responsiveToolbarCssText.includes('.kg-column-header-filter-field') ||
     !responsiveToolbarCssText.includes('--kg-column-header-filter-field-height') ||
-    !responsiveToolbarCssText.includes('--kg-column-header-filter-field-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-column-header-filter-action') ||
     !responsiveToolbarCssText.includes('--kg-column-header-filter-action-height') ||
-    !responsiveToolbarCssText.includes('--kg-column-header-filter-action-padding-inline') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !markdownDataViewTableViewText.includes('UI_RESPONSIVE_MENU_ICON_ACTION_CLASSNAME') ||
     !typeMenuText.includes('UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME') ||
     !typeMenuText.includes('typeMenuGlyphClassName') ||
@@ -331,8 +331,8 @@ export function assertPhase4(fixture: SourceFixture) {
     !workspaceDataViewSettingsPropertiesText.includes('UI_RESPONSIVE_DATA_VIEW_PROPERTY_ROW_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_DATA_VIEW_PROPERTY_ROW_CLASSNAME') ||
     !responsiveToolbarCssText.includes('.kg-data-view-property-row') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-property-row-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-property-row-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.25rem;') ||
     !workspaceDataViewSettingsPrimitivesText.includes('UI_RESPONSIVE_DATA_VIEW_SETTINGS_ROW_VALUE_CLASSNAME') ||
     !workspaceDataViewSettingsPrimitivesText.includes('UI_RESPONSIVE_DATA_VIEW_SETTINGS_LAYOUT_CHOICE_CLASSNAME') ||
     !workspaceDataViewSettingsPrimitivesText.includes('UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME') ||
@@ -349,8 +349,8 @@ export function assertPhase4(fixture: SourceFixture) {
     !workspaceDataViewHeaderText.includes('UI_RESPONSIVE_DATA_VIEW_SEARCH_INPUT_CLASSNAME') ||
     !responsiveElementClassesText.includes('UI_RESPONSIVE_DATA_VIEW_SEARCH_FORM_CLASSNAME') ||
     !responsiveToolbarCssText.includes('.kg-data-view-search-form') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-search-form-padding-inline') ||
-    !responsiveToolbarCssText.includes('--kg-data-view-search-form-padding-block') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-block: 0.25rem;') ||
     [
       floatingMenuStylesText,
       workspaceDataViewSettingsPropertiesText,

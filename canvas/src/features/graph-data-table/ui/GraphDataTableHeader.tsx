@@ -8,7 +8,7 @@ import {
   type GraphDataTableColumnKey,
 } from '@/features/graph-data-table/graphDataTable'
 
-export const FROZEN_DATA_COLUMN_LEFT = 'var(--kg-graph-data-table-index-column-width, 2rem)'
+export const FROZEN_DATA_COLUMN_LEFT = '2rem'
 export const FROZEN_RESIZE_TOOLTIP_TEXT = 'Drag to adjust frozen area'
 
 interface FrozenAreaResizeHandleProps {

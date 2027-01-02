@@ -20,7 +20,7 @@ export function testDesignDomInspectRowsUseResponsiveOwner() {
   if (!indexCssText.includes("@import './styles/design-dom-inspect-responsive.css';")) {
     throw new Error('expected app CSS to import the Design DOM inspector responsive stylesheet')
   }
-  if (!cssText.includes('.kg-design-dom-inspect-row-grid') || !cssText.includes('--kg-design-dom-inspect-label-width')) {
+  if (!cssText.includes('.kg-design-dom-inspect-row-grid') || !cssText.includes('grid-template-columns: minmax(0, min(6.875rem, 40vw)) minmax(0, 1fr);')) {
     throw new Error('expected Design DOM inspector responsive CSS to own the label column width')
   }
   if (!cssText.includes('grid-template-columns: minmax(0, 1fr)')) {

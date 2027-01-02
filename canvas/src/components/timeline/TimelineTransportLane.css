@@ -4,7 +4,7 @@
   height: var(--kg-timeline-bar-height);
   border: var(--kg-surface-border);
   border-radius: var(--island-radius);
-  background: var(--island-bg);
+  background: var(--kg-surface-bg);
   color: var(--kg-text-secondary);
   padding-inline: var(--kg-toolbar-compact-pad-x);
   box-shadow: none;
@@ -60,7 +60,7 @@
   align-items: center;
   gap: var(--toolbar-gap);
   overflow-x: auto;
-  background: var(--island-bg);
+  background: var(--kg-surface-bg);
 }
 .timeline-transport-clip-controls > *, .timeline-transport-clip-controls label { flex-shrink: 0; white-space: nowrap; }
 .timeline-transport-clip-controls :is(button, input, select) { height: var(--kg-control-height); min-height: var(--kg-control-height); border-radius: var(--island-radius); }

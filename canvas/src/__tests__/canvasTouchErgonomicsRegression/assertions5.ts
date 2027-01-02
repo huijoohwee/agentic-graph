@@ -417,9 +417,9 @@ export function assertPhase5(fixture: SourceFixture) {
     !graphDataTableFilterPanelText.includes('UI_RESPONSIVE_GRAPH_DATA_TABLE_PANEL_STACK_CLASSNAME') ||
     !graphDataTableFilterPanelText.includes('UI_RESPONSIVE_GRAPH_DATA_TABLE_PANEL_FOOTER_ROW_CLASSNAME') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-search-input') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-search-input-padding-start') ||
+    !responsiveToolbarCssText.includes('padding-inline-start: 1.75rem;') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-value-input') ||
-    !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-value-input-width') ||
+    !responsiveToolbarCssText.includes('width: min(10rem, 100%);') ||
     !responsiveToolbarCssText.includes('.kg-graph-data-table-panel-choice') ||
     !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-choice-height') ||
     !responsiveToolbarCssText.includes('--kg-graph-data-table-panel-choice-height: var(--kg-touch-target, 44px)') ||

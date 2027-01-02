@@ -405,7 +405,7 @@ export function CanvasXrEntryPanel({
       <section
         aria-label="XR camera fallback"
         data-kg-canvas-xr-fallback="monocular-capture"
-        className="absolute right-3 top-3 z-[90] pointer-events-auto rounded-md border border-[var(--kg-border)] bg-[var(--kg-surface)]/90 p-2 shadow-[var(--kg-shadow-raised)] backdrop-blur"
+        className="absolute right-3 top-3 z-[90] pointer-events-auto rounded-md border border-[var(--kg-border)] bg-[var(--kg-surface-bg)]/90 p-2 shadow-[var(--kg-shadow-raised)] backdrop-blur"
       >
         <p className="max-w-48 text-xs text-[var(--kg-text-secondary)]">
           Immersive XR is unavailable. Continue through the existing local camera and Motion Control owner.
@@ -413,7 +413,7 @@ export function CanvasXrEntryPanel({
         <button
           type="button"
           data-kg-canvas-xr-fallback-action="open-motion-control"
-          className="mt-2 rounded px-2 py-1 text-xs font-medium text-[var(--kg-text)] hover:bg-[var(--kg-surface-muted)]"
+          className="mt-2 rounded px-2 py-1 text-xs font-medium text-[var(--kg-text-primary)] hover:bg-[var(--kg-panel-bg-hover)]"
           onClick={() => {
             setSpatialCapturePrimaryMode('capture')
             openMotionControlSurface('motion-control')
@@ -465,7 +465,7 @@ export function CanvasXrEntryPanel({
         data-kg-canvas-xr-session-mode={sessionMode}
         data-kg-canvas-xr-ar-supported={sessionSupport['immersive-ar'] === true ? '1' : '0'}
         data-kg-canvas-xr-vr-supported={sessionSupport['immersive-vr'] === true ? '1' : '0'}
-        className={`absolute right-3 top-3 z-[90] pointer-events-auto rounded-md border border-[var(--kg-border)] bg-[var(--kg-surface)]/90 p-1 shadow-[var(--kg-shadow-raised)] backdrop-blur ${UI_RESPONSIVE_CANVAS_FLOATING_ACTION_ROW_CLASSNAME}`}
+        className={`absolute right-3 top-3 z-[90] pointer-events-auto rounded-md border border-[var(--kg-border)] bg-[var(--kg-surface-bg)]/90 p-1 shadow-[var(--kg-shadow-raised)] backdrop-blur ${UI_RESPONSIVE_CANVAS_FLOATING_ACTION_ROW_CLASSNAME}`}
       >
         {bothModesSupported ? (
           <fieldset className="contents" aria-label="XR session type">
@@ -474,7 +474,7 @@ export function CanvasXrEntryPanel({
               data-kg-canvas-xr-session-option="immersive-ar"
               aria-pressed={sessionMode === 'immersive-ar'}
               disabled={status === 'active' || status === 'requesting' || status === 'ending'}
-              className="rounded px-2 py-1 text-xs font-medium text-[var(--kg-text)] hover:bg-[var(--kg-surface-muted)] aria-pressed:bg-[var(--kg-surface-muted)]"
+              className="rounded px-2 py-1 text-xs font-medium text-[var(--kg-text-primary)] hover:bg-[var(--kg-panel-bg-hover)] aria-pressed:bg-[var(--kg-panel-bg-hover)]"
               onClick={() => setSessionMode('immersive-ar')}
             >
               AR
@@ -484,7 +484,7 @@ export function CanvasXrEntryPanel({
               data-kg-canvas-xr-session-option="immersive-vr"
               aria-pressed={sessionMode === 'immersive-vr'}
               disabled={status === 'active' || status === 'requesting' || status === 'ending'}
-              className="rounded px-2 py-1 text-xs font-medium text-[var(--kg-text)] hover:bg-[var(--kg-surface-muted)] aria-pressed:bg-[var(--kg-surface-muted)]"
+              className="rounded px-2 py-1 text-xs font-medium text-[var(--kg-text-primary)] hover:bg-[var(--kg-panel-bg-hover)] aria-pressed:bg-[var(--kg-panel-bg-hover)]"
               onClick={() => setSessionMode('immersive-vr')}
             >
               VR
@@ -495,7 +495,7 @@ export function CanvasXrEntryPanel({
           <button
             type="button"
             data-kg-canvas-xr-reposition="1"
-            className="rounded px-2 py-1 text-xs font-medium text-[var(--kg-text)] hover:bg-[var(--kg-surface-muted)]"
+            className="rounded px-2 py-1 text-xs font-medium text-[var(--kg-text-primary)] hover:bg-[var(--kg-panel-bg-hover)]"
             onClick={() => {
               resetXrArPlacement()
             }}
@@ -506,7 +506,7 @@ export function CanvasXrEntryPanel({
         <button
           type="button"
           data-kg-canvas-xr-enter="1"
-          className="rounded px-2 py-1 text-xs font-medium text-[var(--kg-text)] hover:bg-[var(--kg-surface-muted)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded px-2 py-1 text-xs font-medium text-[var(--kg-text-primary)] hover:bg-[var(--kg-panel-bg-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           disabled={!canStart}
           onClick={() => {
             void startOrEndSession()

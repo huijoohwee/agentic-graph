@@ -345,7 +345,7 @@ export default function MermaidGanttCanvas({ active = true }: MermaidGanttCanvas
       {showSelectedBarInteraction && activeInteractionRect && interactionStyle ? (
         <section
           aria-label="Selected Gantt row drag handles"
-          className="pointer-events-auto absolute z-20 rounded border border-[var(--kg-accent)] bg-[var(--kg-accent-muted)]/20 shadow-[0_0_0_1px_rgba(56,189,248,0.18)]"
+          className="pointer-events-auto absolute z-20 rounded border border-[var(--kg-accent)] bg-[var(--kg-accent-soft-bg)] shadow-[0_0_0_1px_rgba(56,189,248,0.18)]"
           data-kg-canvas-pointer-ignore="true"
           data-kg-gantt-bar-interaction-overlay="1"
           data-kg-gantt-bar-row-key={selectedRowKey || undefined}

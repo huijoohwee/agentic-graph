@@ -170,7 +170,7 @@ body.kg-pointer-drag-active object {
 }
 
 body {
-  background-color: var(--app-bg);
+  background-color: var(--kg-app-bg);
 }
 
 html, body, #root {
@@ -266,10 +266,10 @@ html, body, #root {
     margin-right: var(--toolbar-gap);
   }
   .Island {
-    background-color: var(--island-bg);
+    background-color: var(--kg-surface-bg);
     border: var(--kg-surface-border);
     border-radius: var(--island-radius);
-    box-shadow: var(--island-shadow);
+    box-shadow: var(--kg-shadow-raised);
   }
   .App-toolbar--collapsed {
     min-height: var(--kg-control-height, 36px);
@@ -324,7 +324,7 @@ html, body, #root {
   }
   .Stack {
     display: flex;
-    gap: var(--gap);
+    gap: var(--toolbar-gap);
     flex-direction: column;
   }
   .Stack_horizontal {
@@ -357,8 +357,8 @@ html, body, #root {
     justify-content: space-between;
     padding: 0.5rem 1rem;
     font-size: var(--kg-text-xs);
-    color: var(--kg-statusbar-text);
-    background-color: var(--kg-statusbar-bg);
+    color: var(--kg-text-secondary);
+    background-color: var(--kg-panel-bg-hover);
     border-top: var(--kg-surface-border);
   }
   .MenuPopover {

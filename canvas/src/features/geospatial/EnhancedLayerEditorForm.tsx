@@ -23,7 +23,7 @@ type DraftField = keyof EnhancedLayerDraft
 
 const INPUT_CLASSNAME = [
   'min-h-8 w-full rounded border px-2 py-1',
-  'border-[var(--kg-border-subtle)] bg-[var(--kg-surface-primary)]',
+  'border-[var(--kg-border)] bg-[var(--kg-surface-bg)]',
   'text-[color:var(--kg-text-primary)]',
 ].join(' ')
 

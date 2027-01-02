@@ -169,7 +169,7 @@ export function RichMediaPanelSelectionProvenanceConnector(props: {
             {...getSemanticHighlightSurfaceAttributes(SEMANTIC_HIGHLIGHT_SURFACES.provenanceSelection)}
             style={{
               ...buildSemanticTextHighlightOverlayStyle(rect),
-              background: 'var(--kg-provenance-selection-bg, rgba(37, 99, 235, 0.24))',
+              background: 'rgba(37, 99, 235, 0.24)',
               boxShadow: '0 0 0 1px rgba(37, 99, 235, 0.10), 0 1px 3px rgba(30, 64, 175, 0.10)',
               opacity: 0.78,
             }}

@@ -9,6 +9,6 @@
 
 @media (min-width: 640px) {
   .kg-design-dom-inspect-row-grid {
-    grid-template-columns: minmax(0, min(var(--kg-design-dom-inspect-label-width, 6.875rem), 40vw)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, min(6.875rem, 40vw)) minmax(0, 1fr);
   }
 }

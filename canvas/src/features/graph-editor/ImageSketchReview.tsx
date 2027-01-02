@@ -169,7 +169,7 @@ function Review({ source, onCreate, dialog, controller }: Input & { dialog: HTML
     }
   }
   const empty = draft && review.excluded.size === draft.trace.regions.length
-  const primary = ' bg-[var(--kg-accent-strong-bg)] text-[color:var(--kg-accent-contrast)]'
+  const primary = ' bg-[var(--kg-accent)] text-[color:var(--kg-accent-contrast)]'
   return <section className="grid min-w-0 gap-3 text-sm" aria-label="Image to Sketch review" data-selection-target="image-to-sketch">
     <header className={DIALOG.header}><h2 className={DIALOG.title}>Image to Sketch</h2>
       <button className={button} disabled={applying.current} data-agentic-dialog-close>Cancel</button></header>

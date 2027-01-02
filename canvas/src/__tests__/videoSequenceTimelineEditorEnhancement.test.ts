@@ -255,7 +255,7 @@ export function testVideoSequenceTimelineEditorEnhancementContracts() {
     '.timeline-transport-track-clip[data-kg-timeline-clip-compact="1"]:not(.timeline-transport-track-clip--lane-fbf)',
     'height: var(--kg-compact-source-media-bar-height)',
     'translate: 0 calc((var(--kg-video-sequence-lane-height, 61px) - var(--kg-timeline-bar-height)) / 2)',
-    'border-radius: var(--island-radius)', 'border: var(--kg-surface-border)', 'background: var(--island-bg)', 'color: var(--kg-text-secondary)',
+    'border-radius: var(--island-radius)', 'border: var(--kg-surface-border)', 'background: var(--kg-surface-bg)', 'color: var(--kg-text-secondary)',
     'border-color: var(--kg-canvas-accent, rgb(59 130 246 / 1))',
     'box-shadow: none',
     'z-index: 9',

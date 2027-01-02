@@ -77,7 +77,7 @@
 /* XR span geometry uses the shared toolbar-sized time-axis bar. */
 .xr-shot-target-timeline-bar {
   width: var(--kg-xr-scene-span-width, calc(100% - 28px));
-  left: var(--kg-xr-axis-inset, 14px);
+  left: 14px;
   z-index: 0;
   touch-action: none;
 }

@@ -24,7 +24,7 @@ export function testPreviewPanelAndGalleryGridsUseResponsiveOwners() {
   if (!indexCssText.includes("@import './styles/preview-panel-responsive.css';")) {
     throw new Error('expected app CSS to import the Preview Panel responsive frame stylesheet')
   }
-  if (!previewPanelCssText.includes('.kg-preview-panel-media-frame') || !previewPanelCssText.includes('--kg-preview-panel-media-frame-max-width')) {
+  if (!previewPanelCssText.includes('.kg-preview-panel-media-frame') || !previewPanelCssText.includes('max-width: min(56rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1.5rem));')) {
     throw new Error('expected Preview Panel responsive CSS to own the bounded media frame width')
   }
 }

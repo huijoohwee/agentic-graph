@@ -158,9 +158,9 @@ export const UI_THEME_TOKENS = {
   kanban: {
     groupBg: 'bg-[var(--kg-kanban-group-bg)]',
     cardBg: 'bg-[var(--kg-kanban-card-bg)]',
-    cardHoverBg: 'hover:bg-[var(--kg-kanban-card-bg-hover)]',
+    cardHoverBg: 'hover:bg-[var(--kg-panel-bg-hover)]',
     cellBg: 'bg-[var(--kg-kanban-cell-bg)]',
-    cardRadius: 'rounded-[var(--kg-kanban-card-radius)]',
+    cardRadius: 'rounded-[var(--island-radius)]',
     cardShadow: 'shadow-[var(--kg-kanban-card-shadow)]',
     cardHoverShadow: 'hover:shadow-[var(--kg-kanban-card-shadow-hover)]',
     actionIconButton: 'bg-[var(--kg-panel-action-bg)] hover:bg-[var(--kg-panel-action-bg-hover)]',

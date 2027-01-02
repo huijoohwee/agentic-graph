@@ -72,7 +72,7 @@ export function MobileKeyboardBrowserSmokePage() {
   return (
     <main
       data-kg-mobile-keyboard-smoke-page="1"
-      className="min-h-screen bg-[var(--kg-canvas-bg)] px-4 py-6 text-[var(--kg-text)]"
+      className="min-h-screen bg-[var(--kg-canvas-bg)] px-4 py-6 text-[var(--kg-text-primary)]"
       aria-label="Mobile keyboard browser smoke"
     >
       <section className="mx-auto flex w-full max-w-5xl flex-col gap-6">

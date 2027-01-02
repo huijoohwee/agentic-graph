@@ -113,7 +113,7 @@ export function readGridTheme(viewportEl: HTMLElement): GridTheme {
   const textSecondary = computedRoot.getPropertyValue('--kg-text-secondary')?.trim() || '#666'
   const textTertiary = computedRoot.getPropertyValue('--kg-text-tertiary')?.trim() || '#888'
   const accent = computedRoot.getPropertyValue('--kg-canvas-accent')?.trim() || '#3b82f6'
-  const tooltipText = computedRoot.getPropertyValue('--kg-tooltip-text')?.trim() || '#fff'
+  const tooltipText = computedRoot.getPropertyValue('--agentic-hover-text-color')?.trim() || '#fff'
 
   const panelBgRgb = computedRoot.getPropertyValue('--panel-bg-rgb')?.trim()
   const panelOpacity = computedRoot.getPropertyValue('--panel-opacity')?.trim()

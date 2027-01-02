@@ -12,7 +12,7 @@ export function testGraphStatsTokenListPanelsUseSharedResponsiveOwner() {
   if (!classText.includes('UI_RESPONSIVE_STATS_TOKEN_LIST_PANEL_CLASSNAME')) {
     throw new Error('expected graph-stats token list panel class owner to be exported from the shared responsive class registry')
   }
-  if (!cssText.includes('.kg-stats-token-list-panel') || !cssText.includes('--kg-stats-token-list-panel-max-height')) {
+  if (!cssText.includes('.kg-stats-token-list-panel') || !cssText.includes('max-height: min(10rem, calc(100dvh - var(--kg-safe-top) - var(--kg-safe-bottom) - 1.5rem));')) {
     throw new Error('expected graph-stats token list panel viewport bounds to live in shared responsive CSS')
   }
   if (!communitiesText.includes('UI_RESPONSIVE_STATS_TOKEN_LIST_PANEL_CLASSNAME') || !wordFrequenciesText.includes('UI_RESPONSIVE_STATS_TOKEN_LIST_PANEL_CLASSNAME')) {

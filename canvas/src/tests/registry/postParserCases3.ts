@@ -525,6 +525,7 @@ export const TEST_CASES_POST_PARSER_3: TestCaseTuple[] = [
   ["ui.mainPanel.sharedPresentation.pendingLoadCloseRace","@/__tests__/mainPanelSharedPresentation.test","testMainPanelPendingLoadCanCloseWithoutLateReopen"],
   ["ui.floatingPanel.sections.sharedHeadingsAndBulkToggle", "@/__tests__/floatingPanelSections.test", "testFloatingPanelSectionHeadingsAndBulkToggle"],
   ["ui.panels.tokens.sharedTypographyAndStatus", "@/__tests__/panelTokenConsistency.test", "testPanelsUseSharedTypographyAndStatusTokens"],
+  ["ui.tokens.everyReadHasAnOwner", "@/__tests__/strayDesignTokens.test", "testEveryDesignTokenReadHasAnOwner"],
   ["ui.panels.tabs.eachActionOnce", "@/__tests__/panelTabsConsistency.test", "testPanelTabsOfferEachActionOnce"],
   ...TEST_CASES_POST_PARSER_3_TAIL,
   ["ui.panels.fields.presentation", "@/__tests__/panelFieldPresentation.test", "testPanelFieldsShareOnePresentationAndKeepInteractions"],

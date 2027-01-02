@@ -11,7 +11,7 @@ export function testKanbanCardListsUseSharedResponsiveOwner() {
   if (!classText.includes("UI_RESPONSIVE_DATA_VIEW_KANBAN_CARD_LIST_CLASSNAME = 'kg-data-view-kanban-card-list flex flex-col gap-2 list-none m-0 overflow-y-auto p-2'")) {
     throw new Error('expected Kanban card list reset, scroll, spacing, and padding to live in the shared responsive class owner')
   }
-  if (!cssText.includes('.kg-data-view-kanban-card-list') || !cssText.includes('--kg-data-view-kanban-card-list-max-height')) {
+  if (!cssText.includes('.kg-data-view-kanban-card-list') || !cssText.includes('max-height: min(65vh, 720px);')) {
     throw new Error('expected Kanban card list viewport bounds to stay in shared responsive CSS')
   }
   if (!graphTableKanbanText.includes('UI_RESPONSIVE_DATA_VIEW_KANBAN_CARD_LIST_CLASSNAME')) {

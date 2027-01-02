@@ -260,7 +260,7 @@
 
 .timeline-video-sequence-frame-sample time {
   display: block;
-  font: var(--kg-text-xs-size)/var(--kg-text-xs-line) var(--kg-font-mono);
+  font: var(--kg-text-xs)/var(--kg-text-xs-line) var(--kg-font-mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -271,7 +271,7 @@
   inset: 0;
   z-index: 15;
   pointer-events: none;
-  font: var(--kg-text-xs-size)/var(--kg-text-xs-line) var(--kg-font-sans);
+  font: var(--kg-text-xs)/var(--kg-text-xs-line) var(--kg-font-sans);
 }
 .timeline-video-sequence-source-annotations summary {
   position: absolute;
@@ -320,7 +320,7 @@
 .timeline-video-sequence-source-annotations button[aria-pressed="true"],
 .timeline-video-sequence-source-annotations button:focus-visible,
 .timeline-video-sequence-source-annotations summary:focus-visible {
-  outline: 2px solid var(--kg-color-primary, #3b82f6);
+  outline: 2px solid var(--kg-accent);
   outline-offset: -2px;
 }
 

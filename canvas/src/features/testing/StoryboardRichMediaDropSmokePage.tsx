@@ -186,7 +186,7 @@ function StoryboardDropDragButton(props: {
       onDragStart={event => startMediaDrag(event, props.payload)}
       onPointerDown={event => startMediaPointerDrag(event, props.payload)}
     >
-      <span className="block text-sm font-semibold text-[var(--kg-text)]">{props.payload.label}</span>
+      <span className="block text-sm font-semibold text-[var(--kg-text-primary)]">{props.payload.label}</span>
       <span className="mt-1 block text-xs text-[var(--kg-text-secondary)]">{props.summary}</span>
     </button>
   )
@@ -385,7 +385,7 @@ export function StoryboardRichMediaDropSmokePage() {
   return (
     <main
       data-kg-storyboard-drop-smoke-page="1"
-      className="relative min-h-screen bg-[var(--kg-canvas-bg)] text-[var(--kg-text)]"
+      className="relative min-h-screen bg-[var(--kg-canvas-bg)] text-[var(--kg-text-primary)]"
       aria-label="Storyboard rich media drop smoke"
     >
       <aside

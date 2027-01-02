@@ -8,7 +8,7 @@ import { dashboardTableMarkdown, DashboardMarkdown } from './DashboardMarkdown'
 import type { DashboardWidgetEditorProps } from './DashboardWidgetFlip'
 import { dashboardWidgetMarkdown } from './dashboardMarkdownDocument'
 
-const control = 'w-full min-w-0 rounded border border-[var(--kg-border)] bg-[var(--kg-surface)] px-2 py-1.5 text-xs'
+const control = 'w-full min-w-0 rounded border border-[var(--kg-border)] bg-[var(--kg-surface-bg)] px-2 py-1.5 text-xs'
 const button = 'rounded border border-[var(--kg-border)] px-2 py-1.5 text-xs'
 
 export default function DashboardWidgetConfiguration(props: DashboardWidgetEditorProps & { onClose: () => void }) {

@@ -11,7 +11,7 @@ export function testDesignTokenListsUseSharedResponsiveOwner() {
   if (!classText.includes('UI_RESPONSIVE_DESIGN_PANEL_TOKEN_LIST_CLASSNAME')) {
     throw new Error('expected Design token list owner to be exported from the shared responsive class registry')
   }
-  if (!cssText.includes('.kg-design-panel-token-list') || !cssText.includes('--kg-design-panel-token-list-max-height')) {
+  if (!cssText.includes('.kg-design-panel-token-list') || !cssText.includes('max-height: min(9rem, var(--kg-overlay-max-height));')) {
     throw new Error('expected Design token list viewport cap to live in shared responsive CSS')
   }
   if (!panelText.includes('UI_RESPONSIVE_DESIGN_PANEL_TOKEN_LIST_CLASSNAME')) {

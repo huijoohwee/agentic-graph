@@ -54,13 +54,13 @@ export function testResizeTransitionPolishKeepsChevronAndHandleDotTransitions() 
   if (!cssText.includes('--kg-transition-group-chevron: stroke-width var(--kg-motion-fast) var(--kg-motion-ease), opacity var(--kg-motion-fast) var(--kg-motion-ease);')) {
     throw new Error('expected root CSS to define a shared group-chevron transition token')
   }
-  if (!cssText.includes('--kg-transition-group-resize-dot: stroke-width var(--kg-motion-fast) var(--kg-motion-ease), fill-opacity var(--kg-motion-fast) var(--kg-motion-ease);')) {
+  if (!cssText.includes('--kg-transition-group-shape: stroke-width var(--kg-motion-fast) var(--kg-motion-ease), fill-opacity var(--kg-motion-fast) var(--kg-motion-ease);')) {
     throw new Error('expected root CSS to define a shared group resize-dot transition token')
   }
   if (!groupsText.includes("const groupChevronTransition = 'var(--kg-transition-group-chevron)'")) {
     throw new Error('expected group resize polish to source chevron transitions from the shared transition token SSOT')
   }
-  if (!groupsText.includes("const groupResizeDotTransition = 'var(--kg-transition-group-resize-dot)'")) {
+  if (!groupsText.includes("const groupResizeDotTransition = 'var(--kg-transition-group-shape)'")) {
     throw new Error('expected group resize polish to source resize-dot transitions from the shared transition token SSOT')
   }
   if (!groupsText.includes(".style('transition', groupChevronTransition)")) {

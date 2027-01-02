@@ -31,7 +31,7 @@ export function testAnimaticCanvasRetainsNativeRunnerAutoScrollSwitchContract() 
     }
     previousIndex = nextIndex
   }
-  if (!cssText.includes('--kg-animatic-switch-block-end-gap') || !cssText.includes('margin-bottom: var(--kg-animatic-switch-block-end-gap, 20px);') || text.includes('style={{ marginBottom: 20 }}')) {
+  if (!cssText.includes('margin-bottom: 20px;') || !cssText.includes('margin-bottom: 20px;') || text.includes('style={{ marginBottom: 20 }}')) {
     throw new Error('expected AnimaticCanvas runner switch spacing to live in AnimaticCanvas.css instead of inline component styles')
   }
 }

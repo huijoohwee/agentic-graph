@@ -23,7 +23,7 @@ export function testMarkdownCodeAnnotationsUseResponsiveOwner() {
     !indexCssText.includes("@import './styles/markdown-codeblock-responsive.css';") ||
     !cssText.includes('.kg-markdown-code-annotation-panel') ||
     !cssText.includes('.kg-markdown-code-annotation-panel--beside') ||
-    !cssText.includes('--kg-markdown-code-annotation-panel-width') ||
+    !cssText.includes('width: min(18rem, calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem));') ||
     !cssText.includes('calc(100vw - var(--kg-safe-left) - var(--kg-safe-right) - 1rem)')
   ) {
     throw new Error('expected Markdown code annotation panel sizing to stay viewport-safe in the codeblock responsive stylesheet')

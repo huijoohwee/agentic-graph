@@ -27,61 +27,61 @@ export function assertPhase2(fixture: SourceFixture) {
     !responsiveElementClasses.includes('UI_RESPONSIVE_FLOW_MANAGER_FORM_FIELD_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_FLOW_MANAGER_SPEC_EDITOR_CLASSNAME') ||
     !responsiveCss.includes('.kg-flow-manager-table-field') ||
-    !responsiveCss.includes('--kg-flow-manager-table-field-height') ||
-    !responsiveCss.includes('--kg-flow-manager-table-field-padding-inline') ||
+    !responsiveCss.includes('height: 1.75rem;') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-form-field') ||
-    !responsiveCss.includes('--kg-flow-manager-form-field-margin-block-start') ||
-    !responsiveCss.includes('--kg-flow-manager-form-field-padding-inline') ||
-    !responsiveCss.includes('--kg-flow-manager-form-field-padding-block') ||
+    !responsiveCss.includes('margin-block-start: 0.25rem;') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
+    !responsiveCss.includes('padding-block: 0.25rem;') ||
     !responsiveCss.includes('.kg-flow-manager-spec-editor') ||
-    !responsiveCss.includes('--kg-flow-manager-spec-editor-margin-block-start') ||
-    !responsiveCss.includes('--kg-flow-manager-spec-editor-padding-inline') ||
-    !responsiveCss.includes('--kg-flow-manager-spec-editor-padding-block') ||
-    !responsiveCss.includes('--kg-flow-manager-spec-editor-min-height') ||
+    !responsiveCss.includes('margin-block-start: 0.5rem;') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
+    !responsiveCss.includes('padding-block: 0.25rem;') ||
+    !responsiveCss.includes('min-height: min(20rem, calc(100dvh - var(--kg-safe-top) - var(--kg-safe-bottom) - 1.5rem));') ||
     !responsiveCss.includes('.kg-flow-manager-panel-header') ||
-    !responsiveCss.includes('--kg-flow-manager-panel-header-padding-inline') ||
-    !responsiveCss.includes('--kg-flow-manager-panel-header-padding-block') ||
+    !responsiveCss.includes('padding-inline: 0.75rem;') ||
+    !responsiveCss.includes('padding-block: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-panel-header-row') ||
-    !responsiveCss.includes('--kg-flow-manager-panel-header-row-gap') ||
+    !responsiveCss.includes('gap: 0.75rem;') ||
     !responsiveCss.includes('.kg-flow-manager-panel-body') ||
-    !responsiveCss.includes('--kg-flow-manager-panel-body-padding-inline') ||
-    !responsiveCss.includes('--kg-flow-manager-panel-body-padding-block') ||
+    !responsiveCss.includes('padding-inline: 0.75rem;') ||
+    !responsiveCss.includes('padding-block: 0.75rem;') ||
     !responsiveCss.includes('.kg-flow-manager-panel-frame') ||
-    !responsiveCss.includes('--kg-flow-manager-panel-frame-padding') ||
+    !responsiveCss.includes('padding: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-toolbar-row') ||
-    !responsiveCss.includes('--kg-flow-manager-toolbar-row-gap') ||
+    !responsiveCss.includes('gap: 0.5rem;') ||
     /--agentic-menu-gap\s*:|--kg-flow-manager-action-menu-gap\b/u.test(responsiveCss) ||
     !/\.kg-flow-manager-action-menu\s*\{[^}]*\bgap:\s*var\(--agentic-menu-gap\);/u.test(responsiveCss) ||
     !responsiveCss.includes('.kg-flow-manager-section-header') ||
-    !responsiveCss.includes('--kg-flow-manager-section-header-gap') ||
+    !responsiveCss.includes('gap: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-section-grid') ||
-    !responsiveCss.includes('--kg-flow-manager-section-grid-gap') ||
+    !responsiveCss.includes('gap: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-action-group') ||
-    !responsiveCss.includes('--kg-flow-manager-action-group-gap') ||
+    !responsiveCss.includes('gap: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-inline-control') ||
-    !responsiveCss.includes('--kg-flow-manager-inline-control-gap') ||
+    !responsiveCss.includes('gap: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-status-text') ||
-    !responsiveCss.includes('--kg-flow-manager-status-text-padding-inline') ||
-    !responsiveCss.includes('--kg-flow-manager-status-text-padding-block-start') ||
+    !responsiveCss.includes('padding-inline: 0.75rem;') ||
+    !responsiveCss.includes('padding-block-start: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-status-alert') ||
-    !responsiveCss.includes('--kg-flow-manager-status-alert-padding-inline') ||
-    !responsiveCss.includes('--kg-flow-manager-status-alert-padding-block') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
+    !responsiveCss.includes('padding-block: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-footer-row') ||
-    !responsiveCss.includes('--kg-flow-manager-footer-row-padding-block') ||
+    !responsiveCss.includes('padding-block: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-table-header-cell') ||
     !responsiveCss.includes('.kg-flow-manager-table-header-cell--actions') ||
-    !responsiveCss.includes('--kg-flow-manager-table-header-cell-padding-inline') ||
-    !responsiveCss.includes('--kg-flow-manager-table-header-cell-padding-block') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
+    !responsiveCss.includes('padding-block: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-table-cell') ||
     !responsiveCss.includes('.kg-flow-manager-table-cell--actions') ||
-    !responsiveCss.includes('--kg-flow-manager-table-cell-padding-inline') ||
-    !responsiveCss.includes('--kg-flow-manager-table-cell-padding-block') ||
+    !responsiveCss.includes('padding-inline: 0.5rem;') ||
+    !responsiveCss.includes('padding-block: 0.25rem;') ||
     !responsiveCss.includes('.kg-flow-manager-registry-table-header-cell') ||
-    !responsiveCss.includes('--kg-flow-manager-registry-table-header-cell-padding-inline') ||
-    !responsiveCss.includes('--kg-flow-manager-registry-table-header-cell-padding-block') ||
+    !responsiveCss.includes('padding-inline: 0.75rem;') ||
+    !responsiveCss.includes('padding-block: 0.5rem;') ||
     !responsiveCss.includes('.kg-flow-manager-registry-table-cell') ||
     !responsiveCss.includes('.kg-flow-manager-registry-table-cell--empty') ||
-    !responsiveCss.includes('--kg-flow-manager-registry-table-cell-padding-inline') ||
+    !responsiveCss.includes('padding-inline: 0.75rem;') ||
     !responsiveCss.includes('--kg-flow-manager-registry-table-cell-padding-block') ||
     !flowMappingRowsTable.includes('UI_RESPONSIVE_FLOW_MANAGER_TABLE_FIELD_CLASSNAME') ||
     !flowMappingRowsTable.includes('UI_RESPONSIVE_FLOW_MANAGER_TABLE_HEADER_CELL_CLASSNAME') ||

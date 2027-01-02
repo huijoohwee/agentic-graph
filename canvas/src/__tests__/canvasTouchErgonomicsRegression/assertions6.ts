@@ -121,13 +121,13 @@ export function assertPhase6(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('flex-direction: column') ||
     !responsiveToolbarCssText.includes('.kg-import-url-confirm') ||
     !responsiveToolbarCssText.includes('.kg-import-url-preset-action') ||
-    !responsiveToolbarCssText.includes('--kg-import-url-preset-action-height') ||
-    !responsiveToolbarCssText.includes('--kg-import-url-preset-action-padding-inline') ||
+    !responsiveToolbarCssText.includes('height: 1.5rem;') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;') ||
     !responsiveToolbarCssText.includes('.kg-import-url-addon-action') ||
     !responsiveToolbarCssText.includes('--kg-import-url-addon-action-size: var(--kg-touch-target, 44px)') ||
     !responsiveToolbarCssText.includes('.kg-import-url-field') ||
-    !responsiveToolbarCssText.includes('--kg-import-url-confirm-height') ||
-    !responsiveToolbarCssText.includes('--kg-import-url-field-padding-inline')
+    !responsiveToolbarCssText.includes('height: var(--kg-control-height, 28px);') ||
+    !responsiveToolbarCssText.includes('padding-inline: 0.5rem;')
   ) {
     throw new Error('expected Import URL controls to stack and keep touch-sized actions from shared mobile CSS')
   }

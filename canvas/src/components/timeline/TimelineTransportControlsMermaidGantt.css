@@ -285,7 +285,7 @@
 
 .timeline-transport-chrome--mermaid-gantt .timeline-transport-supplemental-lane-label--stacked {
   display: grid;
-  grid-template-rows: 34px var(--kg-xr-timeline-marks-height, 52px);
+  grid-template-rows: 34px 52px;
   align-items: stretch;
   gap: 3px;
   padding: 4px 0;
