@@ -95,7 +95,7 @@ responsibilities belong only to the server runtime below.
 |---|---|
 | API | `agentic-graph-knowledge-source/v1` |
 | Allowlist | `agentic-graph-knowledge-source-allowlist/v1` with `{ schema, revision, sources[] }` |
-| Base entry | `{ sourceId, workspaceId, provider: "lark", kind: "base", appToken, tableId, viewId, fieldNames, minimumRecordCount }`; `fieldNames` has 1–100 unique approved names, minimum is 1–2000, display labels optional |
+| Base entry | `{ sourceId, workspaceId, provider: "lark", kind: "base", baseToken, tableId, viewId, fieldNames, minimumRecordCount }`; `fieldNames` has 1–100 unique approved names, minimum is 1–2000, display labels optional |
 | Handoff | `POST /api/storage/knowledge-source/handoff`; authenticated session plus active workspace membership precede five-minute AEAD bearer-capability issuance |
 | Read | `POST /api/storage/knowledge-source/read`; input is workspace/source plus the scoped bearer capability, never Lark identifiers |
 | Snapshot | `agentic-graph-knowledge-source-snapshot/v1`, `complete: true`, with allowlist provenance, page/field/record/document/byte counts, content/envelope digests, sanitized snapshot, and warnings |

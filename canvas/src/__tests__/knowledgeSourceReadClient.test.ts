@@ -235,7 +235,7 @@ export async function testKnowledgeSourceWorkerCapabilityCriticalPath() {
       revision: 'canvas-critical-r1',
       sources: [{
         sourceId, workspaceId, provider: 'lark', kind: 'base',
-        appToken: 'server-app-token', tableId: 'server-table-id', viewId: 'server-view-id',
+        baseToken: 'server-app-token', tableId: 'server-table-id', viewId: 'server-view-id',
         fieldNames: ['Name'], minimumRecordCount: 1,
       }],
     }),

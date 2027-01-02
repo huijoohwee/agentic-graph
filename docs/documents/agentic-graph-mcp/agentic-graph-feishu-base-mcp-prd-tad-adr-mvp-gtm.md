@@ -212,7 +212,7 @@ specific to the knowledge-source capability; legacy review/import handoffs keep
 their existing query behavior.
 
 The allowlist schema is `agentic-graph-knowledge-source-allowlist/v1`. Its Base entry
-pins `sourceId`, `workspaceId`, provider `lark`, kind `base`, `appToken`,
+pins `sourceId`, `workspaceId`, provider `lark`, kind `base`, `baseToken`,
 `tableId`, `viewId`, 1–100 unique operator-approved `fieldNames`, and
 `minimumRecordCount` 1–2000; display labels are optional. A request cannot
 override those values. The approved-field/minimum-count checks distinguish a

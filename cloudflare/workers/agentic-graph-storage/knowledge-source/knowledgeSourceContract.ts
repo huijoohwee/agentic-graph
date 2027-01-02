@@ -35,7 +35,7 @@ type KnowledgeSourceRegistrationBase = {
 
 export type LarkBaseKnowledgeSourceRegistration = KnowledgeSourceRegistrationBase & {
   kind: 'base'
-  appToken: string
+  baseToken: string
   tableId: string
   viewId: string
   fieldNames: readonly string[]
