@@ -50,7 +50,7 @@ export const graphKanbanHost: KanbanHostAdapter = {
     cardMultilineEditor: UI_RESPONSIVE_CARD_MULTILINE_EDITOR_CLASSNAME,
     cardTitleEditor: UI_RESPONSIVE_CARD_TITLE_EDITOR_CLASSNAME,
     compactMenuPanel: UI_RESPONSIVE_DATA_VIEW_COMPACT_MENU_PANEL_CLASSNAME,
-    clickExpandMenuChildren: 'kg-menu-row--click-expand',
+    clickExpandMenuChildren: 'kg-click-expand-menu-children',
     kanbanCardList: UI_RESPONSIVE_DATA_VIEW_KANBAN_CARD_LIST_CLASSNAME,
     kanbanCardHoverShadow: UI_THEME_TOKENS.kanban.cardHoverShadow,
     kanbanCardRadius: UI_THEME_TOKENS.kanban.cardRadius,

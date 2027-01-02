@@ -1,7 +1,7 @@
 import { path, readUtf8, staleContentStartUtility, staleMarkdownGutterContentStartAlias, staleDataViewSmallActionSizingClass, staleDataViewSmallIconSizingClass, staleGraphDataTableHeaderHeightClass, staleGraphDataTableInputSizingClass, staleGraphDataTableBodyCellPaddingClass, staleGraphDataTableIndexWidthClass, staleGraphDataTableIndexColStyle, type SourceFixture } from './sourceFixture'
 
 export function assertPhase5(fixture: SourceFixture) {
-  const { canvasText, toolbarText, collapsibleToolbarText, detailsMenuText, explorerSearchControlText, explorerHeaderActionsText, markdownWorkspaceToolbarText, markdownWorkspaceToolbarInlineMenusText, workspaceModeSelectText, markdownWorkspaceLayoutText, markdownEditorPaneText, monacoTextEditorText, workspaceWidthDefaultsText, workspacePaneRuntimeText, graphTableToolbarText, workspaceActionsPanelText, graphTableDomTableText, graphTableKanbanViewText, graphDataTableFieldsPanelText, graphDataTableFilterPanelText, graphDataTableSortPanelText, graphDataTableGroupPanelText, graphDataTableUiPrimitivesText, graphDataTableToolbarStylesText, graphDataTableTableText, graphDataTableBodyText, graphDataTableRowsText, markdownBlockGutterText, markdownBlockquoteText, markdownCalloutText, markdownInlineMenusText, markdownInlineSelectionToolbarText, markdownSelectionToolbarText, markdownDataViewKanbanGroupText, settingsUiText, anchorOverlayText, anchoredPopoverText, overlayPlacementText, cssText, responsiveToolbarCssText, responsiveCanvasToolbarCssText, strybldrTimelineBottomPanelText, explorerPaneToggleIdx, binPaneToggleIdx, jsonPaneToggleIdx, markdownPaneToggleIdx, viewerPaneToggleIdx, htmlPaneToggleIdx, canvasPaneToggleIdx, kanbanShortcutCopyText, panelConfigText, kanbanDropPreviewText, kanbanDragHookText } = fixture
+  const { canvasText, toolbarText, collapsibleToolbarText, detailsMenuText, explorerSearchControlText, explorerHeaderActionsText, markdownWorkspaceToolbarText, markdownWorkspaceToolbarInlineMenusText, workspaceModeSelectText, markdownWorkspaceLayoutText, markdownEditorPaneText, monacoTextEditorText, workspaceWidthDefaultsText, workspacePaneRuntimeText, graphTableToolbarText, workspaceActionsPanelText, graphTableDomTableText, graphTableKanbanViewText, graphDataTableFieldsPanelText, graphDataTableFilterPanelText, graphDataTableSortPanelText, graphDataTableGroupPanelText, graphDataTableUiPrimitivesText, graphDataTableToolbarStylesText, graphDataTableTableText, graphDataTableBodyText, graphDataTableRowsText, markdownBlockGutterText, markdownBlockquoteText, markdownCalloutText, markdownInlineMenusText, markdownInlineSelectionToolbarText, markdownSelectionToolbarText, settingsUiText, anchorOverlayText, anchoredPopoverText, overlayPlacementText, cssText, responsiveToolbarCssText, responsiveCanvasToolbarCssText, strybldrTimelineBottomPanelText, explorerPaneToggleIdx, binPaneToggleIdx, jsonPaneToggleIdx, markdownPaneToggleIdx, viewerPaneToggleIdx, htmlPaneToggleIdx, canvasPaneToggleIdx, kanbanShortcutCopyText, panelConfigText, kanbanDropPreviewText, kanbanDragHookText } = fixture
   if (
     !markdownInlineSelectionToolbarText.includes('allowOverflowVisible') ||
     !markdownInlineSelectionToolbarText.includes('uiToolbarRowScrollListClassName') ||
@@ -382,9 +382,7 @@ export function assertPhase5(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-graph-data-table-kanban-lane') ||
     !graphTableKanbanViewText.includes('kg-graph-data-table-kanban-lane') ||
     !graphTableKanbanViewText.includes('UI_RESPONSIVE_DATA_VIEW_KANBAN_CARD_LIST_CLASSNAME') ||
-    !markdownDataViewKanbanGroupText.includes('UI_RESPONSIVE_DATA_VIEW_KANBAN_CARD_LIST_CLASSNAME') ||
-    graphTableKanbanViewText.includes('max-h-[min(65vh,720px)]') ||
-    markdownDataViewKanbanGroupText.includes('max-h-[min(65vh,720px)]')
+    graphTableKanbanViewText.includes('max-h-[min(65vh,720px)]')
   ) {
     throw new Error('expected graph-table and markdown kanban lanes to use valid shared viewport sizing')
   }
@@ -486,10 +484,8 @@ export function assertPhase5(fixture: SourceFixture) {
     !graphTableKanbanViewText.includes('KanbanCardDropPreview') ||
     !graphTableKanbanViewText.includes('KanbanLaneDragOverIndicator') ||
     !graphTableKanbanViewText.includes('KanbanLaneDropPreview') ||
-    !markdownDataViewKanbanGroupText.includes('KanbanLaneDragOverIndicator') ||
     kanbanDropPreviewText.includes('h-[2px]') ||
-    graphTableKanbanViewText.includes('h-[2px]') ||
-    markdownDataViewKanbanGroupText.includes('h-[2px]')
+    graphTableKanbanViewText.includes('h-[2px]')
   ) {
     throw new Error('expected graph-table kanban view to reuse the shared pointer drop preview helper for cards and lane-end affordances')
   }

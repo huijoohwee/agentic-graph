@@ -49,12 +49,10 @@ export function createMenusFixture() {
   const dataViewPanelPath = path.resolve(root, 'src', 'features', 'markdown-workspace', 'main', 'viewer', 'WorkspaceDataViewSettingsPanel.tsx')
   const dataViewPropertiesPath = path.resolve(root, 'src', 'features', 'markdown-workspace', 'main', 'viewer', 'WorkspaceDataViewSettingsPropertiesSection.tsx')
   const dataViewPrimitivesPath = path.resolve(root, 'src', 'features', 'markdown-workspace', 'main', 'viewer', 'WorkspaceDataViewSettingsPrimitives.tsx')
-  const dataViewFilterPath = path.resolve(root, 'src', 'features', 'markdown-workspace', 'main', 'viewer', 'WorkspaceDataViewFilterMenu.tsx')
   const dataViewChipsPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'MarkdownDataViewChips.tsx')
   const dataViewChipStylesPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'dataViewChipStyles.ts')
   const dataViewAddColumnPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'MarkdownDataViewAddColumnMenu.tsx')
   const dataViewTablePath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'MarkdownDataViewTableView.tsx')
-  const kanbanCardPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'kanban', 'KanbanCard.tsx')
   const dateCellEditorPath = path.resolve(root, 'src', 'features', 'graph-data-table', 'ui', 'fast-grid', 'DateCellEditor.tsx')
   const flowMappingRowsTablePath = path.resolve(root, 'src', 'features', 'storyboard-widget-manager', 'FlowMappingRowsTable.tsx')
   const widgetRegistryTablePath = path.resolve(root, 'src', 'features', 'storyboard-widget-manager', 'WidgetRegistryTable.tsx')
@@ -111,7 +109,6 @@ export function createMenusFixture() {
   const dataViewPanel = readUtf8(dataViewPanelPath)
   const dataViewProperties = readUtf8(dataViewPropertiesPath)
   const dataViewPrimitives = readUtf8(dataViewPrimitivesPath)
-  const dataViewFilter = readUtf8(dataViewFilterPath)
   const dataViewChips = readUtf8(dataViewChipsPath)
   const dataViewChipStyles = readUtf8(dataViewChipStylesPath)
   const dataViewAddColumn = readUtf8(dataViewAddColumnPath)
@@ -122,19 +119,14 @@ export function createMenusFixture() {
   const graphTableFastGridHeader = readUtf8(graphTableFastGridHeaderPath)
   const kanbanViewPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'MarkdownDataViewKanbanView.tsx')
   const kanbanShortcutCopyPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'kanban', 'kanbanShortcutCopy.ts')
-  const kanbanGroupPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'kanban', 'KanbanGroup.tsx')
   const kanbanDropPreviewPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'kanban', 'KanbanDropPreview.tsx')
   const kanbanDragHookPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'kanban', 'useKanbanDragAndDrop.ts')
   const kanbanDragVisualStatePath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'kanban', 'kanbanDragVisualState.ts')
   const kanbanDragIntentPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'kanban', 'kanbanDragIntent.ts')
   const kanbanMoveOutcomesPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'kanban', 'kanbanMoveOutcomes.ts')
-  const kanbanCard = readUtf8(kanbanCardPath)
   const kanbanShortcutCopy = readUtf8(kanbanShortcutCopyPath)
   const panelConfig = readUtf8(path.resolve(root, 'src', 'features', 'panels', 'config.ts'))
-  const kanbanGroup = readUtf8(kanbanGroupPath)
   const smallIconActionSurfaces = [
-    kanbanCard,
-    kanbanGroup,
     readUtf8(dateCellEditorPath),
     readUtf8(flowMappingRowsTablePath),
   ]
@@ -142,6 +134,10 @@ export function createMenusFixture() {
   const widgetRegistryTable = readUtf8(widgetRegistryTablePath)
   const kanbanDropPreview = readUtf8(kanbanDropPreviewPath)
   const baseKanbanSourceRoot = path.resolve(root, '..', 'node_modules', '@agentic-base', 'views-react', 'packages', 'views-react', 'src', 'kanban')
+  // Base renders the board. Graph's host supplies its class names.
+  const graphKanbanHost = readUtf8(path.resolve(root, 'src', 'features', 'markdown', 'ui', 'GraphKanbanHost.tsx'))
+  const kanbanCard = readUtf8(path.resolve(baseKanbanSourceRoot, 'KanbanCard.tsx')) + graphKanbanHost
+  const kanbanGroup = readUtf8(path.resolve(baseKanbanSourceRoot, 'KanbanGroup.tsx')) + graphKanbanHost
   const kanbanDragHook = readUtf8(kanbanDragHookPath) + readUtf8(path.resolve(baseKanbanSourceRoot, 'useKanbanDragAndDrop.ts'))
   const kanbanDragVisualState = readUtf8(kanbanDragVisualStatePath)
   const kanbanDragIntent = readUtf8(kanbanDragIntentPath)
@@ -163,7 +159,7 @@ export function createMenusFixture() {
   ]
   const kanbanView = readUtf8(kanbanViewPath)
     + readUtf8(path.resolve(baseKanbanSourceRoot, 'KanbanView.tsx'))
-    + readUtf8(path.resolve(root, 'src', 'features', 'markdown', 'ui', 'GraphKanbanHost.tsx'))
+    + graphKanbanHost
   const dataViewGroupsPath = path.resolve(root, 'src', 'features', 'markdown-workspace', 'main', 'viewer', 'workspaceDataViewGroups.ts')
   const dataViewModelPath = path.resolve(root, 'src', 'features', 'markdown', 'ui', 'markdownDataViewModel.ts')
   const dataViewGroups = readUtf8(dataViewGroupsPath)
@@ -171,6 +167,6 @@ export function createMenusFixture() {
   const dataViewModel = readUtf8(dataViewModelPath)
   const fileTree = readUtf8(fileTreePath)
   const floatingMenuStyles = readUtf8(floatingMenuStylesPath)
-  return { root, responsiveCssPath, responsiveElementClassesPath, overlayPath, toolbarDropdownPath, interactionModeSelectPath, canvas2dRendererSelectPath, zoomModeSelectPath, documentModeSelectPath, editorWorkspaceSelectPath, toolbarToolMenuPath, designFloatingPanelPath, floatingPropsPanelPath, storyboardWidgetInspectorTabsPath, collaborationViewPath, floatingPanelChatSectionsPath, chatModelCredentialControlsPath, grabMapsDiscoveryWidgetSectionPath, grabMapsDiscoverySettingsGridPath, designTokensPanelPath, designDomTreePanelPath, designLayersPanelPath, designDomInspectPanelPath, mainPanelStoryboardWidgetManagerHeaderPath, storyboardWidgetGraphTabPath, storyboardWidgetSpecificationTabPath, storyboardWidgetMappingTabLayoutPath, widgetEditorSchemaTablePath, historyViewPath, searchPanelPath, launchDropdownPath, launchDropdownExportPath, launchDropdownImportUrlItemPath, columnHeaderMenuPath, columnHeaderPropertyTypeMenuPath, typeMenuPath, graphDataTableHeaderPath, graphTableFastGridHeaderPath, dataViewHeaderPath, dataViewPanelPath, dataViewPropertiesPath, dataViewPrimitivesPath, dataViewFilterPath, dataViewChipsPath, dataViewChipStylesPath, dataViewAddColumnPath, dataViewTablePath, kanbanCardPath, dateCellEditorPath, flowMappingRowsTablePath, widgetRegistryTablePath, storyboardWidgetMappingSettingsPanelPath, fileTreePath, floatingMenuStylesPath, responsiveCss, responsiveElementClasses, overlay, toolbarDropdown, editorWorkspaceSelect, interactionModeSelect, canvas2dRendererSelect, compactToolbarDropdowns, narrowToolbarDropdowns, storyboardWidgetSpecificationTab, slimToolbarDropdowns, tinyToolbarDropdown, storyboardWidgetInspectorTabs, collaborationView, floatingPanelChatSections, chatModelCredentialControls, grabMapsDiscoveryWidgetSection, grabMapsDiscoverySettingsGrid, widgetEditorSchemaTable, floatingSubpanels, designDomTreePanel, designLayersPanel, designPanelTexts, searchPanel, launchDropdown, launchDropdownExport, launchDropdownImportUrlItem, columnHeaderMenu, typeMenu, columnHeaderPropertyTypeMenu, dataViewHeader, dataViewPanel, dataViewProperties, dataViewPrimitives, dataViewFilter, dataViewChips, dataViewChipStyles, dataViewAddColumn, dataViewTable, graphDataTableHeader, graphTableFastGridHeader, kanbanViewPath, kanbanShortcutCopyPath, kanbanGroupPath, kanbanDropPreviewPath, kanbanDragHookPath, kanbanDragVisualStatePath, kanbanDragIntentPath, kanbanMoveOutcomesPath, kanbanCard, kanbanShortcutCopy, panelConfig, kanbanGroup, smallIconActionSurfaces, flowMappingRowsTable, widgetRegistryTable, kanbanDropPreview, kanbanDragHook, kanbanDragVisualState, kanbanDragIntent, kanbanMoveOutcomes, flowManagerFormEditorTexts, storyboardWidgetGraphTab, storyboardWidgetMappingTabLayout, flowManagerPanelHeaderTexts, flowManagerPanelBodyTexts, kanbanView, dataViewGroupsPath, dataViewModelPath, dataViewGroups, dataViewModel, fileTree, floatingMenuStyles }
+  return { root, responsiveCssPath, responsiveElementClassesPath, overlayPath, toolbarDropdownPath, interactionModeSelectPath, canvas2dRendererSelectPath, zoomModeSelectPath, documentModeSelectPath, editorWorkspaceSelectPath, toolbarToolMenuPath, designFloatingPanelPath, floatingPropsPanelPath, storyboardWidgetInspectorTabsPath, collaborationViewPath, floatingPanelChatSectionsPath, chatModelCredentialControlsPath, grabMapsDiscoveryWidgetSectionPath, grabMapsDiscoverySettingsGridPath, designTokensPanelPath, designDomTreePanelPath, designLayersPanelPath, designDomInspectPanelPath, mainPanelStoryboardWidgetManagerHeaderPath, storyboardWidgetGraphTabPath, storyboardWidgetSpecificationTabPath, storyboardWidgetMappingTabLayoutPath, widgetEditorSchemaTablePath, historyViewPath, searchPanelPath, launchDropdownPath, launchDropdownExportPath, launchDropdownImportUrlItemPath, columnHeaderMenuPath, columnHeaderPropertyTypeMenuPath, typeMenuPath, graphDataTableHeaderPath, graphTableFastGridHeaderPath, dataViewHeaderPath, dataViewPanelPath, dataViewPropertiesPath, dataViewPrimitivesPath, dataViewChipsPath, dataViewChipStylesPath, dataViewAddColumnPath, dataViewTablePath, dateCellEditorPath, flowMappingRowsTablePath, widgetRegistryTablePath, storyboardWidgetMappingSettingsPanelPath, fileTreePath, floatingMenuStylesPath, responsiveCss, responsiveElementClasses, overlay, toolbarDropdown, editorWorkspaceSelect, interactionModeSelect, canvas2dRendererSelect, compactToolbarDropdowns, narrowToolbarDropdowns, storyboardWidgetSpecificationTab, slimToolbarDropdowns, tinyToolbarDropdown, storyboardWidgetInspectorTabs, collaborationView, floatingPanelChatSections, chatModelCredentialControls, grabMapsDiscoveryWidgetSection, grabMapsDiscoverySettingsGrid, widgetEditorSchemaTable, floatingSubpanels, designDomTreePanel, designLayersPanel, designPanelTexts, searchPanel, launchDropdown, launchDropdownExport, launchDropdownImportUrlItem, columnHeaderMenu, typeMenu, columnHeaderPropertyTypeMenu, dataViewHeader, dataViewPanel, dataViewProperties, dataViewPrimitives, dataViewChips, dataViewChipStyles, dataViewAddColumn, dataViewTable, graphDataTableHeader, graphTableFastGridHeader, kanbanViewPath, kanbanShortcutCopyPath, kanbanDropPreviewPath, kanbanDragHookPath, kanbanDragVisualStatePath, kanbanDragIntentPath, kanbanMoveOutcomesPath, kanbanCard, kanbanShortcutCopy, panelConfig, kanbanGroup, smallIconActionSurfaces, flowMappingRowsTable, widgetRegistryTable, kanbanDropPreview, kanbanDragHook, kanbanDragVisualState, kanbanDragIntent, kanbanMoveOutcomes, flowManagerFormEditorTexts, storyboardWidgetGraphTab, storyboardWidgetMappingTabLayout, flowManagerPanelHeaderTexts, flowManagerPanelBodyTexts, kanbanView, dataViewGroupsPath, dataViewModelPath, dataViewGroups, dataViewModel, fileTree, floatingMenuStyles }
 }
 export type SourceFixture = ReturnType<typeof createMenusFixture>

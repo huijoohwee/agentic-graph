@@ -6,7 +6,7 @@ import {
   deleteMarkdownDataViewColumn,
   duplicateMarkdownDataViewColumn,
   renameMarkdownDataViewColumn,
-  updateMarkdownDataViewCell,
+  updateMarkdownDataViewCells,
 } from '@/features/markdown/ui/markdownDataViewModel'
 import {
   containsMarkdownPipeTable,
@@ -82,11 +82,10 @@ export function testMarkdownDataViewEditsRoundTripToMarkdownTable() {
   const baseView = buildMarkdownDataViewFromTableToken(tableTok)
   if (!baseView) throw new Error('expected dataview to be inferred from table')
 
-  const updated = updateMarkdownDataViewCell({
+  const updated = updateMarkdownDataViewCells({
     view: baseView,
     rowId: 'row_3',
-    columnId: baseView.groupByColumnId as string,
-    nextValue: 'Done',
+    values: { [baseView.groupByColumnId as string]: 'Done' },
   })
   const withNewRow = appendMarkdownDataViewRow({ view: updated, seed: { [baseView.groupByColumnId as string]: 'Todo' } })
 

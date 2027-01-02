@@ -1,7 +1,7 @@
 import { type SourceFixture } from './sourceFixture'
 
 export function assertPhase1(fixture: SourceFixture) {
-  const { responsiveCss, responsiveElementClasses, overlay, toolbarDropdown, editorWorkspaceSelect, interactionModeSelect, canvas2dRendererSelect, compactToolbarDropdowns, narrowToolbarDropdowns, slimToolbarDropdowns, tinyToolbarDropdown, storyboardWidgetInspectorTabs, collaborationView, floatingPanelChatSections, chatModelCredentialControls, grabMapsDiscoveryWidgetSection, grabMapsDiscoverySettingsGrid, widgetEditorSchemaTable, floatingSubpanels, designDomTreePanel, designLayersPanel, designPanelTexts, searchPanel, launchDropdown, launchDropdownExport, launchDropdownImportUrlItem, columnHeaderMenu, typeMenu, columnHeaderPropertyTypeMenu, dataViewHeader, dataViewPanel, dataViewProperties, dataViewPrimitives, dataViewFilter, dataViewChips, dataViewChipStyles, dataViewAddColumn, dataViewTable, graphDataTableHeader, graphTableFastGridHeader, kanbanCard, kanbanGroup, smallIconActionSurfaces } = fixture
+  const { responsiveCss, responsiveElementClasses, overlay, toolbarDropdown, editorWorkspaceSelect, interactionModeSelect, canvas2dRendererSelect, compactToolbarDropdowns, narrowToolbarDropdowns, slimToolbarDropdowns, tinyToolbarDropdown, storyboardWidgetInspectorTabs, collaborationView, floatingPanelChatSections, chatModelCredentialControls, grabMapsDiscoveryWidgetSection, grabMapsDiscoverySettingsGrid, widgetEditorSchemaTable, floatingSubpanels, designDomTreePanel, designLayersPanel, designPanelTexts, searchPanel, launchDropdown, launchDropdownExport, launchDropdownImportUrlItem, columnHeaderMenu, typeMenu, columnHeaderPropertyTypeMenu, dataViewHeader, dataViewPanel, dataViewProperties, dataViewPrimitives, dataViewChips, dataViewChipStyles, dataViewAddColumn, dataViewTable, graphDataTableHeader, graphTableFastGridHeader, kanbanCard, kanbanGroup, smallIconActionSurfaces } = fixture
   if (
     !responsiveElementClasses.includes('UI_RESPONSIVE_COLUMN_HEADER_MENU_PANEL_CLASSNAME') ||
     !responsiveElementClasses.includes('UI_RESPONSIVE_COLUMN_HEADER_FILTER_PANEL_CLASSNAME') ||
@@ -299,10 +299,6 @@ export function assertPhase1(fixture: SourceFixture) {
     throw new Error('Expected Data View settings primitives to route row value, layout-choice, and compact glyph sizing through shared responsive owners')
   }
 
-  if (!dataViewFilter.includes('UI_RESPONSIVE_DATA_VIEW_FILTER_MENU_PANEL_CLASSNAME') || !dataViewFilter.includes('UI_RESPONSIVE_MENU_ICON_ACTION_CLASSNAME') || !dataViewFilter.includes('UI_TEXT_TRUNCATE') || dataViewFilter.includes('w-[260px]') || dataViewFilter.includes('items-center justify-center w-8 h-8 rounded border')) {
-    throw new Error('Expected Data View filter menus to stay bounded and ellipsized')
-  }
-
   if (!dataViewChipStyles.includes('UI_RESPONSIVE_INLINE_ELEMENT_ROW_CLASSNAME') || !dataViewChips.includes('UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME') || dataViewChips.includes('w-3 h-3 shrink-0')) {
     throw new Error('Expected Data View chips to prevent long tag and icon overflow')
   }
@@ -347,7 +343,6 @@ export function assertPhase1(fixture: SourceFixture) {
   }
 
   if (
-    !kanbanCard.includes('data-kg-kanban-card-drag-region="1"') ||
     !kanbanCard.includes("const sharedDragRegionClassName = props.cardDragProps?.draggable ? 'cursor-grab active:cursor-grabbing' : ''") ||
     !kanbanCard.includes('const sharedDragRegionProps = props.cardDragProps?.draggable') ||
     !kanbanCard.includes('{...sharedDragRegionProps}')

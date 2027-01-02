@@ -15,7 +15,7 @@ import {
   duplicateMarkdownDataViewColumn,
   reorderMarkdownDataViewRows,
   renameMarkdownDataViewColumn,
-  updateMarkdownDataViewCell,
+  updateMarkdownDataViewCells,
   type MarkdownDataView,
   type MarkdownDataViewColumnKind,
 } from './markdownDataViewModel'
@@ -86,14 +86,18 @@ export const MarkdownDataViewBlock = React.memo(function MarkdownDataViewBlock(p
     [endLine, opts, startLine],
   )
 
-  const handleUpdateCell = React.useCallback(
-    (args: { rowId: string; columnId: string; nextValue: string }) => {
+  const handleUpdateCells = React.useCallback(
+    (args: { rowId: string; values: Readonly<Record<string, string>> }) => {
       if (!view) return
       if (!canMutate) return
-      const next = updateMarkdownDataViewCell({ view, ...args })
-      commitView(next)
+      const next = updateMarkdownDataViewCells({ view, ...args })
+      if (next !== view) commitView(next)
     },
     [canMutate, commitView, view],
+  )
+  const handleUpdateCell = React.useCallback(
+    (args: { rowId: string; columnId: string; nextValue: string }) => handleUpdateCells({ rowId: args.rowId, values: { [args.columnId]: args.nextValue } }),
+    [handleUpdateCells],
   )
 
   const handleNewRecord = React.useCallback(
@@ -393,7 +397,7 @@ export const MarkdownDataViewBlock = React.memo(function MarkdownDataViewBlock(p
       <section className={UI_THEME_TOKENS.panel.bg}>
         <React.Suspense fallback={<p role="status">Loading data view…</p>}>
         {viewerMode === 'calendar' ? (
-          <WorkspaceDataViewCalendarSurface view={displayedView} config={viewConfig} onChangeConfig={setViewConfig} canMutate={canMutate} onUpdateCell={handleUpdateCell} onNewRecord={handleNewRecord} />
+          <WorkspaceDataViewCalendarSurface view={displayedView} config={viewConfig} onChangeConfig={setViewConfig} canMutate={canMutate} onUpdateCell={handleUpdateCell} onUpdateCells={handleUpdateCells} onNewRecord={handleNewRecord} />
         ) : viewerMode === 'kanban' ? (
           <MarkdownDataViewKanbanView
             view={displayedView}

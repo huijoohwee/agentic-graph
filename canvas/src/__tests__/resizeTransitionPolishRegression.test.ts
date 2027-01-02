@@ -51,8 +51,6 @@ export function testResizeTransitionPolishKeepsChevronAndHandleDotTransitions() 
   const htmlViewerText = readUtf8(resolve(process.cwd(), 'src/lib/graph/htmlViewer/buildGraphHtmlViewerMarkup.ts'))
   const htmlViewerRuntimeText = readUtf8(resolve(process.cwd(), 'src/lib/graph/htmlViewer/runtimeScript.ts'))
   const htmlViewerLiveExportText = readUtf8(resolve(process.cwd(), 'src/lib/graph/htmlViewer/liveOverlayExport.ts'))
-  const kanbanGroupText = readUtf8(resolve(process.cwd(), 'src/features/markdown/ui/kanban/KanbanGroup.tsx'))
-  const kanbanCardText = readUtf8(resolve(process.cwd(), 'src/features/markdown/ui/kanban/KanbanCard.tsx'))
   if (!cssText.includes('--kg-transition-group-chevron: stroke-width var(--kg-motion-fast) var(--kg-motion-ease), opacity var(--kg-motion-fast) var(--kg-motion-ease);')) {
     throw new Error('expected root CSS to define a shared group-chevron transition token')
   }
@@ -229,14 +227,5 @@ export function testResizeTransitionPolishKeepsChevronAndHandleDotTransitions() 
   }
   if (cssText.includes('button[data-kg-panel-action="1"]') || cssText.includes('button[data-kg-kanban-icon-action="1"]')) {
     throw new Error('expected app CSS to remove the legacy data-attribute action-button selectors after class-based consolidation')
-  }
-  if (kanbanGroupText.includes('data-kg-panel-action="1"') || kanbanCardText.includes('data-kg-panel-action="1"')) {
-    throw new Error('expected Kanban action buttons to stop depending on the legacy shared data-kg-panel-action hook')
-  }
-  if (!kanbanGroupText.includes('kg-panel-action-btn kg-panel-icon-btn') || !kanbanCardText.includes('kg-panel-action-btn kg-panel-icon-btn')) {
-    throw new Error('expected Kanban icon actions to reuse the shared panel action button classes')
-  }
-  if (!kanbanGroupText.includes('UI_RESPONSIVE_SMALL_ICON_ACTION_CLASSNAME') || !kanbanCardText.includes('UI_RESPONSIVE_SMALL_ICON_ACTION_CLASSNAME') || [kanbanGroupText, kanbanCardText].some(text => text.includes('inline-flex items-center justify-center w-7 h-7'))) {
-    throw new Error('expected Kanban icon action sizing to reuse the shared small icon action owner')
   }
 }

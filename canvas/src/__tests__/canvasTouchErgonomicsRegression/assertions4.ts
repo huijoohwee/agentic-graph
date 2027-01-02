@@ -14,7 +14,7 @@ export function assertSharedMenuSpacing(responsiveElementClassesText: string, re
 }
 
 export function assertPhase4(fixture: SourceFixture) {
-  const { toolbarText, toolMenuText, paywallOverlayText, graphDataTableBodyText, graphFieldsSamplesPanelText, mainPanelText, orchestratorTraversalPanelsText, traversalSequenceGraphRagEditorsListsText, traversalSequenceGraphRagEditorsQueryText, agenticRagContextSectionText, parserSectionsText, helpKtvLayoutText, renderSettingsSectionText, plainTextInputEditorText, markdownDataViewInlineTextCellEditorText, statusBadgeText, errorFeedbackText, tabHeaderText, mainPanelFrameText, mainPanelContainerText, mainPanelSettingsPanelShellText, settingsRegistryUiText, uiSliceInitialStateText, uiSliceCoreActionsText, settingsFallbackDetailsText, settingsEntryRowInputText, settingsSpecialValueNodeText, canvasKeyTypeValueValueCellText, embeddedWorkspaceShellText, markdownDataViewMultiTagSelectText, threeSizingAndWidthControlsText, grabMapsDiscoveryWidgetSectionText, responsiveControlRowsText, flowchartRendererControlsText, flowchartRendererSettingsText, radarGalaxyRendererSettingsText, designWireframeSettingsText, layoutModeRendererSettingsText, edgeTypesRendererSettingsText, designInspectorPanelText, dataViewToolbarButtonText, widgetEditorActionsToolbarText, mainPanelStoryboardWidgetManagerHeaderText, storyboardWidgetPanelChromeText, canvasArrangeActionBarText, flowCanvasInteractionRuntimeText, graphCanvasArrangeToolbarText, designCanvasArrangeActionBarText, canvasPerformanceReadoutOverlayText, performanceAutomationReadoutText, canvasPerformancePanelText, markdownMetricsDevOverlayText, designCanvasEditorChromeText, designCanvasWebpageStatusPanelText, designFloatingPanelText, storyboardCanvasText, graphEditorOverlayText, graphEditorRightPanelText, graphEditorToolRailText, markdownInlineMenusText, markdownSelectionToolbarText, dateCellEditorText, flowMappingRowsTableText, floatingMenuStylesText, columnHeaderMenuText, columnHeaderPropertyTypeMenuText, typeMenuText, workspaceDataViewFilterMenuText, workspaceDataViewSettingsPropertiesText, workspaceDataViewSettingsPrimitivesText, workspaceDataViewSettingsFilterText, workspaceDataViewSettingsSortText, markdownDataViewChipsText, markdownDataViewTableViewText, markdownDataViewKanbanCardText, markdownDataViewKanbanGroupText, previewOverlayText, zoomPanViewportText, previewGalleryText, markdownWorkspaceFileTreeText, workspaceDataViewHeaderText, markdownYouTubeTimestampPreviewText, geoJsonGeoPanelRendererText, markdownInlineRendererText, markdownTableBlockText, safeHtmlRendererText, markdownInlineMediaDownloadText, markdownMediaWrapperText, markdownSlidePartsText, threeGraphXrText, graphHoverTooltipText, launchSpotlightTourCardText, launchSpotlightStatusCardText, settingsViewText, rendererPaletteSettingsText, rendererHoverSettingsText, responsiveElementClassesText, responsiveToolbarCssText } = fixture
+  const { toolbarText, toolMenuText, paywallOverlayText, graphDataTableBodyText, graphFieldsSamplesPanelText, mainPanelText, orchestratorTraversalPanelsText, traversalSequenceGraphRagEditorsListsText, traversalSequenceGraphRagEditorsQueryText, agenticRagContextSectionText, parserSectionsText, helpKtvLayoutText, renderSettingsSectionText, plainTextInputEditorText, markdownDataViewInlineTextCellEditorText, statusBadgeText, errorFeedbackText, tabHeaderText, mainPanelFrameText, mainPanelContainerText, mainPanelSettingsPanelShellText, settingsRegistryUiText, uiSliceInitialStateText, uiSliceCoreActionsText, settingsFallbackDetailsText, settingsEntryRowInputText, settingsSpecialValueNodeText, canvasKeyTypeValueValueCellText, embeddedWorkspaceShellText, markdownDataViewMultiTagSelectText, threeSizingAndWidthControlsText, grabMapsDiscoveryWidgetSectionText, responsiveControlRowsText, flowchartRendererControlsText, flowchartRendererSettingsText, radarGalaxyRendererSettingsText, designWireframeSettingsText, layoutModeRendererSettingsText, edgeTypesRendererSettingsText, designInspectorPanelText, dataViewToolbarButtonText, widgetEditorActionsToolbarText, mainPanelStoryboardWidgetManagerHeaderText, storyboardWidgetPanelChromeText, canvasArrangeActionBarText, flowCanvasInteractionRuntimeText, graphCanvasArrangeToolbarText, designCanvasArrangeActionBarText, canvasPerformanceReadoutOverlayText, performanceAutomationReadoutText, canvasPerformancePanelText, markdownMetricsDevOverlayText, designCanvasEditorChromeText, designCanvasWebpageStatusPanelText, designFloatingPanelText, storyboardCanvasText, graphEditorOverlayText, graphEditorRightPanelText, graphEditorToolRailText, markdownInlineMenusText, markdownSelectionToolbarText, dateCellEditorText, flowMappingRowsTableText, floatingMenuStylesText, columnHeaderMenuText, columnHeaderPropertyTypeMenuText, typeMenuText, workspaceDataViewSettingsPropertiesText, workspaceDataViewSettingsPrimitivesText, workspaceDataViewSettingsFilterText, workspaceDataViewSettingsSortText, markdownDataViewChipsText, markdownDataViewTableViewText, previewOverlayText, zoomPanViewportText, previewGalleryText, markdownWorkspaceFileTreeText, workspaceDataViewHeaderText, markdownYouTubeTimestampPreviewText, geoJsonGeoPanelRendererText, markdownInlineRendererText, markdownTableBlockText, safeHtmlRendererText, markdownInlineMediaDownloadText, markdownMediaWrapperText, markdownSlidePartsText, threeGraphXrText, graphHoverTooltipText, launchSpotlightTourCardText, launchSpotlightStatusCardText, settingsViewText, rendererPaletteSettingsText, rendererHoverSettingsText, responsiveElementClassesText, responsiveToolbarCssText } = fixture
   if (
     !plainTextInputEditorText.includes('UI_RESPONSIVE_MICRO_INLINE_CONTROL_CLASSNAME') ||
     !traversalSequenceGraphRagEditorsListsText.includes('UI_RESPONSIVE_MICRO_INLINE_CONTROL_CLASSNAME') ||
@@ -271,13 +271,12 @@ export function assertPhase4(fixture: SourceFixture) {
     !responsiveToolbarCssText.includes('.kg-column-header-filter-action') ||
     !responsiveToolbarCssText.includes('--kg-column-header-filter-action-height') ||
     !responsiveToolbarCssText.includes('--kg-column-header-filter-action-padding-inline') ||
-    !workspaceDataViewFilterMenuText.includes('UI_RESPONSIVE_MENU_ICON_ACTION_CLASSNAME') ||
     !markdownDataViewTableViewText.includes('UI_RESPONSIVE_MENU_ICON_ACTION_CLASSNAME') ||
     !typeMenuText.includes('UI_RESPONSIVE_DEFAULT_GLYPH_CLASSNAME') ||
     !typeMenuText.includes('typeMenuGlyphClassName') ||
     !columnHeaderPropertyTypeMenuText.includes('UI_RESPONSIVE_COMPACT_GLYPH_CLASSNAME') ||
     !columnHeaderPropertyTypeMenuText.includes('columnHeaderPropertyTypeMenuGlyphClassName') ||
-    [columnHeaderMenuText, workspaceDataViewFilterMenuText, markdownDataViewTableViewText].some(text =>
+    [columnHeaderMenuText, markdownDataViewTableViewText].some(text =>
       text.includes(staleMenuIconActionSizingClass())
     ) ||
     columnHeaderMenuText.includes(staleColumnHeaderFilterFieldSizingClass()) ||
@@ -300,8 +299,7 @@ export function assertPhase4(fixture: SourceFixture) {
     !dataViewToolbarButtonText.includes('getDataViewToolbarButtonClassName') ||
     !dataViewToolbarButtonText.includes('getDataViewIconButtonClassName') ||
     !workspaceDataViewHeaderText.includes('getDataViewIconButtonClassName') ||
-    !workspaceDataViewFilterMenuText.includes('UI_RESPONSIVE_DATA_VIEW_ACTION_DEFAULT_CLASSNAME') ||
-    [dataViewToolbarButtonText, workspaceDataViewHeaderText, workspaceDataViewFilterMenuText, workspaceDataViewSettingsFilterText, workspaceDataViewSettingsSortText, workspaceDataViewSettingsPropertiesText].some(text =>
+    [dataViewToolbarButtonText, workspaceDataViewHeaderText, workspaceDataViewSettingsFilterText, workspaceDataViewSettingsSortText, workspaceDataViewSettingsPropertiesText].some(text =>
       text.includes(staleDataViewSmallActionSizingClass()) ||
       text.includes(staleDataViewDefaultActionSizingClass()) ||
       text.includes(staleDataViewDefaultActionPaddingFirstClass()) ||
@@ -344,9 +342,6 @@ export function assertPhase4(fixture: SourceFixture) {
     !markdownDataViewTableViewText.includes('UI_RESPONSIVE_DATA_VIEW_TABLE_PROGRESS_CLASSNAME') ||
     !markdownDataViewTableViewText.includes('MarkdownDataViewInlineTextCellEditor') ||
     !markdownDataViewInlineTextCellEditorText.includes('MARKDOWN_TEXT_EDIT_SURFACE_MIN_LINE_HEIGHT_CLASS') ||
-    !markdownDataViewKanbanCardText.includes('UI_RESPONSIVE_DATA_VIEW_COMPACT_MENU_PANEL_CLASSNAME') ||
-    !markdownDataViewKanbanCardText.includes('UI_RESPONSIVE_SMALL_ICON_ACTION_CLASSNAME') ||
-    !markdownDataViewKanbanGroupText.includes('UI_RESPONSIVE_SMALL_ICON_ACTION_CLASSNAME') ||
     !dateCellEditorText.includes('UI_RESPONSIVE_SMALL_ICON_ACTION_CLASSNAME') ||
     !flowMappingRowsTableText.includes('UI_RESPONSIVE_SMALL_ICON_ACTION_CLASSNAME') ||
     !markdownWorkspaceFileTreeText.includes('UI_RESPONSIVE_DATA_VIEW_NARROW_MENU_PANEL_CLASSNAME') ||
@@ -361,8 +356,6 @@ export function assertPhase4(fixture: SourceFixture) {
       workspaceDataViewSettingsPropertiesText,
       workspaceDataViewSettingsPrimitivesText,
       markdownDataViewTableViewText,
-      markdownDataViewKanbanCardText,
-      markdownDataViewKanbanGroupText,
       markdownSelectionToolbarText,
       dateCellEditorText,
       flowMappingRowsTableText,

@@ -17,7 +17,6 @@ import {
   duplicateMarkdownDataViewColumn,
   reorderMarkdownDataViewRows,
   renameMarkdownDataViewColumn,
-  updateMarkdownDataViewCell,
   type MarkdownDataView,
   type MarkdownDataViewColumnKind,
 } from '@/features/markdown/ui/markdownDataViewModel'
@@ -268,7 +267,7 @@ export function MarkdownWorkspaceDerivedViewer(props: {
   const visibleColumnIds = viewConfig?.visibleColumnIds ?? structuredSourcePresentation?.visibleColumnIds ?? null
   const columnTypesById = viewConfig?.columnTypesById ?? null
 
-  const { onUpdateCell, onNewRecord, onReorderRows, onActivateRow, onAddColumn, onDuplicateColumn, onDeleteColumn, onRenameColumn, onChangeColumnType, onHideColumnInView, onUpsertColumnFilter, onSetColumnSort } = useWorkspaceDataViewMutations({ selected, canMutate, setViewConfig, setHeaderState, props })
+  const { onUpdateCell, onUpdateCells, onNewRecord, onReorderRows, onActivateRow, onAddColumn, onDuplicateColumn, onDeleteColumn, onRenameColumn, onChangeColumnType, onHideColumnInView, onUpsertColumnFilter, onSetColumnSort } = useWorkspaceDataViewMutations({ selected, canMutate, setViewConfig, setHeaderState, props })
 
   const handleSelectGeospatialView = React.useCallback(() => {
     setViewConfig(prev => {
@@ -488,7 +487,7 @@ export function MarkdownWorkspaceDerivedViewer(props: {
         ) : (
           <React.Suspense fallback={<p role="status" className="p-4">Loading data view…</p>}>
           {effectiveViewerMode === 'calendar' && viewConfig ? (
-            <WorkspaceDataViewCalendarSurface view={displayedView || selected.view} config={viewConfig} onChangeConfig={commitViewConfig} canMutate={canMutate} onUpdateCell={onUpdateCell} onNewRecord={onNewRecord} />
+            <WorkspaceDataViewCalendarSurface view={displayedView || selected.view} config={viewConfig} onChangeConfig={commitViewConfig} canMutate={canMutate} onUpdateCell={onUpdateCell} onUpdateCells={onUpdateCells} onNewRecord={onNewRecord} />
           ) : effectiveViewerMode === 'kanban' && !displayedView?.groupByColumnId ? (
             <DataViewAction onClick={() => openViewSettingsPanel('group')}>Choose a column to group Kanban cards</DataViewAction>
           ) : effectiveViewerMode === 'kanban' ? (

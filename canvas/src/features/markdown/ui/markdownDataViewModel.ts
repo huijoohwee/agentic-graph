@@ -233,22 +233,16 @@ export const buildMarkdownDataViewFromTableToken = (table: TokensTable): Markdow
   return { columns, rows, titleColumnId, groupByColumnId }
 }
 
-export const updateMarkdownDataViewCell = (args: {
+/** Change several cells of one row as one edit. Columns the table does not have are ignored. */
+export const updateMarkdownDataViewCells = (args: {
   view: MarkdownDataView
   rowId: string
-  columnId: string
-  nextValue: string
+  values: Readonly<Record<string, string>>
 }): MarkdownDataView => {
-  const { view } = args
-  const colIndex = view.columns.findIndex(c => c.id === args.columnId)
-  if (colIndex < 0) return view
-
-  const rows = view.rows.map(r => {
-    if (r.id !== args.rowId) return r
-    const cells = [...r.cells]
-    cells[colIndex] = normalizeCellText(args.nextValue)
-    return { ...r, cells }
-  })
+  const { view, values } = args
+  if (!view.columns.some(column => Object.hasOwn(values, column.id))) return view
+  const rows = view.rows.map(row => row.id !== args.rowId ? row : { ...row, cells: view.columns.map((column, index) =>
+    Object.hasOwn(values, column.id) ? normalizeCellText(values[column.id]) : row.cells[index]!) })
   return { ...view, columns: recomputeColumnsForRows(view.columns, rows), rows }
 }
 
