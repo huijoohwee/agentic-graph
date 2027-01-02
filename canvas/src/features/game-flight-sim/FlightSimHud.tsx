@@ -277,7 +277,7 @@ export function FlightSimHud() {
           aria-label="Flight envelope director"
           role={training.envelope.severity === 'warning' ? 'alert' : 'status'}
         >
-          <p className="text-xs font-bold uppercase tracking-normal">{training.envelope.label}</p>
+          <p className="text-xs font-semibold uppercase tracking-normal">{training.envelope.label}</p>
           <p className="mt-0.5 text-xs opacity-90">{training.envelope.recoveryCue}</p>
           <p className="mt-1 text-xs font-semibold opacity-80">
             {training.envelope.targetSpeedMetersPerSecond ? `Target ${training.envelope.targetSpeedMetersPerSecond[0]}–${training.envelope.targetSpeedMetersPerSecond[1]} m/s` : 'Training target unavailable'}

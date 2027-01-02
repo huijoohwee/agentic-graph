@@ -8,7 +8,7 @@
 .kg-calendar-date-picker { position: absolute; z-index: 20; inset-inline-start: 0; inset-block-start: 100%; width: min(21rem, 86vw); padding: .75rem;
   border: var(--kg-surface-border); border-radius: .75rem; background: var(--kg-panel-bg); box-shadow: var(--kg-shadow-overlay); }
 .kg-calendar-date-picker table { width: 100%; table-layout: fixed; margin-block: .75rem; }
-.kg-calendar-date-picker th { font-size: .7rem; font-weight: 400; color: var(--kg-text-secondary); }
+.kg-calendar-date-picker th { font-size: .75rem; font-weight: 400; color: var(--kg-text-secondary); }
 .kg-calendar abbr { text-decoration: none; }
 .kg-calendar-date-picker button[data-calendar-date] { width: 100%; min-height: 2.75rem; border-radius: .4rem; font-size: .75rem; }
 .kg-calendar button[data-outside="true"] { color: var(--kg-text-secondary); opacity: .6; }
@@ -32,7 +32,7 @@
 .kg-calendar-day:is(:hover, :focus-within) .kg-calendar-new-row { opacity: 1; pointer-events: auto; }
 .kg-calendar-new-row:hover, .kg-calendar-more:hover { background: var(--kg-panel-action-bg-hover); }
 .kg-calendar-composer { display: flex; flex-wrap: wrap; gap: .3rem; margin-block-start: .25rem; }
-.kg-calendar-composer label { width: 100%; font-size: .7rem; }
+.kg-calendar-composer label { width: 100%; font-size: .75rem; }
 .kg-calendar-composer input { width: 100%; }
 .kg-calendar-day-agenda { border: var(--kg-surface-border); border-radius: .5rem; padding: .75rem; }
 @media (hover: none), (pointer: coarse), (max-width: 640px) {

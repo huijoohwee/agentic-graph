@@ -107,7 +107,7 @@
   display: grid; place-items: center; width: 24px; height: 24px;
   border: 1px solid var(--kg-panel-bg); border-radius: 50%;
   background: var(--kg-canvas-accent); color: white;
-  font: inherit; font-weight: 700; line-height: 1; box-shadow: none;
+  font: inherit; font-weight: 600; line-height: 1; box-shadow: none;
 }
 .timeline-transport-time-axis-mark[aria-pressed='true'] { z-index: 4; }
 .timeline-transport-time-axis-mark[aria-pressed='true'] > span { box-shadow: 0 0 0 3px var(--kg-accent-soft-bg); }

@@ -153,7 +153,7 @@ export const applyPlainMermaidDiagramSelection = (
     style.textContent = [
       'svg[data-kg-mermaid-selection-active="1"] [data-kg-mermaid-row-dimmed="1"] { opacity: 0.24; }',
       'svg[data-kg-mermaid-selection-active="1"] [data-kg-mermaid-row-selected="1"] { opacity: 1 !important; filter: drop-shadow(0 0 4px rgba(37,99,235,.55)); }',
-      'svg[data-kg-mermaid-selection-active="1"] text[data-kg-mermaid-row-selected="1"], svg[data-kg-mermaid-selection-active="1"] tspan[data-kg-mermaid-row-selected="1"] { font-weight: 700; }',
+      'svg[data-kg-mermaid-selection-active="1"] text[data-kg-mermaid-row-selected="1"], svg[data-kg-mermaid-selection-active="1"] tspan[data-kg-mermaid-row-selected="1"] { font-weight: 600; }',
     ].join('\n')
     root.insertBefore(style, root.firstChild)
     return new XMLSerializer().serializeToString(root)

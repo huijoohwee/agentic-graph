@@ -30,7 +30,7 @@
 
 .timeline-transport-clip-context-title {
   color: var(--kg-text-primary, rgb(31 41 55 / 1));
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .timeline-transport-clip-context-detail {
@@ -49,7 +49,7 @@
   color: var(--kg-text-secondary, rgb(51 65 85 / 1));
   font-family: var(--kg-font-mono);
   font-size: var(--kg-text-xs);
-  font-weight: 800;
+  font-weight: 600;
   line-height: var(--kg-text-xs-line);
   padding-inline: 4px;
 }

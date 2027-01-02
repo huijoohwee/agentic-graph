@@ -137,7 +137,7 @@ export const UI_THEME_TOKENS = {
   pill: {
     base: 'rounded-full px-2 py-0.5 border border-[color:var(--kg-border)]',
     text: 'text-xs font-medium text-[color:var(--kg-text-secondary)]',
-    badgeText: 'text-xs font-bold',
+    badgeText: 'text-xs font-semibold',
   },
   badge: {
     chip: `rounded px-1.5 py-0.5 ${palette.surfaces.chipWash}`,
