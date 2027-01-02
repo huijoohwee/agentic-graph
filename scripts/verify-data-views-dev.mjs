@@ -177,7 +177,7 @@ async function verifyAgenticBaseDemoRoute(page, origin, sourceRevision) {
     'Base demo route must fit a 390px mobile viewport',
   )
   await page.getByRole('button', { name: 'Create local sample', exact: true }).click()
-  await page.locator('#projection').getByText('Plan the first integration', { exact: false })
+  await page.locator('#projections').getByText('Plan the first integration', { exact: false })
     .waitFor({ state: 'visible', timeout: 20_000 })
 }
 
