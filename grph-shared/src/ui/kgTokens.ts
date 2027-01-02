@@ -13,25 +13,16 @@ const purposes: Record<string, string> = {
   'text-primary': 'Primary text',
   'text-secondary': 'Supporting text',
   'text-tertiary': 'Subtle text',
-  'tooltip-bg': 'Tooltip background',
-  'tooltip-text': 'Tooltip text',
   'code-bg': 'Code background',
   'code-border': 'Code border',
   'code-text': 'Code text',
   'control-height': 'Default control height',
   'status-pill-height': 'Status pill height',
-  'table-row-height': 'Table row height',
   'focus-ring': 'Keyboard focus outline',
   'accent': 'Interactive accent',
   'accent-contrast': 'Text on accent',
-  'accent-border': 'Accent border',
   'accent-soft-bg': 'Subtle accent background',
-  'accent-strong-bg': 'Strong accent background',
   'focus-ring-offset': 'Focus outline separation',
-  'table-header-bg': 'Table header background',
-  'table-row-hover-bg': 'Hovered table row',
-  'table-row-selected-bg': 'Selected table row',
-  'table-row-related-bg': 'Related table row',
   'canvas-bg': 'Canvas background',
   'canvas-node-stroke': 'Canvas node outline',
   'canvas-edge-stroke': 'Canvas edge stroke',
@@ -42,25 +33,21 @@ const purposes: Record<string, string> = {
   'canvas-grid-major': 'Major canvas grid',
   'media-panel-bg': 'Media panel background',
   'media-panel-header-bg': 'Media panel header',
-  'statusbar-bg': 'Status bar background',
-  'statusbar-text': 'Status bar text',
   'kanban-group-bg': 'Kanban group background',
   'kanban-card-bg': 'Kanban card background',
-  'kanban-card-bg-hover': 'Hovered kanban card',
   'kanban-cell-bg': 'Kanban cell background',
-  'kanban-card-radius': 'Kanban card corner radius',
   'kanban-card-shadow': 'Kanban card elevation',
   'kanban-card-shadow-hover': 'Hovered card elevation',
   'panel-action-bg': 'Panel action background',
   'panel-action-bg-hover': 'Hovered panel action',
 }
 
-// Existing 49-token API is a contract-only projection of the central registry.
+// The 36-token API is a contract-only projection of the central registry.
 export const AG_TOKEN_DEFS: readonly KgTokenDef[] = Object.entries(purposes).map(([name, purpose]) => {
   const cssVar = `--kg-${name}` as KgTokenDef['cssVar']
-  const type = ['control-height', 'status-pill-height', 'table-row-height', 'kanban-card-radius'].includes(name)
+  const type = ['control-height', 'status-pill-height'].includes(name)
     ? 'dimension' : ['kanban-card-shadow', 'kanban-card-shadow-hover'].includes(name) ? 'shadow' : 'color'
-  const value = (theme: KgTheme) => name === 'table-row-height' || name === 'panel-action-bg-hover'
+  const value = (theme: KgTheme) => name === 'panel-action-bg-hover'
     ? centralTokenCss(cssVar, theme) : centralTokenValue(cssVar, theme)
   return { cssVar, name, type, purpose, light: value('light'), dark: value('dark'), black: value('black'),
     ...(name === 'panel-action-bg-hover' ? { references: { dark: 'canvas-accent', black: 'canvas-accent' } } : {}) }
