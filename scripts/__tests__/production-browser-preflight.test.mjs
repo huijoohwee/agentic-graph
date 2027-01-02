@@ -91,12 +91,13 @@ test('history keys bind source, docs and execution configuration with canonical 
   assert.notEqual(name, historyArtifactName({ ...binding, runtime: { ...binding.runtime, node: '24' } }))
 })
 
-test('passed browser history survives authorization, rollback identity, Dev, or preflight stops, never mutation or failed browser verification', () => {
+test('passed browser history survives authorization, rollback identity, Dev, preflight, or mirror publication stops, never mutation or failed browser verification', () => {
   const run = { id: 41, run_attempt: 1, head_sha: 'a'.repeat(40), path: '.github/workflows/release.yml',
     event: 'workflow_dispatch', head_branch: 'main', status: 'completed', conclusion: 'failure' }
   const job = (name, conclusion, steps = []) => ({ name, conclusion, steps, run_id: run.id,
     run_attempt: run.run_attempt, head_sha: run.head_sha, status: 'completed' })
-  const skipped = ['Publish exact mirror through protected Git PR', 'Deploy exact mirror via Wrangler and record Pages attempt', 'Capture authoritative candidate deployment',
+  const publication = 'Publish exact mirror through protected Git PR'
+  const skipped = ['Deploy exact mirror via Wrangler and record Pages attempt', 'Capture authoritative candidate deployment',
     'Record exact Pages deployment receipt', 'Upload and activate exact-candidate travel mesh versions',
     'Reconcile canonical docs into D1', 'Publish exact canonical documents through the storage owner',
     'Restore exact prior travel mesh versions',
@@ -108,23 +109,24 @@ test('passed browser history survives authorization, rollback identity, Dev, or 
   const attemptGuard = 'Require an exact successful deployment attempt'
   const step = (name, conclusion) => ({ name, status: 'completed', conclusion })
   const stopCases = [
-    { name: 'authorization', authorization: 'failure', rollbackIdentity: 'skipped', devPromotion: 'skipped', preflight: 'skipped' },
-    { name: 'rollback identity', authorization: 'success', rollbackIdentity: 'failure', devPromotion: 'skipped', preflight: 'skipped' },
-    { name: 'Dev promotion', authorization: 'success', rollbackIdentity: 'success', devPromotion: 'failure', preflight: 'skipped' },
-    { name: 'read-only preflight', authorization: 'success', rollbackIdentity: 'success', devPromotion: 'success', preflight: 'failure' },
+    { name: 'authorization', authorization: 'failure', rollbackIdentity: 'skipped', devPromotion: 'skipped', preflight: 'skipped', publication: 'skipped' },
+    { name: 'rollback identity', authorization: 'success', rollbackIdentity: 'failure', devPromotion: 'skipped', preflight: 'skipped', publication: 'skipped' },
+    { name: 'Dev promotion', authorization: 'success', rollbackIdentity: 'success', devPromotion: 'failure', preflight: 'skipped', publication: 'skipped' },
+    { name: 'read-only preflight', authorization: 'success', rollbackIdentity: 'success', devPromotion: 'success', preflight: 'failure', publication: 'skipped' },
+    { name: 'mirror publication', authorization: 'success', rollbackIdentity: 'success', devPromotion: 'success', preflight: 'success', publication: 'failure' },
   ]
   for (const stop of stopCases) {
     const makeJobs = () => [job('Verify Release Candidate', 'success'),
       job('Human-Authorized Deploy, Verify, And Publish Mirror', 'failure', [
         step(authorization, stop.authorization), step(rollbackIdentity, stop.rollbackIdentity),
-        step(devPromotion, stop.devPromotion), step(preflight, stop.preflight),
+        step(devPromotion, stop.devPromotion), step(preflight, stop.preflight), step(publication, stop.publication),
         ...skipped.map(name => step(name, 'skipped')), step(attemptGuard, 'failure'),
       ])]
     const jobs = makeJobs()
     assert.doesNotThrow(() => assertPriorBrowserRun(run, '42', jobs))
     const mutateStep = (name, change) => value => Object.assign(value[1].steps.find(item => item.name === name), change)
     const expected = { [authorization]: stop.authorization, [rollbackIdentity]: stop.rollbackIdentity,
-      [devPromotion]: stop.devPromotion, [preflight]: stop.preflight }
+      [devPromotion]: stop.devPromotion, [preflight]: stop.preflight, [publication]: stop.publication }
     const invalidConclusions = (name, conclusion) => ['success', 'skipped', 'failure', 'cancelled', null]
       .filter(value => value !== conclusion).map(value => mutateStep(name, { conclusion: value }))
     for (const mutate of [
@@ -135,7 +137,7 @@ test('passed browser history survives authorization, rollback identity, Dev, or 
       value => { value[1].status = 'in_progress' },
       value => { value.push(value[0]) },
       value => { value[1].steps.push(step('Unknown failure', 'failure')) },
-      ...[authorization, rollbackIdentity, devPromotion, preflight, attemptGuard, ...skipped].flatMap(name => [
+      ...[authorization, rollbackIdentity, devPromotion, preflight, publication, attemptGuard, ...skipped].flatMap(name => [
         value => { value[1].steps = value[1].steps.filter(item => item.name !== name) },
         value => { value[1].steps.push(structuredClone(value[1].steps.find(item => item.name === name))) },
         mutateStep(name, { status: 'in_progress' }),
