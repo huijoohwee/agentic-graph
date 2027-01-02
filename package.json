@@ -371,7 +371,7 @@
     "spatial-workspace:full-app": "node canvas/scripts/run_spatial_workspace_full_app_smoke.mjs --build"
   },
   "dependencies": {
-    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/d4a13460ffabceb170eaa87188977faf66d9be98",
+    "@agentic-base/views-react": "https://codeload.github.com/huijoohwee/agentic-base/tar.gz/671af6b40acb9c05945d74e349fef4d0a4aced44",
     "@huggingface/transformers": "3.8.1",
     "@x402/core": "^2.13.0",
     "@x402/evm": "^2.13.0",

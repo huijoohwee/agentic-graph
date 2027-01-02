@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
+import { defaultWorkspaceDataViewConfig, removeWorkspaceDataViewConfigColumn } from '@/features/markdown-workspace/main/viewer/workspaceDataViewConfig'
+import { coerceDataViewExtensions } from '@/features/markdown-workspace/main/viewer/workspaceDataViewExtensions'
+import { readTimelineSettings } from '@/features/markdown-workspace/main/viewer/workspaceDataViewTimelineDefaults'
+import { parseWorkspaceEditorMode, toWorkspaceDataViewLayout } from '@/features/workspace-table/workspaceEditorMode'
 import { calendarDateLabel, calendarMonthDays, projectCalendarView, shiftCalendarMonth, visibleCalendarDays } from '@agentic-base/views-react/calendar'
-import { parseDataViewDate } from '@/features/markdown-workspace/main/viewer/workspaceDataViewDates'
+import { parseCalendarDate as parseDataViewDate } from '@agentic-base/views-react/calendar/dates'
 import type { MarkdownDataView } from '@/features/markdown/ui/markdownDataViewModel'
 const config = { startColumnId: 'start', endColumnId: 'end', timeZone: 'America/New_York', month: '2024-03' }
 const model = (rows: string[][]): MarkdownDataView => ({ titleColumnId: 'title', groupByColumnId: null, columns: [
@@ -48,4 +52,22 @@ export function testDataViewCalendarBoundedProjection() {
   assert.equal(projected.days.length, 42); assert.equal(projected.days[0].rows.length, 10000)
   assert.equal(projected.days[41].rows[9999], view.rows[9999], 'projection retains source identity')
   assert.ok(performance.now() - started < 3000, '42-day intersection stays bounded even for century ranges')
+}
+
+export function testDataViewTimelineSettings() {
+  const calendar = { startColumnId: 'start', endColumnId: 'end', timeZone: 'Asia/Singapore', month: '2024-03' }
+  const base = { ...defaultWorkspaceDataViewConfig({ title: 'Timeline', layout: 'timeline', groupByColumnId: null }), v: 3 as const, calendar }
+  const seeded = readTimelineSettings(base)
+  assert.deepEqual(seeded, { startColumnId: 'start', endColumnId: 'end', groupColumnId: null, timeZone: 'Asia/Singapore', from: '2024-03-01', scale: 'months' })
+  const timeline = { ...seeded, groupColumnId: 'owner', from: '2024-05-06', scale: 'weeks' as const }
+  assert.deepEqual(readTimelineSettings({ ...base, timeline }), timeline)
+  assert.deepEqual(coerceDataViewExtensions({ ...base, timeline }).timeline, timeline)
+  for (const broken of [{ from: '2024-02-30' }, { scale: 'decades' }, { timeZone: 'Nowhere' }, { groupColumnId: 3 }]) {
+    assert.throws(() => coerceDataViewExtensions({ ...base, timeline: { ...timeline, ...broken } }), /Invalid Timeline settings/)
+  }
+  const removed = removeWorkspaceDataViewConfigColumn({ viewConfig: { ...base, timeline }, columnId: 'owner', nextGroupByColumnId: null })
+  assert.deepEqual(removed.timeline, { ...timeline, groupColumnId: null })
+  assert.equal(parseWorkspaceEditorMode('timeline'), 'timeline')
+  assert.equal(toWorkspaceDataViewLayout('timeline'), 'timeline')
+  assert.equal(toWorkspaceDataViewLayout('geospatial'), 'table')
 }

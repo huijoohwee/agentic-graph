@@ -1,15 +1,15 @@
 import { LS_KEYS } from '@/lib/config'
 import { lsJson, lsSetJson } from '@/lib/persistence'
 
-export type WorkspaceEditorMode = 'table' | 'multiDimTable' | 'kanban' | 'calendar'
+export type WorkspaceEditorMode = 'table' | 'multiDimTable' | 'kanban' | 'calendar' | 'timeline'
 export type WorkspaceTableViewMode = WorkspaceEditorMode | 'geospatial'
 export type WorkspaceBackedTableViewMode = WorkspaceEditorMode
 
-export const WORKSPACE_EDITOR_MODE_OPTIONS: WorkspaceEditorMode[] = ['table', 'multiDimTable', 'kanban', 'calendar']
-export const WORKSPACE_TABLE_VIEW_MODE_OPTIONS: WorkspaceTableViewMode[] = ['calendar', 'geospatial', 'kanban', 'multiDimTable', 'table']
+export const WORKSPACE_EDITOR_MODE_OPTIONS: WorkspaceEditorMode[] = ['table', 'multiDimTable', 'kanban', 'calendar', 'timeline']
+export const WORKSPACE_TABLE_VIEW_MODE_OPTIONS: WorkspaceTableViewMode[] = ['calendar', 'geospatial', 'kanban', 'multiDimTable', 'table', 'timeline']
 
 export function parseWorkspaceEditorMode(raw: unknown): WorkspaceEditorMode | null {
-  if (raw === 'table' || raw === 'multiDimTable' || raw === 'kanban' || raw === 'calendar') return raw
+  if (raw === 'table' || raw === 'multiDimTable' || raw === 'kanban' || raw === 'calendar' || raw === 'timeline') return raw
   return null
 }
 
@@ -29,7 +29,12 @@ export function toWorkspaceBackedTableViewMode(
 export function toWorkspaceEditorModeFromTableViewMode(
   mode: WorkspaceTableViewMode | null | undefined,
 ): WorkspaceEditorMode {
-  return mode === 'calendar' ? 'calendar' : mode === 'kanban' ? 'kanban' : mode === 'multiDimTable' || mode === 'geospatial' ? 'multiDimTable' : 'table'
+  return mode === 'multiDimTable' || mode === 'geospatial' ? 'multiDimTable' : toWorkspaceDataViewLayout(mode)
+}
+
+/** The saved view layout behind a mode. Multi-dimensional and geospatial views are stored as table layouts. */
+export function toWorkspaceDataViewLayout(mode: string | null | undefined): 'table' | 'kanban' | 'calendar' | 'timeline' {
+  return mode === 'kanban' || mode === 'calendar' || mode === 'timeline' ? mode : 'table'
 }
 
 export function readWorkspaceEditorMode(): WorkspaceEditorMode {

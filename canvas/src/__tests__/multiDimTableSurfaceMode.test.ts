@@ -445,7 +445,7 @@ export function testWorkspaceTableViewModeSupportsMultiDimTableSsot() {
   if (!workspaceModeText.includes("export type WorkspaceTableViewMode = WorkspaceEditorMode | 'geospatial'")) {
     throw new Error('expected WorkspaceTableViewMode to keep workspace-backed modes and the geospatial overlay mode in the shared workspace-table SSOT')
   }
-  if (!workspaceModeText.includes("if (raw === 'table' || raw === 'multiDimTable' || raw === 'kanban' || raw === 'calendar') return raw")) {
+  if (!workspaceModeText.includes("if (raw === 'table' || raw === 'multiDimTable' || raw === 'kanban' || raw === 'calendar' || raw === 'timeline') return raw")) {
     throw new Error("expected parseWorkspaceEditorMode to accept 'multiDimTable' without legacy table-local parsing")
   }
   if (!presentationText.includes('WORKSPACE_TABLE_VIEW_MODE_SELECT_OPTIONS')) {
