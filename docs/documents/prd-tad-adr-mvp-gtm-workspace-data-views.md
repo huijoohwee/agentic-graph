@@ -414,8 +414,8 @@ calendar checkpoint, whose component, projection and stylesheet no longer exist 
   the Base version that offers `calendar/dates` alone. The full calendar entry would load the view
   with saved-view validation at startup.
 - **ADR / choice:** remove unused copies instead of keeping them in step. Gone are Graph's calendar
-  projection, navigation and stylesheet, its board card, lane, cell and badge, and the replaced filter
-  menu. Source-contract tests now read the live Base board. The Design System theme already supplies
+  projection and navigation, its board card, lane, cell and badge, and the replaced filter menu. The
+  unused `markdownDataViewCalendar.css` stays until Agentic OS stops registering it as a Graph stylesheet. Source-contract tests now read the live Base board. The Design System theme already supplies
   the calendar's colors, so Graph's unread mapping is removed as well.
 - **MVP / acceptance:** moving a record saves its dates once, a read-only calendar moves nothing, and
   strict date, range and bound cases pass against the Base projection. No storage or deployment change.
