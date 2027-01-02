@@ -20,7 +20,7 @@ const coldLoadMs = 60_000
 const observedPaths = [
   'cloudflare/workers/agentic-graph-storage/storageOAuthSignup.ts',
   'cloudflare/workers/agentic-graph-storage/storageOAuthFlow.ts',
-  'cloudflare/workers/agentic-graph-storage/storageOAuthState.ts',
+  'cloudflare/workers/agentic-graph-storage/storageOAuthConfiguration.ts',
   'cloudflare/workers/agentic-graph-storage/storageOAuthPages.ts',
   'cloudflare/workers/agentic-graph-storage/storageBrowserSession.ts',
   'canvas/src/features/panels/views/preview-panel/ui/PreviewOverlay.tsx',

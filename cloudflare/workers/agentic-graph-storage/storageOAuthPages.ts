@@ -1,6 +1,6 @@
 import { agenticGraphMarkSvg } from '../../../grph-shared/src/ui/agenticGraphMark'
 import { AGENTIC_OS_STORAGE_ROUTE_PATHS } from './contract'
-import type { OAuthConfiguration } from './storageOAuthProviders'
+import { SIGN_IN_PROVIDERS, type SignInConfiguration, type SignInProviderId } from 'agentic-gateway/connectors/identity-sign-in'
 import { storageAuthPageStyles } from './storageAuthPageStyles'
 
 export const oauthPageHeaders = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
@@ -11,10 +11,10 @@ const localReturnTo = (returnTo: string): string => {
   url.searchParams.delete('kgAuth')
   return url.pathname + url.search + url.hash
 }
-export const oauthLoginOptions = (config: OAuthConfiguration, origin: string, returnTo: string, canLink: boolean, signup = false) => {
-  const providers = Object.keys(config.clients).map(provider => {
+export const oauthLoginOptions = (config: SignInConfiguration, origin: string, returnTo: string, canLink: boolean, signup = false) => {
+  const providers = (Object.keys(config.clients) as SignInProviderId[]).map(provider => {
     const query = new URLSearchParams({ provider, return_origin: origin, return_to: returnTo })
-    const label = provider === 'github' ? 'GitHub' : 'Google'
+    const label = SIGN_IN_PROVIDERS[provider].label
     const linkHref = `${AGENTIC_OS_STORAGE_ROUTE_PATHS.browserLogin}?${query}&intent=link`
     if (signup) query.set('intent', 'signup')
     return { id: provider, label, href: `${AGENTIC_OS_STORAGE_ROUTE_PATHS.browserLogin}?${query}`,
@@ -26,14 +26,14 @@ export const oauthLoginOptions = (config: OAuthConfiguration, origin: string, re
     providers, canLink, returnTo, privacyHref: AGENTIC_OS_STORAGE_ROUTE_PATHS.browserPrivacy,
     toggleHref: `${AGENTIC_OS_STORAGE_ROUTE_PATHS.browserLogin}?${toggle}` }
 }
-export const oauthLoginPage = (config: OAuthConfiguration, origin: string, returnTo: string, canLink: boolean, signup = false): Response => {
+export const oauthLoginPage = (config: SignInConfiguration, origin: string, returnTo: string, canLink: boolean, signup = false): Response => {
   const options = oauthLoginOptions(config, origin, returnTo, canLink, signup)
   const providers = options.providers
-  const formOrigins = providers.map(provider => provider.id === 'github' ? 'https://github.com' : 'https://accounts.google.com').join(' ')
+  const formOrigins = providers.map(provider => SIGN_IN_PROVIDERS[provider.id].issuer).join(' ')
   // Same-origin forms need an Origin header; suppress referrers on provider redirects.
   const pageHeaders = { ...oauthPageHeaders, 'referrer-policy': 'same-origin', 'content-security-policy': oauthPageHeaders['content-security-policy']
     .replace("form-action 'self'", "form-action 'self' " + formOrigins) }
-  const title = signup ? 'Create your Airvio account' : 'Sign in to Agentic Graph'
+  const title = signup ? 'Create your Airvio account' : 'Sign in to Airvio'
   const buttons = providers.map(({ label, href, method }) => method === 'POST'
     ? `<form method="post" action="${escape(href)}"><button class="kg-auth-action" type="submit">Continue with ${label}</button></form>`
     : `<a class="kg-auth-action" href="${escape(href)}">Continue with ${label}</a>`).join('')

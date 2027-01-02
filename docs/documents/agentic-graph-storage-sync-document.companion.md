@@ -421,12 +421,12 @@ environment. Provider setup does not establish deployed runtime readiness.
 CID `storage.browser-signin-rejection` consumes the same storage plan and adapter owner.
 PRD/MVP: a solo author reaching the Google callback must receive a bounded, actionable
 failure instead of an undifferentiated provider-unavailable message. TAD/ADR/SVO:
-`storageOAuthProviders.ts` reads the existing bounded response before classifying
+`agentic-gateway/connectors/identity-sign-in` reads the bounded response before classifying
 fixed OAuth error codes. Configuration rejection directs the workspace owner to
 the client ID/secret or registered callback; rejected authorization requires a fresh
 explicit sign-in ([Google OAuth error guidance](https://developers.google.com/identity/protocols/oauth2/web-server#errors)). Never reflect provider descriptions, authorization codes, tokens,
 or secrets. Preserve one-use challenges, membership, quotas and no automatic retry.
-Acceptance reuses `storageOAuth.test.ts`: encoded token request, safe error rendering,
+Acceptance reuses Gateway's `identity-sign-in.test.mjs` and `storageOAuth.test.ts`: encoded token request, safe error rendering,
 response limit/cancellation, no session creation and replay rejection. GTM measures
 first verified cloud save; source checks do not establish live Google success.
 The observed deployed callback returned 502; its discarded provider response does
@@ -499,8 +499,9 @@ pay remain unmeasured. Local UI review does not establish callback or cloud-tran
 success, and production deployment requires its own exact-candidate authorization.
 
 The optional `oauth` browser-auth mode uses the existing storage session, identity,
-and workspace-membership owners. `storageOAuthProviders.ts` owns GitHub App and
-Google adapters; `storageOAuthState.ts` seals five-minute browser state and PKCE;
+and workspace-membership owners. `agentic-gateway/connectors/identity-sign-in` owns the GitHub
+and Google adapters, five-minute sealed browser state and PKCE for every repo; never add another
+sign-in here. `storageOAuthConfiguration.ts` supplies Graph's settings, cookie name and callback;
 `storageOAuthQuota.ts` owns atomic D1 admission and one-use challenges;
 `storageOAuthFlow.ts` composes them; `storageOAuthPages.ts` owns the sign-in and
 public `/api/storage/auth/privacy` notice. No browser SDK or provider token persistence
