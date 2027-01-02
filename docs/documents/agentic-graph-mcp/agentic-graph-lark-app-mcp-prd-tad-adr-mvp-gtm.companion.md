@@ -107,7 +107,7 @@ only as the scoped, expiring bearer capability described above.
 | Identity | `AGENTIC_OS_STORAGE_LARK_IDENTITY_MODE`; tenant-app app ID/secret or externally managed user OAuth access token plus expiry remains server-only |
 | Allowlist | `AGENTIC_OS_STORAGE_LARK_SOURCE_ALLOWLIST_JSON` using `agentic-graph-knowledge-source-allowlist/v1` |
 | Opaque-token custody | Existing server-only `AGENTIC_OS_STORAGE_SIGNING_SECRET`; five-minute AES-GCM AEAD bearer capability |
-| Base resource | `{ sourceId, workspaceId, provider: "lark", kind: "base", appToken, tableId, viewId, fieldNames, minimumRecordCount }`; `fieldNames` has 1–100 unique approved names and minimum is 1–2000 |
+| Base resource | `{ sourceId, workspaceId, provider: "lark", kind: "base", baseToken, tableId, viewId, fieldNames, minimumRecordCount }`; `fieldNames` has 1–100 unique approved names and minimum is 1–2000 |
 | Wiki resource | `{ sourceId, workspaceId, provider: "lark", kind: "wiki", spaceId, nodeToken, documentId }` |
 | Doc resource | `{ sourceId, workspaceId, provider: "lark", kind: "doc", documentId }` |
 

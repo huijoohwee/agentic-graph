@@ -59,7 +59,7 @@ const readRegistration = (value: unknown): KnowledgeSourceRegistration => {
     return {
       ...common,
       kind: 'base',
-      appToken: assertKnowledgeSourceIdentifier(value.appToken),
+      baseToken: assertKnowledgeSourceIdentifier(value.baseToken),
       tableId: assertKnowledgeSourceIdentifier(value.tableId),
       viewId: assertKnowledgeSourceIdentifier(value.viewId),
       fieldNames: readRequiredFieldNames(value.fieldNames),

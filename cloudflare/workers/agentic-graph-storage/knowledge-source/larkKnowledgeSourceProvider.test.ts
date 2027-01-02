@@ -15,7 +15,7 @@ const userEnv: AgenticGraphStorageWorkerEnv = {
 
 const baseSource = {
   sourceId: 'base.primary', workspaceId: 'workspace-1', provider: 'lark' as const, kind: 'base' as const,
-  title: null, appToken: 'app-1', tableId: 'table-1', viewId: 'view-1',
+  title: null, baseToken: 'app-1', tableId: 'table-1', viewId: 'view-1',
   fieldNames: ['Name'] as const, minimumRecordCount: 1,
   baseTitle: null, tableName: null, viewName: null,
 }

@@ -405,7 +405,7 @@ export class LarkKnowledgeSourceProvider implements KnowledgeSourceProvider {
     do {
       if (pages >= MAX_PAGES) throw new KnowledgeSourceError({ code: 'limit_exceeded', status: 413 })
       const url = new URL(
-        `/open-apis/bitable/v1/apps/${encodeURIComponent(source.appToken)}/tables`,
+        `/open-apis/bitable/v1/apps/${encodeURIComponent(source.baseToken)}/tables`,
         LARK_API_ORIGIN,
       )
       url.searchParams.set('page_size', '100')
@@ -437,7 +437,7 @@ export class LarkKnowledgeSourceProvider implements KnowledgeSourceProvider {
 
   private baseUrl(source: LarkBaseKnowledgeSourceRegistration, resource: 'fields' | 'records/search'): URL {
     return new URL(
-      `/open-apis/bitable/v1/apps/${encodeURIComponent(source.appToken)}/tables/${encodeURIComponent(source.tableId)}/${resource}`,
+      `/open-apis/bitable/v1/apps/${encodeURIComponent(source.baseToken)}/tables/${encodeURIComponent(source.tableId)}/${resource}`,
       LARK_API_ORIGIN,
     )
   }
