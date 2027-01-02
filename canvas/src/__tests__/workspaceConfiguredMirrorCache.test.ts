@@ -2,7 +2,7 @@ import {
   readCachedConfiguredDocsMirrorEntries as readConfigured,
   resetWorkspaceSeedProviderStorageCacheForTests as resetCache,
 } from '@/features/workspace-fs/workspaceSeedProviderStorageCache'
-import type { WorkspaceDocsMirrorEntry } from '@/features/workspace-fs/workspaceSeedProviderPaths'
+import { resolveWorkspaceDocsMirrorAbsolutePath, type WorkspaceDocsMirrorEntry } from '@/features/workspace-fs/workspaceSeedProviderPaths'
 
 type Entries = WorkspaceDocsMirrorEntry[]
 const expect = (value: unknown, message: string): void => { if (!value) throw new Error(message) }
@@ -105,16 +105,45 @@ const expectCompleteUncachedReads = async (cacheKey: string, expected: Entries):
   expect(loads === 2, 'an over-budget dataset must pass through without settled retention')
 }
 
+function checkLocalXrMirrorPaths() {
+  const key = 'VITE_WORKSPACE_INITIALIZATION_DOCS_ABS_ROOT'
+  const previous = process.env[key]
+  const local = process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL
+  try {
+    process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL = 'true'
+    process.env[key] = '/fixture/docs'
+    for (const suffix of ['.glb', '.gltf', '.source.md', '.svg']) {
+      const file = '模型' + suffix
+      expect(resolveWorkspaceDocsMirrorAbsolutePath('/image/agentic-graph/XR/' + file)
+        === '/fixture/docs_/image/agentic-graph/xr/' + file, 'local XR exports must stay outside the sealed image tree')
+    }
+    expect(resolveWorkspaceDocsMirrorAbsolutePath('/image/agentic-graph/xr/../file') === null, 'reject traversal')
+    expect(resolveWorkspaceDocsMirrorAbsolutePath('/image/agentic-graph/xray/file') === '/fixture/image/agentic-graph/xray/file',
+      'do not redirect unrelated paths')
+    delete process.env[key]
+    expect(resolveWorkspaceDocsMirrorAbsolutePath('/image/agentic-graph/xr') === null, 'require a configured root')
+  } finally {
+    if (previous === undefined) delete process.env[key]
+    else process.env[key] = previous
+    if (local === undefined) delete process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL
+    else process.env.VITE_AGENTIC_OS_RUN_READY_REPO_LOCAL = local
+  }
+}
+
 export async function testWorkspaceConfiguredMirrorCacheBoundsTextAndPathRetention() {
+  checkLocalXrMirrorPaths()
   resetCache()
   try {
     const limit = 1024 * 1024
     const relPath = 'boundary.md'
     const units = limit - relPath.length
     const boundaryText = '🙂'.repeat(Math.floor(units / 2)) + (units % 2 ? 'x' : '')
-    await readConfigured({ cacheKey: 'boundary', load: async () => [entry(boundaryText, relPath)] })
+    // The shared 2 MiB LRU also charges the key, array and entry metadata.
+    const cacheableText = boundaryText.slice(0, -512)
+    await readConfigured({ cacheKey: 'boundary', load: async () => [entry(cacheableText, relPath)] })
     const reused = await readConfigured({ cacheKey: 'boundary', load: mustReuse })
-    expect(reused[0]?.text === boundaryText, 'the exact UTF-16 code-unit boundary must remain cacheable')
+    expect(reused[0]?.text === cacheableText, 'retain complete text when the entry fits with metadata')
+    await expectCompleteUncachedReads('boundary-with-overhead', [entry(boundaryText, relPath)])
     await expectCompleteUncachedReads('aggregate-text', [
       entry('x'.repeat(limit / 2), 'left.md'), entry('y'.repeat(limit / 2), 'right.md'),
     ])
