@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
 import {
+  computeQuickXor,
   FILE_SYNC_LIMITS,
   FileSyncOperationError,
   type FileSyncEntry,
-} from '../lib/storage/file-sync'
+} from 'agentic-gateway/transfer/file-sync'
 import {
   createAgenticGraphStorageFileSyncRelayProvider,
   type AgenticGraphStorageFileSyncRelayFetch,
 } from '../lib/storage/agentic-graph-storage-file-sync-relay'
 import {
   FILE_SYNC_RELAY_API_VERSION,
-  computeQuickXor,
   decodeRelayJsonHeader,
   encodeRelayJsonHeader,
   sha256Hex,

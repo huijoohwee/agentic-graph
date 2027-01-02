@@ -68,7 +68,7 @@ const requiredRuntimeOwnerPaths = Object.freeze([
   'cloudflare/workers/agentic-graph-storage/collaborationBridge.ts',
   'cloudflare/workers/agentic-graph-storage/storageRelayRuntime.ts',
   'cloudflare/workers/agentic-graph-storage/storageGitRemoteAuthority.ts',
-  'canvas/src/lib/storage/file-sync/engine.ts',
+  'canvas/src/features/source-files/connectedStorageSync.ts',
   'canvas/src/lib/storage/git/agentic-graph-git-engine.ts',
   'canvas/src/lib/storage/agentic-graph-storage-browser-runtime.ts',
   'canvas/src/lib/storage/agentic-graph-storage-engine-persistence.ts',

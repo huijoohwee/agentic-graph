@@ -7,7 +7,7 @@ import type {
   PersistedFileSyncBinaryStore,
   PersistedFileSyncCollection,
   PersistedFileSyncRecord,
-} from './file-sync'
+} from 'agentic-gateway/transfer/file-sync'
 import type {
   AgenticGraphGitObjectRecord,
   AgenticGraphGitOperationOutboxRecord,

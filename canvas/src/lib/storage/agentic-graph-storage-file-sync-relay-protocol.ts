@@ -1,7 +1,7 @@
 import {
   FileSyncOperationError,
   type FileSyncEntry,
-} from './file-sync'
+} from 'agentic-gateway/transfer/file-sync'
 import {
   FILE_SYNC_RELAY_API_VERSION,
   assertRelayEntry,

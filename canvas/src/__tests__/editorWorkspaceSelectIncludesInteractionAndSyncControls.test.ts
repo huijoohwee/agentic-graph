@@ -11,8 +11,11 @@ export function testEditorWorkspaceSelectIncludesInteractionAndSyncControls() {
   if (!text.includes('UI_LABELS.storageSync')) {
     throw new Error('expected EditorWorkspaceSelect dropdown to include storage sync control below workspace sync mode')
   }
-  if (!text.includes('readWorkspaceSeedSyncEnabledSetting') || !text.includes('writeWorkspaceSeedSyncEnabledSetting')) {
+  if (!text.includes('readWorkspaceCloudSyncEnabledSetting') || !text.includes('writeWorkspaceCloudSyncEnabledSetting')) {
     throw new Error('expected storage sync toolbar control to reuse the shared workspace storage-sync setting')
+  }
+  if (text.includes('WorkspaceSeedSyncEnabledSetting')) {
+    throw new Error('expected storage sync not to switch the local docs refresh, which Settings owns')
   }
   if (text.indexOf('UI_LABELS.storageSync') <= text.indexOf('UI_LABELS.workspaceSyncMode')) {
     throw new Error('expected storage sync control to render below workspace sync mode')

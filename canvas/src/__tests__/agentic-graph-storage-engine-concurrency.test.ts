@@ -9,7 +9,7 @@ import {
   createPersistedCacheProvider,
   type FileSyncEntry,
   type FileSyncProvider,
-} from '../lib/storage/file-sync'
+} from 'agentic-gateway/transfer/file-sync'
 import { createAgenticGraphGitEngine } from '../lib/storage/git/agentic-graph-git-engine'
 import {
   createAgenticGraphFileSyncBinaryStore,
@@ -35,6 +35,7 @@ const nextDatabaseName = (): string => `kg:storage-concurrency:${databaseSequenc
 
 class CountingFileProvider implements FileSyncProvider {
   readonly providerId = 'memory-remote'
+  readonly backend = 'google-drive' as const
   readonly target = 'external-file-storage' as const
   readonly entries = new Map<string, FileSyncEntry>()
   writeCalls = 0

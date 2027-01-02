@@ -4,7 +4,7 @@ import {
   hasFileSyncControlCharacters,
   normalizeFileSyncHashes,
   type FileSyncHash,
-} from './file-sync'
+} from 'agentic-gateway/transfer/file-sync'
 
 export const FILE_SYNC_RELAY_API_VERSION = 'agentic-graph-storage-relay/v1'
 export const FILE_SYNC_RELAY_PATH = '/api/storage/file-sync/relay'
@@ -340,25 +340,6 @@ export const sha256Hex = async (
     new Uint8Array(digest),
     value => value.toString(16).padStart(2, '0'),
   ).join('')
-}
-
-export const computeQuickXor = (bytes: Uint8Array): FileSyncHash => {
-  const output = new Uint8Array(20)
-  for (let byteIndex = 0; byteIndex < bytes.byteLength; byteIndex += 1) {
-    const shift = (byteIndex * 11) % 160
-    const value = bytes[byteIndex]!
-    for (let bitIndex = 0; bitIndex < 8; bitIndex += 1) {
-      if ((value & (1 << bitIndex)) === 0) continue
-      const outputBit = (shift + bitIndex) % 160
-      output[Math.floor(outputBit / 8)]! ^= 1 << (outputBit % 8)
-    }
-  }
-  let remaining = BigInt(bytes.byteLength)
-  for (let index = 0; index < 8; index += 1) {
-    output[12 + index]! ^= Number(remaining & 0xffn)
-    remaining >>= 8n
-  }
-  return { algorithm: 'quickxor', value: encodeBase64(output) }
 }
 
 export const encodeRelayJsonHeader = (value: unknown): string =>

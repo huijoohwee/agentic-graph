@@ -13,14 +13,14 @@ import { FileSyncProviderRegistry, type FileSyncProviderRegistration } from './s
 import { createFileSyncRelayHandler } from './storage-relay/fileSyncRelay'
 import { GitRemoteRegistry, type GitRemoteRegistration } from './storage-relay/gitRemoteRegistry'
 import { createGitRemoteRelayHandler } from './storage-relay/gitRemoteRelay'
-import { GoogleDriveFileSyncProvider } from './storage-relay/googleDriveFileSyncProvider'
-import { OneDriveFileSyncProvider } from './storage-relay/oneDriveFileSyncProvider'
+import { GoogleDriveFileSyncProvider } from 'agentic-gateway/connectors/file-storage'
+import { OneDriveFileSyncProvider } from 'agentic-gateway/connectors/file-storage'
 import {
   createGoogleStorageRelayAccessToken,
   createMicrosoftStorageRelayAccessToken,
   createStaticStorageRelayAccessToken,
   type StorageRelayAccessTokenSource,
-} from './storage-relay/storageRelayAccessToken'
+} from 'agentic-gateway/connectors/file-storage'
 import { StorageRelayOpaqueTokenCodec } from './storage-relay/storageRelayOpaqueToken'
 import { readStorageGitRemoteAuthorities } from './storageGitRemoteAuthority'
 import {
@@ -129,6 +129,8 @@ const createFileSyncRegistry = (env: AgenticGraphStorageWorkerEnv): FileSyncProv
       provider: new GoogleDriveFileSyncProvider({
         accessToken: googleAccessToken,
         driveId: readEnvText(env.AGENTIC_OS_STORAGE_GOOGLE_DRIVE_ID) || null,
+        // Files already written carry this key.
+        idempotencyPropertyKey: 'agenticGraphIdempotencyKey',
       }),
     })
   }

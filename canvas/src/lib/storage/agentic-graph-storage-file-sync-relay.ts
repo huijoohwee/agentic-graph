@@ -1,19 +1,21 @@
 import {
   FILE_SYNC_LIMITS,
   FileSyncOperationError,
+  computeQuickXor,
+  isFileSyncBackend,
   normalizeFileSyncKey,
   normalizeFileSyncProviderId,
+  type FileSyncBackend,
   type FileSyncEntry,
   type FileSyncHash,
   type FileSyncProvider,
-} from './file-sync'
+} from 'agentic-gateway/transfer/file-sync'
 import {
   FILE_SYNC_RELAY_API_VERSION,
   FILE_SYNC_RELAY_PATH,
   RelayByteBudget,
   RelayByteBudgetRegistry,
   awaitRelaySignal,
-  computeQuickXor,
   decodeRelayJsonHeader,
   encodeRelayJsonHeader,
   inferRelayMimeType,
@@ -51,6 +53,8 @@ export type AgenticGraphStorageFileSyncRelayFetch = (
 export interface AgenticGraphStorageFileSyncRelayOptions {
   workspaceId: string
   providerId: string
+  /** Defaults to the provider id, which the Worker names after its backend. */
+  backend?: FileSyncBackend
   buildRequestUrl: () => string | URL
   fetcher?: AgenticGraphStorageFileSyncRelayFetch
   readSessionBearer: () => string | null
@@ -59,6 +63,7 @@ export interface AgenticGraphStorageFileSyncRelayOptions {
 class AgenticGraphStorageFileSyncRelayProvider implements FileSyncProvider {
   readonly target = 'external-file-storage' as const
   readonly providerId: string
+  readonly backend?: FileSyncBackend
   private readonly workspaceId: string
   private readonly buildRequestUrl: () => string | URL
   private readonly fetcher: AgenticGraphStorageFileSyncRelayFetch
@@ -69,6 +74,7 @@ class AgenticGraphStorageFileSyncRelayProvider implements FileSyncProvider {
   constructor(options: AgenticGraphStorageFileSyncRelayOptions) {
     this.workspaceId = assertWorkspaceId(options.workspaceId)
     this.providerId = normalizeFileSyncProviderId(options.providerId)
+    this.backend = options.backend ?? (isFileSyncBackend(this.providerId) ? this.providerId : undefined)
     this.buildRequestUrl = options.buildRequestUrl
     this.fetcher = options.fetcher ?? globalThis.fetch.bind(globalThis)
     this.readSessionBearer = options.readSessionBearer

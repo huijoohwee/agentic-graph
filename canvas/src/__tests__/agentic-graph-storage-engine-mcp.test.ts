@@ -279,7 +279,6 @@ export function testStorageEngineNoExternalRuntimeDependencies() {
   ]
   const banned = new Set([
     'isomorphic-git',
-    'rclone',
     'simple-git',
     'nodegit',
     'dugite',

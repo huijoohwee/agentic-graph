@@ -29,15 +29,16 @@ import {
   subscribeAgenticGraphStoragePersistenceState,
 } from '@/lib/storage/agentic-graph-storage-db'
 import type { PersistedCollectionPersistenceState } from '@/lib/storage/persistedCollectionStore'
+import { ConnectedStorageSettingsRow } from './ConnectedStorageSettingsRow'
 import { buildSettingsRowAnchorId } from './settingsRowAnchor'
 
 const SEARCH_INDEX = [
   'document storage sync cloud online collaboration offline fallback',
   'pocketbase yjs cloudflare d1 indexeddb local mirror sync now',
-  'source file management configure connection sign in upload download file folder directory',
+  'source file management configure connection sign in upload download file folder directory google drive onedrive preview',
 ].join(' ')
 
-export const DOCUMENT_STORAGE_SYNC_SETTINGS_ROW_COUNT = 5
+export const DOCUMENT_STORAGE_SYNC_SETTINGS_ROW_COUNT = 6
 
 const ROW_ANCHORS = {
   mode: buildSettingsRowAnchorId('document-storage-sync-row', 'mode'),
@@ -329,6 +330,7 @@ export function DocumentStorageSyncSettingsRows() {
           align="start"
         />
       </li>
+      <ConnectedStorageSettingsRow enabled={online && cloudEnabled && storageAvailable && connection?.status === 'authenticated'} prefix={transferScope} />
     </>
   )
 }

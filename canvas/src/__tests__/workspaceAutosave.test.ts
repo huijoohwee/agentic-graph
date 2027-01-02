@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createMemoryWorkspaceFs } from '@/features/workspace-fs/workspaceFsMemory'
 import { readMarkdownWorkspaceWriteExpectation } from '@/lib/markdown-workspace-runtime/markdownWorkspaceWritebackCommit'
-import { shouldAutosaveWorkspaceFile } from '@/features/markdown-workspace/workspaceAutosave'
+import { shouldAutosave } from 'agentic-gateway/transfer/sync-settings'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import React, { act } from 'react'
@@ -14,12 +14,12 @@ export const testWorkspaceAutosaveGuardsAgainstPathSwitchOverwrite = () => {
   const path = '/a.md'
   const otherPath = '/b.md'
 
-  if (shouldAutosaveWorkspaceFile({ enabled: true, path, lastLoaded: null, activeText: 'x', debouncedText: 'x' })) {
+  if (shouldAutosave({ enabled: true, path, lastLoaded: null, activeText: 'x', debouncedText: 'x' })) {
     throw new Error('expected false when no lastLoaded')
   }
 
   if (
-    shouldAutosaveWorkspaceFile({
+    shouldAutosave({
       enabled: true,
       path,
       lastLoaded: { path: otherPath, text: 'prev' },
@@ -31,7 +31,7 @@ export const testWorkspaceAutosaveGuardsAgainstPathSwitchOverwrite = () => {
   }
 
   if (
-    shouldAutosaveWorkspaceFile({
+    shouldAutosave({
       enabled: true,
       path,
       lastLoaded: { path, text: 'same' },
@@ -43,7 +43,7 @@ export const testWorkspaceAutosaveGuardsAgainstPathSwitchOverwrite = () => {
   }
 
   if (
-    shouldAutosaveWorkspaceFile({
+    shouldAutosave({
       enabled: true,
       path,
       lastLoaded: { path, text: 'loaded' },
@@ -55,7 +55,7 @@ export const testWorkspaceAutosaveGuardsAgainstPathSwitchOverwrite = () => {
   }
 
   if (
-    !shouldAutosaveWorkspaceFile({
+    !shouldAutosave({
       enabled: true,
       path,
       lastLoaded: { path, text: 'loaded' },
@@ -67,7 +67,7 @@ export const testWorkspaceAutosaveGuardsAgainstPathSwitchOverwrite = () => {
   }
 
   if (
-    shouldAutosaveWorkspaceFile({
+    shouldAutosave({
       enabled: false,
       path,
       lastLoaded: { path, text: 'loaded' },
@@ -82,8 +82,8 @@ export const testWorkspaceAutosaveGuardsAgainstPathSwitchOverwrite = () => {
 export const testWorkspaceAutosaveUsesObservedRawBaselineForProjectedEditorText = () => {
   const path = '/docs/projected.md', fs = createMemoryWorkspaceFs()
   const loaded = { path, text: '# Canonical display', observedWorkspaceText: '# Original raw bytes', observedWorkspaceFs: fs }
-  assert.equal(shouldAutosaveWorkspaceFile({ enabled: true, path, lastLoaded: loaded, activeText: loaded.text, debouncedText: loaded.text }), false)
-  assert.equal(shouldAutosaveWorkspaceFile({ enabled: true, path, lastLoaded: loaded, activeText: '# Authored', debouncedText: '# Authored' }), true)
+  assert.equal(shouldAutosave({ enabled: true, path, lastLoaded: loaded, activeText: loaded.text, debouncedText: loaded.text }), false)
+  assert.equal(shouldAutosave({ enabled: true, path, lastLoaded: loaded, activeText: '# Authored', debouncedText: '# Authored' }), true)
   assert.deepEqual(readMarkdownWorkspaceWriteExpectation(loaded, path), { expectedWorkspaceText: '# Original raw bytes', expectedWorkspaceFs: fs })
   assert.equal(readMarkdownWorkspaceWriteExpectation({ path, text: loaded.text }, path), null)
   assert.equal(readMarkdownWorkspaceWriteExpectation(loaded, '/docs/other.md'), null)

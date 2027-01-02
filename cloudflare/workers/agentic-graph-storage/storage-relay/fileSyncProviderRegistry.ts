@@ -1,4 +1,4 @@
-import type { FileSyncProvider } from './fileSyncProvider'
+import type { FileStorageProvider } from 'agentic-gateway/connectors/file-storage'
 import { StorageRelayError } from './storageRelaySafety'
 
 export type FileSyncProviderRegistration = {
@@ -7,7 +7,7 @@ export type FileSyncProviderRegistration = {
   label: string
   rootKey: string
   rootResourceId: string
-  provider: FileSyncProvider
+  provider: FileStorageProvider
 }
 
 const IDENTIFIER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/
@@ -54,7 +54,7 @@ export class FileSyncProviderRegistry {
   listForWorkspace(workspaceId: string): Array<{
     providerId: string
     label: string
-    providerType: FileSyncProvider['providerType']
+    providerType: FileStorageProvider['providerType']
   }> {
     return Array.from(this.registrations.values())
       .filter(registration => registration.workspaceId === workspaceId)
