@@ -104,6 +104,7 @@ Explorer → Source Files must reconcile this exact authored inventory in both r
 - `agentic-graph-storyboard-widget-computing-flow-template.md`
 - `agentic-graph-strybldr-demo.md`
 - `agentic-graph-strybldr-starter-template.md`
+- `agentic-graph-timeline-demo.md`
 - `agentic-graph-video-demo.md`
 - `docx-demo.md`
 - `pptx-demo.md`
@@ -122,6 +123,7 @@ The protected app build packages these exact source files as revision-pinned, re
 | `agentic-graph-game-city-building-sim-demo.md` | `city-sim` | Geo+XR: one semantic MapLibre canvas with checked-in regional context, twelve meter-scaled City parcels, stopped Flight context, and Cooperative Planning panel | implementation candidate; local source/profile and panel evidence recorded | Applied source selects one exact regional POI profile and authors the City grid; regional layers retain exact source surfaces and one identity locator per POI; six Singapore XR details use the shared bounded local asset builder; one guest may suggest zoning while the host owns decisions, ticks, and saves; exact-head two-client, broader file-matrix, and accessibility evidence remain pending |
 | `agentic-graph-logistics-supply-chain-overview.md` | — | Geo+XR full-viewport network overview | local synthetic scenario | Twelve linked sites, four transport modes, selected consignment timelines, and return flow; uses the shared map and camera-fit owner; source-backed gateway coordinates remain distinct from illustrative footprints; no live data or external runtime dependencies |
 | `agentic-graph-offline-shift-roster.md` | — | Markdown table and existing Calendar data view | local-first roster template | Synthetic sample rows; edits remain in the local workspace; export Markdown or CSV through existing Workspace actions; cross-device transfer is explicit; conflict review is manual; no background sync, notifications, or message sending |
+| `agentic-graph-timeline-demo.md` | — | Markdown table and existing Timeline data view | local-first demo | Synthetic project tasks; edits, including dragged dates, remain in the local workspace; no background sync, notifications, or message sending |
 | `docx-demo.md` | — | Markdown in the Viewer, with its review bar | Agentic Office demo for Word | Synthetic document with tracked changes, a comment, a footnote, a contents list, header and footer; opens from and saves to `.docx` in the browser |
 | `pptx-demo.md` | — | Presentation view, with its slide bar | Agentic Office demo for PowerPoint | Synthetic deck with metric cards, native charts and table, notes, click steps, transitions and one hidden slide; opens from and saves to `.pptx` in the browser |
 | `xlsx-demo.md` | — | Markdown tables and existing data views | Agentic Office demo for Excel | Three synthetic tables that save as three sheets; opens from and saves to `.xlsx` in the browser; formulas keep only their results |
