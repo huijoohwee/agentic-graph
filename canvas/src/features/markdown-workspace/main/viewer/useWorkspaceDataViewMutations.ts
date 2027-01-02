@@ -11,7 +11,7 @@ import {
   duplicateMarkdownDataViewColumn,
   reorderMarkdownDataViewRows,
   renameMarkdownDataViewColumn,
-  updateMarkdownDataViewCell,
+  updateMarkdownDataViewCells,
   type MarkdownDataView,
   type MarkdownDataViewColumnKind,
 } from '@/features/markdown/ui/markdownDataViewModel'
@@ -29,21 +29,20 @@ export function useWorkspaceDataViewMutations(args: {
   props: { dataViewSource?: { onActivateRow?: (id: string) => void }; onReplaceLineRange: (args: { startLine: number; endLine: number; replacementLines: string[] }) => void; onRevealLineInEditor: (line: number) => void }
 }) {
   const { selected, canMutate, setViewConfig, setHeaderState, props } = args
-  const onUpdateCell = React.useCallback(
-    (args: { rowId: string; columnId: string; nextValue: string }) => {
+  const onUpdateCells = React.useCallback(
+    (args: { rowId: string; values: Readonly<Record<string, string>> }) => {
       if (!selected) return
       if (!canMutate) return
-      const next = updateMarkdownDataViewCell({
-        view: selected.view,
-        rowId: args.rowId,
-        columnId: args.columnId,
-        nextValue: args.nextValue,
-      })
-      if (!next) return
+      const next = updateMarkdownDataViewCells({ view: selected.view, ...args })
+      if (next === selected.view) return
       const replacementLines = serializeMarkdownDataViewToTableLines(next)
       props.onReplaceLineRange({ startLine: selected.table.startLine, endLine: selected.table.endLine, replacementLines })
     },
     [canMutate, props, selected],
+  )
+  const onUpdateCell = React.useCallback(
+    (args: { rowId: string; columnId: string; nextValue: string }) => onUpdateCells({ rowId: args.rowId, values: { [args.columnId]: args.nextValue } }),
+    [onUpdateCells],
   )
 
   const onNewRecord = React.useCallback(
@@ -233,5 +232,5 @@ export function useWorkspaceDataViewMutations(args: {
     [selected],
   )
 
-  return { onUpdateCell, onNewRecord, onReorderRows, onActivateRow, onAddColumn, onDuplicateColumn, onDeleteColumn, onRenameColumn, onChangeColumnType, onHideColumnInView, onUpsertColumnFilter, onSetColumnSort }
+  return { onUpdateCell, onUpdateCells, onNewRecord, onReorderRows, onActivateRow, onAddColumn, onDuplicateColumn, onDeleteColumn, onRenameColumn, onChangeColumnType, onHideColumnInView, onUpsertColumnFilter, onSetColumnSort }
 }

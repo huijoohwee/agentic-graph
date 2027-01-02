@@ -2,13 +2,13 @@
 title: "Workspace data views: Table, Multi-dimensional Table, Kanban and Calendar"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
 continuity_id: "workspace-data-views"
-version: "1.5.5"
-prd_revision: "1.5.5"
-tad_revision: "1.5.5"
-adr_revision: "1.5.5"
-mvp_revision: "1.5.5"
-gtm_revision: "1.5.5"
-date: "2026-10-18"
+version: "1.5.6"
+prd_revision: "1.5.6"
+tad_revision: "1.5.6"
+adr_revision: "1.5.6"
+mvp_revision: "1.5.6"
+gtm_revision: "1.5.6"
+date: "2027-01-02"
 lang: "en-US"
 owner: "Workspace data-view product function"
 frontmatter_contract: "required"
@@ -358,7 +358,7 @@ All five role revisions advance together to 1.1.0; no external dependency or sou
 | S1 / `workspaceDataViewConfig.ts`, `workspaceDataViewFilterTree.ts`, `workspaceDataViewQuery.ts`, `workspaceDataViewLegacyQuery.ts`, `workspaceDataViewExtensions.ts` | v3 state validates atomically; bounded AND/OR expressions and immutable edits; ordered typed sorts; v2 query/order preserved until explicit conversion; corruption and delayed-write tests pass |
 | S2 / existing Settings sections, `WorkspaceDataViewSettingsGroupSection.tsx`, `WorkspaceDataViewSettingsLifecycle.tsx`, `useSavedWorkspaceDataView.ts` | Single property inventory, bulk visibility and native property-type selector; nested filter editor; sort precedence; group visibility; saved-view duplication/deletion; same-owner notifications and write failures; mounted interaction tests pass |
 | S3 / `config.render.ts`, `canvasViewMenu.ts`, `canvasViewInvocationContract.mjs`, `workspaceEditorMode.ts`, `MultiDimTableSurface.tsx` | Canonical Kanban/Calendar renderer IDs route through the existing source-backed surface; graph interpretation remains separate; existing WebMCP discovery exposes both choices; renderer regressions pass |
-| S4 / `markdownDataViewCalendar.ts`, `MarkdownDataViewCalendarView.tsx`, `WorkspaceDataViewCalendarSurface.tsx`, `WorkspaceDataViewSettingsCalendarSection.tsx` | Strict month projection, explicit date properties/zone, range boundaries, day selection, paged lists, native record dialog and source-backed civil-date creation; Calendar lazy-loads |
+| S4 / Base `calendar`, `MarkdownDataViewCalendarView.tsx`, `WorkspaceDataViewCalendarSurface.tsx`, `WorkspaceDataViewSettingsCalendarSection.tsx` | Strict month projection, explicit date properties/zone, range boundaries, day selection, paged lists, native record dialog and source-backed civil-date creation; Calendar lazy-loads |
 | S5 / `workspaceDataViewEnhancements.test.ts`, `markdownDataViewCalendar.test.ts`, existing registry cases | Twenty focused cases cover mounted settings, migration/recovery, sorting/groups/lifecycle, Calendar semantics/bounds and existing surface/property/hover regressions; TypeScript and production build pass |
 
 The named owner files above are under `canvas/src/features/markdown-workspace/main/viewer/`,
@@ -401,53 +401,26 @@ same source-loss and zero-spend stop criteria. Preserve this increment's diff, v
 neutral live evidence and native release receipt in private execution evidence.
 
 
-## Checkpoint — Calendar interaction refinement, 2026-10-02
+## Checkpoint — One calendar owner and rescheduling, 2027-01-02
 
-`workspace-data-views@1.2.0` joins the five roles for the operator's Calendar enhancement request.
-The existing source writer, date projection, view state and lazy renderer remain the owners.
-The published 1.1.0 candidate is retained unchanged; scope `#calendar-refinements` uses its native
-successor allocation. Admission digest: `70fe99a82bcd1c0cec03d51a9cb12a61fddd3a1fb6b24a8aedc7f0366675b169`.
+`workspace-data-views@1.5.6` joins the five roles for the data-view audit. It replaces the October
+calendar checkpoint, whose component, projection and stylesheet no longer exist here.
 
-- **PRD / value:** reduce the steps to add a record on a known day and make a dense month readable.
-  A localized month heading, weekday labels, muted adjacent-month cells and a timezone-correct today
-  highlight establish date context. Every populated day previews up to three named records; an empty
-  title reads Untitled. A named more-records button opens the full day list with existing pagination.
-- **TAD / ownership:** `markdownDataViewCalendar.ts` shares month cells with the main grid and compact
-  navigator. The projection retains its 42-day bound; display trims unused trailing weeks.
-  `MarkdownDataViewCalendarNavigation.tsx` owns month/date selection and arrow/Home/End focus movement;
-  its semantic disclosure returns focus on selection or Escape. `MarkdownDataViewCalendarView.tsx`
-  owns the day-local composer and passes only title/start-date seeds to the existing record callback.
-  `markdownDataViewCalendar.css` scopes presentation and local-hover/focus/coarse-pointer rules.
-- **ADR / choice:** use a native semantic table, buttons, time elements, details and forms. Reuse the
-  configured timezone and browser locale without a calendar package. Keep record previews bounded
-  instead of rendering an unbounded stack inside every cell. No generic div or aria-hidden decoration
-  is introduced by these controls. View navigation does not write source content.
-- **MVP / acceptance:** hovering one day reveals only its New row control; focus and touch keep it
-  discoverable. Entering a title or accepting Untitled creates a row on that day through the same
-  writer; Cancel/Escape writes nothing. Read-only or non-Date properties expose no civil-date writer.
-  The date navigator, Previous/Next/Today, overflow and record details are interactive.
-  The focused interaction suite covers creation/cancel seeds, focus, date selection, overflow paging,
-  month changes and read-only controls; date tests retain leap/DST/range coverage and check 4/5/6-week
-  presentation. Browser verification owns CSS hover visibility and the persisted write/readback.
-- **GTM / learning:** retain the existing voluntary pilot and price hypothesis. Compare time and
-  mistakes when adding three dated records through the inline day composer; no revenue or conversion
-  claim follows from this implementation.
-
-Sprint cap refreshed after CI diagnostics: ten files, 44 KB of added text, approximately 35 active minutes plus required checks,
-zero paid resources. The new navigation and styles remain within the existing lazy Calendar module.
-No new storage version, remote calendar, recurrence, notifications, drag rescheduling, source identity
-policy or Production effect is introduced. Physical-device/offline and formal p95 acceptance remain
-open; exact validation and release receipts accompany the candidate separately.
-
-Validation includes three Calendar cases, the TypeScript check, eight responsibility-flow cases,
-and live browser creation/readback of a titled record on 2026-10-15, record details, compact date
-selection and keyboard movement. The first build emitted a lazy Calendar module of 18.64 KB JS and
-3.46 KB CSS; shared pre-existing oversized chunks remain outside this feature's bundle claim.
-The predecessor's remote Mission browser check lost its context during navigation. An unchanged
-settings generation also reproduced a local preview reload. The existing artifact writer now skips
-identical content while retaining staged writes for changes; its regression test checks unchanged
-inode/mtime and changed-byte persistence. This removes one concurrent-verification reload source;
-the exact candidate's protected CI remains the release authority, not that diagnosis alone.
+- **PRD / value:** a reader moves a dated record by dragging it to another day, or with Alt and an
+  arrow key. A record with an end date keeps its length, and the move is one edit to undo.
+- **TAD / ownership:** Base owns the calendar and board: projection, navigation, styles and drag.
+  Graph owns the Markdown source. `updateMarkdownDataViewCells` changes several cells of a row in one
+  source edit, and single-cell editing calls it too. `workspaceDataViewDates.ts` stays until Graph takes
+  the Base version that offers `calendar/dates` alone. The full calendar entry would load the view
+  with saved-view validation at startup.
+- **ADR / choice:** remove unused copies instead of keeping them in step. Gone are Graph's calendar
+  projection, navigation and stylesheet, its board card, lane, cell and badge, and the replaced filter
+  menu. Source-contract tests now read the live Base board. The Design System theme already supplies
+  the calendar's colors, so Graph's unread mapping is removed as well.
+- **MVP / acceptance:** moving a record saves its dates once, a read-only calendar moves nothing, and
+  strict date, range and bound cases pass against the Base projection. No storage or deployment change.
+- **GTM / learning:** the voluntary pilot and price hypothesis are unchanged and unvalidated.
+- **Shared-skill disposition:** no change. This is product code with no reusable agent procedure.
 
 
 ## Checkpoint — Calendar record details, 2026-10-02

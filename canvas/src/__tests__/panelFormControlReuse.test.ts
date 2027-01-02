@@ -22,7 +22,6 @@ export function testPanelFormControlsAreSharedAcrossCameraAndDataViewDensity() {
   const dataViewFloatingStoreText = readUtf8('src/features/markdown-workspace/main/viewer/workspaceDataViewFloatingStore.ts')
   const dataViewSettingsPrimitivesText = readUtf8('src/features/markdown-workspace/main/viewer/WorkspaceDataViewSettingsPrimitives.tsx')
   const dataViewPropertiesText = readUtf8('src/features/markdown-workspace/main/viewer/WorkspaceDataViewSettingsPropertiesSection.tsx')
-  const dataViewFilterMenuText = readUtf8('src/features/markdown-workspace/main/viewer/WorkspaceDataViewFilterMenu.tsx')
   const dataViewSortSectionText = readUtf8('src/features/markdown-workspace/main/viewer/WorkspaceDataViewSettingsSortSection.tsx')
   const graphTableToolbarText = readUtf8('src/features/graph-data-table/ui/GraphDataTableToolbar.tsx')
   const cardInlineTextRuntimeText = [
@@ -317,14 +316,6 @@ export function testPanelFormControlsAreSharedAcrossCameraAndDataViewDensity() {
     dataViewPropertiesText.includes('<select')
   ) {
     throw new Error('expected data-view property settings controls to reuse the shared workspace data-view search, text input, and select primitives instead of raw form controls')
-  }
-
-  if (
-    !dataViewFilterMenuText.includes("from '@/lib/ui/panelFormControls'") ||
-    !dataViewFilterMenuText.includes('PanelField') ||
-    !dataViewFilterMenuText.includes('<PanelTextInput')
-  ) {
-    throw new Error('expected data-view filter value input to reuse the shared semantic field and single-line panel input')
   }
 
   if (

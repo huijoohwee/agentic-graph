@@ -13,7 +13,7 @@ export async function testCalendarDayInteractions() {
   const host = dom.window.document.createElement('section') as HTMLElement; dom.window.document.body.append(host)
   const root = createRoot(host)
   const activeElement = () => Object.getOwnPropertyDescriptor(dom.window.Document.prototype, 'activeElement')?.get?.call(dom.window.document) as Element | null
-  const writes: unknown[] = []
+  const writes: unknown[] = [], moves: unknown[] = []
   let canMutate = true
   let config = { ...defaultWorkspaceDataViewConfig({ title: 'Calendar', layout: 'calendar', groupByColumnId: null }),
     columnTypesById: { date: 'date' as const }, calendar: { startColumnId: 'date', endColumnId: null, timeZone: 'UTC', month: '2026-10' } }
@@ -21,7 +21,7 @@ export async function testCalendarDayInteractions() {
     columns: [{ id: 'title', name: 'Title', kind: 'text' }, { id: 'date', name: 'Date', kind: 'text' }],
     rows: Array.from({ length: 24 }, (_, index) => ({ id: `r${index}`, cells: [index ? `Record ${index}` : '', '2026-10-15'] })) }
   function render() { root.render(<Calendar view={view} config={config} canMutate={canMutate}
-    onChangeConfig={next => { config = next as typeof config; render() }} onNewRecord={seed => writes.push(seed)} onUpdateCell={() => {}} />) }
+    onChangeConfig={next => { config = next as typeof config; render() }} onNewRecord={seed => writes.push(seed)} onUpdateCell={() => {}} onUpdateCells={move => moves.push(move)} />) }
   const button = (label: string) => {
     const value = Array.from(host.querySelectorAll('button')).find(el => el.getAttribute('aria-label') === label || el.textContent?.trim() === label)
     assert.ok(value, `Missing ${label}`); return value
@@ -78,7 +78,12 @@ export async function testCalendarDayInteractions() {
     assert.ok(host.querySelector('aside[aria-label="Selected day 2026-10-16"]'))
     click('Next month'); assert.equal(config.calendar.month, '2026-11')
     assert.equal(writes.length, 1, 'navigation does not mutate source records')
+    click('Previous month')
+    const press = (key: string) => flushSync(() => button('Open record: Record 1').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, altKey: true, bubbles: true, cancelable: true })))
+    press('ArrowRight')
+    assert.deepEqual(moves, [{ rowId: 'r1', values: { date: '2026-10-16' } }], 'a moved record saves its dates as one edit')
     canMutate = false; flushSync(render)
+    press('ArrowRight'); assert.equal(moves.length, 1, 'a read-only calendar moves nothing')
     assert.equal(host.querySelectorAll('.base-calendar-new-row').length, 0, 'read-only mode has no creation controls')
     assert.equal(host.querySelectorAll('section[aria-label="Calendar view"] div').length, 0, 'shared calendar content uses semantic wrappers')
   } finally { flushSync(() => root.unmount()); host.remove(); restore() }

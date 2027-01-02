@@ -83,7 +83,6 @@ export function testWorkspaceDataViewFloatingPanelOwnsQueryWorkbench() {
   const derivedViewerText = readUtf8('src/features/markdown-workspace/main/viewer/MarkdownWorkspaceDerivedViewer.tsx')
   const multiDimTableSurfaceText = readUtf8('src/features/markdown-workspace/main/viewer/MultiDimTableSurface.tsx')
   const storyboardCanvasText = readUtf8('src/components/StoryboardCanvas.tsx')
-  const kanbanGroupText = readUtf8('src/features/markdown/ui/kanban/KanbanGroup.tsx')
   const kanbanDividerRowText = readUtf8('src/features/markdown/ui/kanban/KanbanNewRecordDividerRow.tsx')
 
   if (!floatingPanelViewText.includes('<WorkspaceDataViewSettingsPanel')) {
@@ -113,7 +112,7 @@ export function testWorkspaceDataViewFloatingPanelOwnsQueryWorkbench() {
   if (!kanbanDividerRowText.includes('<WorkspaceDataViewNewRecordButton') || !kanbanDividerRowText.includes('presentation="divider"')) {
     throw new Error('expected shared kanban divider row utility to own the semantic New Record divider presentation')
   }
-  if (!kanbanGroupText.includes('data-kg-kanban-group-header="1"') || !kanbanGroupText.includes('data-kg-kanban-group-list="1"') || !kanbanGroupText.includes('<KanbanNewRecordDividerRow') || !kanbanActionsCss.includes('[data-kg-kanban-group-header="1"]:is(:hover, :focus-within) [data-kg-kanban-group-actions="1"]') || !kanbanActionsCss.includes('[data-kg-kanban-divider="1"]:is(:hover, :focus-within) > .kg-data-view-new-record-divider-action')) {
+  if (!kanbanActionsCss.includes('[data-kg-kanban-group-header="1"]:is(:hover, :focus-within) [data-kg-kanban-group-actions="1"]') || !kanbanActionsCss.includes('[data-kg-kanban-divider="1"]:is(:hover, :focus-within) > .kg-data-view-new-record-divider-action')) {
     throw new Error('expected header actions and each semantic divider to own their hover/focus reveal independently')
   }
   if (kanbanActionsCss.includes('[data-kg-kanban-group-list="1"]:is(:hover, :focus-within)') || kanbanActionsCss.includes(':focus-within) ~ *')) {

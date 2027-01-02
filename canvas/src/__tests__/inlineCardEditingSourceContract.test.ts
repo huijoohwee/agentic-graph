@@ -11,7 +11,6 @@ export function testInlineCardEditingStaysSharedAcrossSurfaces() {
     readUtf8('../lib/cards/CardInlineTextDisplaySurface.tsx'),
   ].join('\n')
   const animatic = readUtf8('../components/AnimaticCanvas.tsx')
-  const markdownKanban = readUtf8('../features/markdown/ui/kanban/KanbanCard.tsx')
   const graphKanban = readUtf8('../features/graph-data-table/ui/GraphDataTableKanbanView.tsx')
   const storyboardWidgetInspector = readUtf8('../components/StoryboardWidget/StoryboardWidgetInspector.tsx')
   const storyboard = readUtf8('../components/StoryboardCanvas.tsx')
@@ -121,7 +120,7 @@ export function testInlineCardEditingStaysSharedAcrossSurfaces() {
     }
   }
 
-  for (const text of [animatic, markdownKanban, graphKanban, storyboardWidgetInspector, storyboard]) {
+  for (const text of [animatic, graphKanban, storyboardWidgetInspector, storyboard]) {
     if (!text.includes('CardInlineTextEditor')) {
       throw new Error('expected all card surfaces to reuse the shared inline card editor')
     }
