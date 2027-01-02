@@ -127,7 +127,9 @@ test('the install limit counts packed copies and leaves out on-demand files', as
   // Raw files and on-demand files may take the total well past the install limit.
   const { manifest } = await create({ 'browser-data-view.js': 434_000, 'workbench.mjs': 60_000, 'graph-slides.mjs.gz': 300_000 })
   assert.ok(manifest.totalBytes > 700_000 && manifest.installAssetBytes < 400_000)
-  await assert.rejects(create({ 'browser-data-view.js.gz': 399_000 }), /byte budget exceeded/)
+  // Each file stays within its own limit while together they pass 20,000,000 bytes.
+  const installed = officeFiles.filter(name => !officeFiles.includes(`${name}.gz`) && !onDemandFiles.includes(name.replace('.gz', '')))
+  await assert.rejects(create(Object.fromEntries(installed.map(name => [name, 499_000]))), /byte budget exceeded/)
   await assert.rejects(create({}, files => ({ installAssetBytes: installBytes(files) - 1 })), /install size mismatch/)
   await assert.rejects(create({ 'app.mjs': 500_000 }), /artifact drift/)
 })
