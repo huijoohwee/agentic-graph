@@ -1,10 +1,12 @@
 import { WorkspaceDataViewSettingsGroupSection } from './WorkspaceDataViewSettingsGroupSection'
 import { WorkspaceDataViewSettingsCalendarSection } from './WorkspaceDataViewSettingsCalendarSection'
+import { WorkspaceDataViewSettingsTimelineSection } from './WorkspaceDataViewSettingsTimelineSection'
+import { toWorkspaceDataViewLayout } from '@/features/workspace-table/workspaceEditorMode'
 import { WorkspaceDataViewSettingsLifecycle } from './WorkspaceDataViewSettingsLifecycle'
 import { filterRuleCount as countFilterRules } from './workspaceDataViewFilterTree'
 import React from 'react'
 import { CollapsibleSection, ExpandCollapseAllButton, PanelDisclosureGroup, PanelTabHeader, usePanelDisclosureGroup } from 'agentic-design-system/react/panels'
-import { ArrowLeftRight, ArrowUpDown, CalendarDays, Filter, Globe2, LayoutGrid, RotateCcw, SlidersHorizontal, Table as TableIcon } from 'lucide-react'
+import { ArrowLeftRight, ArrowUpDown, CalendarDays, ChartNoAxesGantt, Filter, Globe2, LayoutGrid, RotateCcw, SlidersHorizontal, Table as TableIcon } from 'lucide-react'
 import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
 import { MARKDOWN_DATA_VIEW_COPY } from '@/lib/config-copy/markdownDataViewCopy'
 import { WorkspaceDataViewSettingsPropertiesSection } from './WorkspaceDataViewSettingsPropertiesSection'
@@ -246,6 +248,7 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
             <section className="space-y-4" aria-label="Layout">
               <WorkspaceDataViewSettingsLifecycle {...props} />
               {props.viewerMode === 'calendar' && <WorkspaceDataViewSettingsCalendarSection {...props} />}
+              {props.viewerMode === 'timeline' && <WorkspaceDataViewSettingsTimelineSection {...props} />}
               <PanelField label="View name" variant="section">
                 <PanelTextInput
                   className="px-3 py-2 text-sm"
@@ -270,7 +273,8 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
                       key={mode}
                       active={(props.viewerMode || 'table') === mode}
                       label={getWorkspaceEditorModeLabel(mode)}
-                      icon={mode === 'calendar' ? <CalendarDays className="w-6 h-6" role="img" aria-label="Calendar" /> : mode === 'kanban'
+                      icon={mode === 'calendar' ? <CalendarDays className="w-6 h-6" role="img" aria-label="Calendar" /> : mode === 'timeline'
+                        ? <ChartNoAxesGantt className="w-6 h-6" aria-hidden="true" /> : mode === 'kanban'
                         ? <LayoutGrid className="w-6 h-6" aria-hidden="true" />
                         : <TableIcon className="w-6 h-6" aria-hidden="true" />}
                       onClick={() => {
@@ -279,7 +283,7 @@ export function WorkspaceDataViewSettingsPanel(props: WorkspaceDataViewSettingsP
                           props.onChangeLayoutMode(mode)
                           return
                         }
-                        props.onChangeLayout(mode === 'calendar' ? 'calendar' : mode === 'kanban' ? 'kanban' : 'table')
+                        props.onChangeLayout(toWorkspaceDataViewLayout(mode))
                       }}
                     />
                   ))}

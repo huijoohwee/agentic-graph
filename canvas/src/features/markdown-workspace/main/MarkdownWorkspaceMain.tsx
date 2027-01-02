@@ -202,7 +202,7 @@ export const MarkdownWorkspaceMain = React.memo(function MarkdownWorkspaceMain(i
       }
       if (next === 'multiDimTable') {
         store.setMultiDimTableModeEnabled(true)
-      } else if (next === 'table' || next === 'kanban' || next === 'calendar') {
+      } else if (next === 'table' || next === 'kanban' || next === 'calendar' || next === 'timeline') {
         store.setMultiDimTableModeEnabled(false)
       }
       if (next !== workspaceEditorMode) {
