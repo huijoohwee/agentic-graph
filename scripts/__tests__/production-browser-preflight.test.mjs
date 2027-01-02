@@ -249,6 +249,11 @@ test('artifact identity detects changed browser bytes and rejects symlink substi
     const before = await browserArtifactDigest(root)
     await fs.writeFile(script, 'console.log("corrected")')
     assert.notEqual(await browserArtifactDigest(root), before)
+    // A real site holds thousands of files, past the size limit for governance records.
+    const assets = path.join(root, 'content/agentic-graph/assets')
+    await fs.mkdir(assets, { recursive: true })
+    await Promise.all(Array.from({ length: 4000 }, (_, index) => fs.writeFile(path.join(assets, `chunk-${index}.js`), '')))
+    assert.match(await browserArtifactDigest(root), /^[0-9a-f]{64}$/)
     await fs.unlink(script); await fs.symlink('/etc/hosts', script)
     await assert.rejects(browserArtifactDigest(root), /symlinks/)
   } finally { await fs.rm(root, { recursive: true, force: true }) }

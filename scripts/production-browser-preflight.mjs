@@ -37,7 +37,8 @@ export async function browserArtifactDigest(artifactRoot) {
   }
   for (const relative of [...productionMirrorArtifactEntries,
     'content/singabldr/index.html', 'content/singabldr/manifest.webmanifest', 'content/singabldr/sw.js']) await visit(relative)
-  return hash(canonicalJson([...records].sort(([a], [b]) => a.localeCompare(b))))
+  // Same bytes as canonicalJson for string pairs, without its size limit for small governance records.
+  return hash(JSON.stringify([...records].sort(([a], [b]) => a.localeCompare(b))))
 }
 
 export async function inspectBrowserInput(input) {
