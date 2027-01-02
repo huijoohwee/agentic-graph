@@ -52,10 +52,16 @@ export function assertPreDeploymentStop(run, jobs) {
   stepResult(authorization, stoppedAtAuthorization ? 'failure' : 'success')
   stepResult(rollbackIdentity, stoppedAtAuthorization ? 'skipped' : stoppedAtRollbackIdentity ? 'failure' : 'success')
   stepResult(devPromotion, stoppedAtAuthorization || stoppedAtRollbackIdentity ? 'skipped' : stoppedAtDev ? 'failure' : 'success')
-  stepResult(preflight, stoppedAtAuthorization || stoppedAtRollbackIdentity || stoppedAtDev ? 'skipped' : 'failure')
+  // The mirror pull request comes after preflight and before any deployment. A failed publication that
+  // committed nothing leaves the Pages step skipped, which the checks below require.
+  const publication = 'Publish exact mirror through protected Git PR'
+  const stoppedBeforePreflight = stoppedAtAuthorization || stoppedAtRollbackIdentity || stoppedAtDev
+  const stoppedAtPublication = !stoppedBeforePreflight && exactStep(publication).conclusion === 'failure'
+  stepResult(preflight, stoppedBeforePreflight ? 'skipped' : stoppedAtPublication ? 'success' : 'failure')
   const stopStep = stoppedAtAuthorization ? authorization
-    : stoppedAtRollbackIdentity ? rollbackIdentity : stoppedAtDev ? devPromotion : preflight
-  for (const name of ['Publish exact mirror through protected Git PR', 'Deploy exact mirror via Wrangler and record Pages attempt', 'Capture authoritative candidate deployment',
+    : stoppedAtRollbackIdentity ? rollbackIdentity : stoppedAtDev ? devPromotion : stoppedAtPublication ? publication : preflight
+  stepResult(publication, stoppedAtPublication ? 'failure' : 'skipped')
+  for (const name of ['Deploy exact mirror via Wrangler and record Pages attempt', 'Capture authoritative candidate deployment',
     'Record exact Pages deployment receipt', 'Upload and activate exact-candidate travel mesh versions',
     'Reconcile canonical docs into D1', 'Publish exact canonical documents through the storage owner',
     'Restore exact prior travel mesh versions',
