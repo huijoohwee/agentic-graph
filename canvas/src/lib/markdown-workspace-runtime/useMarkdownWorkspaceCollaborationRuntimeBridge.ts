@@ -19,7 +19,13 @@ export async function applyRemoteDocumentToMarkdownWorkspace(args: {
   text: string
   setActiveMarkdownDocument: SetActiveMarkdownDocument
   setActiveText: SetActiveText
+  userEditedActiveTextRef?: { current: boolean }
 }): Promise<boolean> {
+  const isActiveDocument = String(args.activeDocumentKey || '').trim() === String(args.documentKey || '').trim()
+  // A remote edit is an unsaved edit: unmarked, the saved file is reloaded over it.
+  const editedRef = isActiveDocument ? args.userEditedActiveTextRef : undefined
+  const wasEdited = editedRef?.current ?? false
+  if (editedRef) editedRef.current = true
   const applied = await args.setActiveMarkdownDocument({
     name: args.documentKey,
     text: args.text,
@@ -28,7 +34,9 @@ export async function applyRemoteDocumentToMarkdownWorkspace(args: {
     autoEnableFrontmatter: false,
     applyViewPreset: false,
   })
-  if (applied !== false && String(args.activeDocumentKey || '').trim() === String(args.documentKey || '').trim()) {
+  if (applied === false) {
+    if (editedRef) editedRef.current = wasEdited
+  } else if (isActiveDocument) {
     args.setActiveText(args.text)
   }
   return applied
@@ -41,6 +49,7 @@ export const useMarkdownWorkspaceCollaborationRuntimeBridge = (args: {
   setActiveMarkdownDocument: SetActiveMarkdownDocument
   setActiveText: SetActiveText
   revealLineInEditor: (line: number) => void
+  userEditedActiveTextRef: { current: boolean }
 }) => {
   const hasAuthenticatedStorageRoom = Boolean(readAgenticGraphStorageCanvasRoomConfig())
   const sharedHandlers = {
@@ -53,6 +62,7 @@ export const useMarkdownWorkspaceCollaborationRuntimeBridge = (args: {
         text,
         setActiveMarkdownDocument: args.setActiveMarkdownDocument,
         setActiveText: args.setActiveText,
+        userEditedActiveTextRef: args.userEditedActiveTextRef,
       })
     },
     revealRemoteLine: (line: number) => {
@@ -67,5 +77,7 @@ export const useMarkdownWorkspaceCollaborationRuntimeBridge = (args: {
     ...sharedHandlers,
     active: args.active && !hasAuthenticatedStorageRoom,
   })
-  return hasAuthenticatedStorageRoom ? storageRuntime : p2pRuntime
+  return hasAuthenticatedStorageRoom
+    ? storageRuntime
+    : { ...p2pRuntime, rawJsonReadOnly: false }
 }

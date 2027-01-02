@@ -49,11 +49,6 @@ export type MarkdownWorkspaceSaveArgs = MarkdownWorkspaceRuntimeProgressStatusBi
   setActivePathSafe: (path: WorkspacePath) => void
   setSelectionPathSafe: (path: WorkspacePath) => void
   userEditedActiveTextRef: React.MutableRefObject<boolean>
-  saveCollaborationSnapshot?: (args: {
-    path: WorkspacePath
-    text: string
-    saveBoundary: 'explicit' | 'autosave'
-  }) => Promise<void>
 }
 
 export function useMarkdownWorkspaceSave(args: MarkdownWorkspaceSaveArgs) {
@@ -132,11 +127,6 @@ export function useMarkdownWorkspaceSave(args: MarkdownWorkspaceSaveArgs) {
       if (!saved) {
         throw new Error('The source changed before Save could commit the current editor text.')
       }
-      await args.saveCollaborationSnapshot?.({
-        path,
-        text: textToSave,
-        saveBoundary: 'explicit',
-      })
       applySaveSuccessStatus('Saved')
     } catch (e) {
       applySaveErrorStatus(e)
@@ -239,11 +229,6 @@ export function useMarkdownWorkspaceSave(args: MarkdownWorkspaceSaveArgs) {
         applySaveErrorStatus(new Error('The source changed before the pending editor text could be saved.'))
         return false
       }
-      await args.saveCollaborationSnapshot?.({
-        path,
-        text: activeText,
-        saveBoundary: 'autosave',
-      })
       return true
     } catch (error) {
       applySaveErrorStatus(error)
@@ -302,11 +287,6 @@ export function useMarkdownWorkspaceSave(args: MarkdownWorkspaceSaveArgs) {
               if (!saved) {
                 throw new Error('The source changed before autosave could commit the current editor text.')
               }
-              await args.saveCollaborationSnapshot?.({
-                path: nextRequest.path,
-                text: nextRequest.text,
-                saveBoundary: 'autosave',
-              })
               applySaveSuccessStatus('Autosaved', UI_TOAST_TTL_MS.statusAutoCloseFast)
             } finally {
               const timer = autosaveStatusTimerRef.current

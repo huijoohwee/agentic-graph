@@ -193,7 +193,7 @@ function summarizeCollaborationFrame(label: string, direction: 'sent' | 'receive
   try {
     const parsed = JSON.parse(String(payload)) as Record<string, unknown>
     const type = String(parsed.type || '')
-    if (type !== 'document.sync' && type !== 'document.synced') return null
+    if (!type.startsWith('document.')) return null
     const text = String(parsed.text || '')
     return JSON.stringify({
       label,
@@ -312,7 +312,7 @@ async function openCollaborationPanel(page: Page): Promise<void> {
 async function closeFloatingPanelIfOpen(page: Page): Promise<void> {
   const floatingPanel = page.locator('[data-kg-floating-panel-root="true"]')
   if (!await floatingPanel.isVisible().catch(() => false)) return
-  await floatingPanel.getByRole('button', { name: 'Close', exact: true }).click()
+  await floatingPanel.getByRole('button', { name: 'Close', exact: true }).dispatchEvent('click')
   await floatingPanel.waitFor({ state: 'hidden', timeout: 30_000 })
 }
 

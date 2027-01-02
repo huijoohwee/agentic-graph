@@ -18,6 +18,7 @@ import { exportCanvasSvg } from '@/features/markdown-workspace/main/exports/expo
 import { exportGraphJson } from '@/features/markdown-workspace/main/exports/exportJson'
 import { buildLocalDocumentShareUrl, parseLocalDocumentShareHash } from '@/features/canvas/localDocumentShare'
 import { applyRemoteDocumentToMarkdownWorkspace } from '@/lib/markdown-workspace-runtime/useMarkdownWorkspaceCollaborationRuntimeBridge'
+import { serializeCollaborationYDocStateBase64 } from 'grph-shared/collaboration/yjsSnapshot'
 import { AgenticGraphCanvasSyncRoom } from '../../../../cloudflare/workers/agentic-graph-storage/canvasSyncRoom'
 import { DIAGRAM_NODE_DELTA_SCHEMA } from '../../../../cloudflare/workers/agentic-graph-storage/sharedCanvasNode/nodeDeltaContract'
 import { SharedCanvasNodeStore } from '../../../../cloudflare/workers/agentic-graph-storage/sharedCanvasNode/nodeStorage'
@@ -125,7 +126,7 @@ test('CanvasSyncRoom blocks viewer writes, persists room document in DO storage,
     try { await room.fetch(makeConnectReq('viewer-1', 'viewer')) } catch { /* Node Response(101) */ }
     const viewerSocket = sockets[0]!
     await room.webSocketMessage(viewerSocket as unknown as WebSocket, JSON.stringify({
-      type: 'document.sync',
+      type: 'document.seed',
       documentKey: 'diagrams/arch.md',
       text: '# Malicious viewer overwrite',
     }))
@@ -135,7 +136,7 @@ test('CanvasSyncRoom blocks viewer writes, persists room document in DO storage,
     try { await room.fetch(makeConnectReq('editor-1', 'editor')) } catch { /* Node Response(101) */ }
     const editorSocket = sockets[1]!
     await room.webSocketMessage(editorSocket as unknown as WebSocket, JSON.stringify({
-      type: 'document.sync',
+      type: 'document.seed',
       documentKey: 'diagrams/arch.md',
       text: '---\nflow:\n  nodes:\n    - id: a\n---\n',
     }))
@@ -144,11 +145,10 @@ test('CanvasSyncRoom blocks viewer writes, persists room document in DO storage,
     try { await room.fetch(makeConnectReq('joiner-2', 'editor')) } catch { /* Node Response(101) */ }
     const joinerSocket = sockets[2]!
     const connectedMsg = joinerSocket.sent.find(msg => (msg as { type?: string }).type === 'room.connected') as { hasPersistedDocument?: boolean; revision?: number }
-    const hydratedMsg = joinerSocket.sent.find(msg => (msg as { type?: string }).type === 'document.synced') as { hydratedFromStorage?: boolean; text?: string }
+    const hydratedMsg = joinerSocket.sent.find(msg => (msg as { type?: string }).type === 'document.state') as { documentKind?: 'markdown'; stateBase64?: string }
     assert.equal(connectedMsg?.hasPersistedDocument, true)
     assert.equal(connectedMsg?.revision, 1)
-    assert.equal(hydratedMsg?.hydratedFromStorage, true)
-    assert.match(String(hydratedMsg?.text || ''), /nodes:/)
+    assert.match(serializeCollaborationYDocStateBase64({ documentKind: 'markdown', yjsStateBase64: String(hydratedMsg?.stateBase64 || '') }), /nodes:/)
 
     // Diagram Yjs delta without commerce transactionSide
     const ydoc = new Y.Doc()

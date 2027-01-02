@@ -116,7 +116,6 @@ const collaborationSaveRequest = (args: {
         serializedText: '# Team note\n',
         yjsStateBase64: '',
         activePeerCount: 1,
-        pocketBaseRoomId: null,
         savedByPeerId: null,
         saveBoundary: 'explicit',
         ...args.overrides,

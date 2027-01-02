@@ -35,9 +35,7 @@ invocation:
 
 A schema extension is active only when all three inputs are true: a named Worker owner exists, its migration is applied, and its focused test passes. Missing any input leaves the route unexposed and its status deferred. The browser-local Dexie collections, document revision history, and Yjs update outbox are implementation details of the shipped local cache and do not add a D1 extension table.
 
-PocketBase collections remain provider-owned and require version-pinned server deployment, committed `pb_migrations`, authenticated collection rules, update acknowledgement/deduplication, snapshot compaction, and backup/restore proof. PocketBase is recommended for a small-team relay only after those gates pass; it never owns canonical documents, offline fallback, GitHub commits, D1 projection, or Cloudflare resources.
-
-The `serverManaged` relay path remains fail closed: unless the workspace provider policy explicitly enables it, the Worker returns a forbidden response, establishes no relay, and leaves prior policy unchanged. BYOK values are per-request memory inputs and are excluded from IndexedDB, local/session storage, PocketBase rows, and D1.
+The `serverManaged` relay path remains fail closed: unless the workspace provider policy explicitly enables it, the Worker returns a forbidden response, establishes no relay, and leaves prior policy unchanged. BYOK values are per-request memory inputs and are excluded from IndexedDB, local/session storage, room state, and D1.
 
 ## Planned Authenticated Collaboration And Chat Relay Extension
 
@@ -45,25 +43,25 @@ The tables below are the concrete D1 extension required before multi-user collab
 
 Repository routing is not a deferred schema extension. The shipped collaboration bridge resolves `agentic-graph-docs` or `workspace-docs` from the canonical document path, validates the client-supplied target, and uses target-specific server configuration. Repository credentials, local mirror paths, and online/offline preferences must not be stored in these D1 tables.
 
-## PocketBase Collaboration Collections (Provider-Owned)
+## Live-Editing Room State (Durable Object, No D1 Extension)
 
-These collections belong to a version-pinned PocketBase deployment and its committed `pb_migrations`; they are not additions to the D1 schema. The browser joins them only after local import/bootstrap and authenticated workspace admission. PocketBase is one selectable collaboration room provider, not a Cloudflare Worker, GitHub SSOT, or offline dependency.
+The `AgenticGraphCanvasSyncRoom` Durable Object is the only live-editing room provider. It is reached through the authenticated `/api/storage/canvas-room/` route and stores one Yjs document per `(workspaceId, roomId)` in its own storage.
 
-| Collection | Required fields and constraints | Retention |
+| Message | Direction | Meaning |
 |---|---|---|
-| `collab_rooms` | `workspaceId`, `documentKey`, `documentKind`, `snapshotBase64`, `snapshotSeq`, `compactedThroughSeq`, `createdBy`; unique `(workspaceId, documentKey)` | Keep while document exists; create races refetch the unique winner. |
-| `collab_updates` | `roomId`, globally stable `updateId`, `senderUserId`, `senderPeerId`, `clientSeq`, `serverSeq`, `updateBase64`, `createdAt`; unique `updateId`, ordered `(roomId, serverSeq)` | Prune only updates at or below a verified compacted sequence. |
-| `collab_awareness` | `roomId`, `userId`, `peerId`, bounded cursor/selection payload, `lastSeenAt`; unique `(roomId, peerId)` | TTL-prune stale presence; never treat awareness as durable document state. |
+| `document.seed` | client to room | Offers the first text of an empty room; an existing document wins. |
+| `document.state` | room to client | Full Yjs state, sent on join and after a seed. |
+| `document.update` | client to room | One Yjs update with a stable `updateId`. Viewers are refused. |
+| `document.ack` / `document.rejected` | room to sender | Removes the update from the sender's IndexedDB outbox. |
+| `document.updated` | room to other peers | The accepted update. |
 
-Collection list/view/create/update/delete rules must require an authenticated active member of the row's `workspaceId`; room creation and compaction require editor/owner authority. Update records are append-only to clients. A trusted room owner assigns ordering and compacts snapshots, while clients acknowledge update ids and replay their IndexedDB outbox until accepted. The GitHub bridge independently re-derives workspace membership and repository authority and uses compare-and-set content SHA.
-
-Only one room provider may be active for a workspace. A Durable Object migration transfers compacted Yjs state and replay position behind a write fence before authority changes; it must not mirror live writes to both providers.
+Updates made while disconnected stay in the browser outbox and merge on the next join. A room record saved as plain text is converted to Yjs state once. A document whose encoded state exceeds the Durable Object value limit is refused. Raw JSON editing is read-only while two or more peers are connected.
 
 ## Source Files Ownership Projection (No Persisted Extension)
 
-Explorer ownership is derived from the shared repository-authority contract, not stored in PocketBase or D1. `workspace-docs` displays `GitHub/huijoohwee/docs`; `agentic-graph-docs` displays `GitHub/agentic-graph/docs`; `/docs/workspace-seeds/**` displays the narrower `GitHub/agentic-graph/docs/workspace-seeds` boundary; IndexedDB displays as offline fallback. Agentic runtime projections and rejected Huijoohwee seed duplicates never become selectable write authorities.
+Explorer ownership is derived from the shared repository-authority contract, not stored in room state or D1. `workspace-docs` displays `GitHub/huijoohwee/docs`; `agentic-graph-docs` displays `GitHub/agentic-graph/docs`; `/docs/workspace-seeds/**` displays the narrower `GitHub/agentic-graph/docs/workspace-seeds` boundary; IndexedDB displays as offline fallback. Agentic runtime projections and rejected Huijoohwee seed duplicates never become selectable write authorities.
 
-No schema field may override the seed owner. Local mirror requests carry only a logical `/docs/workspace-seeds/**` `workspacePath`; the server bridge derives the corresponding `$GITHUB_ROOT/agentic-graph/docs/workspace-seeds/**` host target. PocketBase room metadata, D1 rows, browser settings, import payloads, client absolute paths, and client mutation-root environment variables cannot select `huijoohwee/docs/workspace-seeds` or another host path.
+No schema field may override the seed owner. Local mirror requests carry only a logical `/docs/workspace-seeds/**` `workspacePath`; the server bridge derives the corresponding `$GITHUB_ROOT/agentic-graph/docs/workspace-seeds/**` host target. Room metadata, D1 rows, browser settings, import payloads, client absolute paths, and client mutation-root environment variables cannot select `huijoohwee/docs/workspace-seeds` or another host path.
 
 Seed inventory authority is runtime metadata, not a persisted schema extension. Entries read from the local canonical directory carry `agentic-graph-workspace-seeds-local`; entries loaded from the revision-pinned seven-file app artifact carry `agentic-graph-workspace-seeds-bundled`. Only a complete, non-empty authority-marked inventory can replace and prune the cached `/docs/workspace-seeds/**` subtree.
 

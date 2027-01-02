@@ -24,7 +24,7 @@ export type IndexedCollaborationUpdateRecord = {
   workspaceId: string
   documentKey: string
   roomId: string
-  provider: 'pocketbase' | 'durable-object'
+  provider: 'durable-object'
   clientSeq: number
   updateBase64: string
   attemptCount: number

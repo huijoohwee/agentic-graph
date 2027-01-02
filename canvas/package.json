@@ -134,7 +134,6 @@
     "markdown-it-sub": "^2.0.0",
     "mermaid": "12.2.0",
     "monaco-editor": "^0.53.0",
-    "pocketbase": "^0.27.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.3.0",

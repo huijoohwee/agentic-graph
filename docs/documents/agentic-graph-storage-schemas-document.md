@@ -156,14 +156,14 @@ type AgenticGraphStorageOutboxRecord = {
 
 ### Collaboration Update Outbox Shape
 
-The Yjs collaboration outbox is browser-local and separate from the D1 document sync outbox. A failed PocketBase write must remain durable and visible to retry logic; it must never be swallowed.
+The Yjs collaboration outbox is browser-local and separate from the D1 document sync outbox. A failed room write must remain durable and visible to retry logic; it must never be swallowed.
 
 ```ts
 type CollaborationUpdateOutboxRecord = {
   updateId: string
   workspaceId: string
   documentKey: string
-  provider: 'pocketbase' | 'durable-object'
+  provider: 'durable-object'
   clientSeq: number
   updateBase64: string
   attemptCount: number
@@ -177,7 +177,7 @@ Replay is idempotent by `updateId`, ordered per document, and retained until pro
 
 ### Source Files Ownership Projection
 
-This display model is derived at runtime and is not a new browser, D1, or PocketBase collection:
+This display model is derived at runtime and is not a new browser or D1 collection:
 
 ```ts
 type SourceFilesOwnershipProjection = {
@@ -387,7 +387,7 @@ CREATE TABLE IF NOT EXISTS sync_events (
 
 ### Planned Authenticated Collaboration And Chat Relay Extension
 
-Deferred authenticated relay tables, PocketBase provider-owned collaboration collections, route inputs, index guidance, and authorization rules live in `agentic-graph-storage-schemas-extensions-document.md`. PocketBase collections are not D1 tables. The shipped anonymous D1 baseline remains `workspaces`, `documents`, `document_chunks`, `graph_snapshots`, `sync_devices`, and `sync_events`.
+Deferred authenticated relay tables, route inputs, index guidance, and authorization rules live in `agentic-graph-storage-schemas-extensions-document.md`. The shipped anonymous D1 baseline remains `workspaces`, `documents`, `document_chunks`, `graph_snapshots`, `sync_devices`, and `sync_events`.
 
 ### Indexes
 
@@ -533,8 +533,8 @@ Error handling: 400 on malformed request; 500 on worker/database failures.
 
 - **Method**: `POST`
 - **Path**: `/api/storage/collab/save`
-- **Purpose**: Commit a saved PocketBase/Yjs document snapshot to its path-scoped GitHub `docs/**` root
-- **Behavior**: Validate the saved snapshot and authenticated membership, re-derive repository authority from `documentKey`, reject a mismatched `repositoryTarget`, read the selected room provider state when configured, canonicalize JSON with two-space formatting, reject concurrent JSON saves without Yjs state, and write through a GitHub App/server identity using compare-and-set content SHA. D1 is not touched.
+- **Purpose**: Commit a saved Yjs document snapshot to its path-scoped GitHub `docs/**` root
+- **Behavior**: Validate the saved snapshot and authenticated membership, re-derive repository authority from `documentKey`, reject a mismatched `repositoryTarget`, canonicalize JSON with two-space formatting, reject concurrent JSON saves without Yjs state, and write through a GitHub App/server identity using compare-and-set content SHA. D1 is not touched.
 
 Request:
 
@@ -548,7 +548,6 @@ Request:
   "serializedText": "{\n  \"name\": \"Shared\"\n}\n",
   "yjsStateBase64": "AQID",
   "activePeerCount": 2,
-  "pocketBaseRoomId": "pb_room_id",
   "savedByPeerId": "peer_abc",
   "saveBoundary": "explicit"
 }

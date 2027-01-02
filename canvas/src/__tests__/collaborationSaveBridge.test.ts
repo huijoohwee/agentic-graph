@@ -15,63 +15,9 @@ import {
   type AgenticGraphCollaborationSaveRequest,
 } from '@/lib/storage/agentic-graph-storage-sync-contract'
 import {
-  shouldSavePocketBaseYjsSnapshotForWorkspacePath,
-} from '@/features/source-files/useSourceFilesPocketBaseYjsCollaborationRuntime'
-import {
-  createPocketBaseYjsSourceFileRoom,
-  type PocketBaseLike,
-} from '@/features/source-files/sourceFilesPocketBaseYjsRoom'
-import {
   createFakeAgenticGraphStorageWorkerEnv,
   type FakeAgenticGraphStorageD1Database,
 } from '@/__tests__/helpers/fake-agentic-graph-storage-d1'
-
-type FakePocketBaseRecord = Record<string, unknown> & { id: string }
-
-const waitForMicrotasks = async () => {
-  for (let index = 0; index < 8; index += 1) await Promise.resolve()
-  await new Promise<void>(resolve => globalThis.setTimeout(resolve, 0))
-}
-
-const createFakePocketBaseClient = () => {
-  const collections = new Map<string, FakePocketBaseRecord[]>()
-  const readCollection = (name: string): FakePocketBaseRecord[] => {
-    const existing = collections.get(name)
-    if (existing) return existing
-    const records: FakePocketBaseRecord[] = []
-    collections.set(name, records)
-    return records
-  }
-  let nextId = 1
-  const client: PocketBaseLike = {
-    collection: name => ({
-      getList: async () => ({ items: readCollection(name) }),
-      create: async body => {
-        const record = { id: `${name}_${nextId++}`, ...body }
-        readCollection(name).push(record)
-        return record
-      },
-      update: async (id, body) => {
-        const records = readCollection(name)
-        const index = records.findIndex(record => record.id === id)
-        if (index < 0) throw new Error(`missing fake PocketBase record ${id}`)
-        records[index] = { ...records[index], ...body }
-        return records[index]!
-      },
-      delete: async id => {
-        const records = readCollection(name)
-        const index = records.findIndex(record => record.id === id)
-        if (index >= 0) records.splice(index, 1)
-        return true
-      },
-      subscribe: async () => async () => void 0,
-    }),
-  }
-  return {
-    client,
-    records: (name: string) => readCollection(name),
-  }
-}
 
 const readStorageWorker = (): { fetch: (request: Request, env: Record<string, unknown>) => Promise<Response> } => {
   const candidate = storageWorker as unknown as {
@@ -141,7 +87,7 @@ const collaborationSaveRequest = (
   },
 )
 
-export function testPocketBaseYjsMarkdownConcurrentUpdatesMergeThroughYText() {
+export function testCollaborationYjsMarkdownConcurrentUpdatesMergeThroughYText() {
   const left = createCollaborationYDoc({
     documentKey: 'docs/shared.md',
     documentKind: 'markdown',
@@ -176,7 +122,7 @@ export function testPocketBaseYjsMarkdownConcurrentUpdatesMergeThroughYText() {
   }
 }
 
-export function testPocketBaseYjsJsonUsesSharedMapAndBlocksRawConcurrentJson() {
+export function testCollaborationYjsJsonUsesSharedMapAndBlocksRawConcurrentJson() {
   const left = createCollaborationYDoc({
     documentKey: 'docs/shared.json',
     documentKind: 'json',
@@ -212,64 +158,6 @@ export function testPocketBaseYjsJsonUsesSharedMapAndBlocksRawConcurrentJson() {
   }
 }
 
-export function testPocketBaseYjsSaveSnapshotRequiresPathDocumentKeyMatch() {
-  const videoPath = '/docs/agentic-graph-video-demo.md'
-  const tokenEconomicsPath = '/docs/agentic-graph-token-economics-model-demo.md'
-  if (shouldSavePocketBaseYjsSnapshotForWorkspacePath({
-    activeDocumentKey: 'docs/agentic-graph-token-economics-model-demo.md',
-    roomDocumentKey: 'docs/agentic-graph-video-demo.md',
-    savePath: tokenEconomicsPath,
-  })) {
-    throw new Error('expected stale video collaboration room not to save token economics text')
-  }
-  if (!shouldSavePocketBaseYjsSnapshotForWorkspacePath({
-    activeDocumentKey: 'docs/agentic-graph-video-demo.md',
-    roomDocumentKey: 'docs/agentic-graph-video-demo.md',
-    savePath: videoPath,
-  })) {
-    throw new Error('expected matching video collaboration room to save video text')
-  }
-  if (!shouldSavePocketBaseYjsSnapshotForWorkspacePath({
-    activeDocumentKey: 'docs/agentic-graph-video-demo.md',
-    roomDocumentKey: 'docs/agentic-graph-video-demo.md',
-    savePath: null,
-  })) {
-    throw new Error('expected active document key fallback to allow matching saves')
-  }
-}
-
-export async function testPocketBaseYjsRoomPersistsLatestRoomSnapshotAfterLocalUpdate() {
-  const fake = createFakePocketBaseClient()
-  const room = await createPocketBaseYjsSourceFileRoom({
-    workspaceId: 'kgws:test',
-    documentKey: 'docs/shared.md',
-    documentKind: 'markdown',
-    initialText: 'Before',
-    peerId: 'peer:a',
-    displayName: 'A',
-    client: fake.client,
-  })
-  try {
-    if (!room.applyLocalText('After')) throw new Error('expected local Yjs text update to apply')
-    await waitForMicrotasks()
-    const roomRecord = fake.records('collab_rooms')[0]
-    const yjsStateBase64 = String(roomRecord?.yjsStateBase64 || '')
-    if (!yjsStateBase64) throw new Error('expected room snapshot to persist yjsStateBase64 after local update')
-    const snapshotDoc = createCollaborationYDoc({
-      documentKey: 'docs/shared.md',
-      documentKind: 'markdown',
-      initialText: '',
-    })
-    applyYjsUpdateBase64({ doc: snapshotDoc, updateBase64: yjsStateBase64 })
-    const snapshotText = serializeCollaborationYDoc({ doc: snapshotDoc, documentKind: 'markdown' })
-    if (snapshotText !== 'After') {
-      throw new Error(`expected persisted room snapshot to contain latest text, got ${JSON.stringify(snapshotText)}`)
-    }
-  } finally {
-    await room.disconnect()
-  }
-}
-
 export async function testCollaborationSaveBridgeCommitsFormattedJsonThroughGitHubOnly() {
   const requests: Array<{ url: string; method: string; body: Record<string, unknown> | null }> = []
   const previousFetch = globalThis.fetch
@@ -297,7 +185,6 @@ export async function testCollaborationSaveBridgeCommitsFormattedJsonThroughGitH
       serializedText: '{"rawEditorTextMustNotWin":true}',
       yjsStateBase64: encodeCollaborationYDocStateBase64(doc),
       activePeerCount: 2,
-      pocketBaseRoomId: 'room_a',
       savedByPeerId: 'peer_a',
       saveBoundary: 'explicit',
     }
@@ -340,7 +227,6 @@ export async function testCollaborationSaveBridgeRejectsConcurrentJsonWithoutCrd
       serializedText: '{"z":1}',
       yjsStateBase64: '',
       activePeerCount: 2,
-      pocketBaseRoomId: 'room_a',
       savedByPeerId: 'peer_a',
       saveBoundary: 'explicit',
     }),
@@ -366,7 +252,6 @@ export async function testCollaborationSaveBridgeRejectsRepositoryTargetMismatch
       serializedText: '# Team note',
       yjsStateBase64: '',
       activePeerCount: 1,
-      pocketBaseRoomId: null,
       savedByPeerId: 'peer_a',
       saveBoundary: 'explicit',
     }),
@@ -376,121 +261,5 @@ export async function testCollaborationSaveBridgeRejectsRepositoryTargetMismatch
   if (response.status !== 400 || result.code !== 'bad_request'
     || !String(result.error || '').includes('repository target does not match path authority')) {
     throw new Error(`expected repository authority mismatch rejection, got ${JSON.stringify(result)}`)
-  }
-}
-
-export async function testCollaborationSaveBridgeIgnoresStalePocketBaseAwarenessPeers() {
-  const requests: Array<{ url: string; method: string; body: Record<string, unknown> | null }> = []
-  const previousFetch = globalThis.fetch
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input)
-    const method = String(init?.method || 'GET')
-    const body = typeof init?.body === 'string' ? JSON.parse(init.body) as Record<string, unknown> : null
-    requests.push({ url, method, body })
-    if (url.includes('pocketbase.test/api/collections/collab_rooms/records/room_a')) {
-      return new Response(JSON.stringify({ id: 'room_a', yjsStateBase64: '' }), { status: 200 })
-    }
-    if (url.includes('pocketbase.test/api/collections/collab_awareness/records')) {
-      return new Response(JSON.stringify({ items: [{ peerId: 'stale-peer', lastSeenAtMs: 1 }] }), { status: 200 })
-    }
-    if (method === 'GET') return new Response(JSON.stringify({ sha: 'base-sha' }), { status: 200 })
-    return new Response(JSON.stringify({ content: { sha: 'content-sha' }, commit: { sha: 'commit-sha' } }), { status: 200 })
-  }) as typeof fetch
-  try {
-    const response = await readStorageWorker().fetch(
-      collaborationSaveRequest({
-        apiVersion: AGENTIC_OS_STORAGE_API_VERSION,
-        operation: 'upsert',
-        workspaceId: 'kgws:test',
-        documentKey: '/docs/shared.json',
-        documentKind: 'json',
-        repositoryTarget: 'workspace-docs',
-        serializedText: '{"z":1}',
-        yjsStateBase64: '',
-        activePeerCount: 2,
-        pocketBaseRoomId: 'room_a',
-        savedByPeerId: 'peer_a',
-        saveBoundary: 'explicit',
-      }),
-      await createAuthorizedWorkerEnv({
-        AGENTIC_OS_STORAGE_GITHUB_TOKEN: 'test-token',
-        AGENTIC_OS_STORAGE_GITHUB_OWNER: 'owner',
-        AGENTIC_OS_STORAGE_GITHUB_WORKSPACE_REPO: 'repo',
-        AGENTIC_OS_STORAGE_POCKETBASE_URL: 'https://pocketbase.test',
-      }),
-    )
-    const result = await response.json() as { ok?: boolean; code?: string; error?: string }
-    if (!response.ok || result.ok !== true) {
-      throw new Error(`expected stale awareness peers not to force concurrent JSON conflict, got ${JSON.stringify(result)}`)
-    }
-    if (!requests.some(request => request.method === 'PUT')) {
-      throw new Error('expected bridge to commit after filtering stale PocketBase awareness peers')
-    }
-  } finally {
-    globalThis.fetch = previousFetch
-  }
-}
-
-export async function testCollaborationSaveBridgePrefersRequestYjsStateOverStalePocketBaseState() {
-  const requests: Array<{ url: string; method: string; body: Record<string, unknown> | null }> = []
-  const previousFetch = globalThis.fetch
-  const staleDoc = createCollaborationYDoc({
-    documentKey: '/docs/shared.json',
-    documentKind: 'json',
-    initialText: '{"z":1}',
-  })
-  const freshDoc = createCollaborationYDoc({
-    documentKey: '/docs/shared.json',
-    documentKind: 'json',
-    initialText: '{"z":2}',
-  })
-  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input)
-    const method = String(init?.method || 'GET')
-    const body = typeof init?.body === 'string' ? JSON.parse(init.body) as Record<string, unknown> : null
-    requests.push({ url, method, body })
-    if (url.includes('pocketbase.test/api/collections/collab_rooms/records/room_a')) {
-      return new Response(JSON.stringify({ id: 'room_a', yjsStateBase64: encodeCollaborationYDocStateBase64(staleDoc) }), { status: 200 })
-    }
-    if (url.includes('pocketbase.test/api/collections/collab_awareness/records')) {
-      return new Response(JSON.stringify({ items: [{ peerId: 'peer_a', lastSeenAtMs: Date.now() }, { peerId: 'peer_b', lastSeenAtMs: Date.now() }] }), { status: 200 })
-    }
-    if (method === 'GET') return new Response(JSON.stringify({ sha: 'base-sha' }), { status: 200 })
-    return new Response(JSON.stringify({ content: { sha: 'content-sha' }, commit: { sha: 'commit-sha' } }), { status: 200 })
-  }) as typeof fetch
-  try {
-    const response = await readStorageWorker().fetch(
-      collaborationSaveRequest({
-        apiVersion: AGENTIC_OS_STORAGE_API_VERSION,
-        operation: 'upsert',
-        workspaceId: 'kgws:test',
-        documentKey: '/docs/shared.json',
-        documentKind: 'json',
-        repositoryTarget: 'workspace-docs',
-        serializedText: '{"rawEditorTextMustNotWin":true}',
-        yjsStateBase64: encodeCollaborationYDocStateBase64(freshDoc),
-        activePeerCount: 2,
-        pocketBaseRoomId: 'room_a',
-        savedByPeerId: 'peer_a',
-        saveBoundary: 'explicit',
-      }),
-      await createAuthorizedWorkerEnv({
-        AGENTIC_OS_STORAGE_GITHUB_TOKEN: 'test-token',
-        AGENTIC_OS_STORAGE_GITHUB_OWNER: 'owner',
-        AGENTIC_OS_STORAGE_GITHUB_WORKSPACE_REPO: 'repo',
-        AGENTIC_OS_STORAGE_POCKETBASE_URL: 'https://pocketbase.test',
-      }),
-    )
-    const result = await response.json() as { ok?: boolean; code?: string; error?: string }
-    if (!response.ok || result.ok !== true) {
-      throw new Error(`expected bridge to save fresh request snapshot, got ${JSON.stringify(result)}`)
-    }
-    const putRequest = requests.find(request => request.method === 'PUT')
-    const decoded = Buffer.from(String(putRequest?.body?.content || ''), 'base64').toString('utf8')
-    if (decoded !== '{\n  "z": 2\n}\n') {
-      throw new Error(`expected request Yjs state to win over stale PocketBase state, got ${JSON.stringify(decoded)}`)
-    }
-  } finally {
-    globalThis.fetch = previousFetch
   }
 }

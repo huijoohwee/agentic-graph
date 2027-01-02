@@ -14,9 +14,11 @@ import {
   isSharedNodeRoomMessage,
 } from './sharedCanvasNode/nodeRoomDispatch'
 import {
+  applyRoomDocumentUpdate,
   canPublishRoomDocument,
-  persistRoomDocumentUpdate,
   readPersistedRoomDocument,
+  seedRoomDocument,
+  type PersistedCanvasRoomDocument,
 } from './sharedCanvasNode/roomDocumentPersistence'
 import { resolveSharedNodeConfig, type SharedNodeRuntimeEnv } from './sharedCanvasNode/nodeRuntimeConfig'
 import {
@@ -217,19 +219,8 @@ export class AgenticGraphCanvasSyncRoom {
       })
       return
     }
-    if (payload.type === 'document.sync') {
-      if (!canPublishRoomDocument(attachment.role)) {
-        this.sendJson(ws as AgenticGraphCanvasRoomSocketLike, { type: 'error', code: 'forbidden', error: 'viewer role cannot publish document updates' })
-        return
-      }
-      const documentKey = readString(payload, 'documentKey')
-      const text = String(payload.text || '')
-      if (!documentKey) {
-        this.sendJson(ws as AgenticGraphCanvasRoomSocketLike, { type: 'error', error: 'missing document key for room sync' })
-        return
-      }
-      const persisted = await persistRoomDocumentUpdate({ storage: this.state.storage, workspaceId: attachment.workspaceId, roomId: attachment.roomId, documentKey, text, userId: attachment.userId, displayName: attachment.displayName })
-      this.broadcastJson({ type: 'document.synced', peerId: attachment.userId, displayName: attachment.displayName, roomId: attachment.roomId, workspaceId: attachment.workspaceId, documentKey, text, revision: persisted.revision, sentAt: persisted.updatedAtMs }, ws)
+    if (payload.type === 'document.seed' || payload.type === 'document.update') {
+      await this.handleDocumentMessage(ws as AgenticGraphCanvasRoomSocketLike, attachment, payload)
       return
     }
     if (payload.type === 'asset.latest.request') {
@@ -296,7 +287,7 @@ export class AgenticGraphCanvasSyncRoom {
     this.sendJson(server, { type: 'room.connected', workspaceId: attachment.workspaceId, roomId: attachment.roomId, peer: this.toPeerRecord(attachment), hasPersistedDocument: Boolean(persistedDoc), revision: persistedDoc?.revision ?? 0 })
     this.sendJson(server, { type: 'room.roster', peers: this.listPeers() })
     if (persistedDoc) {
-      this.sendJson(server, { type: 'document.synced', peerId: persistedDoc.updatedBy || 'room-storage', displayName: persistedDoc.displayName, roomId: attachment.roomId, workspaceId: attachment.workspaceId, documentKey: persistedDoc.documentKey, text: persistedDoc.text, revision: persistedDoc.revision, hydratedFromStorage: true, sentAt: persistedDoc.updatedAtMs })
+      this.sendJson(server, this.toDocumentStateMessage(persistedDoc))
     }
     if (latestAsset) {
       this.sendJson(server, { type: 'asset.latest', asset: latestAsset })
@@ -309,6 +300,48 @@ export class AgenticGraphCanvasSyncRoom {
       status: 101,
       webSocket: client,
     } as ResponseInit & { webSocket: WebSocket })
+  }
+  private toDocumentStateMessage(document: PersistedCanvasRoomDocument): Record<string, unknown> {
+    const { workspaceId, roomId, documentKey, documentKind, stateBase64, revision } = document
+    return { type: 'document.state', workspaceId, roomId, documentKey, documentKind, stateBase64, revision }
+  }
+  private async handleDocumentMessage(
+    socket: AgenticGraphCanvasRoomSocketLike,
+    attachment: CanvasRoomConnectionAttachment,
+    payload: Record<string, unknown>,
+  ): Promise<void> {
+    const updateId = readString(payload, 'updateId')
+    if (!canPublishRoomDocument(attachment.role)) {
+      this.sendJson(socket, { type: 'error', code: 'forbidden', error: 'viewer role cannot publish document updates' })
+      return
+    }
+    const documentKey = readString(payload, 'documentKey')
+    if (!documentKey) {
+      this.sendJson(socket, { type: 'error', error: 'missing document key for room sync' })
+      return
+    }
+    const identity = {
+      storage: this.state.storage,
+      workspaceId: attachment.workspaceId,
+      roomId: attachment.roomId,
+      documentKey,
+      userId: attachment.userId,
+      displayName: attachment.displayName,
+    }
+    try {
+      if (payload.type === 'document.seed') {
+        const seeded = await seedRoomDocument({ ...identity, text: String(payload.text || '') })
+        this.broadcastJson(this.toDocumentStateMessage(seeded))
+        return
+      }
+      const updateBase64 = readString(payload, 'updateBase64')
+      const updated = await applyRoomDocumentUpdate({ ...identity, updateBase64 })
+      this.sendJson(socket, { type: 'document.ack', updateId })
+      this.broadcastJson({ type: 'document.updated', peerId: attachment.userId, documentKey, updateBase64, revision: updated.revision }, socket)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'document update failed'
+      this.sendJson(socket, { type: 'document.rejected', updateId, error: message })
+    }
   }
   private async handleStatus(request: Request): Promise<Response> {
     if (request.method !== 'GET') {

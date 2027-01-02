@@ -271,6 +271,11 @@ export const useP2PCollaborationStore = create<P2PCollaborationStoreState>((set,
   },
   setRuntimeError: errorText => {
     const next = String(errorText || '').trim()
+    // An empty error clears the last one; it is not a new failure.
+    if (!next) {
+      set({ errorText: '' })
+      return
+    }
     set({
       phase: 'error',
       statusText: next || 'Collaboration error',
