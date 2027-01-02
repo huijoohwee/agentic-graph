@@ -1,7 +1,7 @@
 import type { MarkdownDataView, MarkdownDataViewColumn, MarkdownDataViewRow } from '@/features/markdown/ui/markdownDataViewModel'
 import type { MarkdownDataViewColumnType } from '@/features/markdown/ui/markdownDataViewColumnType'
 import type { WorkspaceDataViewConfig } from './workspaceDataViewConfig'
-import { parseDataViewDate } from './workspaceDataViewDates'
+import { parseCalendarDate } from '@agentic-base/views-react/calendar/dates'
 
 export type DataViewFilterOperator = 'contains' | 'equals' | 'not-equals' | 'includes' | 'one-of' | 'not-one-of' | 'empty' | 'nonempty' | 'gt' | 'gte' | 'lt' | 'lte'
 export type DataViewFilterRule = { id: string; kind: 'rule'; columnId: string; operator: DataViewFilterOperator; operand: string; legacyKind?: 'text' | 'select' | 'multi-select' }
@@ -66,7 +66,7 @@ export function dataViewColumnType(column: MarkdownDataViewColumn, config: Works
 export function typedQueryValue(value: string, type: MarkdownDataViewColumnType): string | number | null {
   if (!value.trim()) return null
   if (type === 'number' || type === 'progress') { const n = Number(value); return Number.isFinite(n) ? n : null }
-  if (type === 'date' || type === 'created-time') return parseDataViewDate(value)?.value ?? null
+  if (type === 'date' || type === 'created-time') return parseCalendarDate(value)?.value ?? null
   return value.trim().toLowerCase()
 }
 const normalized = (value: string): string => value.trim().toLowerCase()

@@ -16,7 +16,7 @@ import {
 } from '@/lib/ui/dataViewDensity'
 import { MARKDOWN_DATA_VIEW_COPY } from '@/lib/config-copy/markdownDataViewCopy'
 
-export type WorkspaceDataViewLayout = 'kanban' | 'table' | 'calendar'
+export type WorkspaceDataViewLayout = 'kanban' | 'table' | 'calendar' | 'timeline'
 export type WorkspaceDataViewOrientation = 'rows' | 'columns'
 export type WorkspaceStructuredSourceValueColumnMode = 'type-specific' | 'type-generic'
 
@@ -53,6 +53,7 @@ export type WorkspaceDataViewViewV2 = {
   hiddenGroupIds?: string[]
   hideEmptyGroups?: boolean
   calendar?: { startColumnId: string | null; endColumnId: string | null; timeZone: string; month: string }
+  timeline?: import('@agentic-base/views-react/calendar').TimelineConfig
   /** Read failures block persistence so unsupported or malformed bytes remain recoverable. */
   recoveryError?: string
   orientation?: WorkspaceDataViewOrientation
@@ -183,9 +184,15 @@ export function removeWorkspaceDataViewConfigColumn(args: {
     filterGroups,
     filterTree: args.viewConfig.filterTree ? removeFilterColumn(args.viewConfig.filterTree, columnId) : undefined,
     calendar: args.viewConfig.calendar ? { ...args.viewConfig.calendar, startColumnId: args.viewConfig.calendar.startColumnId === columnId ? null : args.viewConfig.calendar.startColumnId, endColumnId: args.viewConfig.calendar.endColumnId === columnId ? null : args.viewConfig.calendar.endColumnId } : undefined,
+    timeline: args.viewConfig.timeline ? removeTimelineColumn(args.viewConfig.timeline, columnId) : undefined,
     sortRules,
     graphRolesByColumnId,
   }
+}
+
+function removeTimelineColumn(timeline: NonNullable<WorkspaceDataViewViewV2['timeline']>, columnId: string) {
+  const keep = (id: string | null) => id === columnId ? null : id
+  return { ...timeline, startColumnId: keep(timeline.startColumnId), endColumnId: keep(timeline.endColumnId), groupColumnId: keep(timeline.groupColumnId) }
 }
 
 const DEFAULT_VIEW: WorkspaceDataViewViewV2 = {
@@ -216,7 +223,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 function normalizeWorkspaceDataViewLayout(v: unknown): WorkspaceDataViewLayout {
   const s = String(v || '').trim()
-  return s === 'calendar' ? 'calendar' : s === 'table' ? 'table' : 'kanban'
+  return s === 'calendar' || s === 'timeline' || s === 'table' ? s : 'kanban'
 }
 
 function normalizeWorkspaceDataViewOrientation(v: unknown): WorkspaceDataViewOrientation {

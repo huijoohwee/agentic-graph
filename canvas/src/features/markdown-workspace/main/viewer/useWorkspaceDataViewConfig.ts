@@ -1,4 +1,6 @@
 import React from 'react'
+import { toWorkspaceDataViewLayout } from '@/features/workspace-table/workspaceEditorMode'
+import { getWorkspaceEditorModeLabel } from '@/features/workspace-table/workspaceEditorModePresentation'
 import { useGraphStore } from '@/hooks/useGraphStore'
 import { defaultWorkspaceDataViewConfig, buildWorkspaceDataViewScopeKey, readWorkspaceDataViewConfig, type WorkspaceDataViewConfig } from './workspaceDataViewConfig'
 import { useSavedWorkspaceDataView } from './useSavedWorkspaceDataView'
@@ -7,8 +9,8 @@ import type { MarkdownWorkspaceDerivedViewerMode } from './MarkdownWorkspaceDeri
 
 export function useWorkspaceDataViewConfig(selected: DataViewCandidate | null, activeDocumentPath: string | null | undefined,
   viewerMode: MarkdownWorkspaceDerivedViewerMode, ephemeral = false, canvasDataViewSurface?: 'standalone' | 'embedded') {
-  const layout = viewerMode === 'calendar' ? 'calendar' : viewerMode === 'kanban' ? 'kanban' : 'table'
-  const fallback = defaultWorkspaceDataViewConfig({ title: layout === 'calendar' ? 'Calendar View' : layout === 'kanban' ? 'Kanban View' : 'Table View', layout, groupByColumnId: selected?.view.groupByColumnId ?? null })
+  const layout = toWorkspaceDataViewLayout(viewerMode)
+  const fallback = defaultWorkspaceDataViewConfig({ title: layout === 'table' ? 'Table View' : getWorkspaceEditorModeLabel(layout), layout, groupByColumnId: selected?.view.groupByColumnId ?? null })
   if (viewerMode === 'multiDimTable') fallback.graphEnabled = true
   const saved = useSavedWorkspaceDataView({ activeDocumentPath: activeDocumentPath ?? null, tableId: selected?.id ?? null, ephemeral,
     fallback,

@@ -19,7 +19,7 @@ const NOOP_VIEWER_ROOT_REF = () => void 0
 
 export function MultiDimTableSurface(props: { active?: boolean; ariaLabel?: string; dataViewSource?: WorkspaceDataViewSource; embedded?: boolean }) {
   const renderer = useGraphStore(state => state.canvas2dRenderer)
-  const viewerMode = renderer === 'kanban' ? 'kanban' : renderer === 'calendar' ? 'calendar' : 'multiDimTable'
+  const viewerMode = renderer === 'kanban' || renderer === 'calendar' || renderer === 'timeline' ? renderer : 'multiDimTable'
   const active = props.active !== false
   const panelTypography = usePanelTypography()
   const source = useCanvasWorkspaceDataViewSource('multi-dimensional-table.md')
@@ -132,7 +132,7 @@ export function MultiDimTableSurface(props: { active?: boolean; ariaLabel?: stri
         viewerKind="markdown"
         canvasDataViewSurface={true}
         viewerMode={viewerMode}
-        onChangeViewerMode={props.embedded ? undefined : mode => useGraphStore.getState().setCanvas2dRenderer(mode === 'kanban' ? 'kanban' : mode === 'calendar' ? 'calendar' : 'multiDimTable')}
+        onChangeViewerMode={props.embedded ? undefined : mode => useGraphStore.getState().setCanvas2dRenderer(mode === 'kanban' || mode === 'calendar' || mode === 'timeline' ? mode : 'multiDimTable')}
         dataViewSource={props.dataViewSource}
         markdownText={props.dataViewSource ? '' : markdownText}
         title={props.dataViewSource?.label ?? source.title}

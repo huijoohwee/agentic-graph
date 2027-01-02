@@ -1,5 +1,7 @@
 import { useWorkspaceDataViewMutations } from './useWorkspaceDataViewMutations'
 import { WorkspaceDataViewCalendarSurface } from './WorkspaceDataViewCalendarSurface'
+import { WorkspaceDataViewTimelineSurface } from './WorkspaceDataViewTimelineSurface'
+import { toWorkspaceDataViewLayout } from '@/features/workspace-table/workspaceEditorMode'
 import React from 'react'
 import { useWorkspaceDataViewConfig } from './useWorkspaceDataViewConfig'
 import { MARKDOWN_DATA_VIEW_COPY } from '@/lib/config-copy/markdownDataViewCopy'
@@ -67,7 +69,7 @@ const MarkdownWorkspaceHtmlViewerPaneLazy = React.lazy(
     import('./MarkdownWorkspaceHtmlViewerPane').then(mod => ({ default: mod.MarkdownWorkspaceHtmlViewerPane })),
 )
 export type MarkdownWorkspaceDerivedViewerKind = 'markdown' | 'html' | 'json'
-export type MarkdownWorkspaceDerivedViewerMode = 'read' | 'table' | 'multiDimTable' | 'kanban' | 'calendar' | 'geospatial'
+export type MarkdownWorkspaceDerivedViewerMode = 'read' | 'table' | 'multiDimTable' | 'kanban' | 'calendar' | 'timeline' | 'geospatial'
 
 export type WorkspaceDataViewSource = { id: string; label: string; view: MarkdownDataView;
   selectedRowId?: string | null; onActivateRow?: (rowId: string) => void }
@@ -246,9 +248,8 @@ export function MarkdownWorkspaceDerivedViewer(props: {
     selected, props.activeDocumentPath, props.viewerMode, !!props.dataViewSource, canvasHost,
   )
   const effectiveViewerMode = props.canvasDataViewSurface && viewConfig
-    ? viewConfig.layout === 'calendar' ? 'calendar'
-      : viewConfig.layout === 'kanban' ? 'kanban'
-        : viewConfig.graphEnabled ? 'multiDimTable' : 'table'
+    ? viewConfig.layout !== 'table' ? viewConfig.layout
+      : viewConfig.graphEnabled ? 'multiDimTable' : 'table'
     : props.viewerMode
 
   const canMutate = !props.disableViewerMutations && props.viewerKind !== 'json' && !usingLooseTables && !selected?.readonly
@@ -295,16 +296,12 @@ export function MarkdownWorkspaceDerivedViewer(props: {
       contextLabel: selected.label,
       activePanel: settingsPanel,
       canMutate,
-      viewerLayout: effectiveViewerMode === 'calendar' ? 'calendar' : effectiveViewerMode === 'kanban' ? 'kanban' : 'table',
-      viewerMode: effectiveViewerMode === 'calendar' ? 'calendar' : effectiveViewerMode === 'kanban'
-        ? 'kanban'
-        : effectiveViewerMode === 'multiDimTable'
-          ? 'multiDimTable'
-          : 'table',
+      viewerLayout: toWorkspaceDataViewLayout(effectiveViewerMode),
+      viewerMode: effectiveViewerMode === 'multiDimTable' ? 'multiDimTable' : toWorkspaceDataViewLayout(effectiveViewerMode),
       allowMultiDimLayout: true,
       sourceView: selected.view,
       viewScope: { activeDocumentPath: props.activeDocumentPath ?? null, tableId: selected.id, ephemeral: !!props.dataViewSource },
-      onSelectSavedView: next => props.onChangeViewerMode?.(next.layout === 'calendar' ? 'calendar' : next.layout === 'kanban' ? 'kanban' : next.graphEnabled ? 'multiDimTable' : 'table'),
+      onSelectSavedView: next => props.onChangeViewerMode?.(next.layout !== 'table' ? next.layout : next.graphEnabled ? 'multiDimTable' : 'table'),
       columns: selected.view.columns,
       groupByColumnId: viewConfig.groupByColumnId,
       viewConfig,
@@ -316,7 +313,7 @@ export function MarkdownWorkspaceDerivedViewer(props: {
         if (viewConfig) {
           commitViewConfig({
             ...viewConfig,
-            layout: mode === 'calendar' ? 'calendar' : mode === 'kanban' ? 'kanban' : 'table',
+            layout: toWorkspaceDataViewLayout(mode),
             graphEnabled: mode === 'multiDimTable',
             geospatialViewEnabled: false,
           })
@@ -488,6 +485,8 @@ export function MarkdownWorkspaceDerivedViewer(props: {
           <React.Suspense fallback={<p role="status" className="p-4">Loading data view…</p>}>
           {effectiveViewerMode === 'calendar' && viewConfig ? (
             <WorkspaceDataViewCalendarSurface view={displayedView || selected.view} config={viewConfig} onChangeConfig={commitViewConfig} canMutate={canMutate} onUpdateCell={onUpdateCell} onUpdateCells={onUpdateCells} onNewRecord={onNewRecord} />
+          ) : effectiveViewerMode === 'timeline' && viewConfig ? (
+            <WorkspaceDataViewTimelineSurface view={displayedView || selected.view} config={viewConfig} onChangeConfig={commitViewConfig} canMutate={canMutate} onUpdateCell={onUpdateCell} onUpdateCells={onUpdateCells} onNewRecord={onNewRecord} />
           ) : effectiveViewerMode === 'kanban' && !displayedView?.groupByColumnId ? (
             <DataViewAction onClick={() => openViewSettingsPanel('group')}>Choose a column to group Kanban cards</DataViewAction>
           ) : effectiveViewerMode === 'kanban' ? (

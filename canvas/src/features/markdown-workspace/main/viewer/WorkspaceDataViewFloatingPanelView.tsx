@@ -13,7 +13,7 @@ export function WorkspaceDataViewFloatingPanelView() {
         <PanelTabHeader title={MARKDOWN_DATA_VIEW_COPY.viewLabel} />
         <div className="agentic-panel-tab-body">
           <p className="agentic-panel-section-description">
-            Open a table, multi-dimensional table, kanban, Calendar, or geospatial Viewer surface to edit View settings here.
+            Open a table, multi-dimensional table, kanban, Calendar, Timeline, or geospatial Viewer surface to edit View settings here.
           </p>
         </div>
       </section>

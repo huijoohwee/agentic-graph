@@ -78,7 +78,7 @@ const CANVAS_VIEW_RENDERER_OPTION_TITLE: Record<Canvas2dRendererId, string> = {
   flowchart: UI_COPY.canvasViewRendererD3FlowchartTitle,
   multiDimTable: UI_COPY.canvasViewRendererMultiDimTableTitle,
   kanban: '2D Renderer: Kanban',
-  calendar: '2D Renderer: Calendar',
+  calendar: '2D Renderer: Calendar', timeline: '2D Renderer: Timeline',
   gitGraph: UI_COPY.canvasViewRendererGitGraphTitle,
   gantt: UI_COPY.canvasViewRendererGanttTitle,
   flow: UI_COPY.canvasViewRendererFlowTitle,

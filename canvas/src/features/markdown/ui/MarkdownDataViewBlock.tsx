@@ -1,6 +1,8 @@
 import { upsertDataViewColumnFilter } from '@/features/markdown-workspace/main/viewer/workspaceDataViewFilterTree'
 import { ImportedMarkdownTableContext, useSavedWorkspaceDataView } from '@/features/markdown-workspace/main/viewer/useSavedWorkspaceDataView'
 import { WorkspaceDataViewCalendarSurface } from '@/features/markdown-workspace/main/viewer/WorkspaceDataViewCalendarSurface'
+import { WorkspaceDataViewTimelineSurface } from '@/features/markdown-workspace/main/viewer/WorkspaceDataViewTimelineSurface'
+import { toWorkspaceDataViewLayout } from '@/features/workspace-table/workspaceEditorMode'
 import React from 'react'
 import type { TokenWithLines } from './markdownPreviewLex'
 import type { RenderOpts } from './MarkdownRendererTypes'
@@ -266,9 +268,9 @@ export const MarkdownDataViewBlock = React.memo(function MarkdownDataViewBlock(p
   const hasViewConfig = !!viewConfig
   const viewLayout = viewConfig?.layout
   const graphEnabled = !!viewConfig?.graphEnabled
-  const viewerMode: 'kanban' | 'calendar' | 'table' | 'multiDimTable' = React.useMemo(() => {
+  const viewerMode: 'kanban' | 'calendar' | 'timeline' | 'table' | 'multiDimTable' = React.useMemo(() => {
     if (!hasViewConfig) return 'table'
-    if (viewLayout === 'calendar') return 'calendar'
+    if (viewLayout === 'calendar' || viewLayout === 'timeline') return viewLayout
     if (!(viewLayout === 'table' || !effectiveGroupByColumnId)) return 'kanban'
     return graphEnabled ? 'multiDimTable' : 'table'
   }, [effectiveGroupByColumnId, graphEnabled, hasViewConfig, viewLayout])
@@ -296,11 +298,11 @@ export const MarkdownDataViewBlock = React.memo(function MarkdownDataViewBlock(p
           return { ...prev, layout }
         })
       },
-      onChangeLayoutMode: (mode: 'table' | 'kanban' | 'calendar' | 'multiDimTable') => {
+      onChangeLayoutMode: (mode: 'table' | 'kanban' | 'calendar' | 'timeline' | 'multiDimTable') => {
         setViewConfig(prev => {
           if (!prev) return prev
           const nextGraphEnabled = mode === 'multiDimTable'
-          const nextLayout = mode === 'calendar' ? 'calendar' : mode === 'kanban' ? 'kanban' : 'table'
+          const nextLayout = toWorkspaceDataViewLayout(mode)
           if (prev.layout === nextLayout && !!prev.graphEnabled === nextGraphEnabled && prev.geospatialViewEnabled !== true) {
             return prev
           }
@@ -366,7 +368,7 @@ export const MarkdownDataViewBlock = React.memo(function MarkdownDataViewBlock(p
           setViewConfig(prev => {
             if (!prev) return prev
             const nextGraphEnabled = mode === 'multiDimTable' || mode === 'geospatial'
-            const nextLayout = mode === 'calendar' ? 'calendar' : mode === 'kanban' ? 'kanban' : 'table'
+            const nextLayout = toWorkspaceDataViewLayout(mode)
             const nextGeospatialEnabled = mode === 'geospatial'
             if (
               prev.layout === nextLayout
@@ -398,6 +400,8 @@ export const MarkdownDataViewBlock = React.memo(function MarkdownDataViewBlock(p
         <React.Suspense fallback={<p role="status">Loading data view…</p>}>
         {viewerMode === 'calendar' ? (
           <WorkspaceDataViewCalendarSurface view={displayedView} config={viewConfig} onChangeConfig={setViewConfig} canMutate={canMutate} onUpdateCell={handleUpdateCell} onUpdateCells={handleUpdateCells} onNewRecord={handleNewRecord} />
+        ) : viewerMode === 'timeline' ? (
+          <WorkspaceDataViewTimelineSurface view={displayedView} config={viewConfig} onChangeConfig={setViewConfig} canMutate={canMutate} onUpdateCell={handleUpdateCell} onUpdateCells={handleUpdateCells} onNewRecord={handleNewRecord} />
         ) : viewerMode === 'kanban' ? (
           <MarkdownDataViewKanbanView
             view={displayedView}

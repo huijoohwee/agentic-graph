@@ -3,14 +3,9 @@ import { CalendarView, defaultCalendarConfig, type CalendarConfig } from '@agent
 import type { MarkdownDataView, MarkdownDataViewRow } from './markdownDataViewModel'
 import type { WorkspaceDataViewConfig } from '@/features/markdown-workspace/main/viewer/workspaceDataViewConfig'
 import { MarkdownDataViewTableView } from './MarkdownDataViewTableView'
-import { UI_THEME_TOKENS } from '@/lib/ui/theme-tokens'
-import { UI_RESPONSIVE_ACTION_ROW_CLASSNAME, UI_RESPONSIVE_DATA_VIEW_FIELD_INPUT_CLASSNAME } from '@/lib/ui/responsiveElementClasses'
+import { calendarActionClassName, calendarInputClassName } from './markdownDataViewDateClasses'
 
-const actionClassName = [UI_RESPONSIVE_ACTION_ROW_CLASSNAME, 'min-h-10 justify-center rounded border px-2 py-1 text-sm',
-  UI_THEME_TOKENS.panel.border, UI_THEME_TOKENS.button.hoverBg, UI_THEME_TOKENS.focus.primarySoftRing].join(' ')
-const inputClassName = [UI_RESPONSIVE_DATA_VIEW_FIELD_INPUT_CLASSNAME, 'min-h-10 min-w-0 rounded border px-2 py-1',
-  UI_THEME_TOKENS.input.bg, UI_THEME_TOKENS.input.border, UI_THEME_TOKENS.input.text].join(' ')
-type MarkdownDataViewCalendarViewProps = {
+export type MarkdownDataViewCalendarViewProps = {
   view: MarkdownDataView
   config: WorkspaceDataViewConfig
   onChangeConfig: (next: WorkspaceDataViewConfig) => void
@@ -34,7 +29,7 @@ export function MarkdownDataViewCalendarView(props: MarkdownDataViewCalendarView
 
   return <CalendarView view={props.view} config={config} columnTypesById={props.config.columnTypesById}
     canMutate={props.canMutate} onChangeConfig={onChangeConfig} onNewRecord={props.onNewRecord} onMoveRecord={props.onUpdateCells}
-    renderRecordDetail={renderRecordDetail} actionClassName={actionClassName} inputClassName={inputClassName} />
+    renderRecordDetail={renderRecordDetail} actionClassName={calendarActionClassName} inputClassName={calendarInputClassName} />
 }
 
 export default MarkdownDataViewCalendarView
