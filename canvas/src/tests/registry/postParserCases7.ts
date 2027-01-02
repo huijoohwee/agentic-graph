@@ -310,7 +310,7 @@ export const TEST_CASES_POST_PARSER_7: TestCaseTuple[] = [
   ["workspaceFs.indexedDb.conditionalTwoTabSave","@/__tests__/workspaceFsPersistenceReload.test","testWorkspaceConditionalSaveKeepsOneWinnerAcrossTabs"],
   ["workspace.storage.ownership.canonicalRoots","@/__tests__/sourceFilesOwnershipProjection.test","testWorkspaceStorageOwnershipRendersCanonicalRoots"],
   ["sourceFiles.ownership.tree.workspaceSeeds","@/__tests__/sourceFilesOwnershipProjection.test","testSourceFilesTreeMarksAgenticGraphWorkspaceSeedAuthority"],
-  ["sourceFiles.collaboration.repositoryAuthorityMismatch","@/__tests__/sourceFilesPocketBaseYjsCollaboration.test","testCollaborationSaveBridgeRejectsRepositoryTargetMismatch"],
+  ["sourceFiles.collaboration.repositoryAuthorityMismatch","@/__tests__/collaborationSaveBridge.test","testCollaborationSaveBridgeRejectsRepositoryTargetMismatch"],
   ["settings.documentStorage.offlinePreference","@/__tests__/workspaceStoreSyncSettings.test","testWorkspaceCloudSyncPreferenceDoesNotDisableLocalMirrorSettings"],
   ["settings.documentStorage.accountScopedRuntimeOptIn","@/__tests__/workspaceStoreSyncSettings.test","testWorkspaceCloudSyncExplicitChoiceEnablesStorageTransportForSelectedAccount"],
   ["settings.documentStorage.renderedControls","@/__tests__/workspaceStoreSyncSettings.test","testDocumentStorageSyncSettingsRenderAndSwitchOffline"],

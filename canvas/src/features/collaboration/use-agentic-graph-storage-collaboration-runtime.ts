@@ -2,7 +2,9 @@ import React from 'react'
 import { MAIN_PANEL_OPEN_EVENT } from '@/features/panels/utils/useMainPanelRect'
 import { readAgenticGraphStorageCanvasRoomConfig, buildAgenticGraphStorageCanvasRoomWebSocketUrl } from '@/lib/storage/agentic-graph-storage-canvas-room-client'
 import { useP2PCollaborationStore } from './p2pCollaborationStore'
-import { buildDocumentSignature, buildP2PCollaborationPeerRecord, type UseP2PCollaborationRuntimeArgs } from './p2pCollaborationRuntimeState'
+import { buildP2PCollaborationPeerRecord, type UseP2PCollaborationRuntimeArgs } from './p2pCollaborationRuntimeState'
+import { createStorageRoomDocumentSession } from './storageRoomDocumentSession'
+import { canEditRawJsonForCollaboration, resolveCollaborationDocumentKind } from 'grph-shared/collaboration/yjsSnapshot'
 
 type RoomPeerPayload = {
   userId?: string
@@ -52,6 +54,7 @@ const parseRoomMessage = (value: unknown): RoomMessage | null => {
 
 export function useAgenticGraphStorageCollaborationRuntime(args: UseP2PCollaborationRuntimeArgs): {
   onEditorCaretLine: (line: number) => void
+  rawJsonReadOnly: boolean
 } {
   const config = readAgenticGraphStorageCanvasRoomConfig()
   const displayName = useP2PCollaborationStore(s => s.displayName)
@@ -73,15 +76,14 @@ export function useAgenticGraphStorageCollaborationRuntime(args: UseP2PCollabora
   const lastHandledCommandIdRef = React.useRef(0)
   const localPeerIdRef = React.useRef<string | null>(null)
   const localRoleRef = React.useRef<string>('editor')
-  const initialHandshakeDoneRef = React.useRef(false)
   const roomIdRef = React.useRef<string>('')
   const displayNameRef = React.useRef<string>('')
   const activeTextRef = React.useRef<string>('')
   const caretLineRef = React.useRef<number | null>(null)
   const followModeRef = React.useRef(false)
   const followPeerIdRef = React.useRef<string | null>(null)
-  const lastInboundDocumentSigRef = React.useRef<string | null>(null)
-  const lastOutboundDocumentSigRef = React.useRef<string | null>(null)
+  const documentSessionRef = React.useRef<ReturnType<typeof createStorageRoomDocumentSession> | null>(null)
+  const peerCount = useP2PCollaborationStore(s => s.peers.length)
 
   React.useEffect(() => {
     roomIdRef.current = activeDocumentKey
@@ -94,14 +96,13 @@ export function useAgenticGraphStorageCollaborationRuntime(args: UseP2PCollabora
     followPeerIdRef.current = normalizeString(followPeerId) || null
   }, [activeDocumentKey, args.activeText, displayName, followModeEnabled, followPeerId, localCaretLine])
 
-  const disconnectRoom = React.useCallback((statusText: string = 'Disconnected') => {
+  const disconnectRoom = React.useCallback((statusText: string = 'Disconnected', keepDocument = false) => {
     const socket = socketRef.current
     socketRef.current = null
     localPeerIdRef.current = null
     localRoleRef.current = 'editor'
-    initialHandshakeDoneRef.current = false
-    lastInboundDocumentSigRef.current = null
-    lastOutboundDocumentSigRef.current = null
+    // A dropped connection keeps the document, so edits made while offline are queued.
+    if (!keepDocument) documentSessionRef.current = null
     if (socket) {
       socket.onopen = null
       socket.onmessage = null
@@ -132,22 +133,6 @@ export function useAgenticGraphStorageCollaborationRuntime(args: UseP2PCollabora
       type: 'presence.update',
       displayName: displayNameRef.current || 'Collaborator',
       caretLine: caretLineRef.current,
-    })
-  }, [sendJson])
-
-  const sendDocument = React.useCallback(() => {
-    if (localRoleRef.current === 'viewer') return false
-    const documentKey = roomIdRef.current
-    if (!documentKey) return false
-    const text = activeTextRef.current
-    const nextSig = buildDocumentSignature(documentKey, text)
-    if (lastInboundDocumentSigRef.current === nextSig || lastOutboundDocumentSigRef.current === nextSig) return false
-    lastOutboundDocumentSigRef.current = nextSig
-    return sendJson({
-      type: 'document.sync',
-      documentKey,
-      text,
-      sentAt: Date.now(),
     })
   }, [sendJson])
 
@@ -185,6 +170,20 @@ export function useAgenticGraphStorageCollaborationRuntime(args: UseP2PCollabora
     replacePeers([])
     const socket = new WebSocket(socketUrl)
     socketRef.current = socket
+    const session = createStorageRoomDocumentSession({
+      workspaceId: config.workspaceId,
+      documentKey: roomId,
+      send: sendJson,
+      readEditorText: () => activeTextRef.current,
+      applyEditorText: text => {
+        if (documentSessionRef.current !== session) return
+        void Promise.resolve(args.applyRemoteDocument({ documentKey: roomId, text })).catch(() => {
+          setRuntimeError('Failed to apply remote collaboration document')
+        })
+      },
+      onError: setRuntimeError,
+    })
+    documentSessionRef.current = session
     socket.onopen = () => {
       setRuntimeStatus('Workspace room connected')
     }
@@ -197,7 +196,6 @@ export function useAgenticGraphStorageCollaborationRuntime(args: UseP2PCollabora
         const localRole = normalizeString(localPeer?.role) || 'editor'
         localPeerIdRef.current = localPeerId || null
         localRoleRef.current = localRole
-        initialHandshakeDoneRef.current = true
         setSessionState({
           role: 'host',
           phase: 'connected',
@@ -214,9 +212,7 @@ export function useAgenticGraphStorageCollaborationRuntime(args: UseP2PCollabora
           })
         }
         sendPresence()
-        if (message.hasPersistedDocument !== true && localRole !== 'viewer') {
-          sendDocument()
-        }
+        session.connected({ role: localRole, hasPersistedDocument: message.hasPersistedDocument === true })
         return
       }
       if (message.type === 'room.roster') {
@@ -248,19 +244,8 @@ export function useAgenticGraphStorageCollaborationRuntime(args: UseP2PCollabora
         removePeer(normalizeString(peer.userId))
         return
       }
-      if (message.type === 'document.synced') {
-        const peerId = normalizeString(message.peerId)
-        const documentKey = normalizeString(message.documentKey)
-        const text = String(message.text || '')
-        const hydratedFromStorage = message.hydratedFromStorage === true
-        if (!peerId || !documentKey || (peerId === localPeerIdRef.current && !hydratedFromStorage)) return
-        const nextSig = buildDocumentSignature(documentKey, text)
-        if (nextSig === buildDocumentSignature(roomIdRef.current, activeTextRef.current)) return
-        lastInboundDocumentSigRef.current = nextSig
-        lastOutboundDocumentSigRef.current = null
-        void Promise.resolve(args.applyRemoteDocument({ documentKey, text })).catch(() => {
-          setRuntimeError('Failed to apply remote collaboration document')
-        })
+      if (String(message.type || '').startsWith('document.')) {
+        void session.receive(message)
         return
       }
       if (message.type === 'error') {
@@ -273,9 +258,9 @@ export function useAgenticGraphStorageCollaborationRuntime(args: UseP2PCollabora
     }
     socket.onclose = () => {
       if (socketRef.current !== socket) return
-      disconnectRoom('Room disconnected')
+      disconnectRoom('Room disconnected', true)
     }
-  }, [args, config, disconnectRoom, removePeer, replacePeers, sendDocument, sendPresence, setRuntimeError, setRuntimeStatus, setSessionState, upsertPeer])
+  }, [args, config, disconnectRoom, removePeer, replacePeers, sendJson, sendPresence, setRuntimeError, setRuntimeStatus, setSessionState, upsertPeer])
 
   React.useEffect(() => {
     if (!args.active) {
@@ -305,10 +290,10 @@ export function useAgenticGraphStorageCollaborationRuntime(args: UseP2PCollabora
   }, [args.active, followModeEnabled, localCaretLine, displayName, sendPresence])
 
   React.useEffect(() => {
-    const socket = socketRef.current
-    if (!args.active || !initialHandshakeDoneRef.current || !socket || socket.readyState !== WebSocket.OPEN) return
-    sendDocument()
-  }, [args.active, args.activeText, activeDocumentKey, sendDocument])
+    const session = documentSessionRef.current
+    if (!args.active || !session || session.documentKey !== activeDocumentKey) return
+    void session.editorChanged(String(args.activeText || ''))
+  }, [args.active, args.activeText, activeDocumentKey])
 
   React.useEffect(() => {
     if (typeof window === 'undefined') return
@@ -338,6 +323,10 @@ export function useAgenticGraphStorageCollaborationRuntime(args: UseP2PCollabora
   }, [disconnectRoom])
 
   return {
+    rawJsonReadOnly: args.active && !canEditRawJsonForCollaboration({
+      documentKind: resolveCollaborationDocumentKind(activeDocumentKey),
+      activePeerCount: peerCount,
+    }),
     onEditorCaretLine: (line: number) => {
       const nextLine = Number.isFinite(line) ? Math.max(1, Math.floor(line)) : null
       setLocalCaretLine(nextLine)

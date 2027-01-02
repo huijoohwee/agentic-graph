@@ -3,6 +3,8 @@ import { applyRemoteDocumentToMarkdownWorkspace } from '@/lib/markdown-workspace
 export async function testMarkdownWorkspaceCollaborationRuntimeBridgeCommitsProgrammaticTextForActiveDocument() {
   const setActiveMarkdownDocumentCalls: Array<Record<string, unknown>> = []
   const setActiveTextCalls: string[] = []
+  const userEditedActiveTextRef = { current: false }
+  let editedDuringApply = false
 
   const applied = await applyRemoteDocumentToMarkdownWorkspace({
     activeDocumentKey: 'docs/workspace-readme.md',
@@ -10,13 +12,18 @@ export async function testMarkdownWorkspaceCollaborationRuntimeBridgeCommitsProg
     text: '# Remote sync\n',
     setActiveMarkdownDocument: async payload => {
       setActiveMarkdownDocumentCalls.push(payload as unknown as Record<string, unknown>)
+      editedDuringApply = userEditedActiveTextRef.current
       return true
     },
     setActiveText: text => {
       setActiveTextCalls.push(text)
     },
+    userEditedActiveTextRef,
   })
 
+  if (!editedDuringApply || !userEditedActiveTextRef.current) {
+    throw new Error('expected a remote edit to be marked unsaved so the saved file is not reloaded over it')
+  }
   if (applied !== true) {
     throw new Error(`expected remote document apply to resolve true, got ${String(applied)}`)
   }
@@ -31,10 +38,12 @@ export async function testMarkdownWorkspaceCollaborationRuntimeBridgeCommitsProg
 export async function testMarkdownWorkspaceCollaborationRuntimeBridgeSkipsProgrammaticTextForInactiveOrRejectedApply() {
   const setActiveTextCalls: string[] = []
 
+  const userEditedActiveTextRef = { current: false }
   const rejectedApply = await applyRemoteDocumentToMarkdownWorkspace({
     activeDocumentKey: 'docs/workspace-readme.md',
     documentKey: 'docs/workspace-readme.md',
     text: '# Rejected remote sync\n',
+    userEditedActiveTextRef,
     setActiveMarkdownDocument: async () => false,
     setActiveText: text => {
       setActiveTextCalls.push(text)
@@ -45,6 +54,7 @@ export async function testMarkdownWorkspaceCollaborationRuntimeBridgeSkipsProgra
   }
 
   await applyRemoteDocumentToMarkdownWorkspace({
+    userEditedActiveTextRef,
     activeDocumentKey: 'docs/workspace-readme.md',
     documentKey: 'docs/other.md',
     text: '# Other remote sync\n',
@@ -54,6 +64,9 @@ export async function testMarkdownWorkspaceCollaborationRuntimeBridgeSkipsProgra
     },
   })
 
+  if (userEditedActiveTextRef.current) {
+    throw new Error('expected rejected or inactive applies to leave the active editor unmarked')
+  }
   if (setActiveTextCalls.length !== 0) {
     throw new Error(`expected editor text sync to stay scoped to successful active-document applies, got ${JSON.stringify(setActiveTextCalls)}`)
   }

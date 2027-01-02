@@ -182,7 +182,6 @@ const saveCanonicalSnapshotToGitHub = async (args: {
     serializedText: args.text,
     yjsStateBase64: '',
     activePeerCount: 1,
-    pocketBaseRoomId: null,
     savedByPeerId: null,
     saveBoundary: 'explicit',
   }

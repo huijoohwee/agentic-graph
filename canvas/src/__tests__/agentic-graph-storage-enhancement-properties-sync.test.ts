@@ -460,7 +460,6 @@ export async function testStorageEnhancementProperty22ConcurrentJsonRequiresCrdt
           serializedText: '{"value":1}',
           yjsStateBase64: '',
           activePeerCount,
-          pocketBaseRoomId: null,
           savedByPeerId: null,
           saveBoundary: 'explicit',
         }),

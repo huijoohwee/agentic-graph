@@ -28,8 +28,6 @@ import {
   resolveDocumentRepositoryAuthorityResult,
 } from '../../../grph-shared/src/collaboration/documentRepositoryAuthority'
 
-const AGENTIC_OS_COLLABORATION_AWARENESS_STALE_MS = 2 * 60_000
-
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,POST,OPTIONS',
@@ -90,7 +88,6 @@ const isCollaborationSaveRequest = (value: unknown): value is AgenticGraphCollab
     && typeof record.serializedText === 'string'
     && typeof record.yjsStateBase64 === 'string'
     && typeof record.activePeerCount === 'number'
-    && (record.pocketBaseRoomId == null || typeof record.pocketBaseRoomId === 'string')
     && (record.savedByPeerId == null || typeof record.savedByPeerId === 'string')
     && (record.saveBoundary === 'explicit' || record.saveBoundary === 'autosave')
   )
@@ -177,14 +174,6 @@ const readGitHubBridgeConfig = (
   }
 }
 
-const readPocketBaseBridgeConfig = (env: AgenticGraphStorageWorkerEnv): {
-  baseUrl: string
-  token: string
-} => ({
-  baseUrl: normalizeString(env.AGENTIC_OS_STORAGE_POCKETBASE_URL),
-  token: normalizeString(env.AGENTIC_OS_STORAGE_POCKETBASE_TOKEN),
-})
-
 const readJsonObject = async (response: Response): Promise<Record<string, unknown> | null> => {
   const value = await response.json().catch(() => null)
   return value && typeof value === 'object' ? value as Record<string, unknown> : null
@@ -197,11 +186,6 @@ const readNestedString = (value: unknown, path: string[]): string => {
     current = (current as Record<string, unknown>)[path[i]!]
   }
   return normalizeString(current)
-}
-
-const readRecordNumber = (record: unknown, key: string): number => {
-  const value = record && typeof record === 'object' ? Number((record as Record<string, unknown>)[key]) : 0
-  return Number.isFinite(value) ? value : 0
 }
 
 const commitCollaborationSnapshotToGitHub = async (args: {
@@ -317,41 +301,6 @@ const deleteCollaborationSnapshotFromGitHub = async (args: {
   }
 }
 
-const quotePocketBaseFilterValue = (value: string): string => JSON.stringify(String(value || ''))
-
-const readPocketBaseCollaborationSnapshot = async (args: {
-  env: AgenticGraphStorageWorkerEnv
-  roomId: string | null
-}): Promise<{ activePeerCount: number; yjsStateBase64: string } | null> => {
-  const roomId = normalizeString(args.roomId)
-  const config = readPocketBaseBridgeConfig(args.env)
-  if (!roomId || !config.baseUrl) return null
-  const headers: Record<string, string> = { accept: 'application/json' }
-  if (config.token) headers.authorization = `Bearer ${config.token}`
-  const base = config.baseUrl.endsWith('/') ? config.baseUrl : `${config.baseUrl}/`
-  const roomUrl = new URL(`api/collections/collab_rooms/records/${encodeURIComponent(roomId)}`, base)
-  const roomResponse = await fetch(roomUrl.toString(), { headers })
-  if (!roomResponse.ok) throw new Error(`PocketBase room read failed (${roomResponse.status})`)
-  const roomRecord = await readJsonObject(roomResponse)
-  const awarenessUrl = new URL('api/collections/collab_awareness/records', base)
-  awarenessUrl.searchParams.set('page', '1')
-  awarenessUrl.searchParams.set('perPage', '200')
-  awarenessUrl.searchParams.set('filter', `roomId = ${quotePocketBaseFilterValue(roomId)}`)
-  const awarenessResponse = await fetch(awarenessUrl.toString(), { headers })
-  if (!awarenessResponse.ok) throw new Error(`PocketBase awareness read failed (${awarenessResponse.status})`)
-  const awarenessRecord = await readJsonObject(awarenessResponse)
-  const items = Array.isArray(awarenessRecord?.items) ? awarenessRecord.items : []
-  const currentMs = Date.now()
-  const freshItems = items.filter(item => {
-    const lastSeenAtMs = readRecordNumber(item, 'lastSeenAtMs')
-    return lastSeenAtMs > 0 && currentMs - lastSeenAtMs <= AGENTIC_OS_COLLABORATION_AWARENESS_STALE_MS
-  })
-  return {
-    activePeerCount: Math.max(1, freshItems.length),
-    yjsStateBase64: readNestedString(roomRecord, ['yjsStateBase64']),
-  }
-}
-
 const readLocalDevGateFailure = (
   request: Request,
   env: AgenticGraphStorageWorkerEnv,
@@ -430,16 +379,12 @@ export const handleCollaborationSave = async (
         githubPath: authority.githubPath,
       })
     } else {
-      const pocketBaseSnapshot = await readPocketBaseCollaborationSnapshot({
-        env,
-        roomId: body.pocketBaseRoomId,
-      })
       const canonical = readCanonicalCollaborationSaveTextWithState({
         documentKey,
         documentKind: body.documentKind,
         serializedText: body.serializedText,
-        activePeerCount: pocketBaseSnapshot?.activePeerCount ?? body.activePeerCount,
-        yjsStateBase64: body.yjsStateBase64 || pocketBaseSnapshot?.yjsStateBase64 || '',
+        activePeerCount: body.activePeerCount,
+        yjsStateBase64: body.yjsStateBase64,
       })
       if (canonical.error) return errorResponse(409, 'conflict', canonical.error)
       result = await commitCollaborationSnapshotToGitHub({

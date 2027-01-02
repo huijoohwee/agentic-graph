@@ -14,7 +14,7 @@ import {
   readAgenticGraphStorageBaseUrl,
   readAgenticGraphStorageRuntimeSyncAvailable,
 } from '@/features/source-files/source-files-agentic-graph-storage-settings'
-import { readAgenticGraphCollaborationConfig } from '@/features/source-files/sourceFilesPocketBaseYjsRoom'
+import { readAgenticGraphStorageCanvasRoomConfig } from '@/lib/storage/agentic-graph-storage-canvas-room-client'
 import {
   readWorkspaceCloudSyncEnabledSetting,
   readWorkspaceCloudTransferPathSetting,
@@ -34,7 +34,7 @@ import { buildSettingsRowAnchorId } from './settingsRowAnchor'
 
 const SEARCH_INDEX = [
   'document storage sync cloud online collaboration offline fallback',
-  'pocketbase yjs cloudflare d1 indexeddb local mirror sync now',
+  'yjs cloudflare durable object live editing d1 indexeddb local mirror sync now',
   'source file management configure connection sign in upload download file folder directory google drive onedrive preview',
 ].join(' ')
 
@@ -78,9 +78,8 @@ export function DocumentStorageSyncSettingsRows() {
   const cloudEnabled = React.useMemo(() => readWorkspaceCloudSyncEnabledSetting(), [settingsRevision])
   const storageAvailable = React.useMemo(() => readAgenticGraphStorageRuntimeSyncAvailable(), [settingsRevision])
   const storageBaseUrl = React.useMemo(() => readAgenticGraphStorageBaseUrl(), [settingsRevision])
-  const collaboration = React.useMemo(() => readAgenticGraphCollaborationConfig(), [settingsRevision])
+  const collaborationReady = React.useMemo(() => Boolean(readAgenticGraphStorageCanvasRoomConfig()), [settingsRevision])
   const docsMirrorRoot = React.useMemo(() => readWorkspaceDocsMirrorRootPathSetting(), [settingsRevision])
-  const collaborationReady = collaboration.enabled && !!collaboration.pocketBaseUrl && !!collaboration.saveBridgeUrl
   const durablePersistence = persistenceState?.mode === 'indexeddb' && persistenceState.status === 'active'
 
   React.useEffect(() => subscribeWorkspaceStoreSyncSettingsChanged(() => {

@@ -14,10 +14,9 @@ import {
   isSharedNodeRoomMessage,
 } from './sharedCanvasNode/nodeRoomDispatch'
 import {
-  canPublishRoomDocument,
-  persistRoomDocumentUpdate,
   readPersistedRoomDocument,
 } from './sharedCanvasNode/roomDocumentPersistence'
+import { handleRoomDocumentMessage, toRoomDocumentStateMessage } from './sharedCanvasNode/roomDocumentMessages'
 import { resolveSharedNodeConfig, type SharedNodeRuntimeEnv } from './sharedCanvasNode/nodeRuntimeConfig'
 import {
   readAcceptedTravelMutation,
@@ -217,19 +216,14 @@ export class AgenticGraphCanvasSyncRoom {
       })
       return
     }
-    if (payload.type === 'document.sync') {
-      if (!canPublishRoomDocument(attachment.role)) {
-        this.sendJson(ws as AgenticGraphCanvasRoomSocketLike, { type: 'error', code: 'forbidden', error: 'viewer role cannot publish document updates' })
-        return
-      }
-      const documentKey = readString(payload, 'documentKey')
-      const text = String(payload.text || '')
-      if (!documentKey) {
-        this.sendJson(ws as AgenticGraphCanvasRoomSocketLike, { type: 'error', error: 'missing document key for room sync' })
-        return
-      }
-      const persisted = await persistRoomDocumentUpdate({ storage: this.state.storage, workspaceId: attachment.workspaceId, roomId: attachment.roomId, documentKey, text, userId: attachment.userId, displayName: attachment.displayName })
-      this.broadcastJson({ type: 'document.synced', peerId: attachment.userId, displayName: attachment.displayName, roomId: attachment.roomId, workspaceId: attachment.workspaceId, documentKey, text, revision: persisted.revision, sentAt: persisted.updatedAtMs }, ws)
+    if (payload.type === 'document.seed' || payload.type === 'document.update') {
+      await handleRoomDocumentMessage({
+        storage: this.state.storage,
+        attachment,
+        payload,
+        reply: body => this.sendJson(ws as AgenticGraphCanvasRoomSocketLike, body),
+        broadcast: (body, excludeSender) => this.broadcastJson(body, excludeSender ? ws : undefined),
+      })
       return
     }
     if (payload.type === 'asset.latest.request') {
@@ -296,7 +290,7 @@ export class AgenticGraphCanvasSyncRoom {
     this.sendJson(server, { type: 'room.connected', workspaceId: attachment.workspaceId, roomId: attachment.roomId, peer: this.toPeerRecord(attachment), hasPersistedDocument: Boolean(persistedDoc), revision: persistedDoc?.revision ?? 0 })
     this.sendJson(server, { type: 'room.roster', peers: this.listPeers() })
     if (persistedDoc) {
-      this.sendJson(server, { type: 'document.synced', peerId: persistedDoc.updatedBy || 'room-storage', displayName: persistedDoc.displayName, roomId: attachment.roomId, workspaceId: attachment.workspaceId, documentKey: persistedDoc.documentKey, text: persistedDoc.text, revision: persistedDoc.revision, hydratedFromStorage: true, sentAt: persistedDoc.updatedAtMs })
+      this.sendJson(server, toRoomDocumentStateMessage(persistedDoc))
     }
     if (latestAsset) {
       this.sendJson(server, { type: 'asset.latest', asset: latestAsset })

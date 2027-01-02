@@ -358,7 +358,6 @@ export type AgenticGraphCollaborationSaveRequest = {
   serializedText: string
   yjsStateBase64: string
   activePeerCount: number
-  pocketBaseRoomId: string | null
   savedByPeerId: string | null
   saveBoundary: 'explicit' | 'autosave'
 }

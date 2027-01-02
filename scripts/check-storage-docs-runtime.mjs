@@ -61,7 +61,7 @@ const requiredRuntimeOwnerPaths = Object.freeze([
   'canvas/src/features/source-files/documentStorageSyncRuntime.ts',
   'canvas/src/features/source-files/sourceFileCanonicalCloudSync.ts',
   'canvas/src/features/source-files/sourceFilesGitHubWrite.ts',
-  'canvas/src/features/source-files/sourceFilesPocketBaseYjsRoom.ts',
+  'canvas/src/features/collaboration/storageRoomDocumentSession.ts',
   'canvas/src/features/workspace-fs/workspaceSeedProvider.ts',
   'canvas/src/features/workspace-table/workspaceTableSsot.ts',
   'cloudflare/workers/agentic-graph-storage/index.ts',

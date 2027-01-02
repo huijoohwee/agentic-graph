@@ -33,7 +33,6 @@ import { useMarkdownWorkspaceBootstrapState } from './useMarkdownWorkspaceBootst
 import { buildMarkdownWorkspaceDerivedViewsArgs, buildMarkdownWorkspaceFileActionsArgs, buildMarkdownWorkspaceIndexingArgs, buildMarkdownWorkspaceSaveArgs, buildMarkdownWorkspaceSelectionArgs } from './markdownWorkspaceRuntime.composition'
 import { UI_TOAST_TTL_MS } from '@/lib/ui/toastTiming'
 import { resolveWorkspaceExplorerDefaultWidthPx, resolveWorkspaceExplorerOpenWidthPx } from '@/features/workspace-table/workspaceViewCanvasDefaults'
-import { useSourceFilesPocketBaseYjsCollaborationRuntime } from '@/features/source-files/useSourceFilesPocketBaseYjsCollaborationRuntime'
 import { useMarkdownWorkspaceCollaborationRuntimeBridge } from './useMarkdownWorkspaceCollaborationRuntimeBridge'
 import { useMarkdownWorkspaceStreamingSelectionLock } from './useMarkdownWorkspaceStreamingSelectionLock'; import { useMarkdownWorkspaceOpenSourceFilesEvent } from './useMarkdownWorkspaceOpenSourceFilesEvent'
 const EMPTY_STRING_ARRAY: string[] = []
@@ -320,10 +319,6 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
     webpageWorkspaceViewerTextOverride: derivedViews.webpageWorkspaceViewerTextOverride,
     userEditedActiveTextRef,
   })
-  const pocketBaseYjsCollaborationRuntime = useSourceFilesPocketBaseYjsCollaborationRuntime({
-    active, activeEntryKind: selectionState.activeEntryKind, activePath, activeDocumentKey: selectionState.activeDocumentKey, activeText,
-    setActiveTextProgrammatic, setStatusInfo, setStatusError,
-  })
   useMarkdownWorkspaceIndexing(
     buildMarkdownWorkspaceIndexingArgs({
       active,
@@ -376,8 +371,6 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
       setActivePathSafe: selectionState.setActivePathSafe,
       setSelectionPathSafe: selectionState.setSelectionPathSafe,
       userEditedActiveTextRef,
-      saveCollaborationSnapshot: ({ path, text, saveBoundary }) =>
-        pocketBaseYjsCollaborationRuntime.saveSnapshot({ path, text, saveBoundary }),
     }),
   )
   commitActiveTextBeforeSelectionRef.current = saveState.commitActiveTextBeforeSelection
@@ -454,6 +447,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
     activeText: effectiveContent.effectiveActiveText,
     setActiveMarkdownDocument,
     setActiveText: effectiveContent.effectiveSetActiveText,
+    userEditedActiveTextRef,
     revealLineInEditor: interactionState.revealLineInEditor,
   })
   const viewShell = useMarkdownWorkspaceViewShell({
@@ -564,7 +558,7 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
         setActiveText={effectiveContent.effectiveSetActiveText}
         jsonSourceText={activeJsonSourceText}
         editorTextOverride={effectiveContent.effectiveEditorTextOverride}
-        disableEditorMutations={effectiveContent.disableEditorMutations || pocketBaseYjsCollaborationRuntime.rawJsonReadOnly}
+        disableEditorMutations={effectiveContent.disableEditorMutations || collaborationRuntime.rawJsonReadOnly}
         liveTextTailFollowKey={effectiveContent.liveWorkspaceStreamingTailFollowKey}
         webpageHtmlOverride={null}
         viewerTextOverride={effectiveContent.combinedViewerTextOverride}
@@ -583,7 +577,6 @@ export function MarkdownWorkspace(props: { active?: boolean; deferExplorerWrites
         onEditorCaretLine={line => {
           interactionState.onEditorCaretLine(line)
           collaborationRuntime.onEditorCaretLine(line)
-          pocketBaseYjsCollaborationRuntime.onEditorCaretLine(line)
         }}
         widgetModeActive={widgetState.contentMode === 'widget'}
         onViewerInlineEditStateChange={activeState => viewShell.handleViewerInlineEditStateChange(activeState, setViewerInlineEditActive)}
